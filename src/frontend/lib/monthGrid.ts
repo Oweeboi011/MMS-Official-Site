@@ -26,6 +26,17 @@ export const eventsOnDay = (events: CalendarEvent[], day: string) => events.filt
 export const isPast = (e: CalendarEvent, today: string) => endOf(e) < today;
 export const sortEvents = (events: CalendarEvent[]) => [...events].sort((a, b) => a.start.localeCompare(b.start) || a.title.localeCompare(b.title));
 
+const daysBetween = (from: string, to: string) => Math.round((Date.parse(to) - Date.parse(from)) / DAY_MS);
+
+// "Happening now", "Tomorrow", "In 12 days"; empty when finished or more than 60 days away.
+export function relativeLabel(e: CalendarEvent, today: string): string {
+  if (isPast(e, today)) return '';
+  if (e.start <= today) return 'Happening now';
+  const n = daysBetween(today, e.start);
+  if (n === 1) return 'Tomorrow';
+  return n <= 60 ? `In ${n} days` : '';
+}
+
 // Opens on the month of the next activity still to come (an ongoing one counts as today), else the latest month.
 export function initialMonth(events: CalendarEvent[], today: string): Month {
   const sorted = sortEvents(events);

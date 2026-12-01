@@ -1,4 +1,4 @@
-import { eventsOnDay, firstEventDay, initialMonth, isPast, monthGrid, shiftMonth, type CalendarEvent } from '../../src/frontend/lib/monthGrid';
+import { eventsOnDay, firstEventDay, initialMonth, isPast, monthGrid, relativeLabel, shiftMonth, type CalendarEvent } from '../../src/frontend/lib/monthGrid';
 
 const events: CalendarEvent[] = [
   { start: '2026-10-10', end: '2026-10-11', title: 'Marami', kind: 'Climb' },
@@ -51,5 +51,22 @@ describe('initialMonth', () => {
   it('finds the first activity day of a month', () => {
     expect(firstEventDay(events, { year: 2026, month: 11 })).toBe('2026-12-19');
     expect(firstEventDay(events, { year: 2027, month: 0 })).toBeNull();
+  });
+});
+
+describe('relativeLabel', () => {
+  const today = '2026-11-10';
+  const ev = (start: string, end?: string) => ({ start, end, title: 'x', kind: 'Climb' });
+
+  it('says when an activity is on, tomorrow or soon', () => {
+    expect(relativeLabel(ev('2026-11-08', '2026-11-12'), today)).toBe('Happening now');
+    expect(relativeLabel(ev('2026-11-10'), today)).toBe('Happening now');
+    expect(relativeLabel(ev('2026-11-11'), today)).toBe('Tomorrow');
+    expect(relativeLabel(ev('2026-11-25'), today)).toBe('In 15 days');
+  });
+
+  it('says nothing for finished or far-off activities', () => {
+    expect(relativeLabel(ev('2026-11-01'), today)).toBe('');
+    expect(relativeLabel(ev('2027-03-01'), today)).toBe('');
   });
 });
