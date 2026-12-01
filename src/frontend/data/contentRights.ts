@@ -4,7 +4,7 @@ export type Group = (typeof GROUPS)[number][0];
 
 export const CONTENT_PAGES = [
   ['calendar', 'Calendar of Activities'], ['media', 'Media'], ['membership', 'Membership'],
-  ['trails', 'Trails'], ['destinations', 'Destinations'],
+  ['trails', 'Trails'], ['destinations', 'Destinations'], ['about', 'About MMS'],
 ] as const;
 export type ContentPage = (typeof CONTENT_PAGES)[number][0];
 
