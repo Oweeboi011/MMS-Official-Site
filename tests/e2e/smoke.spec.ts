@@ -63,3 +63,16 @@ test.describe('response headers', () => {
     });
   }
 });
+
+// The CSP has no 'unsafe-inline' for styles. Sign-in (reCAPTCHA / App Check, Firebase) and the admin pages (the sitemap
+// graph) are where an inline style would break; signed out they still load those scripts. Local preview has no CSP header.
+for (const path of ['/account/sign-in', '/admin', '/admin/sitemap']) {
+  test(`${path} loads with no CSP violations`, async ({ page }) => {
+    const violations: string[] = [];
+    page.on('console', (m) => { if (/Content Security Policy|violates the following/i.test(m.text())) violations.push(m.text().slice(0, 160)); });
+    await page.goto(path);
+    await expect(page.getByRole('heading', { level: 1 })).toBeVisible();
+    await page.waitForLoadState('networkidle');
+    expect(violations).toEqual([]);
+  });
+}
