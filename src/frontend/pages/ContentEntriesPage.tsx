@@ -1,15 +1,16 @@
-import { uploadPoster } from '../services/uploads';
 import { useCallback, useState } from 'react';
+import { useSearchParams } from 'react-router-dom';
 import AccountTabs from '../components/AccountTabs';
 import ContentEntryForm from '../components/admin/ContentEntryForm';
 import DataTable from '../components/DataTable';
 import { useAdminList } from '../components/admin/useAdminList';
 import PageHero from '../components/PageHero';
 import SignInForm from '../components/SignInForm';
-import { STATUS_LABEL, entryActions, entrySummary, type Entry } from '../data/contentEntries';
+import { STATUS_LABEL, draftFromLink, entryActions, entrySummary, type Entry } from '../data/contentEntries';
 import { CONTENT_PAGES, hasContentRights, isContentReviewer, rightsFor } from '../data/contentRights';
 import { ENTRY_LIMIT, loadEntries, removeEntry, reviewEntry, saveEntry } from '../services/contentEntries';
 import type { Account } from '../services/auth';
+import { uploadPoster } from '../services/uploads';
 import { useAccount } from '../services/useAccount';
 
 const pageLabel = (page: string) => CONTENT_PAGES.find(([p]) => p === page)?.[1] ?? page;
@@ -34,25 +35,46 @@ function Row({ entry, account, busy, canReview, onEdit, run }: { entry: Entry; a
   );
 }
 
+// Opened from a calendar event's "Edit event": that entry, or a new one filled in from a sample event.
+function useLinkedEntry(rows: Entry[] | null | undefined) {
+  const [params, setParams] = useSearchParams();
+  const [link, setLink] = useState(() => ({ id: params.get('edit'), draft: draftFromLink(params) }));
+  const linked = link.id ? rows?.find((e) => e.id === link.id) : undefined;
+  const open: Entry | 'new' | null = linked ?? (link.draft && rows ? 'new' : null);
+  const clear = () => { setLink({ id: null, draft: null }); setParams({}, { replace: true }); };
+  return { open, draft: link.draft, clear };
+}
+
+function ListNotes({ message, canReview, rows }: { message: string; canReview: boolean; rows: Entry[] }) {
+  const waiting = rows.filter((e) => e.status === 'pending').length;
+  return (
+    <>
+      {message && <p role="status">{message}</p>}
+      {canReview && <p className="climb-muted">{waiting === 0 ? 'Nothing is waiting for review.' : `${waiting} waiting for review.`}</p>}
+      {rows.length >= ENTRY_LIMIT && <p className="climb-notice" role="note">Showing the first {ENTRY_LIMIT} entries; some are not listed.</p>}
+    </>
+  );
+}
+
 function Entries({ account }: { account: Account }) {
   const person = { role: account.role, groups: account.groups ?? [] };
   const canReview = isContentReviewer(person);
   const load = useCallback(() => loadEntries(account, canReview), [account, canReview]);
   const { rows, message, busy, run } = useAdminList(load);
   const [editing, setEditing] = useState<Entry | 'new' | null>(null);
+  const link = useLinkedEntry(rows);
+  const open = editing ?? link.open;
+  const close = () => { setEditing(null); link.clear(); };
   if (!rows) return <p role="status">{message || 'Loading…'}</p>;
-  const waiting = rows.filter((e) => e.status === 'pending');
   return (
     <>
-      {editing ? (
-        <ContentEntryForm person={person} entry={editing === 'new' ? undefined : editing} busy={busy} onCancel={() => setEditing(null)} onUpload={(file) => uploadPoster(account.uid, file)}
+      {open ? (
+        <ContentEntryForm person={person} entry={open === 'new' ? undefined : open} draft={open === 'new' ? link.draft : null} busy={busy} onCancel={close} onUpload={(file) => uploadPoster(account.uid, file)}
           onSave={(input) => run(() => saveEntry(account, input, canReview))} />
       ) : (
         <p><button type="button" className="btn btn-primary" onClick={() => setEditing('new')}>New entry</button></p>
       )}
-      {message && <p role="status">{message}</p>}
-      {canReview && <p className="climb-muted">{waiting.length === 0 ? 'Nothing is waiting for review.' : `${waiting.length} waiting for review.`}</p>}
-      {rows.length >= ENTRY_LIMIT && <p className="climb-notice" role="note">Showing the first {ENTRY_LIMIT} entries; some are not listed.</p>}
+      <ListNotes message={message} canReview={canReview} rows={rows} />
       {rows.length === 0 ? <p>No entries yet.</p> : (
         <DataTable caption="Your page content entries" head={['Entry', 'Page', 'Status', 'Details', 'Actions']}>
           {rows.map((e) => <Row key={e.id} entry={e} account={account} busy={busy} canReview={canReview} onEdit={() => setEditing(e)} run={run} />)}

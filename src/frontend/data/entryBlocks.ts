@@ -4,14 +4,14 @@ import { FIELDS } from './contentEntries';
 import type { ContentPage } from './contentRights';
 import type { ContentBlock } from './subpages';
 
-interface Item { title: string; data: Record<string, string> }
+interface Item { id?: string; title: string; data: Record<string, string> }
 interface Source { page: ContentPage; keep?: (item: Item) => boolean; build: (items: Item[]) => ContentBlock[] }
 
 const str = (v: unknown) => (typeof v === 'string' ? v : '');
 
 const toItem = (d: Doc): Item => {
   const raw = (d.data && typeof d.data === 'object' ? d.data : {}) as Doc;
-  return { title: str(d.title), data: Object.fromEntries(Object.entries(raw).map(([k, v]) => [k, str(v)])) };
+  return { id: str(d.id) || undefined, title: str(d.title), data: Object.fromEntries(Object.entries(raw).map(([k, v]) => [k, str(v)])) };
 };
 
 function optionLabel(page: ContentPage, key: string, value: string): string {
@@ -36,7 +36,7 @@ const calendarBlocks = (items: Item[]): ContentBlock[] => [{
   events: items.filter((i) => i.data.date).map((i) => ({
     start: i.data.date ?? '', end: i.data.endDate || undefined, title: i.title,
     kind: optionLabel('calendar', 'kind', i.data.kind ?? ''), detail: i.data.place || undefined, details: i.data.details || undefined, url: /^https:\/\//i.test(i.data.url ?? '') ? i.data.url : undefined,
-    poster: /^https:\/\//i.test(i.data.poster ?? '') ? i.data.poster : undefined,
+    poster: /^https:\/\//i.test(i.data.poster ?? '') ? i.data.poster : undefined, entryId: i.id,
   })),
 }];
 
@@ -80,4 +80,13 @@ export function entryBlocks(path: string, docs: Doc[]): ContentBlock[] {
   if (!source) return [];
   const items = docs.map(toItem).filter((i) => i.title && (source.keep?.(i) ?? true));
   return items.length ? source.build(items) : [];
+}
+
+// "Edit event" from the calendar: a real entry opens in the editor; a sample event starts a new entry filled in from it.
+export function calendarEditLink(e: { entryId?: string; start: string; end?: string; title: string; detail?: string; details?: string; url?: string; poster?: string }): string {
+  if (e.entryId) return `/account/content?edit=${encodeURIComponent(e.entryId)}`;
+  const q = new URLSearchParams({ new: 'calendar', title: e.title, date: e.start });
+  const extra: [string, string | undefined][] = [['endDate', e.end], ['place', e.detail], ['details', e.details], ['url', e.url], ['poster', e.poster]];
+  for (const [k, v] of extra) if (v) q.set(k, v);
+  return `/account/content?${q.toString()}`;
 }

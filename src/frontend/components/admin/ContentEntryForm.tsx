@@ -22,13 +22,14 @@ function Field({ def, value, onChange }: { def: FieldDef; value: string; onChang
 }
 
 // New or edited entry. Anyone with rights can save for review; publishing needs the publish right (BOT, ExeCom, admins, TCom on its pages).
-export default function ContentEntryForm({ person, entry, busy, onSave, onCancel, onUpload }: {
-  person: Person; entry?: Entry; busy: boolean; onSave: (input: EntryInput) => Promise<boolean>; onCancel: () => void; onUpload: (file: File) => Promise<string>;
+export default function ContentEntryForm({ person, entry, draft, busy, onSave, onCancel, onUpload }: {
+  person: Person; entry?: Entry; draft?: { page: ContentPage; title: string; data: Record<string, string> } | null; busy: boolean; onSave: (input: EntryInput) => Promise<boolean>; onCancel: () => void; onUpload: (file: File) => Promise<string>;
 }) {
   const pages = CONTENT_PAGES.filter(([p]) => rightsFor(person, p).submit);
-  const [page, setPage] = useState<ContentPage>(entry?.page ?? pages[0][0]);
-  const [title, setTitle] = useState(entry?.title ?? '');
-  const [data, setData] = useState<Record<string, string>>(entry?.data ?? {});
+  const start = entry ?? draft;
+  const [page, setPage] = useState<ContentPage>(start?.page ?? pages[0][0]);
+  const [title, setTitle] = useState(start?.title ?? '');
+  const [data, setData] = useState<Record<string, string>>(start?.data ?? {});
   const [error, setError] = useState('');
   const submit = async (status: EntryStatus, e?: FormEvent) => {
     e?.preventDefault();

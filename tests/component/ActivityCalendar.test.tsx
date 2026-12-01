@@ -1,7 +1,10 @@
-import { fireEvent, render, screen, within } from '@testing-library/react';
+import { fireEvent, render as rtlRender, screen, within } from '@testing-library/react';
+import type { ReactElement } from 'react';
+import { MemoryRouter } from 'react-router-dom';
 import ActivityCalendar from '../../src/frontend/components/ActivityCalendar';
 import type { CalendarEvent } from '../../src/frontend/lib/monthGrid';
 
+const render = (ui: ReactElement) => rtlRender(<MemoryRouter>{ui}</MemoryRouter>);
 const press = vi.fn();
 vi.mock('../../src/frontend/services/useEventRsvps', () => ({
   useEventRsvps: () => ({ signedIn: true, error: '', press, tally: (id: string) => (id.startsWith('2026-11-14') ? { going: 3, interested: 1, mine: 'going' } : { going: 0, interested: 0, mine: null }) }),
@@ -57,8 +60,8 @@ describe('ActivityCalendar', () => {
     fireEvent.click(screen.getAllByRole('button', { name: 'Mt. Marami open climb' })[0]);
     const dialog = screen.getByRole('dialog', { hidden: true });
     expect(within(dialog).getByText('Bring a headlamp.')).toBeInTheDocument();
-    expect(within(dialog).getByText(/Admer · \+63 945 683 1874 · join@example.org/)).toBeInTheDocument();
-    expect(within(dialog).getByRole('link', { name: 'More info' })).toHaveAttribute('href', 'https://example.org/marami');
+    expect(within(dialog).getByText(/Ask Admer · \+63 945 683 1874/)).toBeInTheDocument();
+    expect(within(dialog).getByRole('link', { name: 'More info (opens in new tab)' })).toHaveAttribute('href', 'https://example.org/marami');
     expect(within(dialog).getByRole('link', { name: 'Call' })).toHaveAttribute('href', 'tel:+639456831874');
     expect(within(dialog).getByRole('link', { name: 'Email us' }).getAttribute('href')).toContain('mailto:join@example.org?subject=');
     expect(within(dialog).getByRole('button', { name: 'Add to calendar' })).toBeInTheDocument();
@@ -104,5 +107,12 @@ describe('ActivityCalendar', () => {
     fireEvent.click(within(card).getByRole('button', { name: 'Details' }));
     const dialog = screen.getByRole('dialog', { name: 'Poster night' });
     expect(within(dialog).getByRole('img', { name: 'Poster: Poster night' })).toHaveAttribute('src', 'https://x.org/p.jpg');
+  });
+
+  it('offers Edit event to signed-in people: a sample event starts a filled-in entry', () => {
+    render(<ActivityCalendar events={events} />);
+    fireEvent.click(within(screen.getAllByRole('listitem').find((li) => li.textContent?.includes('Mt. Kinabalu')) as HTMLElement).getByRole('button', { name: 'Details' }));
+    expect(within(screen.getByRole('dialog', { name: 'Mt. Kinabalu' })).getByRole('link', { name: 'Edit event' }).getAttribute('href'))
+      .toBe('/account/content?new=calendar&title=Mt.+Kinabalu&date=2026-11-29&endDate=2026-12-02');
   });
 });
