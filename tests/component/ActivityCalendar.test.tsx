@@ -89,7 +89,7 @@ describe('ActivityCalendar', () => {
     render(<ActivityCalendar events={events} />);
     expect(screen.getByRole('dialog', { name: 'Wilderness First Aid' })).toBeInTheDocument();
     fireEvent.click(screen.getByRole('button', { name: 'Close' }));
-    fireEvent(screen.getByRole('dialog', { hidden: true }), new Event('close'));
+    expect(screen.queryByRole('dialog')).toBeNull();
     expect(window.location.search).toBe('');
     window.history.replaceState(null, '', '/');
   });
