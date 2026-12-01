@@ -12,6 +12,7 @@ export default function Videos() {
         <div className="video-list">
           {videos.map((v) => (
             <figure className="video-card" key={v.src}>
+              {/* eslint-disable-next-line jsx-a11y/media-has-caption -- sample clips have no caption files yet; add tracks with the official videos */}
               <video controls preload="none" poster={asset(v.poster)} src={v.src} aria-label={v.title} />
               <figcaption>
                 <strong>{v.title}</strong>
