@@ -10,15 +10,17 @@ export default function Modal({ title, onClose, children, narrow, cover }: { tit
     if (typeof dialog.showModal === 'function') dialog.showModal();
     else dialog.setAttribute('open', '');
   }, []);
+  // Old browsers (and jsdom) lack dialog.close(): close through onClose directly.
+  const shut = () => (typeof ref.current?.close === 'function' ? ref.current.close() : onClose());
   return (
     // eslint-disable-next-line jsx-a11y/click-events-have-key-events, jsx-a11y/no-noninteractive-element-interactions -- backdrop click is a mouse shortcut; Escape and Close work
-    <dialog ref={ref} className={`modal${narrow ? ' modal-narrow' : ''}${cover ? ' modal-cover' : ''}`} aria-label={title} onClose={onClose} onClick={(e) => { if (e.target === ref.current) ref.current?.close(); }}>
+    <dialog ref={ref} className={`modal${narrow ? ' modal-narrow' : ''}${cover ? ' modal-cover' : ''}`} aria-label={title} onClose={onClose} onClick={(e) => { if (e.target === ref.current) shut(); }}>
       {cover
-        ? <button type="button" className="modal-x" aria-label="Close" onClick={() => ref.current?.close()}>×</button>
+        ? <button type="button" className="modal-x" aria-label="Close" onClick={shut}>×</button>
         : (
           <header className="modal-head">
             <h2>{title}</h2>
-            <button type="button" className="chip" onClick={() => ref.current?.close()}>Close</button>
+            <button type="button" className="chip" onClick={shut}>Close</button>
           </header>
         )}
       <div className="modal-body">{children}</div>
