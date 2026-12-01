@@ -1177,3 +1177,15 @@ h1:focus { outline: none; }
 .task-toolbar .trail-tabs { flex: none; flex-wrap: nowrap; }
 .task-toolbar .editor-field { flex: 1 1 120px; min-width: 100px; max-width: 200px; }
 .task-toolbar .editor-field input, .task-toolbar .editor-field select { width: 100%; }
+
+/* Status on a card: a small coloured pill (still a select, so keyboard and screen readers can change it). */
+.board-card .board-status { justify-self: start; width: auto; min-height: 30px; padding: 2px 30px 2px 12px; border: 0; border-radius: 999px; background-color: #c4c4c4; color: #171913; font-size: .78rem; font-weight: 800; }
+.board-card .board-status[data-status="doing"] { background-color: #fdab3d; }
+.board-card .board-status[data-status="blocked"] { background-color: #c4314b; color: #fff; }
+.board-card .board-status[data-status="done"] { background-color: #00c875; }
+/* Task modal: wider, two columns, long fields across the full width. */
+.modal:has(#tk-title) { width: min(760px, calc(100vw - 32px)); max-height: min(88vh, 860px); }
+.modal .register-form:has(#tk-title) { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px 16px; }
+.modal .register-form:has(#tk-title) > :is(.editor-field:has(#tk-title), .editor-field:has(#tk-notes), .editor-field:has(#tk-link), fieldset, .editor-actions, p, .task-history, [role="alert"]) { grid-column: 1 / -1; }
+.modal .register-form:has(#tk-title) .editor-field :is(input, select, textarea) { width: 100%; }
+@media (max-width: 599px) { .modal .register-form:has(#tk-title) { grid-template-columns: 1fr; } }

@@ -24,12 +24,20 @@ const ownerLanes = (tasks: Task[]): Lane[] => {
 
 const NO_PROJECT = '__no_project';
 
+// "/climbs/mt-pulag-2026" -> "Climb: Mt pulag 2026"; any other page -> its path. Used when the climb list has no name for it.
+export function projectName(link: string): string {
+  const m = /^\/climbs\/([^/?#]+)/.exec(link);
+  if (!m) return link;
+  const words = decodeURIComponent(m[1]).split(/[-_]+/).filter(Boolean).join(' ');
+  return `Climb: ${words.charAt(0).toUpperCase()}${words.slice(1)}`;
+}
+
 // A project is what a task is linked to (a climb or another page); names maps the link to its label.
 const projectLanes = (tasks: Task[], names: Record<string, string>): Lane[] => {
   const lanes = new Map<string, Lane>();
   for (const t of tasks) {
     const key = t.link || NO_PROJECT;
-    const lane = lanes.get(key) ?? { key, label: t.link ? names[t.link] ?? t.link : 'No project', tasks: [] };
+    const lane = lanes.get(key) ?? { key, label: t.link ? names[t.link] ?? projectName(t.link) : 'No project', tasks: [] };
     lane.tasks.push(t);
     lanes.set(key, lane);
   }

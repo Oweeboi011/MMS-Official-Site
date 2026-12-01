@@ -36,7 +36,7 @@ function Card({ task, today, busy, stale, dragging, selected, onEdit, onStatus, 
         <span className={`board-chip${late ? ' is-late' : ''}`}>{task.dueDate ? `Due ${task.dueDate}` : 'No due date'}{late ? ' · Overdue' : ''}</span>
       </span>
       <DueNote task={task} today={today} />
-      <select aria-label={`Move ${task.title} to`} value={task.status} disabled={busy} onChange={(e) => onStatus(task, e.target.value as Task['status'])}>
+      <select className="board-status" data-status={task.status} aria-label={`Move ${task.title} to`} value={task.status} disabled={busy} onChange={(e) => onStatus(task, e.target.value as Task['status'])}>
         {STATUSES.map(([key, text]) => <option key={key} value={key}>{text}</option>)}
       </select>
     </li>
