@@ -1,6 +1,7 @@
-import { faqs } from '../data/content';
+import { useFaqs } from '../services/useSiteData';
 
 export default function Faq() {
+  const faqs = useFaqs();
   return (
     <section className="section" id="faq">
       <div className="shell">

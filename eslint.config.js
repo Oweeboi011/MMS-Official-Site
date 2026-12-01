@@ -3,6 +3,7 @@ import js from '@eslint/js';
 import tseslint from 'typescript-eslint';
 import reactHooks from 'eslint-plugin-react-hooks';
 import sonarjs from 'eslint-plugin-sonarjs';
+import jsxA11y from 'eslint-plugin-jsx-a11y';
 import globals from 'globals';
 
 export default tseslint.config(
@@ -10,6 +11,9 @@ export default tseslint.config(
   js.configs.recommended,
   ...tseslint.configs.recommended,
   sonarjs.configs.recommended,
+  { files: ['**/*.tsx'], ...jsxA11y.flatConfigs.recommended },
+  // These rules call minimatch's CJS default export, which our minimatch 11 override removed; axe e2e covers labels and empty headings.
+  { files: ['**/*.tsx'], rules: { 'jsx-a11y/label-has-associated-control': 'off', 'jsx-a11y/heading-has-content': 'off', 'jsx-a11y/anchor-has-content': 'off' } },
   {
     files: ['**/*.{ts,tsx,js,mjs}'],
     languageOptions: { globals: { ...globals.browser, ...globals.node } },

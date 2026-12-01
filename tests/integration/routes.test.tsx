@@ -1,4 +1,4 @@
-import { screen } from '@testing-library/react';
+import { screen, within } from '@testing-library/react';
 import { renderAt } from '../helpers';
 import { announcements, openClimbs, surveys } from '../../src/frontend/data/content';
 import { surveyState } from '../../src/frontend/lib/survey';
@@ -116,3 +116,51 @@ describe('Site structure', () => {
   });
 });
 
+
+describe('Unknown URLs', () => {
+  it('show a not-found page with a way home and noindex, not the home page', () => {
+    renderAt('/no-such-page');
+    expect(screen.getByRole('heading', { level: 1 })).toHaveTextContent('Page not found');
+    const main = within(screen.getByRole('main'));
+    expect(main.getByRole('link', { name: /go to the home page/i })).toHaveAttribute('href', '/');
+    expect(main.getByRole('link', { name: /search the site/i })).toHaveAttribute('href', '/search');
+    expect(document.head.querySelector('meta[name="robots"]')).toHaveAttribute('content', 'noindex');
+  });
+
+  it('drops noindex once the visitor leaves the not-found page', () => {
+    const { unmount } = renderAt('/no-such-page');
+    unmount();
+    expect(document.head.querySelector('meta[name="robots"]')).toBeNull();
+  });
+});
+
+describe('Page titles', () => {
+  const home = document.title;
+  it.each([
+    ['/search', 'Find a page | MMS'],
+    ['/no-such-page', 'Page not found | MMS'],
+    [bmcPage.path, `${bmcPage.title} | MMS`],
+  ])('%s sets the tab title', (path, title) => {
+    renderAt(path);
+    expect(document.title).toBe(title);
+  });
+
+  it('sets the meta description from the page intro and restores both on leaving', () => {
+    const meta = document.createElement('meta');
+    meta.name = 'description';
+    meta.content = 'site default';
+    document.head.append(meta);
+    const { unmount } = renderAt('/search');
+    expect(meta.content).toBe('Search climbs, courses, programs, news, and MMS terms.');
+    unmount();
+    expect(meta.content).toBe('site default');
+    expect(document.title).toBe(home);
+    meta.remove();
+  });
+  it('adds a canonical link for the page and removes it on leaving', () => {
+    const { unmount } = renderAt('/search');
+    expect(document.head.querySelector<HTMLLinkElement>('link[rel="canonical"]')?.href).toBe('https://www.metropolitanms.org/search');
+    unmount();
+    expect(document.head.querySelector('link[rel="canonical"]')).toBeNull();
+  });
+});

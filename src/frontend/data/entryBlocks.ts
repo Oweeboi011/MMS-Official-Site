@@ -32,9 +32,11 @@ export function dateLabel(start: string, end = ''): string {
 }
 
 const calendarBlocks = (items: Item[]): ContentBlock[] => [{
-  type: 'table', eyebrow: 'Calendar', title: 'Calendar of activities.', columns: ['Date', 'Activity', 'Type', 'Place'],
-  rows: [...items].sort((a, b) => (a.data.date ?? '').localeCompare(b.data.date ?? ''))
-    .map((i) => [dateLabel(i.data.date ?? '', i.data.endDate), i.title, optionLabel('calendar', 'kind', i.data.kind ?? ''), i.data.place ?? '']),
+  type: 'calendar', eyebrow: 'Calendar', title: 'Calendar of activities.',
+  events: items.filter((i) => i.data.date).map((i) => ({
+    start: i.data.date ?? '', end: i.data.endDate || undefined, title: i.title,
+    kind: optionLabel('calendar', 'kind', i.data.kind ?? ''), detail: i.data.place || undefined,
+  })),
 }];
 
 const mediaCards = (eyebrow: string, title: string) => (items: Item[]): ContentBlock[] => [{
@@ -42,8 +44,9 @@ const mediaCards = (eyebrow: string, title: string) => (items: Item[]): ContentB
   items: items.map((i) => ({ title: i.title, description: i.data.details ?? '', href: i.data.url, linkLabel: 'Open' })),
 }];
 
-const membershipBlocks = (items: Item[]): ContentBlock[] => items.map((i) => ({
-  type: 'text', eyebrow: optionLabel('membership', 'section', i.data.section ?? ''), title: i.title,
+// One text block per entry; the section picks the eyebrow and which page shows it.
+const textBlocks = (page: ContentPage) => (items: Item[]): ContentBlock[] => items.map((i) => ({
+  type: 'text', eyebrow: optionLabel(page, 'section', i.data.section ?? ''), title: i.title,
   paragraphs: (i.data.body ?? '').split(/\n\s*\n/).map((p) => p.trim()).filter(Boolean),
 }));
 
@@ -60,8 +63,10 @@ const SOURCES: Record<string, Source> = {
   '/media/photos': { page: 'media', keep: kindIs('album'), build: mediaCards('Albums', 'Photo albums.') },
   '/media/videos': { page: 'media', keep: kindIs('video'), build: mediaCards('Videos', 'Videos.') },
   '/media/publications': { page: 'media', keep: kindIs('publication'), build: mediaCards('Publications', 'Publications.') },
-  '/membership/benefits': { page: 'membership', keep: sectionIn('benefits', 'fees'), build: membershipBlocks },
-  '/membership/join': { page: 'membership', keep: sectionIn('requirements', 'steps'), build: membershipBlocks },
+  '/membership/benefits': { page: 'membership', keep: sectionIn('benefits', 'fees'), build: textBlocks('membership') },
+  '/about/mission': { page: 'about', keep: sectionIn('mission'), build: textBlocks('about') },
+  '/about/history': { page: 'about', keep: sectionIn('history'), build: textBlocks('about') },
+  '/membership/join': { page: 'membership', keep: sectionIn('requirements', 'steps'), build: textBlocks('membership') },
   '/explore/trails': { page: 'trails', build: placeCards('Trails', 'Trail itineraries.', 'mountain') },
   '/explore/destinations': { page: 'destinations', build: placeCards('Destinations', 'Where we climb.', 'region') },
 };

@@ -17,6 +17,8 @@ npm run deploy:prod       # check → build → perf → production → prod par
 - No Cloudflare Git integration: deploys run from `scripts/deploy.mjs`, locally or via GitHub Actions ([branches](#branches--environments)).
 - Pages URL: `https://mms-official-site-1qd.pages.dev` (`-1qd` suffix: the plain name was taken).
 - No top-level `404.html` → Pages serves `index.html` for deep links (SPA). `public/{assets,images}/404.html` make missing files there a real 404, not cached HTML.
+- Headers (`public/_headers`): CSP, HSTS (1 year, no subdomains), cache rules. The post-deploy smoke run asserts HSTS and cache headers on the live site.
+- Search: `public/robots.txt` (blocks `/account`, `/admin`); `sitemap.xml` is generated at build from the route data (`tools/sitemap-plugin.ts`, public pages only). Each page sets a canonical link; any host but `www.metropolitanms.org` gets `noindex`.
 - Headers/cache: `public/_headers` (security headers, CSP enforced, `/assets` 1 yr immutable, `/images` 1 week).
 - Guards (`scripts/deploy.mjs`): check → build → bundle budget → deploy → prod parity → smoke (`main`). Smoke = the signed-out `tests/e2e/smoke.spec.ts` run against the live site (`npm run test:smoke`, `SMOKE_URL` to aim elsewhere); a failure fails the release run.
 - CI/CD per branch: [below](#branches--environments).

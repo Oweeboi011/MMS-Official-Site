@@ -1,5 +1,6 @@
 import type { Stat } from './content';
 import { glossary } from './glossary';
+import type { CalendarEvent } from '../lib/monthGrid';
 import { topMountainColumns, topMountains } from './topMountains';
 
 interface BlockHead {
@@ -21,6 +22,7 @@ export type ContentBlock = BlockHead & (
   | { type: 'people'; items: { role: string; name: string; note?: string }[] }
   | { type: 'quotes'; items: { quote: string; name: string; meta: string }[] }
   | { type: 'checklist'; items: string[] }
+  | { type: 'calendar'; events: CalendarEvent[] }
 );
 
 export const leaveNoTrace = [
@@ -248,15 +250,58 @@ export const subpageContent: Record<string, ContentBlock[]> = {
   ],
   '/explore/destinations': [
     {
-      type: 'cards', eyebrow: 'By region', title: 'Where we go.',
+      type: 'stats',
       items: [
-        { tag: 'Luzon', title: 'Cordillera', meta: 'Pulag · Ulap · Kibungan · Bakun', description: 'Pine forests, mossy trails, and the highest peaks in Luzon. Home of our major climbs.' },
-        { tag: 'Luzon', title: 'Southern Tagalog', meta: 'Batulao · Pico de Loro · Daraitan', description: 'Weekend-friendly trails within a few hours of Metro Manila. Ideal for first climbs.' },
-        { tag: 'Luzon', title: 'Central Luzon', meta: 'Tarak · Arayat · Pinatubo', description: 'Volcanic landscapes, ridges, and the famous Pinatubo crater lake.' },
-        { tag: 'Islands', title: 'Mindoro & Romblon', meta: 'Halcon · Guiting-Guiting', description: 'The hardest climbs in the country, reserved for experienced members.' },
-        { tag: 'Visayas', title: 'Negros', meta: 'Kanlaon · Talinis', description: 'Active volcanoes and rainforest. Climbs depend on PHIVOLCS advisories.' },
-        { tag: 'Mindanao', title: 'Mindanao', meta: 'Apo · Kitanglad · Dulang-dulang', description: 'The country’s highest summits and some of its oldest forests.' },
-        { tag: 'Abroad', title: 'International', meta: 'Kinabalu · Rinjani · Fuji', description: 'Special climbs abroad, open to members who meet the experience requirements.' },
+        { value: '7', label: 'Destination groups, from Luzon to abroad' },
+        { value: '2,954 MASL', label: 'Mt. Apo, the highest peak in the Philippines' },
+        { value: '4,095 m', label: 'Mt. Kinabalu in Sabah, Malaysia, a special climb' },
+      ],
+    },
+    {
+      type: 'cards', eyebrow: 'By region', title: 'Where we go.',
+      intro: 'Elevations are from the Top 100 list on the Mountains page. Trail classes and fees are set per climb.',
+      items: [
+        { tag: 'Luzon', title: 'Cordillera', meta: 'Pulag 2,922 MASL · Ulap · Kibungan · Bakun', description: 'Pine forests, mossy trails and sea-of-clouds sunrises. Mt. Pulag is the highest peak in Luzon. Summits are cold, so pack warm layers. Home of our major climbs.' },
+        { tag: 'Luzon', title: 'Southern Tagalog', meta: 'Batulao · Pico de Loro · Daraitan', description: 'Trails a few hours from Metro Manila, good for first climbs, day hikes and training. Weekends fill up, so reserve early.' },
+        { tag: 'Luzon', title: 'Central Luzon', meta: 'Tarak · Arayat · Pinatubo', description: 'Volcanic landscapes, ridges and the famous Pinatubo crater lake. Volcano trails follow PHIVOLCS advisories.' },
+        { tag: 'Islands', title: 'Mindoro & Romblon', meta: 'Halcon 2,582 MASL · Guiting-Guiting 2,051 MASL', description: 'Both rate 9/9 on the trail-class scale: steep, remote and demanding. Reserved for experienced members.' },
+        { tag: 'Visayas', title: 'Negros', meta: 'Kanlaon 2,465 MASL · Talinis 1,903 MASL', description: 'An active volcano and rainforest. Kanlaon climbs depend on PHIVOLCS advisories and can close at short notice.' },
+        { tag: 'Mindanao', title: 'Mindanao', meta: 'Apo 2,954 MASL · Dulangdulang 2,938 MASL · Kitanglad', description: 'The country’s highest summits and some of its oldest forests. Long travel, so these are multi-day major climbs.' },
+        { tag: 'Abroad', title: 'International', meta: 'Kinabalu 4,095 m · Fuji 3,776 m · Rinjani 3,726 m', description: 'Special climbs abroad, open to members who meet the experience requirements. Check passport validity and entry rules early.' },
+      ],
+    },
+    {
+      type: 'table', eyebrow: 'When to go', title: 'Seasons on the trail.',
+      columns: ['Months', 'Weather', 'What it means for a climb'],
+      rows: [
+        ['Nov – Feb', 'Cool and mostly dry (northeast monsoon, “amihan”)', 'Clear mornings and sea-of-clouds views in the Luzon highlands. Summits are cold: bring warm layers.'],
+        ['Mar – May', 'Hot and dry', 'Dry trails and strong midday sun. Start before dawn and carry extra water.'],
+        ['Jun – Oct', 'Rainy season; typhoons are most frequent Aug – Oct', 'Slippery trails, swollen river crossings and closures. Climbs can be postponed or cancelled at short notice.'],
+      ],
+    },
+    {
+      type: 'steps', eyebrow: 'Behind the schedule', title: 'From destination to climb.',
+      items: [
+        { title: 'Propose', description: 'The Climbs Committee picks destinations for the season and checks the trail class.' },
+        { title: 'Risk review', description: 'SART reviews the route, weather exposure and exit options before the climb is announced.' },
+        { title: 'Arrange', description: 'The committee coordinates permits, local guides and transport.' },
+        { title: 'Announce', description: 'The climb goes on the calendar and the Open Climbs page with its details.' },
+      ],
+    },
+    {
+      type: 'checklist', eyebrow: 'Choosing', title: 'Pick a destination that fits you.',
+      items: [
+        'New to hiking? Start with the Southern Tagalog day hikes.',
+        'Trail class 5–9 climbs are Advanced: join them after several moderate climbs.',
+        'Check PAGASA forecasts, and PHIVOLCS advisories before any volcano climb.',
+        'Going abroad? Check passport validity, visas and travel insurance months ahead.',
+      ],
+    },
+    {
+      type: 'text', eyebrow: 'Good to know', title: 'Trails change.',
+      paragraphs: [
+        'Typhoons, volcanic alerts and local government orders can close a trail or cancel a climb at short notice. Changes are posted on the Announcements page.',
+        'Always follow the park rules and the guides of the area, and practise Leave No Trace.',
       ],
     },
   ],
@@ -264,21 +309,20 @@ export const subpageContent: Record<string, ContentBlock[]> = {
   // ── Activities ─────────────────────────────────────────────
   '/activities/calendar': [
     {
-      type: 'table', eyebrow: 'Q4 2026', title: 'Calendar of activities.',
-      columns: ['Date', 'Activity', 'Category', 'Open to'],
-      rows: [
-        ['Oct 10–11', 'Mt. Marami open climb', 'Climb', 'Members & guests'],
-        ['Oct 17', 'BMCM 32 orientation', 'Training', 'Applicants'],
-        ['Oct 24–26', 'Kibungan Cross Country', 'Climb', 'Members & guests'],
-        ['Oct 31', 'Trail clean-up: Mt. Batulao', 'Conservation', 'Everyone'],
-        ['Nov 7–8', 'Mt. Timbak – Mt. Tabayoc', 'Climb', 'Members & guests'],
-        ['Nov 14', 'Wilderness First Aid (Day 1)', 'Training', 'Members'],
-        ['Nov 20–22', 'Mt. Pulag via Tawangan–Akiki', 'Climb', 'Members & guests'],
-        ['Nov 28–30', 'Bakun Trilogy', 'Climb', 'Members & guests'],
-        ['Nov 29 – Dec 2', 'Mt. Kinabalu', 'Special', 'Members'],
-        ['Dec 5', 'School supply drive: Tanay, Rizal', 'Outreach', 'Everyone'],
-        ['Dec 12–13', 'Nasugbu Trilogy', 'Climb', 'Members & guests'],
-        ['Dec 19', 'MMS Christmas party & awards night', 'Club', 'Members'],
+      type: 'calendar', eyebrow: 'Q4 2026', title: 'Calendar of activities.',
+      events: [
+        { start: '2026-10-10', end: '2026-10-11', title: 'Mt. Marami open climb', kind: 'Climb', detail: 'Members & guests' },
+        { start: '2026-10-17', title: 'BMCM 32 orientation', kind: 'Training', detail: 'Applicants' },
+        { start: '2026-10-24', end: '2026-10-26', title: 'Kibungan Cross Country', kind: 'Climb', detail: 'Members & guests' },
+        { start: '2026-10-31', title: 'Trail clean-up: Mt. Batulao', kind: 'Conservation', detail: 'Everyone' },
+        { start: '2026-11-07', end: '2026-11-08', title: 'Mt. Timbak – Mt. Tabayoc', kind: 'Climb', detail: 'Members & guests' },
+        { start: '2026-11-14', title: 'Wilderness First Aid (Day 1)', kind: 'Training', detail: 'Members' },
+        { start: '2026-11-20', end: '2026-11-22', title: 'Mt. Pulag via Tawangan–Akiki', kind: 'Climb', detail: 'Members & guests' },
+        { start: '2026-11-28', end: '2026-11-30', title: 'Bakun Trilogy', kind: 'Climb', detail: 'Members & guests' },
+        { start: '2026-11-29', end: '2026-12-02', title: 'Mt. Kinabalu', kind: 'Special', detail: 'Members' },
+        { start: '2026-12-05', title: 'School supply drive: Tanay, Rizal', kind: 'Outreach', detail: 'Everyone' },
+        { start: '2026-12-12', end: '2026-12-13', title: 'Nasugbu Trilogy', kind: 'Climb', detail: 'Members & guests' },
+        { start: '2026-12-19', title: 'MMS Christmas party & awards night', kind: 'Club', detail: 'Members' },
       ],
     },
   ],

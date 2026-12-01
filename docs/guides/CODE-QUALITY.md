@@ -23,6 +23,7 @@ flowchart LR
 | High | Bad patterns, dead logic | eslint + sonarjs | `eslint.config.js` | ✅ |
 | High | Banned API / forbidden imports | eslint | `eslint.config.js` | ✅ |
 | High | Cyclomatic ≤ 12, cognitive ≤ 15 | eslint | `eslint.config.js` | ✅ |
+| High | Accessibility patterns in JSX (alt text, roles, keyboard handlers) | eslint-plugin-jsx-a11y | `eslint.config.js` (3 rules off: they crash on our minimatch 11 override; axe e2e covers them) | ✅ |
 | High | Cycles, layers, orphans, dev deps in src | dependency-cruiser | `.config/dependency-cruiser.cjs` | ✅ |
 | High | Dead code, exports, types (models), deps | knip | `.config/knip.json` | ✅ |
 | High | Duplication > 1.5% (baseline 1.30%, 31 clones, 2026-11-24) | jscpd | `.config/jscpd.json` | ✅ |
@@ -42,7 +43,7 @@ Generated `src/frontend/data/{credits,topMountains}.ts`: excluded from lint + du
 | Component | `tests/component` | vitest + Testing Library | ContentBlocks, Gallery, Nav |
 | Integration | `tests/integration` | vitest + Testing Library | every route, redirects, page flows |
 | Security rules | `tests/integration/rules.emulator.mjs` | Firebase emulators (Java), `npm run test:rules` | Firestore + Storage rules: money, roster, private files; Quality Gates only |
-| Signed-in e2e | `tests/e2e/signedin.spec.ts` | Playwright on the Vite dev server + Auth and Firestore emulators (Java), `npm run test:e2e:signedin` | Real sign-in as an officer and as a plain member; the tracker with axe incl. colour contrast (jsdom cannot see contrast); Quality Gates job **Signed-in E2E** (not required yet) |
+| Signed-in e2e | `tests/e2e/signedin.spec.ts` | Playwright on the Vite dev server + Auth and Firestore emulators (Java), `npm run test:e2e:signedin` | Real sign-in as an officer and as a plain member; every `/account` and `/admin` page as an admin on phone and desktop (`signedin-pages.spec.ts`: axe, sideways scroll, tap targets, h1); the tracker with axe incl. colour contrast (jsdom cannot see contrast); Quality Gates job **Signed-in E2E** (not required yet) |
 | Parity | `tests/parity`, `scripts/prod-parity.mjs` | vitest todos, node | Open Climbs feature gaps; live = local build |
 | E2E | `tests/e2e` | Playwright (Chromium) | smoke on the real build; axe WCAG 2.1 AA on key pages, light (`a11y.spec.ts`) and dark (`a11y-dark.spec.ts`, 22 routes) |
 | Colours | `src/frontend/styles/global.css` | tokens | Never hard-code white or the brand colours: surfaces use `--surface`, text uses `--ink` and `--muted`, brand colours used as text use `--navy-ink`, `--red-ink`, `--green-ink`, dark fills with white text use `--ink-solid`, focus rings and focus borders use `--focus`, stronger borders use `--line-strong` and `--line-hover`, a section accent used as text goes through `accentVars` (`lib/accent.ts`). Dark theme = overrides in one `prefers-color-scheme: dark` block |

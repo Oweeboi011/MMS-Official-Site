@@ -1,9 +1,9 @@
-import { gallery } from '../data/content';
 import { asset } from '../lib/asset';
-import { useSiteSettings } from '../services/useSiteData';
+import { useGallery, useSiteSettings } from '../services/useSiteData';
 
 export default function Gallery() {
   const { photoAlbumsUrl } = useSiteSettings();
+  const gallery = useGallery();
   return (
     <section className="section" id="gallery">
       <div className="shell">

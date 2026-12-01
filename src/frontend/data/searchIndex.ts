@@ -18,6 +18,7 @@ function blockText(b: ContentBlock): (string | undefined)[] {
     case 'people': return [...head, ...b.items.flatMap((p) => [p.role, p.name, p.note])];
     case 'quotes': return [...head, ...b.items.flatMap((q) => [q.quote, q.name, q.meta])];
     case 'checklist': return [...head, ...b.items];
+    case 'calendar': return [...head, ...b.events.flatMap((e) => [e.title, e.kind, e.detail])];
   }
 }
 

@@ -34,3 +34,32 @@ test('committee tasks asks signed-out visitors to sign in', async ({ page }) => 
   await page.goto('/account/tasks');
   await expect(page.getByText('Sign in to see the committee tasks.')).toBeVisible();
 });
+
+for (const [path, title] of [
+  ['/', 'MMS | Metropolitan Mountaineering Society'],
+  ['/search', 'Find a page | MMS'],
+  ['/credits', 'Credits | MMS'],
+  ['/privacy', 'Privacy Notice | MMS'],
+  ['/no-such-page', 'Page not found | MMS'],
+] as const) {
+  test(`${path} has its own tab title`, async ({ page }) => {
+    await page.goto(path);
+    await expect(page).toHaveTitle(title);
+  });
+}
+
+// Cloudflare applies public/_headers; the local preview server does not, so these run against the deployed site only.
+test.describe('response headers', () => {
+  // Skipped locally on purpose: no Cloudflare in front of the preview server.
+  test.skip(({ baseURL }) => !baseURL || /localhost|127\.0\.0\.1/.test(baseURL), 'needs Cloudflare');
+
+  test('sends HSTS', async ({ request }) => {
+    expect((await request.get('/')).headers()['strict-transport-security']).toMatch(/max-age=\d{7,}/);
+  });
+
+  for (const [path, cache] of [['/', /max-age=0/], ['/manifest.webmanifest', /max-age=\d+/], ['/icons/icon-192.png', /max-age=\d+/]] as const) {
+    test(`${path} has an explicit cache policy`, async ({ request }) => {
+      expect((await request.get(path)).headers()['cache-control']).toMatch(cache);
+    });
+  }
+});
