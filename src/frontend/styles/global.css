@@ -403,7 +403,7 @@ footer { padding: 44px 0 95px; color: rgba(255,255,255,.72); background: #09121b
 /* Program pages */
 .page-hero { min-height: 56svh; }
 @media (min-width: 760px) { .page-hero { min-height: 72svh; } }
-.page-hero h1 { font-size: clamp(2.8rem, 11vw, 6.4rem); line-height: .9; }
+.page-hero h1 { font-size: clamp(2.2rem, 9.5vw, 6.4rem); line-height: .9; overflow-wrap: anywhere; }
 .page-facts { padding-bottom: 0; }
 .page-facts .stats { margin-top: 0; }
 .page-facts .stat strong { color: var(--accent-ink, var(--navy-ink)); }
