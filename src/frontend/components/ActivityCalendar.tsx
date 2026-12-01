@@ -6,12 +6,16 @@ import ActivityTimeline from './ActivityTimeline';
 import CalendarGrid, { dayTitle, kindClass } from './CalendarGrid';
 import EventDetails from './EventDetails';
 
+const eventKey = (e: CalendarEvent) => `${e.start}-${e.title}`;
+
 // Month calendar with the chosen day's activities under it, then the full timeline.
 export default function ActivityCalendar({ events }: { events: CalendarEvent[] }) {
   const [today] = useState(() => manilaDay(new Date()));
   const [month, setMonth] = useState<Month>(() => initialMonth(events, today));
   const [selected, setSelected] = useState<string | null>(() => firstEventDay(events, initialMonth(events, today)));
-  const [open, setOpen] = useState<CalendarEvent | null>(null);
+  const [openKey, setOpenKey] = useState<string | null>(null);
+  const open = events.find((e) => eventKey(e) === openKey); // looked up live, so edits or removals show at once
+  const setOpen = (e: CalendarEvent) => setOpenKey(eventKey(e));
   const goTo = (by: number) => {
     const next = shiftMonth(month, by);
     setMonth(next);
@@ -38,7 +42,7 @@ export default function ActivityCalendar({ events }: { events: CalendarEvent[] }
       </div>
       <h3 className="cal-heading">Timeline</h3>
       <ActivityTimeline events={events} today={today} onOpen={setOpen} />
-      {open && <EventDetails event={open} onClose={() => setOpen(null)} />}
+      {open && <EventDetails event={open} onClose={() => setOpenKey(null)} />}
     </>
   );
 }

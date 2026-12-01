@@ -347,7 +347,7 @@ export const subpageContent: Record<string, ContentBlock[]> = {
       items: [
         { tag: 'March', title: 'Anniversary celebration', description: 'MMS celebrates its founding every March. The 30th anniversary was held on March 16, 2024.' },
         { tag: 'May', title: 'Sportsfest', description: 'A weekend of traditional games where the Four Tribes compete for the championship.' },
-        { tag: 'June', title: 'Beachineering', description: 'The annual beach outing that closes the training season, just before BMC graduation.' },
+        { tag: 'May–June', title: 'Beachineering', description: 'The annual beach outing that closes the training season, just before BMC graduation.' },
         { tag: 'BMC season', title: 'MMS Kiddie Camp', description: 'An outdoor camp for kids, first held at Mt. Makiling in 2000 for the Don Bosco Youth Group.' },
         { tag: 'December', title: 'Christmas party & oath taking', description: 'The year-end gathering with Awards Night and the oath taking of new members.' },
       ],
