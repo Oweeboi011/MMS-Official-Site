@@ -1039,9 +1039,6 @@ h1:focus { outline: none; }
 /* Task board: status columns with coloured headers, collapsible lanes per person or committee, edit panel beside it. */
 .board-group { display: inline-flex; align-items: center; gap: 6px; margin-left: 8px; font-weight: 700; }
 .task-board { display: grid; gap: 18px; }
-.task-split { display: grid; gap: 22px; align-items: start; }
-@media (min-width: 1100px) { .task-split { grid-template-columns: minmax(0, 1fr) 400px; } .task-panel { position: sticky; top: 96px; } }
-.task-panel { padding: 18px; border: 1px solid var(--line); border-radius: 16px; background: var(--surface); box-shadow: 0 8px 24px rgba(16,26,36,.08); }
 .board-lane { --lane-hue: calc(var(--lane, 0) * 60); border-left: 5px solid hsl(var(--lane-hue) 55% 45%); padding-left: 12px; }
 .board-lane > summary { cursor: pointer; list-style: none; }
 .board-lane > summary::-webkit-details-marker { display: none; }
@@ -1097,8 +1094,6 @@ h1:focus { outline: none; }
 .task-main .register-form { display: flex; flex-wrap: wrap; gap: 8px 14px; margin: 6px 0 10px; }
 .task-main .register-form .editor-field { flex: 0 1 200px; margin: 0; }
 .task-main .register-form select { min-height: 38px; }
-.task-split .board-cols { grid-template-columns: repeat(4, minmax(150px, 1fr)); }
-.task-split .board-card { padding: 8px 10px; }
 .board-lane.is-flat { padding: 0; border: 0; }
 .task-checklist-editor .editor-field { display: grid; grid-template-columns: 24px minmax(0, 1fr) auto; align-items: center; gap: 8px; margin: 0 0 8px; }
 .task-checklist-editor input[type="checkbox"] { width: 20px; min-height: 20px; height: 20px; margin: 0; }
@@ -1156,3 +1151,21 @@ h1:focus { outline: none; }
 .gantt .tl-meta > .climb-muted { font-size: .72rem; line-height: 1.25; }
 .gantt .tl-row { min-height: 52px; }
 .gantt .task-overdue { justify-self: start; padding: 1px 8px; font-size: .68rem; }
+
+/* Project timeline: lane summary bar and milestone diamonds. */
+.gantt .tl-row.is-summary { min-height: 30px; border-bottom: 0; }
+.gantt .is-summary .tl-meta { padding: 2px 8px; }
+.tl-summary { position: absolute; top: 9px; height: 10px; border-radius: 2px; background: rgba(16, 26, 36, .22); border-left: 3px solid var(--ink); border-right: 3px solid var(--ink); overflow: hidden; }
+.tl-summary::after { content: ""; position: absolute; inset: 0 auto 0 0; width: calc(var(--p, 0) * 1%); background: var(--ink); }
+.gantt .tl-bar.is-milestone { top: 5px; bottom: 5px; border-radius: 3px; transform: rotate(45deg) scale(.8); min-width: 18px; }
+.gantt .tl-bar.is-milestone .tl-handle { display: none; }
+
+/* Committee members page. */
+.committee-grid { display: grid; gap: 16px; }
+@media (min-width: 900px) { .committee-grid { grid-template-columns: repeat(3, 1fr); align-items: start; } }
+.committee-box { padding: 14px 16px; border: 1px solid var(--line); border-radius: 16px; background: var(--surface); }
+.committee-box h2 { margin: 0 0 8px; font-size: 1.1rem; }
+.committee-members { display: grid; gap: 4px; margin: 0 0 12px; padding: 0; list-style: none; }
+.committee-members li { display: flex; justify-content: space-between; gap: 8px; align-items: center; padding: 6px 0; border-bottom: 1px solid var(--line); }
+.committee-add { display: grid; gap: 8px; }
+.committee-add select { min-height: 40px; width: 100%; }

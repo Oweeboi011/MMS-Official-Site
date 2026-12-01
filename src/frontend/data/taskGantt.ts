@@ -68,3 +68,13 @@ export function resizeDates(t: Pick<Task, 'startDate' | 'dueDate'>, edge: 'start
 
 // Pixels to whole days.
 export const daysFromPx = (dx: number, px: number): number => (px > 0 ? Math.round(dx / px) : 0);
+
+// One line for a lane or project: its overall span, how many tasks are finished, and the share done.
+export interface LaneSummary { start: number; end: number; total: number; done: number; percent: number }
+
+export function laneSummary(tasks: Task[]): LaneSummary | null {
+  const spans = tasks.map(spanOf).filter((s): s is { start: number; end: number } => s !== null);
+  if (!spans.length || !tasks.length) return null;
+  const done = tasks.filter((t) => t.status === 'done').length;
+  return { start: Math.min(...spans.map((s) => s.start)), end: Math.max(...spans.map((s) => s.end)), total: tasks.length, done, percent: Math.round((done / tasks.length) * 100) };
+}

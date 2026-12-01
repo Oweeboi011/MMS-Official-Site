@@ -85,3 +85,17 @@ describe('search and old done tasks', () => {
     expect(shownTasks(all, view, 'print', true, now)).toEqual({ shown: [], hidden: 1 });
   });
 });
+
+describe('project lanes', () => {
+  const linked = [
+    task({ id: 'p1', title: 'Permit', link: '/climbs/pulag', startDate: '2026-12-10', dueDate: '2026-12-12' }),
+    task({ id: 'p2', title: 'Transport', link: '/climbs/pulag', startDate: '2026-12-01', dueDate: '2026-12-05' }),
+    task({ id: 'p3', title: 'Banner', link: '/climbs/marami', startDate: '2026-11-20', dueDate: '2026-11-25' }),
+    task({ id: 'p4', title: 'Admin', startDate: '2026-11-01', dueDate: '2026-11-02' }),
+  ];
+
+  it('groups tasks by what they link to, earliest project first, no project last, named from the climb list', () => {
+    const lanes = boardLanes(linked, 'project', { '/climbs/pulag': 'Mt. Pulag (Dec 10-12)' });
+    expect(lanes.map((l) => [l.label, l.tasks.length])).toEqual([['/climbs/marami', 1], ['Mt. Pulag (Dec 10-12)', 2], ['No project', 1]]);
+  });
+});

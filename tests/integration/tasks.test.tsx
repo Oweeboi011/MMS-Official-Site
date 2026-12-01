@@ -115,7 +115,7 @@ describe('task tracker table', () => {
     expect(await screen.findByText(/Title is required/)).toBeInTheDocument();
     fireEvent.change(screen.getByLabelText('Title *'), { target: { value: 'Order patches' } });
     fireEvent.change(screen.getByLabelText('Committee *'), { target: { value: 'tcom' } });
-    fireEvent.change(screen.getByLabelText('Owner'), { target: { value: 'u2' } });
+    fireEvent.change(within(screen.getByRole('dialog', { name: 'New task' })).getByLabelText('Owner'), { target: { value: 'u2' } });
     fireEvent.click(screen.getByRole('button', { name: 'Save task' }));
     await vi.waitFor(() => expect(calls.saved).toEqual([{
       id: undefined,
@@ -171,7 +171,7 @@ describe('task tracker table', () => {
     renderAt('/account/tasks');
     await screen.findByText('Plan training', {}, { timeout: 5000 });
     fireEvent.click(within(rowFor('Plan training')).getByRole('button', { name: 'Edit' }));
-    fireEvent.change(screen.getByLabelText('Status'), { target: { value: 'blocked' } });
+    fireEvent.change(within(screen.getByRole('dialog', { name: 'Edit Plan training' })).getByLabelText('Status'), { target: { value: 'blocked' } });
     fireEvent.click(screen.getByRole('button', { name: 'Save task' }));
     await vi.waitFor(() => expect(calls.saved).toHaveLength(1));
     // Exactly the stored fields: id and updatedAt in the payload would be rejected by the rules.
@@ -507,11 +507,11 @@ describe('task tracker table', () => {
       expect(screen.queryByText('Book venue')).not.toBeInTheDocument();
     });
 
-    it('opens a task in a panel beside the board, which stays on screen', async () => {
+    it('opens a task in a modal over the board', async () => {
       renderAt('/admin/tasks');
       await screen.findByText('Book venue', {}, { timeout: 5000 });
       fireEvent.click(screen.getByRole('button', { name: 'Book venue' }));
-      const panel = await screen.findByRole('complementary', { name: 'Edit Book venue' });
+      const panel = await screen.findByRole('dialog', { name: 'Edit Book venue' });
       expect(within(panel).getByLabelText('Title *')).toHaveValue('Book venue');
       expect(screen.getByRole('button', { name: 'Plan training' })).toBeInTheDocument();
     });
@@ -521,7 +521,7 @@ describe('task tracker table', () => {
       await screen.findByText('Book venue', {}, { timeout: 5000 });
       fireEvent.click(screen.getByRole('button', { name: '+ Add task to Blocked' }));
       fireEvent.click(screen.getByRole('button', { name: 'More options' }));
-      const panel = await screen.findByRole('complementary', { name: 'New task' });
+      const panel = await screen.findByRole('dialog', { name: 'New task' });
       expect(within(panel).getByLabelText('Status')).toHaveValue('blocked');
     });
 
@@ -529,7 +529,7 @@ describe('task tracker table', () => {
       renderAt('/admin/tasks');
       await screen.findByText('Book venue', {}, { timeout: 5000 });
       fireEvent.click(screen.getByRole('button', { name: 'Plan training' }));
-      const panel = await screen.findByRole('complementary', { name: 'Edit Plan training' });
+      const panel = await screen.findByRole('dialog', { name: 'Edit Plan training' });
       const owner = within(panel).getByLabelText('Owner');
       expect(within(within(owner).getByRole('group', { name: 'TCom members' })).getByRole('option', { name: 'Ben' })).toBeInTheDocument();
       expect(within(within(owner).getByRole('group', { name: 'Other people' })).getByRole('option', { name: 'Ana' })).toBeInTheDocument();
@@ -545,7 +545,7 @@ describe('task tracker table', () => {
       renderAt('/admin/tasks');
       await screen.findByText('Book venue', {}, { timeout: 5000 });
       fireEvent.click(screen.getByRole('button', { name: 'Book venue' }));
-      const panel = await screen.findByRole('complementary', { name: 'Edit Book venue' });
+      const panel = await screen.findByRole('dialog', { name: 'Edit Book venue' });
       expect(within(panel).getByRole('option', { name: 'Cara (not in a group)' })).toBeInTheDocument();
       fireEvent.change(within(panel).getByLabelText('Owner'), { target: { value: 'u7' } });
       fireEvent.click(within(panel).getByRole('button', { name: 'Save task' }));
@@ -571,7 +571,7 @@ describe('task tracker table', () => {
       fireEvent.submit(title.closest('form') as HTMLFormElement);
       await act(async () => { await Promise.resolve(); });
       expect(calls.saved).toMatchObject([{ input: { title: 'Call the LGU', status: 'blocked', committee: 'execom' } }]);
-      expect(screen.queryByRole('complementary', { name: 'New task' })).not.toBeInTheDocument();
+      expect(screen.queryByRole('dialog', { name: 'New task' })).not.toBeInTheDocument();
     });
 
     it('finds tasks by title or owner with the search box', async () => {
@@ -598,7 +598,7 @@ describe('task tracker table', () => {
       fireEvent.change(screen.getByLabelText('Group by'), { target: { value: 'owner' } });
       fireEvent.click(screen.getAllByRole('button', { name: '+ Add task to To do' })[0]);
       fireEvent.click(screen.getByRole('button', { name: 'More options' }));
-      const panel = await screen.findByRole('complementary', { name: 'New task' });
+      const panel = await screen.findByRole('dialog', { name: 'New task' });
       expect(within(panel).getByLabelText('Owner')).toHaveValue('u1'); // lanes run A to Z: Ana first
     });
   });

@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState, type CSSProperties, type KeyboardEvent, type PointerEvent } from 'react';
 import { boardLanes, type GroupBy } from '../../data/taskBoard';
-import { dayCells, dayNum, daysFromPx, ganttRange, mondayIndex, monthSegments, PX, SCALES, spanOf, type Scale } from '../../data/taskGantt';
+import { dayCells, dayNum, daysFromPx, ganttRange, isoOf, laneSummary, mondayIndex, monthSegments, PX, SCALES, spanOf, type Scale } from '../../data/taskGantt';
 import { parseChecklist } from '../../data/taskExtras';
 import { COMMITTEES, STATUSES, isOverdue, type Task } from '../../data/tasks';
 import DueNote from './DueNote';
@@ -83,7 +83,7 @@ function Bar({ task, from, px, busy, onEdit, onMove, onResize }: BarProps) {
   };
   return (
     <span
-      className={`tl-bar is-${task.status} is-${task.committee}`}
+      className={`tl-bar is-${task.status} is-${task.committee}${days === 1 ? ' is-milestone' : ''}`}
       style={{ left: `${left}px`, width: `${Math.max(width, px)}px`, '--p': progressOf(task) } as CSSProperties}
       role="button" tabIndex={busy ? -1 : 0} aria-disabled={busy} title={tooltip(task)} data-progress={progressOf(task)}
       aria-label={`Move ${task.title}: arrow keys change its dates by a day, Shift by a week`}
@@ -127,15 +127,30 @@ function Header({ from, to, px, scale }: HeaderProps) {
   );
 }
 
+// The lane as a whole, like a project's summary bar: first start to last due, filled by the share of tasks done.
+function LaneSummaryRow({ tasks, label, from, px }: { tasks: Task[]; label: string; from: number; px: number }) {
+  const sum = laneSummary(tasks);
+  if (!sum) return null;
+  const text = `${label}: ${sum.total} ${sum.total === 1 ? 'task' : 'tasks'}, ${sum.percent}% done, ${isoOf(sum.start)} to ${isoOf(sum.end)}`;
+  return (
+    <div className="tl-row is-summary">
+      <div className="tl-meta"><span className="climb-muted">{sum.done}/{sum.total} done · {sum.percent}%</span></div>
+      <div className="tl-track">
+        <span className="tl-summary" role="img" aria-label={text} style={{ left: `${(sum.start - from) * px}px`, width: `${(sum.end - sum.start + 1) * px}px`, '--p': sum.percent } as CSSProperties} />
+      </div>
+    </div>
+  );
+}
+
 interface Props {
-  tasks: Task[]; today: string; busy: boolean; groupBy?: GroupBy;
+  tasks: Task[]; today: string; busy: boolean; groupBy?: GroupBy; projects?: Record<string, string>;
   onEdit: (t: Task) => void; onMove: (t: Task, days: number) => void; onResize: (t: Task, edge: Edge, days: number) => void;
 }
 
 // A Gantt chart: task names stay on the left while the chart scrolls; bars run from start to due on a day grid with a month
 // and day header, weekends shaded and today marked. Lanes follow Group by (committee or person). The text beside each bar
 // carries the same facts for screen readers.
-export default function TaskTimeline({ tasks, today, busy, groupBy = 'committee', onEdit, onMove, onResize }: Props) {
+export default function TaskTimeline({ tasks, today, busy, groupBy = 'committee', projects, onEdit, onMove, onResize }: Props) {
   const [scale, setScale] = useState<Scale>('week');
   const scroller = useRef<HTMLDivElement | null>(null);
   const [width, setWidth] = useState(0);
@@ -150,7 +165,7 @@ export default function TaskTimeline({ tasks, today, busy, groupBy = 'committee'
   const undated = tasks.filter((t) => !spanOf(t));
   const { from, to } = ganttRange(dated, today, Math.max(42, Math.ceil((width - NAME_WIDTH) / px))); // fill the screen, scroll beyond it
   const total = to - from + 1;
-  const lanes = boardLanes(dated, groupBy === 'none' ? 'committee' : groupBy);
+  const lanes = boardLanes(dated, groupBy === 'none' ? 'committee' : groupBy, projects);
   const todayX = (dayNum(today) - from) * px + px / 2;
   const goToday = () => scroller.current?.scrollTo?.({ left: Math.max(0, todayX - 160), behavior: 'smooth' });
   const chart = { '--px': `${px}px`, '--chart': `${total * px}px`, '--name': `${NAME_WIDTH}px` } as CSSProperties;
@@ -172,6 +187,7 @@ export default function TaskTimeline({ tasks, today, busy, groupBy = 'committee'
           {lanes.map((lane) => (
             <details key={lane.key} className="gantt-laneBox" open>
               <summary><h2 className="gantt-lane">{lane.label}</h2></summary>
+              <LaneSummaryRow tasks={lane.tasks} label={lane.label} from={from} px={px} />
               <ul className="tl-rows">
                 {lane.tasks.map((task) => (
                   <li key={task.id} className="tl-row">

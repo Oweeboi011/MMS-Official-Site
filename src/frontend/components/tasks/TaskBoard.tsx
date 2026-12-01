@@ -7,7 +7,7 @@ import DueNote from './DueNote';
 const committeeLabel = (key: string) => COMMITTEES.find(([k]) => k === key)?.[1] ?? key;
 
 interface Props {
-  tasks: Task[]; groupBy: GroupBy; today: string; busy: boolean; staleOwner: (t: Task) => boolean; selectedId?: string;
+  tasks: Task[]; groupBy: GroupBy; projects?: Record<string, string>; today: string; busy: boolean; staleOwner: (t: Task) => boolean; selectedId?: string;
   onEdit: (t: Task) => void; onStatus: (t: Task, status: Task['status']) => void; onAdd: (initial: Partial<TaskInput>) => void; onQuickAdd: (input: Partial<TaskInput>) => void;
 }
 
@@ -81,7 +81,7 @@ function preset(lane: Lane, groupBy: GroupBy, status: Task['status']): Partial<T
 
 // Columns are the four statuses, lanes are people or committees. Drag a card to another column, or use its Move select
 // (keyboard and screen readers). Click a card to edit it.
-export default function TaskBoard({ tasks, groupBy, today, busy, staleOwner, selectedId, onEdit, onStatus, onAdd, onQuickAdd }: Props) {
+export default function TaskBoard({ tasks, groupBy, projects, today, busy, staleOwner, selectedId, onEdit, onStatus, onAdd, onQuickAdd }: Props) {
   const [dragging, setDragging] = useState<{ task: Task; lane: string } | null>(null);
   const [over, setOver] = useState('');
   // A card moves between status columns within its own lane (a person's lane never changes the owner).
@@ -91,7 +91,7 @@ export default function TaskBoard({ tasks, groupBy, today, busy, staleOwner, sel
     setOver('');
     if (drag && drag.lane === laneKey && drag.task.status !== status) onStatus(drag.task, status);
   };
-  const lanes = boardLanes(tasks, groupBy);
+  const lanes = boardLanes(tasks, groupBy, projects);
   const ColumnHeading = groupBy === 'none' ? 'h2' : 'h3'; // the page has an h1 only; columns sit one level below a lane heading
   return (
     <div className="task-board">

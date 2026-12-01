@@ -1,4 +1,4 @@
-import { dayCells, dayNum, daysFromPx, ganttRange, isoOf, mondayIndex, monthSegments, resizeDates, spanOf } from '../../src/frontend/data/taskGantt';
+import { dayCells, dayNum, daysFromPx, ganttRange, isoOf, laneSummary, mondayIndex, monthSegments, resizeDates, spanOf } from '../../src/frontend/data/taskGantt';
 import type { Task } from '../../src/frontend/data/tasks';
 
 const task = (patch: Partial<Task>): Task => ({
@@ -78,5 +78,24 @@ describe('pixels to days', () => {
     expect(daysFromPx(30, 14)).toBe(2);
     expect(daysFromPx(-8, 14)).toBe(-1);
     expect(daysFromPx(100, 0)).toBe(0);
+  });
+});
+
+describe('lane summary', () => {
+  it('spans the first start to the last due and counts what is done', () => {
+    const sum = laneSummary([
+      task({ startDate: '2026-12-01', dueDate: '2026-12-05', status: 'done' }),
+      task({ startDate: '2026-12-03', dueDate: '2026-12-10' }),
+      task({ dueDate: '2026-12-08', status: 'done' }),
+      task({ status: 'todo' }),
+    ]);
+    expect(sum).toMatchObject({ total: 4, done: 2, percent: 50 });
+    expect(sum && isoOf(sum.start)).toBe('2026-12-01');
+    expect(sum && isoOf(sum.end)).toBe('2026-12-10');
+  });
+
+  it('has none for no tasks or no dates', () => {
+    expect(laneSummary([])).toBeNull();
+    expect(laneSummary([task({})])).toBeNull();
   });
 });
