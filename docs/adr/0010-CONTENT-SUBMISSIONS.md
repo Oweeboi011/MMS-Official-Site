@@ -29,6 +29,7 @@ Several public pages are fixed text in code (the site map marks them Sample copy
 - Only reviewers set `reviewedBy`. A TCom entry the submitter publishes has none; the audit log still records it.
 - Entry `data` holds only each page's known fields, with the same length limits in the rules and the form.
 - Every submit, approve and reject writes to the audit log.
+- **Calendar mixes** (2026-12-02, owner): the planned sample events stay; a published event replaces only the sample with the same title or dates. Reviewers can publish all planned events at once (Page content → **Publish the N planned calendar events**). Other pages still swap sample for real entries whole.
 
 ## Why
 

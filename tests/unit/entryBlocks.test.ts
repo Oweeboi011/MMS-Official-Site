@@ -1,4 +1,4 @@
-import { dateLabel, eventDraft, entryBlocks, entryPageOf } from '../../src/frontend/data/entryBlocks';
+import { dateLabel, eventDraft, samplesLeft, withSampleEvents, entryBlocks, entryPageOf } from '../../src/frontend/data/entryBlocks';
 
 describe('dateLabel', () => {
   it('writes one day, a range in a month, and a range across months', () => {
@@ -53,5 +53,19 @@ describe('entryBlocks', () => {
   it('fills a new calendar entry from a sample event, known fields only', () => {
     expect(eventDraft({ start: '2026-12-12', end: '2026-12-13', title: 'Nasugbu Trilogy', detail: 'Members' }))
       .toEqual({ page: 'calendar', title: 'Nasugbu Trilogy', data: { date: '2026-12-12', endDate: '2026-12-13', place: 'Members' } });
+  });
+
+  it('maps a sample event type to its entry type', () => {
+    expect(eventDraft({ start: '2026-10-31', title: 'Clean-up', kind: 'Conservation' }).data.kind).toBe('conservation');
+    expect(eventDraft({ start: '2026-12-19', title: 'Party', kind: 'Organization' }).data.kind).toBe('event');
+  });
+
+  it('keeps sample events a published event does not stand for', () => {
+    const samples = [{ start: '2026-10-10', title: 'Marami' }, { start: '2026-10-17', title: 'Orientation' }, { start: '2026-10-24', end: '2026-10-26', title: 'Kibungan' }];
+    expect(samplesLeft(samples, [{ start: '2026-10-11', title: 'marami ' }, { start: '2026-10-24', end: '2026-10-26', title: 'Kibungan Cross Country' }]).map((e) => e.title)).toEqual(['Orientation']);
+    const sample = [{ type: 'calendar' as const, title: 'Calendar of activities.', events: samples.map((e) => ({ ...e, kind: 'Climb' })) }];
+    const live = [{ type: 'calendar' as const, title: 'Calendar of activities.', events: [{ start: '2026-10-12', title: 'Marami', kind: 'Climb or hike', entryId: 'e1' }] }];
+    const merged = withSampleEvents(live, sample)[0] as { events: { title: string; entryId?: string }[] };
+    expect(merged.events.map((e) => `${e.title}${e.entryId ? '*' : ''}`)).toEqual(['Marami*', 'Orientation', 'Kibungan']);
   });
 });

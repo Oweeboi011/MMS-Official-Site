@@ -6,9 +6,12 @@ import { useAdminList } from '../components/admin/useAdminList';
 import PageHero from '../components/PageHero';
 import SignInForm from '../components/SignInForm';
 import { STATUS_LABEL, entryActions, entrySummary, type Entry } from '../data/contentEntries';
+import { eventDraft, samplesLeft } from '../data/entryBlocks';
+import { subpageContent } from '../data/subpages';
 import { CONTENT_PAGES, hasContentRights, isContentReviewer, rightsFor } from '../data/contentRights';
 import { ENTRY_LIMIT, loadEntries, removeEntry, reviewEntry, saveEntry } from '../services/contentEntries';
 import type { Account } from '../services/auth';
+import { forgetPublicData } from '../services/publicData';
 import { uploadPoster } from '../services/uploads';
 import { useAccount } from '../services/useAccount';
 
@@ -31,6 +34,24 @@ function Row({ entry, account, busy, canReview, onEdit, run }: { entry: Entry; a
         {can.remove && <button type="button" className="chip" disabled={busy} onClick={() => void run(() => removeEntry(entry))}>Delete</button>}
       </div></td>
     </tr>
+  );
+}
+
+const PLANNED = (subpageContent['/activities/calendar'] ?? []).flatMap((b) => (b.type === 'calendar' ? b.events : []));
+
+// Reviewers turn the planned (sample) calendar into real entries in one go, so each event can be edited from its modal.
+function PublishPlanned({ account, rows, busy, run }: { account: Account; rows: Entry[]; busy: boolean; run: (a: () => Promise<void>) => Promise<boolean> }) {
+  const left = samplesLeft(PLANNED, rows.filter((e) => e.page === 'calendar').map((e) => ({ start: e.data.date ?? '', end: e.data.endDate, title: e.title })));
+  if (!left.length) return null;
+  const publishAll = async () => {
+    for (const event of left) await saveEntry(account, { ...eventDraft(event), status: 'published' }, true);
+    forgetPublicData();
+  };
+  return (
+    <p className="editor-actions">
+      <button type="button" className="btn" disabled={busy} onClick={() => void run(publishAll)}>Publish the {left.length} planned calendar events</button>
+      <span className="climb-muted">Makes each sample event a real entry you can edit.</span>
+    </p>
   );
 }
 
@@ -62,6 +83,7 @@ function Entries({ account }: { account: Account }) {
       ) : (
         <p><button type="button" className="btn btn-primary" onClick={() => setEditing('new')}>New entry</button></p>
       )}
+      {canReview && <PublishPlanned account={account} rows={rows} busy={busy} run={run} />}
       <ListNotes message={message} canReview={canReview} rows={rows} />
       {rows.length === 0 ? <p>No entries yet.</p> : (
         <DataTable caption="Your page content entries" head={['Entry', 'Page', 'Status', 'Details', 'Actions']}>

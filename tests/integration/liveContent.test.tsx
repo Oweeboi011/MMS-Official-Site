@@ -45,7 +45,7 @@ describe('pages read site content from Firestore', () => {
     expect((await screen.findAllByText('Mt. Marami open climb')).length).toBeGreaterThan(0); // sample while nothing is published
   });
 
-  it('replaces the sample calendar when entries are published', async () => {
+  it('mixes published events into the planned calendar, each replacing its sample', async () => {
     live.entries = [
       { title: 'Pulag climb', data: { date: '2026-12-12', endDate: '2026-12-13', kind: 'climb', place: 'Benguet' } },
       { title: 'Training day', data: { date: '2026-12-05', kind: 'training' } },
@@ -53,7 +53,8 @@ describe('pages read site content from Firestore', () => {
     renderAt('/activities/calendar');
     expect((await screen.findAllByText('Pulag climb')).length).toBeGreaterThan(0);
     expect(screen.getAllByText('Dec 12–13').length).toBeGreaterThan(0);
-    expect(screen.queryByText('Mt. Marami open climb')).not.toBeInTheDocument();
+    expect(screen.queryByText('Nasugbu Trilogy')).not.toBeInTheDocument(); // same dates: Pulag climb stands for it
+    expect(screen.getAllByText('Mt. Kinabalu').length).toBeGreaterThan(0); // other planned events stay
   });
 
   it('shows published video entries on a page that has no sample content', async () => {

@@ -132,7 +132,7 @@ describe('ActivityCalendar', () => {
     expect(await within(dialog).findByDisplayValue('Mt. Kinabalu')).toBeInTheDocument();
     expect(within(dialog).getByLabelText('Page')).toBeDisabled();
     fireEvent.click(within(dialog).getByRole('button', { name: 'Send for review' }));
-    await vi.waitFor(() => expect(edits.saved).toEqual([{ id: undefined, page: 'calendar', title: 'Mt. Kinabalu', data: { date: '2026-11-29', endDate: '2026-12-02' }, status: 'pending' }]));
+    await vi.waitFor(() => expect(edits.saved).toEqual([{ id: undefined, page: 'calendar', title: 'Mt. Kinabalu', data: { date: '2026-11-29', endDate: '2026-12-02', kind: 'special' }, status: 'pending' }]));
     expect(reload).toHaveBeenCalled();
     vi.unstubAllGlobals();
   });
@@ -152,5 +152,13 @@ describe('ActivityCalendar', () => {
     expect(await screen.findByText(/can’t edit this event/)).toBeInTheDocument();
     fireEvent.click(screen.getByRole('button', { name: 'Back to event' }));
     expect(screen.getByRole('button', { name: 'Edit event' })).toBeInTheDocument();
+  });
+
+  it('shows a small poster in the day list that opens the event', () => {
+    render(<ActivityCalendar events={[{ start: '2026-11-20', title: 'Poster night', kind: 'Organization', poster: 'https://x.org/p.jpg' }]} />);
+    const thumb = within(document.querySelector('.cal-day') as HTMLElement).getByRole('button', { name: 'Details: Poster night' });
+    expect(thumb.querySelector('img')).toHaveAttribute('src', 'https://x.org/p.jpg');
+    fireEvent.click(thumb);
+    expect(screen.getByRole('dialog', { name: 'Poster night' })).toBeInTheDocument();
   });
 });
