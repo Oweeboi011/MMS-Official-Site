@@ -973,7 +973,7 @@ input[type="file"]::file-selector-button:hover { background: var(--ink-solid); }
 }
 
 /* Activity calendar: month grid, picked-day list and timeline. Colour only decorates; every kind is also written out. */
-.kind-climb, .kind-climb-or-hike { --k: var(--green); }
+.kind-climb, .kind-open-climb { --k: var(--green); }
 .kind-training { --k: var(--navy); }
 .kind-conservation { --k: #2a7f86; }
 .kind-special { --k: var(--gold); }

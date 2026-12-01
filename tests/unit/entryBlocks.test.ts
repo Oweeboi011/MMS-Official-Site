@@ -17,7 +17,7 @@ describe('entryBlocks', () => {
     const [block] = entryBlocks('/activities/calendar', [doc('B', { date: '2026-12-12', endDate: '2026-12-13', kind: 'event' }), doc('A', { date: '2026-12-05', kind: 'climb', place: 'Tanay' }), doc('No date', { kind: 'event' })]);
     expect(block).toMatchObject({ type: 'calendar', events: [
       { start: '2026-12-12', end: '2026-12-13', title: 'B', kind: 'Organization' },
-      { start: '2026-12-05', title: 'A', kind: 'Climb or hike', detail: 'Tanay' },
+      { start: '2026-12-05', title: 'A', kind: 'Open Climb', detail: 'Tanay' },
     ] });
     expect((block as { events: unknown[] }).events).toHaveLength(2);
   });
@@ -64,7 +64,7 @@ describe('entryBlocks', () => {
     const samples = [{ start: '2026-10-10', title: 'Marami' }, { start: '2026-10-17', title: 'Orientation' }, { start: '2026-10-24', end: '2026-10-26', title: 'Kibungan' }];
     expect(samplesLeft(samples, [{ start: '2026-10-11', title: 'marami ' }, { start: '2026-10-24', end: '2026-10-26', title: 'Kibungan Cross Country' }]).map((e) => e.title)).toEqual(['Orientation']);
     const sample = [{ type: 'calendar' as const, title: 'Calendar of activities.', events: samples.map((e) => ({ ...e, kind: 'Climb' })) }];
-    const live = [{ type: 'calendar' as const, title: 'Calendar of activities.', events: [{ start: '2026-10-12', title: 'Marami', kind: 'Climb or hike', entryId: 'e1' }] }];
+    const live = [{ type: 'calendar' as const, title: 'Calendar of activities.', events: [{ start: '2026-10-12', title: 'Marami', kind: 'Open Climb', entryId: 'e1' }] }];
     const merged = withSampleEvents(live, sample)[0] as { events: { title: string; entryId?: string }[] };
     expect(merged.events.map((e) => `${e.title}${e.entryId ? '*' : ''}`)).toEqual(['Marami*', 'Orientation', 'Kibungan']);
   });
