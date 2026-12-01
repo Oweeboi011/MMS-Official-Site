@@ -38,7 +38,7 @@ export default function InquiryForm() {
         </select>
         <label htmlFor="inq-message">Message</label>
         <textarea id="inq-message" rows={5} maxLength={2000} value={form.message} onChange={(e) => set('message', e.target.value)} />
-        <label className="check"><input type="checkbox" checked={form.consent} onChange={(e) => set('consent', e.target.checked)} /> I agree MMS may use these details to reply (<Link to="/privacy">privacy notice</Link>).</label>
+        <label className="check"><input type="checkbox" checked={form.consent} onChange={(e) => set('consent', e.target.checked)} /> <span>I agree MMS may use these details to reply (<Link to="/privacy">privacy notice</Link>).</span></label>
         {state.message && <p role={state.sent ? 'status' : 'alert'}>{state.message}</p>}
         <button type="submit" className="btn btn-primary" disabled={state.busy}>Send</button>
       </form>

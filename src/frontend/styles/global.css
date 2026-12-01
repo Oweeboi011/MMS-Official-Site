@@ -851,6 +851,7 @@ abbr[title]:focus::after { content: " (" attr(title) ")"; font-weight: 400; } /*
 .inquiry { padding-block: 40px; }
 .inquiry form { display: grid; gap: 8px; max-width: 560px; }
 .inquiry .check { display: flex; gap: 8px; align-items: flex-start; font-weight: 500; }
+.inquiry .check a { text-decoration: underline; text-underline-offset: 2px; }
 
 /* Admin site map status */
 .status-chip.is-site-live { background: rgba(47, 125, 79, .12); border-color: rgba(47, 125, 79, .3); color: #1f6a3e; }
