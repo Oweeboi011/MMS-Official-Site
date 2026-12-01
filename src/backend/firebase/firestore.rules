@@ -727,6 +727,19 @@ service cloud.firestore {
       allow delete: if isAdmin();
     }
 
+    // Program pages (BMC, Open Climbs, outreach, SART): one doc per page, matched by its slug field.
+    match /programPages/{id} {
+      allow read: if true;
+      allow create, update: if isAdmin() &&
+        siteDoc(request.resource.data, ['slug'], ['intro', 'facts', 'sections', 'checklistTitle', 'checklist', 'ctaTitle', 'ctaText', 'ctaLabel']) &&
+        request.resource.data.slug in ['bmcm', 'open-climbs', 'outreach', 'sart'] &&
+        shortText(request.resource.data, 'intro', 600) && shortText(request.resource.data, 'checklistTitle', 120) &&
+        shortText(request.resource.data, 'ctaTitle', 120) && shortText(request.resource.data, 'ctaText', 400) &&
+        shortText(request.resource.data, 'ctaLabel', 60) &&
+        shortList(request.resource.data, 'facts') && shortList(request.resource.data, 'sections') && shortList(request.resource.data, 'checklist');
+      allow delete: if isAdmin();
+    }
+
     // Videos, gallery photos, album links: links only, never Drive files as media (SOLUTION-PLAN media).
     match /media/{id} {
       allow read: if true;

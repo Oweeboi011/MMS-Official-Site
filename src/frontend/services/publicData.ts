@@ -73,6 +73,7 @@ export const loadFaqs = () => once('faqs', () => query('faqs', { orderBy: { fiel
 export const loadCommittees = () => once('committees', () => query('committees', { orderBy: { field: 'order' }, limit: 50 }));
 export const loadGlossary = () => once('glossary', () => query('glossary', { limit: 200 }));
 export const loadMedia = () => once('media', () => query('media', { orderBy: { field: 'order' }, limit: 100 }));
+export const loadProgramPages = () => once('programPages', () => query('programPages', { limit: 10 }));
 export const loadSurveys = () => once('surveys', () => query('surveys', { limit: 50 }));
 export const loadCurrentOfficers = () => once('officers:current', () => query('officers', { where: [{ field: 'current', op: 'EQUAL', value: true }], limit: 50 }));
 // Leadership lists every term; current officers sort first so the cap never drops them.
@@ -103,7 +104,7 @@ export const loadSettings = () =>
 
 // R5c static fallback: dist/snapshot.json is written at deploy (scripts/snapshot.mjs) with the same reads, raw REST JSON.
 type Rows = Parameters<typeof decodeQuery>[0];
-interface Snapshot { announcements?: Rows; faqs?: Rows; committees?: Rows; glossary?: Rows; media?: Rows; surveys?: Rows; officers?: Rows; climbs?: Rows; settings?: { fields?: Parameters<typeof decodeFields>[0] } | null }
+interface Snapshot { announcements?: Rows; faqs?: Rows; committees?: Rows; glossary?: Rows; programPages?: Rows; media?: Rows; surveys?: Rows; officers?: Rows; climbs?: Rows; settings?: { fields?: Parameters<typeof decodeFields>[0] } | null }
 let snapshot: Promise<Snapshot | null> | null = null;
 const loadSnapshot = () => (snapshot ??= fetch(asset('/snapshot.json')).then((r) => (r.ok ? (r.json() as Promise<Snapshot>) : null), () => null));
 
@@ -134,6 +135,7 @@ function listFrom(s: Snapshot, kind: string) {
     case 'committees': return rowsOf(s.committees);
     case 'glossary': return rowsOf(s.glossary);
     case 'media': return rowsOf(s.media);
+    case 'programPages': return rowsOf(s.programPages);
     default: return undefined;
   }
 }

@@ -14,6 +14,7 @@ vi.mock('../../src/frontend/services/publicData', () => ({
   climbLoader: async () => live.climb,
   loadSurveys: async () => null,
   loadFaqs: async () => null,
+  loadProgramPages: async () => null,
   loadCommittees: async () => null,
   loadGlossary: async () => null,
   loadMedia: async () => null,
