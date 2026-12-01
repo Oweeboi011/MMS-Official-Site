@@ -1,19 +1,21 @@
 import { useState } from 'react';
 import { dateLabel } from '../data/entryBlocks';
 import { manilaDay } from '../lib/manila';
-import { eventsOnDay, firstEventDay, initialMonth, shiftMonth, type CalendarEvent, type Month } from '../lib/monthGrid';
+import { eventKey, eventsOnDay, firstEventDay, initialMonth, shiftMonth, type CalendarEvent, type Month } from '../lib/monthGrid';
 import ActivityTimeline from './ActivityTimeline';
 import CalendarGrid, { dayTitle, kindClass } from './CalendarGrid';
+import EventCards from './EventCards';
 import EventDetails from './EventDetails';
 
-const eventKey = (e: CalendarEvent) => `${e.start}-${e.title}`;
+// A shared link (?event=…) opens that event's details.
+const linkedEvent = () => new URLSearchParams(window.location.search).get('event');
 
-// Month calendar with the chosen day's activities under it, then the full timeline.
+// Upcoming event cards, the month calendar with the chosen day's activities, then the full timeline.
 export default function ActivityCalendar({ events }: { events: CalendarEvent[] }) {
   const [today] = useState(() => manilaDay(new Date()));
   const [month, setMonth] = useState<Month>(() => initialMonth(events, today));
   const [selected, setSelected] = useState<string | null>(() => firstEventDay(events, initialMonth(events, today)));
-  const [openKey, setOpenKey] = useState<string | null>(null);
+  const [openKey, setOpenKey] = useState<string | null>(linkedEvent);
   const open = events.find((e) => eventKey(e) === openKey); // looked up live, so edits or removals show at once
   const setOpen = (e: CalendarEvent) => setOpenKey(eventKey(e));
   const goTo = (by: number) => {
@@ -24,6 +26,9 @@ export default function ActivityCalendar({ events }: { events: CalendarEvent[] }
   const onDay = selected ? eventsOnDay(events, selected) : [];
   return (
     <>
+      <h3 className="cal-heading">Upcoming events</h3>
+      <EventCards events={events} today={today} onOpen={setOpen} />
+      <h3 className="cal-heading">Calendar</h3>
       <CalendarGrid events={events} month={month} today={today} selected={selected} onSelect={setSelected} onMonth={goTo} onOpen={setOpen} />
       <div className="cal-day" aria-live="polite">
         {selected ? (
