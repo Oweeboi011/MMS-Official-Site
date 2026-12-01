@@ -395,13 +395,66 @@ describe('task tracker table', () => {
     });
   });
 
+  describe('board view', () => {
+    const openBoard = async () => {
+      renderAt('/account/tasks');
+      await screen.findByText('Book venue', {}, { timeout: 5000 });
+      fireEvent.click(screen.getByRole('button', { name: 'Board' }));
+    };
+    const column = (name: RegExp) => screen.getAllByRole('heading', { name })[0].parentElement as HTMLElement;
+
+    it('shows every task as a card in its status column', async () => {
+      await openBoard();
+      expect(screen.getByRole('button', { name: 'Board' })).toHaveAttribute('aria-pressed', 'true');
+      expect(within(column(/^Doing/)).getByRole('button', { name: 'Book venue' })).toBeInTheDocument();
+      expect(within(column(/^To do/)).getByRole('button', { name: 'Plan training' })).toBeInTheDocument();
+      expect(within(column(/^Done/)).getByRole('button', { name: 'Old chore' })).toBeInTheDocument();
+      expect(within(column(/^Doing/)).getByText('Overdue')).toBeInTheDocument();
+    });
+
+    it('moves a card with its Move select', async () => {
+      calls.saved.length = 0;
+      await openBoard();
+      fireEvent.change(screen.getByLabelText('Move Plan training to'), { target: { value: 'doing' } });
+      await act(async () => { await Promise.resolve(); });
+      expect(calls.saved).toMatchObject([{ id: 't2', input: { status: 'doing' } }]);
+    });
+
+    it('moves a card when it is dragged to another column', async () => {
+      calls.saved.length = 0;
+      await openBoard();
+      const card = screen.getByRole('button', { name: 'Plan training' }).closest('li') as HTMLElement;
+      fireEvent.dragStart(card);
+      const target = column(/^Blocked/);
+      fireEvent.dragOver(target);
+      fireEvent.drop(target);
+      await act(async () => { await Promise.resolve(); });
+      expect(calls.saved).toMatchObject([{ id: 't2', input: { status: 'blocked' } }]);
+    });
+
+    it('groups by person into lanes, with the unassigned lane last', async () => {
+      await openBoard();
+      fireEvent.change(screen.getByLabelText('Group by'), { target: { value: 'owner' } });
+      const lanes = screen.getAllByRole('heading', { level: 2 }).map((h) => h.textContent?.replace(/ \(\d+\)$/, ''));
+      expect(lanes.filter((l) => ['Ana', 'Ben', 'Gone Guy', 'Unassigned'].includes(l ?? ''))).toEqual(['Ana', 'Ben', 'Gone Guy', 'Unassigned']);
+    });
+
+    it('opens a task from its card', async () => {
+      await openBoard();
+      fireEvent.click(screen.getByRole('button', { name: 'Book venue' }));
+      expect(await screen.findByLabelText('Title *')).toHaveValue('Book venue');
+    });
+  });
+
   // Signed-in structure (labels, roles, names); colour contrast needs a real browser, so jsdom skips it.
   describe('accessibility', () => {
     const violations = async () => (await axe.run(document.body, { rules: { 'color-contrast': { enabled: false } } })).violations.map((v) => v.id + ': ' + v.help);
 
-    it('has no axe violations in the table, timeline or form', async () => {
+    it('has no axe violations in the table, board, timeline or form', async () => {
       renderAt('/account/tasks');
       await screen.findByText('Book venue', {}, { timeout: 5000 });
+      expect(await violations()).toEqual([]);
+      fireEvent.click(screen.getByRole('button', { name: 'Board' }));
       expect(await violations()).toEqual([]);
       fireEvent.click(screen.getByRole('button', { name: 'Timeline' }));
       expect(await violations()).toEqual([]);

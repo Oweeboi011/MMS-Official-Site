@@ -94,9 +94,9 @@ describe('dragDays', () => {
 });
 
 describe('parseStoredView', () => {
-  const fallback = { mode: 'table', view: { committee: '', status: '', ownerUid: '', sort: 'due' } };
+  const fallback = { mode: 'table', groupBy: 'none', view: { committee: '', status: '', ownerUid: '', sort: 'due' } };
   it('reads back what was saved', () => {
-    const saved = { mode: 'timeline', view: { committee: 'tcom', status: 'doing', ownerUid: 'u1', sort: 'title' } };
+    const saved = { mode: 'timeline', groupBy: 'none', view: { committee: 'tcom', status: 'doing', ownerUid: 'u1', sort: 'title' } };
     expect(parseStoredView(JSON.stringify(saved))).toEqual(saved);
   });
   it('falls back on nothing, junk, or values it does not know', () => {

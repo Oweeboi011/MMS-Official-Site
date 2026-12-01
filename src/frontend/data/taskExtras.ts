@@ -1,6 +1,7 @@
 // Pure helpers around committee tasks: checklist text, links in notes, summary counts, date moves, repeats.
 import type { Doc } from '../lib/firestoreRest';
 import { toClimb } from './climbs';
+import type { GroupBy } from './taskBoard';
 import { COMMITTEES, REPEATS, STATUSES, isOverdue, type Task, type TaskInput, type TaskView } from './tasks';
 
 export interface CheckItem { text: string; done: boolean }
@@ -99,18 +100,23 @@ export function todayMarker(from: string, to: string, today: string): number | n
 export const dragDays = (dx: number, width: number, from: string, to: string): number =>
   width > 0 ? Math.round((dx / width) * spanDays(from, to)) : 0;
 
-export interface StoredView { mode: 'table' | 'timeline'; view: TaskView }
+export type TaskMode = 'table' | 'timeline' | 'board';
+export interface StoredView { mode: TaskMode; view: TaskView; groupBy: GroupBy }
+const MODES: TaskMode[] = ['table', 'timeline', 'board'];
+const GROUP_KEYS: GroupBy[] = ['none', 'owner', 'committee'];
 const SORT_KEYS: TaskView['sort'][] = ['due', 'title', 'status', 'committee'];
 const text = (v: unknown) => (typeof v === 'string' ? v : '');
 
 // What the tracker remembers per person; anything unexpected falls back to the default view.
 export function parseStoredView(raw: string | null): StoredView {
-  const fallback: StoredView = { mode: 'table', view: { committee: '', status: '', ownerUid: '', sort: 'due' } };
+  const fallback: StoredView = { mode: 'table', view: { committee: '', status: '', ownerUid: '', sort: 'due' }, groupBy: 'none' };
   try {
-    const d = JSON.parse(raw ?? '') as { mode?: unknown; view?: Record<string, unknown> };
+    const d = JSON.parse(raw ?? '') as { mode?: unknown; view?: Record<string, unknown>; groupBy?: unknown };
     const sort = SORT_KEYS.find((k) => k === d.view?.sort);
-    if ((d.mode !== 'table' && d.mode !== 'timeline') || !sort) return fallback;
-    return { mode: d.mode, view: { committee: text(d.view?.committee), status: text(d.view?.status), ownerUid: text(d.view?.ownerUid), sort } };
+    const mode = MODES.find((m) => m === d.mode);
+    if (!mode || !sort) return fallback;
+    const groupBy = GROUP_KEYS.find((g) => g === d.groupBy) ?? 'none';
+    return { mode, groupBy, view: { committee: text(d.view?.committee), status: text(d.view?.status), ownerUid: text(d.view?.ownerUid), sort } };
   } catch {
     return fallback;
   }
