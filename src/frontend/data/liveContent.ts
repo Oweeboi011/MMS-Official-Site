@@ -3,7 +3,8 @@ import type { Doc } from '../lib/firestoreRest';
 import { surveyState } from '../lib/survey';
 import {
   contactName, contactPhone, membershipEmail, motto, photoAlbumsUrl, previewNotice, socials,
-  type Announcement, type Faq, type NavLink, type Officer, type Photo, type Survey, type Video,
+  heroMeta, joinSteps, journey, stats, tickerItems,
+  type Announcement, type Faq, type JourneyStep, type NavLink, type Officer, type Photo, type Stat, type Survey, type Video,
 } from './content';
 import type { ContentBlock } from './subpages';
 
@@ -91,15 +92,35 @@ export interface SiteSettings {
   contactPhone: string;
   photoAlbumsUrl: string;
   socials: NavLink[];
+  // Home page lists: empty in the document means the sample list (nothing real entered yet).
+  stats: Stat[];
+  heroMeta: Stat[];
+  tickerItems: string[];
+  joinSteps: JourneyStep[];
+  journey: JourneyStep[];
 }
 
 // While Firestore answers: show nothing rather than sample contacts someone might use.
-export const pendingSettings: SiteSettings = { previewNotice: '', motto: '', membershipEmail: '', contactName: '', contactPhone: '', photoAlbumsUrl: '', socials: [] };
-export const sampleSettings: SiteSettings = { previewNotice, motto, membershipEmail, contactName, contactPhone, photoAlbumsUrl, socials };
+export const pendingSettings: SiteSettings = { previewNotice: '', motto: '', membershipEmail: '', contactName: '', contactPhone: '', photoAlbumsUrl: '', socials: [], stats: [], heroMeta: [], tickerItems: [], joinSteps: [], journey: [] };
+export const sampleSettings: SiteSettings = { previewNotice, motto, membershipEmail, contactName, contactPhone, photoAlbumsUrl, socials, stats, heroMeta, tickerItems, joinSteps, journey };
 
 const socialLabels: Record<string, string> = { facebook: 'Facebook', instagram: 'Instagram', youtube: 'YouTube', tiktok: 'TikTok' };
 
 // Once siteSettings/site exists it wins field by field: a blank (deleted) field stays blank, never sample text.
+const rows = (v: unknown): Doc[] => (Array.isArray(v) ? v.filter((r): r is Doc => !!r && typeof r === 'object') : []);
+const statsOf = (v: unknown, fallback: Stat[]): Stat[] => {
+  const live = rows(v).filter((r) => str(r.value) && str(r.label)).map((r) => ({ value: str(r.value), label: str(r.label) }));
+  return live.length ? live : fallback;
+};
+const stepsOf = (v: unknown, fallback: JourneyStep[]): JourneyStep[] => {
+  const live = rows(v).filter((r) => str(r.title)).map((r) => ({ tag: str(r.tag), title: str(r.title), description: str(r.description) }));
+  return live.length ? live : fallback;
+};
+const phrasesOf = (v: unknown, fallback: string[]): string[] => {
+  const live = Array.isArray(v) ? v.filter((x): x is string => typeof x === 'string' && x.trim() !== '') : [];
+  return live.length ? live : fallback;
+};
+
 export function toSettings(d: Doc): SiteSettings {
   const links = (d.socials && typeof d.socials === 'object' ? d.socials : {}) as Doc;
   return {
@@ -110,6 +131,11 @@ export function toSettings(d: Doc): SiteSettings {
     contactPhone: str(d.contactPhone),
     photoAlbumsUrl: str(d.photoAlbumsUrl),
     socials: Object.entries(socialLabels).filter(([k]) => str(links[k])).map(([k, label]) => ({ label, href: str(links[k]) })),
+    stats: statsOf(d.stats, stats),
+    heroMeta: statsOf(d.heroMeta, heroMeta),
+    tickerItems: phrasesOf(d.tickerItems, tickerItems),
+    joinSteps: stepsOf(d.joinSteps, joinSteps),
+    journey: stepsOf(d.journey, journey),
   };
 }
 
