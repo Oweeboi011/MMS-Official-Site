@@ -1092,3 +1092,16 @@ h1:focus { outline: none; }
 .gantt .tl-bar.is-done { background: #00a35c; }
 .gantt .tl-bar::after { content: ""; position: absolute; inset: 0 auto 0 0; width: calc(var(--p, 0) * 1%); background: rgba(0, 0, 0, .28); }
 .is-undated { display: block; }
+
+/* Polish from real renders: compact filter bar, board fits beside the edit panel, tidy checklist rows, matching legend colours. */
+.task-main .register-form { display: flex; flex-wrap: wrap; gap: 8px 14px; margin: 6px 0 10px; }
+.task-main .register-form .editor-field { flex: 0 1 200px; margin: 0; }
+.task-main .register-form select { min-height: 38px; }
+.task-split .board-cols { grid-template-columns: repeat(4, minmax(150px, 1fr)); }
+.task-split .board-card { padding: 8px 10px; }
+.board-lane.is-flat { padding: 0; border: 0; }
+.task-checklist-editor .editor-field { display: grid; grid-template-columns: 24px minmax(0, 1fr) auto; align-items: center; gap: 8px; margin: 0 0 8px; }
+.task-checklist-editor input[type="checkbox"] { width: 20px; min-height: 20px; height: 20px; margin: 0; }
+.tl .tl-bar.is-doing { background: #e8960f; }
+.tl .tl-bar.is-done { background: #00a35c; }
+.gantt-grid span.is-week { border-left-color: rgba(16, 26, 36, .06); }

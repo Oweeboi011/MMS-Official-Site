@@ -69,6 +69,14 @@ function Legend() {
   );
 }
 
+// Share of the range (0-100) at which each Monday falls, for the faint weekly grid lines.
+function mondays(from: string, to: string): number[] {
+  const day = 86_400_000;
+  const start = Date.parse(`${from}T00:00:00Z`);
+  const total = Math.round((Date.parse(`${to}T00:00:00Z`) - start) / day) + 1;
+  return Array.from({ length: total }, (_, i) => i).filter((i) => new Date(start + i * day).getUTCDay() === 1).map((i) => (i / total) * 100);
+}
+
 // A Gantt chart: task names stay on the left while the chart scrolls; bars run from start to due on one shared scale,
 // with the text beside each bar carrying the same facts for screen readers. Lanes follow Group by (committee or person).
 export default function TaskTimeline({ tasks, today, busy, groupBy = 'committee', onEdit, onMove }: {
@@ -98,7 +106,10 @@ export default function TaskTimeline({ tasks, today, busy, groupBy = 'committee'
                 <span className="gantt-corner">Task</span>
                 <div className="tl-axis">{tl.months.map((m) => <span key={m.label} style={{ left: `${m.left}%` }}>{m.label}</span>)}</div>
               </div>
-              <div className="gantt-grid" aria-hidden="true">{tl.months.map((m) => <span key={m.label} style={{ left: `${m.left}%` }} />)}</div>
+              <div className="gantt-grid" aria-hidden="true">
+                {mondays(tl.from, tl.to).map((left) => <span key={`w${left}`} className="is-week" style={{ left: `${left}%` }} />)}
+                {tl.months.map((m) => <span key={m.label} style={{ left: `${m.left}%` }} />)}
+              </div>
             </>
           )}
           {now !== null && <div className="tl-today" style={{ left: `calc(var(--name) + (100% - var(--name)) * ${now / 100})` } as CSSProperties} role="img" aria-label={`Today, ${today}`} />}
