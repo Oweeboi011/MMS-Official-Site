@@ -32,9 +32,11 @@ export function dateLabel(start: string, end = ''): string {
 }
 
 const calendarBlocks = (items: Item[]): ContentBlock[] => [{
-  type: 'table', eyebrow: 'Calendar', title: 'Calendar of activities.', columns: ['Date', 'Activity', 'Type', 'Place'],
-  rows: [...items].sort((a, b) => (a.data.date ?? '').localeCompare(b.data.date ?? ''))
-    .map((i) => [dateLabel(i.data.date ?? '', i.data.endDate), i.title, optionLabel('calendar', 'kind', i.data.kind ?? ''), i.data.place ?? '']),
+  type: 'calendar', eyebrow: 'Calendar', title: 'Calendar of activities.',
+  events: items.filter((i) => i.data.date).map((i) => ({
+    start: i.data.date ?? '', end: i.data.endDate || undefined, title: i.title,
+    kind: optionLabel('calendar', 'kind', i.data.kind ?? ''), detail: i.data.place || undefined,
+  })),
 }];
 
 const mediaCards = (eyebrow: string, title: string) => (items: Item[]): ContentBlock[] => [{

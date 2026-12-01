@@ -1,0 +1,7 @@
+# Security-sensitive paths ask for an owner review. Add the MMS Gmail owner's GitHub login next to
+# Owee on each line once known (2-owner rule, issue #444).
+/src/backend/firebase/        @Oweeboi011
+/src/backend/functions/       @Oweeboi011
+/functions/                   @Oweeboi011
+/.github/                     @Oweeboi011
+/docs/adr/                    @Oweeboi011
