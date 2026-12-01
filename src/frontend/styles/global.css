@@ -474,7 +474,7 @@ a.program-card:hover { transform: translateY(-3px); }
 .related .program-card { box-shadow: none; }
 
 /* Videos */
-.video-list { display: grid; gap: 18px; }
+.video-list { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 380px), 1fr)); gap: 18px; }
 .video-card { margin: 0; overflow: hidden; border-radius: var(--radius); background: var(--surface); border: 1px solid var(--line); box-shadow: var(--shadow); }
 .video-card video { display: block; width: 100%; aspect-ratio: 16 / 9; background: #000; }
 .video-card figcaption { display: grid; gap: 4px; padding: 18px 22px; font-size: .85rem; }
