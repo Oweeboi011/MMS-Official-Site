@@ -13,28 +13,28 @@ const routes = [
 ];
 const viewports = [{ name: 'phone', width: 390, height: 844 }, { name: 'desktop', width: 1280, height: 800 }];
 
-async function seedAdmin(): Promise<string> {
+async function seedUser(role: string): Promise<string> {
   const email = `sweep-${Date.now()}@example.test`;
   const res = await fetch(`${AUTH}/accounts:signUp?key=demo-key`, { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ email, password: PASSWORD, returnSecureToken: true }) });
   const { localId } = (await res.json()) as { localId: string };
   await fetch(`${DOCS}/users/${localId}`, {
     method: 'PATCH',
     headers: { 'content-type': 'application/json', Authorization: 'Bearer owner' },
-    body: JSON.stringify({ fields: { role: { stringValue: 'admin' }, email: { stringValue: email }, name: { stringValue: 'Sweep admin' } } }),
+    body: JSON.stringify({ fields: { role: { stringValue: role }, email: { stringValue: email }, name: { stringValue: 'Sweep ' + role } } }),
   });
   return email;
 }
 
-for (const vp of viewports) {
-  test(`signed-in pages on a ${vp.name}`, async ({ page }) => {
+for (const [role, vp] of ['admin', 'member'].flatMap((r) => viewports.map((v) => [r, v] as const))) {
+  test(`signed-in pages as ${role} on a ${vp.name}`, async ({ page }) => {
     test.setTimeout(240_000);
     await page.setViewportSize({ width: vp.width, height: vp.height });
-    const email = await seedAdmin();
+    const email = await seedUser(role);
     await page.goto('/account/tasks');
     await page.getByLabel('Email').fill(email);
     await page.getByLabel('Password').fill(PASSWORD);
     await page.getByRole('button', { name: 'Sign in', exact: true }).click();
-    await expect(page.getByRole('button', { name: 'New task' })).toBeVisible();
+    await expect(page.getByRole('link', { name: 'My account' })).toBeVisible();
 
     const problems: string[] = [];
     for (const path of routes) {
