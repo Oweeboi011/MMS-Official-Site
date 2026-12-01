@@ -124,14 +124,14 @@ export const journey: JourneyStep[] = [
 export const mountains: Mountain[] = [
   {
     name: 'Mt. Pulag',
-    region: 'Benguet · 2,926m',
+    region: 'Benguet · 2,922 MASL',
     description: 'Luzon’s highest peak: grasslands, cold nights, and a sea of clouds at sunrise.',
     image: '/images/pulag-sea-of-clouds.webp',
     alt: 'Hikers on the grassland ridges of Mt. Pulag above a sea of clouds',
   },
   {
     name: 'Mt. Apo',
-    region: 'Mindanao · 2,954m',
+    region: 'Mindanao · 2,954 MASL',
     description: 'The country’s highest summit. A demanding multi-day objective for prepared climbers.',
     image: '/images/apo.webp',
     alt: 'Mt. Apo rising above forested ridges and clouds',
@@ -150,7 +150,7 @@ export const openClimbs: OpenClimb[] = [
   { day: '10', month: 'Oct', dates: 'Oct 10–11', title: 'Mt. Marami', location: 'Maragondon, Cavite', difficulty: 'Moderate', elevation: '633m', type: 'Minor', status: 'Open' },
   { day: '24', month: 'Oct', dates: 'Oct 24–26', title: 'Kibungan Cross Country', location: 'Kibungan, Benguet', difficulty: 'Advanced', elevation: '2,110m', type: 'Major', status: 'Open' },
   { day: '07', month: 'Nov', dates: 'Nov 7–8', title: 'Mt. Timbak – Mt. Tabayoc', location: 'Twin hike · Kabayan, Benguet', difficulty: 'Not yet rated', type: 'Minor', status: 'Open' },
-  { day: '20', month: 'Nov', dates: 'Nov 20–22', title: 'Mt. Pulag', location: 'Tawangan–Akiki Trail · Benguet', difficulty: 'Advanced', elevation: '2,926m', type: 'Major', status: 'Open' },
+  { day: '20', month: 'Nov', dates: 'Nov 20–22', title: 'Mt. Pulag', location: 'Tawangan–Akiki Trail · Benguet', difficulty: 'Advanced', elevation: '2,922m', type: 'Major', status: 'Open' },
   { day: '28', month: 'Nov', dates: 'Nov 28–30', title: 'Bakun Trilogy', location: 'Bakun, Benguet', difficulty: 'Advanced', elevation: '2,087m', type: 'Major', status: 'Open' },
   { day: '29', month: 'Nov', dates: 'Nov 29 – Dec 2', title: 'Mt. Kinabalu', location: 'Kota Kinabalu, Sabah, Malaysia', difficulty: 'Not yet rated', type: 'Special', status: 'Closed' },
   { day: '12', month: 'Dec', dates: 'Dec 12–13', title: 'Nasugbu Trilogy', location: 'Nasugbu, Batangas', difficulty: 'Not yet rated', type: 'Minor', status: 'Open' },
