@@ -5,7 +5,7 @@ describe('event RSVPs', () => {
   it('builds the id shape the rules expect', () => {
     const id = eventId({ start: '2026-12-12', title: 'Nasugbu Trilogy: Day 1 & 2!' });
     expect(id).toBe('2026-12-12-nasugbu-trilogy-day-1-2');
-    expect(id).toMatch(/^d{4}-d{2}-d{2}-[a-z0-9-]{1,80}$/);
+    expect(id).toMatch(/^\d{4}-\d{2}-\d{2}-[a-z0-9-]{1,80}$/);
     expect(eventId({ start: '2026-12-12', title: '¡¿' })).toBe('2026-12-12-event');
     expect(eventId({ start: '2026-12-12', title: 'x'.repeat(200) })).toHaveLength(91);
     expect(rsvpDocId(id, 'u1')).toBe(`${id}__u1`);
