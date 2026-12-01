@@ -21,6 +21,7 @@ vi.mock('../../src/frontend/services/tasks', () => ({
   ]; },
   loadHistory: async (id: string) => (id === 't2' ? [{ id: 'h1', byName: 'Cara', summary: 'Status To do → Doing', at: Date.parse('2026-11-23T04:00:00Z') }] : []),
   loadOwners: async () => [{ uid: 'u1', name: 'Ana' }, { uid: 'u2', name: 'Ben' }],
+  loadAccountOwners: async () => [{ uid: 'u1', name: 'Ana' }, { uid: 'u2', name: 'Ben' }, { uid: 'u7', name: 'Cara (not in a group)' }],
   saveTask: async (_a: unknown, input: unknown, id?: string, previous?: { status: string }) => {
     if (fail.next) { const message = fail.next; fail.next = ''; throw new Error(message); }
     calls.saved.push({ input, id });
@@ -480,6 +481,27 @@ describe('task tracker table', () => {
       fireEvent.click(screen.getByRole('button', { name: '+ Add task to Blocked' }));
       const panel = await screen.findByRole('complementary', { name: 'New task' });
       expect(within(panel).getByLabelText('Status')).toHaveValue('blocked');
+    });
+
+    it('lets an admin assign a task to any existing account, group or not', async () => {
+      calls.saved.length = 0;
+      renderAt('/admin/tasks');
+      await screen.findByText('Book venue', {}, { timeout: 5000 });
+      fireEvent.click(screen.getByRole('button', { name: 'Book venue' }));
+      const panel = await screen.findByRole('complementary', { name: 'Edit Book venue' });
+      expect(within(panel).getByRole('option', { name: 'Cara (not in a group)' })).toBeInTheDocument();
+      fireEvent.change(within(panel).getByLabelText('Owner'), { target: { value: 'u7' } });
+      fireEvent.click(within(panel).getByRole('button', { name: 'Save task' }));
+      await act(async () => { await Promise.resolve(); });
+      expect(calls.saved).toMatchObject([{ id: 't1', input: { ownerUid: 'u7', ownerName: 'Cara (not in a group)' } }]);
+    });
+
+    it('keeps the account page to group members', async () => {
+      who.account = { ...who.account, role: 'member' };
+      renderAt('/account/tasks');
+      await screen.findByText('Book venue', {}, { timeout: 5000 });
+      fireEvent.click(within(rowFor('Book venue')).getByRole('button', { name: 'Edit' }));
+      expect(screen.queryByRole('option', { name: 'Cara (not in a group)' })).not.toBeInTheDocument();
     });
 
     it('fills the person when adding inside their lane', async () => {
