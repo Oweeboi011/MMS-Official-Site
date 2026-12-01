@@ -189,6 +189,9 @@ button { font: inherit; }
 .climb-block h2 { margin: 0 0 14px; font-size: 1.5rem; }
 .climb-muted { color: var(--muted); }
 .climb-links { display: flex; flex-wrap: wrap; gap: 8px 18px; }
+ul.climb-links { margin: 0 0 18px; padding: 0; list-style: none; }
+.climb-links li { flex: none; }
+.climb-links a { display: inline-flex; align-items: center; min-height: 28px; color: var(--navy-ink); text-decoration: underline; text-underline-offset: 3px; }
 .forecast { list-style: none; margin: 0 0 12px; padding: 0; display: grid; gap: 8px; }
 .forecast li { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 8px; padding: 12px 16px; border: 1px solid var(--line); border-radius: 14px; }
 .trail-tabs { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 12px; }
@@ -490,7 +493,16 @@ a.program-card:hover { transform: translateY(-3px); }
 .card-meta { color: var(--navy-ink); font-size: .8rem; font-weight: 800; }
 .card-link { color: var(--green-ink); font-weight: 800; margin-top: auto; }
 .people .officer small { display: block; margin-top: 4px; color: var(--muted); font-size: .8rem; }
-.table-wrap { position: relative; overflow-x: auto; border-radius: 22px; border: 1px solid var(--line); background: var(--surface); }
+.table-wrap {
+  position: relative; overflow-x: auto; border-radius: 22px; border: 1px solid var(--line);
+  /* Edge shadows appear only on the side that has more to scroll to. */
+  background:
+    linear-gradient(to right, var(--surface) 30%, transparent) 0 0 / 40px 100% no-repeat local,
+    linear-gradient(to left, var(--surface) 30%, transparent) 100% 0 / 40px 100% no-repeat local,
+    radial-gradient(farthest-side at 0 50%, rgba(16, 26, 36, .22), transparent) 0 0 / 14px 100% no-repeat scroll,
+    radial-gradient(farthest-side at 100% 50%, rgba(16, 26, 36, .22), transparent) 100% 0 / 14px 100% no-repeat scroll,
+    var(--surface);
+}
 .data-table { width: 100%; border-collapse: collapse; font-size: .9rem; }
 .data-table th, .data-table td { padding: 14px 18px; text-align: left; border-bottom: 1px solid var(--line); white-space: nowrap; }
 .data-table th { color: var(--muted); background: var(--paper); font-size: .7rem; font-weight: 850; letter-spacing: .1em; text-transform: uppercase; }
