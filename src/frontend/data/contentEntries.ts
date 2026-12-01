@@ -17,6 +17,7 @@ export const FIELDS: Record<ContentPage, FieldDef[]> = {
     { key: 'place', label: 'Place', type: 'text', max: 200 },
     { key: 'kind', label: 'Type', type: 'select', max: 20, options: [['climb', 'Climb or hike'], ['training', 'Training'], ['event', 'Club event'], ['outreach', 'Outreach']] },
     DETAILS,
+    LINK,
   ],
   media: [
     { key: 'kind', label: 'Type', type: 'select', max: 20, required: true, options: [['album', 'Photo album'], ['video', 'Video'], ['publication', 'Publication']] },
