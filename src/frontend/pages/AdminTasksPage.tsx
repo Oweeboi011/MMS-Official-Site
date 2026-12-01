@@ -9,7 +9,7 @@ export default function AdminTasksPage() {
     <>
       <PageHero compact crumb={{ to: '/admin', label: 'Admin' }} eyebrow="Admin" title="Task board" intro="Everyone’s committee tasks on one board: drag cards between columns, group by person, open a task beside the board." image="/images/page-open-climbs.webp" />
       <main><section className="section page-section"><div className="shell">
-        <AdminGate>{(account) => <TaskWorkspace key={account.uid} account={account} scope="admin" firstMode="board" panel />}</AdminGate>
+        <AdminGate>{(account) => <TaskWorkspace key={account.uid} account={account} scope="admin" firstMode="board" panel ownersFrom="accounts" />}</AdminGate>
       </div></section></main>
     </>
   );

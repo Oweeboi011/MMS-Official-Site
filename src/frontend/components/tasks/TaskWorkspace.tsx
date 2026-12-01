@@ -5,7 +5,7 @@ import { manilaToday, taskInput, tasksToCsv, viewTasks, type Task, type TaskInpu
 import { downloadCsv } from '../../lib/download';
 import type { Account } from '../../services/auth';
 import { loadClimbLog } from '../../services/publicData';
-import { TASK_LIMIT, loadOwners, loadTasks, removeTask, saveTask, type TaskOwner } from '../../services/tasks';
+import { TASK_LIMIT, loadAccountOwners, loadOwners, loadTasks, removeTask, saveTask, type TaskOwner } from '../../services/tasks';
 import { useAdminList } from '../admin/useAdminList';
 import TaskBoard from './TaskBoard';
 import TaskFilters from './TaskFilters';
@@ -91,8 +91,9 @@ const panelLabel = (editing: NonNullable<Editing>) => (editing.task ? `Edit ${ed
 // Someone who has left every group still owns their old tasks; say so on the card.
 const isStale = (owners: TaskOwner[] | null, t: Task) => owners !== null && Boolean(t.ownerUid) && !owners.some((o) => o.uid === t.ownerUid);
 
-// The tracker itself (ADR 0012): used by /account/tasks (table first) and /admin/tasks (board first, edit panel beside the board).
-export default function TaskWorkspace({ account, scope, firstMode, panel }: { account: Account; scope: string; firstMode: TaskMode; panel: boolean }) {
+// The tracker itself (ADR 0012): used by /account/tasks (table first, owners are group members) and /admin/tasks
+// (board first, edit panel beside the board, owners are any account).
+export default function TaskWorkspace({ account, scope, firstMode, panel, ownersFrom }: { account: Account; scope: string; firstMode: TaskMode; panel: boolean; ownersFrom: 'groups' | 'accounts' }) {
   const [max, setMax] = useState(TASK_LIMIT);
   const load = useCallback(() => loadTasks(max), [max]);
   const { rows, message, busy, run } = useAdminList(load);
@@ -101,7 +102,7 @@ export default function TaskWorkspace({ account, scope, firstMode, panel }: { ac
   const [editing, setEditing] = useState<Editing>(null);
   const [{ mode, view, groupBy }, setStored] = useStoredView(account.uid, scope, firstMode);
   const undo = useUndoDelete((t) => run(() => removeTask(t)));
-  useEffect(() => { void loadOwners().then(setOwners, () => setOwners(null)); }, []);
+  useEffect(() => { void (ownersFrom === 'accounts' ? loadAccountOwners : loadOwners)().then(setOwners, () => setOwners(null)); }, [ownersFrom]);
   useEffect(() => { void loadClimbLog().then((docs) => setClimbs(climbChoices(docs ?? [], new Date())), () => setClimbs([])); }, []);
   const shortcuts = useMemo(() => ({
     n: () => setEditing({}), t: () => setStored((s) => ({ ...s, mode: 'table' })), b: () => setStored((s) => ({ ...s, mode: 'board' })), l: () => setStored((s) => ({ ...s, mode: 'timeline' })),

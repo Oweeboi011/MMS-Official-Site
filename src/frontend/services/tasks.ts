@@ -5,6 +5,7 @@ import { taskInput, toTask, validateTask, type Task, type TaskInput } from '../d
 import { logAudit } from './auditLog';
 import type { Account } from './auth';
 import { firebase } from './firebase';
+import { listUsers } from './users';
 import { readOnlyMessage, writesEnabled } from './firebaseEnv';
 
 const tasks = () => collection(firebase().db, 'tasks');
@@ -20,6 +21,12 @@ export interface TaskOwner { uid: string; name: string }
 export async function loadOwners(): Promise<TaskOwner[]> {
   const snap = await getDocs(query(collection(firebase().db, 'groupMembers'), limit(200)));
   return snap.docs.map((d) => ({ uid: d.id, name: String(d.data().name ?? '') })).sort((a, b) => a.name.localeCompare(b.name));
+}
+
+// Admin board: any existing account can own a task (admins may read every user; the rules do not tie a task owner to a group).
+export async function loadAccountOwners(): Promise<TaskOwner[]> {
+  const users = await listUsers();
+  return users.map((u) => ({ uid: u.uid, name: u.name || u.email })).filter((o) => o.name).sort((a, b) => a.name.localeCompare(b.name));
 }
 
 const stored = (account: Account, input: TaskInput) =>
