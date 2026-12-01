@@ -2,6 +2,7 @@ import { useState, type FormEvent } from 'react';
 import { FIELDS, validateEntry, type Entry, type EntryStatus, type FieldDef } from '../../data/contentEntries';
 import { CONTENT_PAGES, rightsFor, type ContentPage } from '../../data/contentRights';
 import type { EntryInput } from '../../services/contentEntries';
+import PosterField from './PosterField';
 
 interface Person { role: string; groups: readonly string[] }
 
@@ -21,8 +22,8 @@ function Field({ def, value, onChange }: { def: FieldDef; value: string; onChang
 }
 
 // New or edited entry. Anyone with rights can save for review; publishing needs the publish right (BOT, ExeCom, admins, TCom on its pages).
-export default function ContentEntryForm({ person, entry, busy, onSave, onCancel }: {
-  person: Person; entry?: Entry; busy: boolean; onSave: (input: EntryInput) => Promise<boolean>; onCancel: () => void;
+export default function ContentEntryForm({ person, entry, busy, onSave, onCancel, onUpload }: {
+  person: Person; entry?: Entry; busy: boolean; onSave: (input: EntryInput) => Promise<boolean>; onCancel: () => void; onUpload: (file: File) => Promise<string>;
 }) {
   const pages = CONTENT_PAGES.filter(([p]) => rightsFor(person, p).submit);
   const [page, setPage] = useState<ContentPage>(entry?.page ?? pages[0][0]);
@@ -44,7 +45,10 @@ export default function ContentEntryForm({ person, entry, busy, onSave, onCancel
         </select>
       </div>
       <div className="editor-field"><label htmlFor="ce-title">Title *</label><input id="ce-title" maxLength={200} value={title} onChange={(e) => setTitle(e.target.value)} /></div>
-      {FIELDS[page].map((def) => <Field key={def.key} def={def} value={data[def.key] ?? ''} onChange={(v) => setData({ ...data, [def.key]: v })} />)}
+      {FIELDS[page].map((def) => {
+        const props = { def, value: data[def.key] ?? '', onChange: (v: string) => setData((d) => ({ ...d, [def.key]: v })) };
+        return def.type === 'image' ? <PosterField key={def.key} {...props} onUpload={onUpload} /> : <Field key={def.key} {...props} />;
+      })}
       {error && <p role="alert" className="field-error">{error}</p>}
       <div className="editor-actions">
         <button type="button" className="btn" disabled={busy} onClick={() => void submit('draft')}>Save draft</button>

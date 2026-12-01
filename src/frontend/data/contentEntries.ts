@@ -4,7 +4,7 @@ import type { ContentPage } from './contentRights';
 export type EntryStatus = 'draft' | 'pending' | 'published' | 'rejected';
 export const STATUS_LABEL: Record<EntryStatus, string> = { draft: 'Draft', pending: 'Waiting for review', published: 'Published', rejected: 'Rejected' };
 
-export interface FieldDef { key: string; label: string; type: 'text' | 'textarea' | 'date' | 'url' | 'select'; max: number; required?: boolean; options?: readonly (readonly [string, string])[] }
+export interface FieldDef { key: string; label: string; type: 'text' | 'textarea' | 'date' | 'url' | 'select' | 'image'; max: number; required?: boolean; options?: readonly (readonly [string, string])[] }
 
 const DETAILS: FieldDef = { key: 'details', label: 'Details', type: 'textarea', max: 2000 };
 const LINK: FieldDef = { key: 'url', label: 'Link', type: 'url', max: 500 };
@@ -18,6 +18,7 @@ export const FIELDS: Record<ContentPage, FieldDef[]> = {
     { key: 'kind', label: 'Type', type: 'select', max: 20, options: [['climb', 'Climb or hike'], ['training', 'Training'], ['event', 'Organization'], ['outreach', 'Outreach']] },
     DETAILS,
     LINK,
+    { key: 'poster', label: 'Poster', type: 'image', max: 500 },
   ],
   media: [
     { key: 'kind', label: 'Type', type: 'select', max: 20, required: true, options: [['album', 'Photo album'], ['video', 'Video'], ['publication', 'Publication']] },
@@ -80,7 +81,7 @@ export function validateEntry(page: ContentPage, title: string, data: Record<str
   for (const f of FIELDS[page]) {
     if (f.required && !clean[f.key]) return `${f.label} is required.`;
     if ((clean[f.key] ?? '').length > f.max) return `${f.label} is too long (max ${f.max} characters).`;
-    if (f.type === 'url' && clean[f.key] && !/^https:\/\//i.test(clean[f.key])) return `${f.label} must start with https://`;
+    if ((f.type === 'url' || f.type === 'image') && clean[f.key] && !/^https:\/\//i.test(clean[f.key])) return `${f.label} must start with https://`;
   }
   return '';
 }

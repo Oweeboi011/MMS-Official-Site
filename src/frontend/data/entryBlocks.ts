@@ -36,6 +36,7 @@ const calendarBlocks = (items: Item[]): ContentBlock[] => [{
   events: items.filter((i) => i.data.date).map((i) => ({
     start: i.data.date ?? '', end: i.data.endDate || undefined, title: i.title,
     kind: optionLabel('calendar', 'kind', i.data.kind ?? ''), detail: i.data.place || undefined, details: i.data.details || undefined, url: /^https:\/\//i.test(i.data.url ?? '') ? i.data.url : undefined,
+    poster: /^https:\/\//i.test(i.data.poster ?? '') ? i.data.poster : undefined,
   })),
 }];
 

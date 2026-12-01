@@ -43,7 +43,10 @@ export default function EventCards({ events, today, onOpen }: { events: Calendar
       <ul className="ev-cards">
         {shown.map((e) => (
           <li key={eventKey(e)} className={`ev-card ${kindClass(e.kind)}`}>
-            <div className="ev-cover"><span>{e.kind}</span></div>
+            <div className={e.poster ? 'ev-cover has-poster' : 'ev-cover'}>
+              {e.poster && <img src={e.poster} alt="" loading="lazy" />}
+              <span>{e.kind}</span>
+            </div>
             <div className="ev-body">
               <p className="ev-date" aria-hidden="true"><span>{MONTH.format(at(e.start))}</span><strong>{Number(e.start.slice(8, 10))}</strong></p>
               <div>

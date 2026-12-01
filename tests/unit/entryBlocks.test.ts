@@ -42,4 +42,11 @@ describe('entryBlocks', () => {
     expect(entryPageOf('/explore/trails')).toBe('trails');
     expect(entryPageOf('/about/our-story')).toBeNull();
   });
+
+  it('carries an https poster onto the calendar event, and drops anything else', () => {
+    const [block] = entryBlocks('/activities/calendar', [{ title: 'P', data: { date: '2026-12-05', poster: 'https://x.org/p.jpg' } }, { title: 'Q', data: { date: '2026-12-06', poster: 'javascript:x' } }]);
+    const events = (block as { events: { title: string; poster?: string }[] }).events;
+    expect(events.find((e) => e.title === 'P')?.poster).toBe('https://x.org/p.jpg');
+    expect(events.find((e) => e.title === 'Q')?.poster).toBeUndefined();
+  });
 });

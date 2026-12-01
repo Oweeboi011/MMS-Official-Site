@@ -13,7 +13,12 @@ export default function EventDetails({ event, onClose }: { event: CalendarEvent;
   const subject = encodeURIComponent(`Inquiry: ${event.title} (${dateLabel(event.start, event.end)})`);
   const save = () => downloadIcs(eventCalendar(event, new Date()), calendarFileName(event.title));
   return (
-    <Modal title={event.title} onClose={onClose} narrow>
+    <Modal title={event.title} onClose={onClose} narrow={!event.poster}>
+      {event.poster && (
+        <a className="event-poster" href={event.poster} target="_blank" rel="noopener noreferrer" aria-label={`Open the poster for ${event.title} (opens in new tab)`}>
+          <img src={event.poster} alt={`Poster: ${event.title}`} />
+        </a>
+      )}
       <dl className="event-facts">
         <dt>When</dt><dd>{dateLabel(event.start, event.end)}</dd>
         <dt>Type</dt><dd>{event.kind}</dd>

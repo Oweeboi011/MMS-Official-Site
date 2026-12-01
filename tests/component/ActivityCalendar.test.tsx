@@ -83,4 +83,13 @@ describe('ActivityCalendar', () => {
     expect(screen.getByRole('dialog', { name: 'Wilderness First Aid' })).toBeInTheDocument();
     window.history.replaceState(null, '', '/');
   });
+
+  it('shows a poster on the card cover and at the top of Details', () => {
+    render(<ActivityCalendar events={[...events, { start: '2026-11-20', title: 'Poster night', kind: 'Organization', poster: 'https://x.org/p.jpg' }]} />);
+    const card = screen.getAllByRole('listitem').find((li) => li.textContent?.includes('Poster night')) as HTMLElement;
+    expect(card.querySelector('.ev-cover img')).toHaveAttribute('src', 'https://x.org/p.jpg');
+    fireEvent.click(within(card).getByRole('button', { name: 'Details' }));
+    const dialog = screen.getByRole('dialog', { name: 'Poster night' });
+    expect(within(dialog).getByRole('img', { name: 'Poster: Poster night' })).toHaveAttribute('src', 'https://x.org/p.jpg');
+  });
 });

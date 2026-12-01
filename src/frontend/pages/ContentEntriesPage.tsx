@@ -1,3 +1,4 @@
+import { uploadPoster } from '../services/uploads';
 import { useCallback, useState } from 'react';
 import AccountTabs from '../components/AccountTabs';
 import ContentEntryForm from '../components/admin/ContentEntryForm';
@@ -44,7 +45,7 @@ function Entries({ account }: { account: Account }) {
   return (
     <>
       {editing ? (
-        <ContentEntryForm person={person} entry={editing === 'new' ? undefined : editing} busy={busy} onCancel={() => setEditing(null)}
+        <ContentEntryForm person={person} entry={editing === 'new' ? undefined : editing} busy={busy} onCancel={() => setEditing(null)} onUpload={(file) => uploadPoster(account.uid, file)}
           onSave={(input) => run(() => saveEntry(account, input, canReview))} />
       ) : (
         <p><button type="button" className="btn btn-primary" onClick={() => setEditing('new')}>New entry</button></p>
