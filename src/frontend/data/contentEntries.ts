@@ -15,7 +15,7 @@ export const FIELDS: Record<ContentPage, FieldDef[]> = {
     { key: 'date', label: 'Date', type: 'date', max: 10, required: true },
     { key: 'endDate', label: 'End date (if more than one day)', type: 'date', max: 10 },
     { key: 'place', label: 'Place', type: 'text', max: 200 },
-    { key: 'kind', label: 'Type', type: 'select', max: 20, options: [['climb', 'Climb or hike'], ['training', 'Training'], ['event', 'Club event'], ['outreach', 'Outreach']] },
+    { key: 'kind', label: 'Type', type: 'select', max: 20, options: [['climb', 'Climb or hike'], ['training', 'Training'], ['event', 'Organization'], ['outreach', 'Outreach']] },
     DETAILS,
     LINK,
   ],

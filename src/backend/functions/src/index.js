@@ -46,3 +46,4 @@ export { ensureAdminClaim, createUser, updateUserProfile, deleteUserAccount } fr
 export { sendReleaseNoteEmail, previewReleaseNoteEmail, getReleaseNoteCommitOptions, generateReleaseNoteDraft } from './callables/releaseNotes.js';
 export { onReleaseNoteEmailJobCreated } from './triggers/releaseNoteEmailJobs.js';
 export { getEmailStats, getStorageUsage, getFunctionHealth, getBillingCost } from './callables/insights.js';
+export { onTaskWritten } from './triggers/tasks.js';
