@@ -56,6 +56,9 @@ Sign in, open **Account → Tasks** (`/account/tasks`). Only admins and members 
 ## Calendar of Activities
 
 `/activities/calendar` opens with **Upcoming events** cards, like Facebook events: type, date, where or who, and **Details**, **Add to calendar** and **Share** (a shared link opens that event). Signed in, press **Going** or **Interested**; press it again to take it back. The card shows how many are going and interested, never names. Below are the month calendar and the full timeline. Decision: [ADR 0013](../adr/0013-EVENT-RSVPS.md).
+## Chats
+
+Sign in, open **Account → Chats** (`/account/chat`). You see your committee's chat (BOT, ExeCom or TCom) and any group an admin added you to; admins see every chat and can press **New group** to make one and pick its people (**Edit group** changes or deletes it). Type and press **Enter** to send (**Shift+Enter** for a new line). Hover a message (or tap on a phone) for **React**, **Edit** (your own) and **Remove** (your own; admins can remove any). New messages show within a few seconds; a dot marks chats with something new since you last opened them on this device. Messages are deleted after a year. Decision: [ADR 0014](../adr/0014-GROUP-CHAT.md).
 
 ## Open Climbs
 
