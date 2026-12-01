@@ -159,8 +159,8 @@ vi.mock("firebase-functions/v2/firestore", () => ({
     deletedHandler = fn;
     return fn;
   },
-  onDocumentWritten: (_opts, fn) => {
-    userWrittenHandler = fn;
+  onDocumentWritten: (opts, fn) => {
+    if (opts?.document === "users/{uid}") userWrittenHandler = fn; // other written-triggers (tasks, …) register too
     return fn;
   },
 }));
