@@ -10,6 +10,7 @@ export default function Modal({ title, onClose, children, narrow }: { title: str
     else dialog.setAttribute('open', '');
   }, []);
   return (
+    // eslint-disable-next-line jsx-a11y/click-events-have-key-events, jsx-a11y/no-noninteractive-element-interactions -- backdrop click is a mouse shortcut; Escape and Close work
     <dialog ref={ref} className={narrow ? 'modal modal-narrow' : 'modal'} aria-label={title} onClose={onClose} onClick={(e) => { if (e.target === ref.current) ref.current?.close(); }}>
       <header className="modal-head">
         <h2>{title}</h2>

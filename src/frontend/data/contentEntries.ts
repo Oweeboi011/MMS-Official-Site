@@ -27,6 +27,10 @@ export const FIELDS: Record<ContentPage, FieldDef[]> = {
     { key: 'section', label: 'Section', type: 'select', max: 20, required: true, options: [['requirements', 'Requirements'], ['fees', 'Fees'], ['steps', 'How to join'], ['benefits', 'Benefits']] },
     { key: 'body', label: 'Text', type: 'textarea', max: 2000, required: true },
   ],
+  about: [
+    { key: 'section', label: 'Page', type: 'select', max: 20, required: true, options: [['mission', 'Mission, values and creed'], ['history', 'History']] },
+    { key: 'body', label: 'Text', type: 'textarea', max: 2000, required: true },
+  ],
   trails: [
     { key: 'mountain', label: 'Mountain or trail', type: 'text', max: 200, required: true },
     { key: 'region', label: 'Region', type: 'text', max: 200 },
