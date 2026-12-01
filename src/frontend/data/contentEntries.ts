@@ -79,10 +79,24 @@ export function validateEntry(page: ContentPage, title: string, data: Record<str
   if (title.trim().length > 200) return 'The title is too long (max 200 characters).';
   const clean = cleanData(page, data);
   for (const f of FIELDS[page]) {
-    if (f.required && !clean[f.key]) return `${f.label} is required.`;
-    if ((clean[f.key] ?? '').length > f.max) return `${f.label} is too long (max ${f.max} characters).`;
-    if ((f.type === 'url' || f.type === 'image') && clean[f.key] && !/^https:\/\//i.test(clean[f.key])) return `${f.label} must start with https://`;
+    const problem = fieldProblem(f, clean[f.key] ?? '');
+    if (problem) return problem;
   }
+  return '';
+}
+
+function fieldProblem(f: FieldDef, value: string): string {
+  if (!value) return f.required ? `${f.label} is required.` : '';
+  if (value.length > f.max) return `${f.label} is too long (max ${f.max} characters).`;
+  if ((f.type === 'url' || f.type === 'image') && !/^https:\/\//i.test(value)) return `${f.label} must start with https://`;
+  return f.type === 'image' ? posterLinkProblem(value) : '';
+}
+
+// Facebook links never make a lasting poster: page links aren't images, and image links (fbcdn) expire.
+export function posterLinkProblem(url: string): string {
+  const host = /^https?:\/\/([^/?#]+)/i.exec(url.trim())?.[1]?.toLowerCase() ?? '';
+  if (/(^|\.)fbcdn\.net$/.test(host)) return 'Facebook image links stop working after a few days. Save the image from Facebook, then press Upload poster.';
+  if (/(^|\.)(facebook\.com|fb\.com|fb\.me)$/.test(host)) return 'That is a Facebook page, not an image. Save the image from Facebook, then press Upload poster.';
   return '';
 }
 
