@@ -7,7 +7,7 @@ import { registrationEnabled } from './firebaseEnv';
 const COLLECTIONS = ['announcements', 'officers', 'committees', 'surveys', 'faqs', 'glossary', 'media', 'reviews', 'sportfestGames'];
 
 // Pages fed by officer-submitted entries (ADR 0010).
-const ENTRY_PAGES = ['calendar', 'media', 'membership', 'trails', 'destinations'];
+const ENTRY_PAGES = ['calendar', 'media', 'membership', 'trails', 'destinations', 'about'];
 
 const text = (v: unknown) => (typeof v === 'string' ? v.trim() : '');
 
