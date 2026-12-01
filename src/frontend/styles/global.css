@@ -290,10 +290,7 @@ ul.climb-links { margin: 0 0 18px; padding: 0; list-style: none; }
 .passport::before { content: ""; position: absolute; width: 300px; height: 300px; top: -150px; right: -120px; border: 42px solid rgba(255,255,255,.08); border-radius: 50%; }
 .passport h2 { position: relative; margin: 10px 0 8px; font-size: clamp(2rem, 9vw, 4.5rem); letter-spacing: -.05em; }
 .passport > p { position: relative; margin: 0; color: rgba(255,255,255,.66); }
-.passport-grid { position: relative; display: grid; grid-template-columns: repeat(2, 1fr); gap: 10px; margin-top: 28px; }
-.passport-stat { padding: 20px; border-radius: 20px; background: rgba(255,255,255,.1); border: 1px solid rgba(255,255,255,.14); }
-.passport-stat strong { display: block; font-size: 2rem; line-height: 1; }
-.passport-stat span { display: block; margin-top: 8px; color: rgba(255,255,255,.65); font-size: .72rem; text-transform: uppercase; letter-spacing: .07em; }
+.passport-actions { position: relative; display: flex; flex-wrap: wrap; gap: 10px; margin-top: 24px; }
 
 .cta { position: relative; overflow: hidden; padding: 100px 0; text-align: center; color: #181b15; background: var(--gold); }
 .cta::before, .cta::after { content: ""; position: absolute; border-radius: 50%; border: 45px solid rgba(169,46,42,.18); }
@@ -333,7 +330,6 @@ footer { padding: 44px 0 95px; color: rgba(255,255,255,.72); background: #09121b
   .programs-grid { grid-template-columns: repeat(2, 1fr); }
   .mountain-row { grid-auto-columns: minmax(360px, 38%); }
   .passport { padding: 54px; }
-  .passport-grid { grid-template-columns: repeat(4, 1fr); }
   
   .footer-sitemap { grid-template-columns: repeat(4, 1fr); }
 }
@@ -981,7 +977,7 @@ input[type="file"]::file-selector-button:hover { background: var(--ink-solid); }
 .kind-conservation { --k: #2a7f86; }
 .kind-special { --k: var(--gold); }
 .kind-outreach { --k: var(--red); }
-.kind-club, .kind-club-event { --k: #7a4fa0; }
+.kind-organization { --k: #7a4fa0; }
 .cal-bar { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin-bottom: 12px; }
 .cal-bar h3 { margin: 0; font-size: 1.3rem; }
 .cal-bar .chip { min-width: 44px; min-height: 40px; }
@@ -1197,6 +1193,13 @@ h1:focus { outline: none; }
 .ev-status:empty { display: none; }
 .ev-more { margin-bottom: 8px; }
 .ev-empty { color: var(--muted); }
+/* Going / Interested under each event card's title. */
+.ev-rsvp { margin-top: 10px; }
+.ev-rsvp-buttons { display: flex; flex-wrap: wrap; gap: 6px; }
+.ev-rsvp-buttons .chip { min-height: 34px; padding: 4px 14px; font-size: .82rem; }
+.ev-rsvp-buttons .chip.is-on { background: var(--navy); border-color: var(--navy); color: #fff; }
+.ev-rsvp-count { margin: 6px 0 0; color: var(--muted); font-size: .82rem; font-weight: 700; }
+.ev-signin { display: inline-block; margin-top: 10px; font-size: .85rem; font-weight: 750; }
 
 /* Group chat (/account/chat): Messenger layout. List left, conversation right; one at a time on phones. */
 .board-avatar.is-large { width: 40px; height: 40px; font-size: .85rem; }

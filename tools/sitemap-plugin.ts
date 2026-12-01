@@ -1,7 +1,7 @@
 import type { Plugin } from 'vite';
-import { programPages } from '../src/frontend/data/pages';
-import { sectionPath, sitemap, subpagePath } from '../src/frontend/data/sitemap';
-import { SITE_ORIGIN } from '../src/frontend/lib/siteUrl';
+import { programPages } from '../src/frontend/data/pages.ts';
+import { sectionPath, sitemap, subpagePath } from '../src/frontend/data/sitemap.ts';
+import { SITE_ORIGIN } from '../src/frontend/lib/siteUrl.ts';
 
 // Public pages only: account, admin and per-climb URLs stay out.
 export const publicPaths = () => [
