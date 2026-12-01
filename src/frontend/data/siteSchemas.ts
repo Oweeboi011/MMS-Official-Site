@@ -1,5 +1,5 @@
 // Admin editor fields per site collection. Mirrors src/backend/firebase/firestore.rules (rules are the real check).
-import { flatCodec, rowsFromForm, rowsProblem, rowsToForm, type Column, type RecordsCodec } from './records';
+import { flatCodec, groupedCodec, rowsFromForm, rowsProblem, rowsToForm, type Column, type RecordsCodec } from './records';
 
 type FieldKind = 'text' | 'longText' | 'lines' | 'records' | 'int' | 'bool' | 'select' | 'date' | 'link';
 
@@ -65,6 +65,12 @@ const stepColumns: Column[] = [
   { key: 'tag', label: 'Tag (e.g. 01 / TRAIN)', required: true, max: 30 },
   { key: 'title', label: 'Title', required: true, max: 80 },
   { key: 'description', label: 'Description', required: true, max: 200 },
+];
+
+const sectionColumns: Column[] = [
+  { key: 'section', label: 'Section heading', required: true, max: 80 },
+  { key: 'title', label: 'Item title', required: true, max: 80 },
+  { key: 'description', label: 'Item text', required: true, max: 240 },
 ];
 
 export const siteCollections: CollectionSpec[] = [
@@ -174,6 +180,21 @@ export const siteCollections: CollectionSpec[] = [
       { key: 'tickerItems', label: 'Home scrolling banner (one phrase per line)', kind: 'lines', max: 80 },
       { key: 'joinSteps', label: 'How to join steps (up to 6)', kind: 'records', columns: stepColumns, codec: flatCodec(stepColumns) },
       { key: 'journey', label: 'MMS journey cards (up to 4)', kind: 'records', columns: stepColumns, codec: flatCodec(stepColumns) },
+    ],
+  },
+  {
+    id: 'programPages', label: 'Program pages', titleField: 'slug',
+    columns: [column('Page', 'slug'), column('Intro', 'intro')],
+    fields: [
+      { key: 'slug', label: 'Page', kind: 'select', required: true, options: ['bmcm', 'open-climbs', 'outreach', 'sart'] },
+      { key: 'intro', label: 'Intro (under the title)', kind: 'longText', max: 600 },
+      { key: 'facts', label: 'Numbers at the top (up to 6)', kind: 'records', columns: statColumns, codec: flatCodec(statColumns), hint: 'Leave a part empty to keep the sample for it. Only enter confirmed facts.' },
+      { key: 'sections', label: 'Sections', kind: 'records', columns: sectionColumns, codec: groupedCodec('section', 'items', sectionColumns), hint: 'One row per item; rows with the same section heading form one section. Replaces all sample sections.' },
+      { key: 'checklistTitle', label: 'Checklist title', kind: 'text', max: 120 },
+      { key: 'checklist', label: 'Checklist (one item per line)', kind: 'lines', max: 160 },
+      { key: 'ctaTitle', label: 'Call to action: title', kind: 'text', max: 120 },
+      { key: 'ctaText', label: 'Call to action: text', kind: 'longText', max: 400 },
+      { key: 'ctaLabel', label: 'Call to action: button label', kind: 'text', max: 60 },
     ],
   },
   {

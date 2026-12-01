@@ -4,13 +4,15 @@ import { Link } from 'react-router-dom';
 import ContentBlocks from '../components/ContentBlocks';
 import PageHero from '../components/PageHero';
 import type { ProgramPageData } from '../data/pages';
+import { useProgramPage } from '../services/useSiteData';
 
 interface Props {
   page: ProgramPageData;
   children?: ReactNode;
 }
 
-export default function ProgramPage({ page, children }: Props) {
+export default function ProgramPage({ page: samplePage, children }: Props) {
+  const page = useProgramPage(samplePage);
   const { cta } = page;
   return (
     <>
@@ -31,7 +33,7 @@ export default function ProgramPage({ page, children }: Props) {
           <section className="section page-section" key={section.title}>
             <div className="shell">
               <div className="section-head">
-                <div><div className="eyebrow" style={{ color: 'var(--red-ink)' }}>{section.eyebrow}</div><h2>{section.title}</h2></div>
+                <div>{section.eyebrow && <div className="eyebrow" style={{ color: 'var(--red-ink)' }}>{section.eyebrow}</div>}<h2>{section.title}</h2></div>
                 {section.intro && <p>{section.intro}</p>}
               </div>
               {section.variant === 'steps' ? (

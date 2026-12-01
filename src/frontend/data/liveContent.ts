@@ -6,6 +6,7 @@ import {
   heroMeta, joinSteps, journey, stats, tickerItems,
   type Announcement, type Faq, type JourneyStep, type NavLink, type Officer, type Photo, type Stat, type Survey, type Video,
 } from './content';
+import type { ProgramPageData } from './pages';
 import type { ContentBlock } from './subpages';
 
 const str = (v: unknown) => (typeof v === 'string' ? v : '');
@@ -155,6 +156,26 @@ export interface GlossaryEntry { term: string; name: string }
 
 export const toGlossaryEntries = (docs: Doc[]): GlossaryEntry[] =>
   docs.filter((d) => str(d.term) && str(d.name)).map((d) => ({ term: str(d.term), name: str(d.name) }));
+
+const pageText = (v: unknown, fallback: string) => (str(v).trim() ? str(v) : fallback);
+
+// A program page with the parts officers entered; any part left empty keeps the sample.
+export function applyProgramPage(page: ProgramPageData, d: Doc | undefined): ProgramPageData {
+  if (!d) return page;
+  const sections = rows(d.sections).map((g) => ({
+    eyebrow: '', title: str(g.section), variant: 'cards' as const,
+    items: rows(g.items).filter((i) => str(i.title)).map((i) => ({ title: str(i.title), description: str(i.description) })),
+  })).filter((s) => s.title && s.items.length);
+  const checklist = (Array.isArray(d.checklist) ? d.checklist : []).filter((x): x is string => typeof x === 'string' && x.trim() !== '');
+  return {
+    ...page,
+    intro: pageText(d.intro, page.intro),
+    facts: statsOf(d.facts, page.facts),
+    sections: sections.length ? sections : page.sections,
+    checklist: checklist.length ? { title: pageText(d.checklistTitle, page.checklist?.title ?? ''), items: checklist } : page.checklist,
+    cta: { ...page.cta, title: pageText(d.ctaTitle, page.cta.title), text: pageText(d.ctaText, page.cta.text), label: pageText(d.ctaLabel, page.cta.label) },
+  };
+}
 
 export const committeesPath = '/about/committees';
 
