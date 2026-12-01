@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useMemo, useState, type ReactNode } from 'react';
 import { GROUPS, shownTasks, type GroupBy } from '../../data/taskBoard';
+import { resizeDates } from '../../data/taskGantt';
 import { climbChoices, reminderText, shiftDates, type ClimbChoice, type TaskMode } from '../../data/taskExtras';
 import { blankTaskInput, manilaToday, taskInput, tasksToCsv, type Task, type TaskInput, type TaskView } from '../../data/tasks';
 import { downloadCsv } from '../../lib/download';
@@ -22,15 +23,16 @@ type Editing = { task?: Task; initial?: Partial<TaskInput> } | null;
 interface ResultsProps {
   tasks: Task[]; total: number; mode: TaskMode; groupBy: GroupBy; busy: boolean; selectedId?: string; staleOwner: (t: Task) => boolean;
   onEdit: (t: Task) => void; onDelete: (t: Task) => void; onStatus: (t: Task, s: Task['status']) => void; onMove: (t: Task, days: number) => void;
+  onResize: (t: Task, edge: 'start' | 'due', days: number) => void;
   onAdd: (initial: Partial<TaskInput>) => void; onQuickAdd: (input: Partial<TaskInput>) => void; onClear: () => void;
 }
 
-function Results({ tasks, total, mode, groupBy, busy, selectedId, staleOwner, onEdit, onDelete, onStatus, onMove, onAdd, onQuickAdd, onClear }: ResultsProps) {
+function Results({ tasks, total, mode, groupBy, busy, selectedId, staleOwner, onEdit, onDelete, onStatus, onMove, onResize, onAdd, onQuickAdd, onClear }: ResultsProps) {
   if (total === 0 && mode !== 'board') return <p>No tasks yet. Add the first with New task.</p>;
   if (tasks.length === 0 && total > 0) return <p>No tasks match these filters. <button type="button" className="chip" onClick={onClear}>Clear filters</button></p>;
   const today = manilaToday();
   if (mode === 'board') return <TaskBoard tasks={tasks} groupBy={groupBy} today={today} busy={busy} staleOwner={staleOwner} selectedId={selectedId} onEdit={onEdit} onStatus={onStatus} onAdd={onAdd} onQuickAdd={onQuickAdd} />;
-  if (mode === 'timeline') return <TaskTimeline tasks={tasks} today={today} busy={busy} groupBy={groupBy} onEdit={onEdit} onMove={onMove} />;
+  if (mode === 'timeline') return <TaskTimeline tasks={tasks} today={today} busy={busy} groupBy={groupBy} onEdit={onEdit} onMove={onMove} onResize={onResize} />;
   return <TaskTable tasks={tasks} today={today} busy={busy} staleOwner={staleOwner} onEdit={onEdit} onDelete={onDelete} onStatus={onStatus} />;
 }
 
@@ -53,14 +55,19 @@ function ViewToggle({ mode, groupBy, onMode, onGroup }: { mode: TaskMode; groupB
   );
 }
 
-function Toolbar({ shown, reminder, onNew, onMine, onRefresh }: { shown: Task[]; reminder: string; onNew: () => void; onMine: () => void; onRefresh: () => void }) {
+function Actions({ shown, onNew, onRefresh }: { shown: Task[]; onNew: () => void; onRefresh: () => void }) {
+  return (
+    <div className="task-actions">
+      <button type="button" className="btn btn-primary" onClick={onNew}>New task</button>
+      <button type="button" className="btn" disabled={!shown.length} onClick={() => downloadCsv('committee-tasks', tasksToCsv(shown))}>Download CSV ({shown.length})</button>
+      <button type="button" className="chip" onClick={onRefresh}>Refresh</button>
+    </div>
+  );
+}
+
+function Hints({ reminder, onMine }: { reminder: string; onMine: () => void }) {
   return (
     <>
-      <p>
-        <button type="button" className="btn btn-primary" onClick={onNew}>New task</button>{' '}
-        <button type="button" className="btn" disabled={!shown.length} onClick={() => downloadCsv('committee-tasks', tasksToCsv(shown))}>Download CSV ({shown.length})</button>{' '}
-        <button type="button" className="chip" onClick={onRefresh}>Refresh</button>
-      </p>
       <p className="climb-muted">Shortcuts: N new task, T table, B board, L timeline.</p>
       {reminder && <p role="status" className="climb-notice">{reminder} <button type="button" className="chip" onClick={onMine}>Show my tasks</button></p>}
     </>
@@ -150,16 +157,19 @@ export default function TaskWorkspace({ account, scope, firstMode, panel, owners
   const change = (t: Task, patch: Partial<ReturnType<typeof taskInput>>) => void run(() => saveTask(account, { ...taskInput(t), ...patch }, t.id, t));
   return (
     <Split editing={editing} form={form}>
-        <Toolbar shown={shown} reminder={reminder} onNew={() => setEditing({})} onRefresh={() => void reload()} onMine={() => set({ ownerUid: account.uid, committee: '', status: '' })} />
+        <Hints reminder={reminder} onMine={() => set({ ownerUid: account.uid, committee: '', status: '' })} />
         <details className="task-summary" open={!panel}><summary>Summary by committee</summary><TaskSummary tasks={visible} today={manilaToday()} /></details>
-        <ViewToggle mode={mode} groupBy={groupBy} onMode={(m) => setStored((s) => ({ ...s, mode: m }))} onGroup={(g) => setStored((s) => ({ ...s, groupBy: g }))} />
-        <TaskFilters view={view} owners={ownerList} myUid={account.uid} showSort={mode === 'table'} q={q} onQ={setQ} onChange={set} />
+        <div className="task-toolbar">
+          <Actions shown={shown} onNew={() => setEditing({})} onRefresh={() => void reload()} />
+          <ViewToggle mode={mode} groupBy={groupBy} onMode={(m) => setStored((s) => ({ ...s, mode: m }))} onGroup={(g) => setStored((s) => ({ ...s, groupBy: g }))} />
+          <TaskFilters view={view} owners={ownerList} myUid={account.uid} showSort={mode === 'table'} q={q} onQ={setQ} onChange={set} />
+        </div>
         <DoneToggle show={mode === 'board' && (hidden > 0 || keepDone)} keep={keepDone} hidden={hidden} onChange={setKeepDone} />
         <Notices message={message} pending={undo.pending} onUndo={undo.undo} shown={shown.length} visible={visible.length} limited={rows.length >= max} max={max} onMore={() => setMax(max + TASK_LIMIT)} />
         <Results tasks={shown} total={visible.length} mode={mode} groupBy={groupBy} busy={busy} selectedId={selectedOf(editing)} onEdit={(t) => setEditing({ task: t })} onDelete={undo.request}
           onAdd={(initial) => setEditing({ initial })} onQuickAdd={(input) => void run(() => saveTask(account, { ...blankTaskInput(), ...input }))} onClear={() => set({ committee: '', status: '', ownerUid: '' })}
           staleOwner={(t) => isStale(owners, t)}
-          onStatus={(t, status) => change(t, { status })} onMove={(t, days) => change(t, shiftDates(t, days))} />
+          onStatus={(t, status) => change(t, { status })} onMove={(t, days) => change(t, shiftDates(t, days))} onResize={(t, edge, days) => change(t, resizeDates(t, edge, days))} />
     </Split>
   );
 }

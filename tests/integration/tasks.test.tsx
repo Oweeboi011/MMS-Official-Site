@@ -20,8 +20,8 @@ vi.mock('../../src/frontend/services/tasks', () => ({
     { id: 't5', title: 'Print forms', committee: 'execom', status: 'doing', ownerUid: 'u9', ownerName: 'Gone Guy', startDate: '2030-01-01', dueDate: '2030-01-02', notes: 'Venue https://example.com/venue and javascript:alert(1)', checklist: '[x] Book hall\n[ ] Print', repeat: 'weekly', link: '/activities/open-climbs', updatedByName: 'Cara', updatedAt: -2 },
   ]; },
   loadHistory: async (id: string) => (id === 't2' ? [{ id: 'h1', byName: 'Cara', summary: 'Status To do → Doing', at: Date.parse('2026-11-23T04:00:00Z') }] : []),
-  loadOwners: async () => [{ uid: 'u1', name: 'Ana' }, { uid: 'u2', name: 'Ben' }],
-  loadAccountOwners: async () => [{ uid: 'u1', name: 'Ana' }, { uid: 'u2', name: 'Ben' }, { uid: 'u7', name: 'Cara (not in a group)' }],
+  loadOwners: async () => [{ uid: 'u1', name: 'Ana', groups: ['execom'] }, { uid: 'u2', name: 'Ben', groups: ['tcom'] }],
+  loadAccountOwners: async () => [{ uid: 'u1', name: 'Ana', groups: ['execom'] }, { uid: 'u2', name: 'Ben', groups: ['tcom'] }, { uid: 'u7', name: 'Cara (not in a group)', groups: [] }],
   saveTask: async (_a: unknown, input: unknown, id?: string, previous?: { status: string }) => {
     if (fail.next) { const message = fail.next; fail.next = ''; throw new Error(message); }
     calls.saved.push({ input, id });
@@ -358,13 +358,15 @@ describe('task tracker table', () => {
       expect(bars.every((b) => b.hasAttribute('data-progress'))).toBe(true);
     });
 
-    it('shows today, a legend and zoom', async () => {
+    it('shows today, a legend and a Days / Weeks / Months scale', async () => {
       const timeline = await openTimeline();
       expect(within(timeline).getByRole('img', { name: /^Today, \d{4}-\d{2}-\d{2}$/ })).toBeInTheDocument();
       expect(within(within(timeline).getByRole('list', { name: 'Legend' })).getByText('Blocked')).toBeInTheDocument();
-      expect(within(timeline).getByRole('button', { name: 'Zoom out' })).toBeDisabled();
-      fireEvent.click(within(timeline).getByRole('button', { name: 'Zoom in' }));
-      expect(within(timeline).getByRole('button', { name: 'Zoom out' })).toBeEnabled();
+      const scale = within(timeline).getByRole('group', { name: 'Scale' });
+      expect(within(scale).getByRole('button', { name: 'Weeks' })).toHaveAttribute('aria-pressed', 'true');
+      fireEvent.click(within(scale).getByRole('button', { name: 'Days' }));
+      expect(within(scale).getByRole('button', { name: 'Days' })).toHaveAttribute('aria-pressed', 'true');
+      expect(within(timeline).getByRole('button', { name: 'Today' })).toBeInTheDocument();
     });
 
     it('moves a task’s dates a day, or a week with Shift, from the keyboard', async () => {
@@ -381,20 +383,42 @@ describe('task tracker table', () => {
 
     it('moves a task by dragging its bar, even when released away from it', async () => {
       calls.saved = [];
-      const width = 1000;
-      const rect = vi.spyOn(HTMLElement.prototype, 'getBoundingClientRect').mockReturnValue({ width, height: 12, top: 0, left: 0, right: width, bottom: 12, x: 0, y: 0, toJSON: () => ({}) });
-      try {
-        const timeline = await openTimeline();
-        const bar = within(timeline).getByRole('button', { name: /^Move Book venue/ });
-        const captured: number[] = [];
-        bar.setPointerCapture = (id: number) => { captured.push(id); };
-        const total = (Date.parse('2039-01-01') - Date.parse('2020-01-01')) / 86_400_000 + 1;
-        fireEvent.pointerDown(bar, { pointerId: 7, clientX: 0 });
-        expect(captured).toEqual([7]);
-        fireEvent.pointerUp(bar, { pointerId: 7, clientX: (width / total) * 3 });
-        await vi.waitFor(() => expect(calls.saved).toHaveLength(1));
-        expect(calls.saved[0]).toMatchObject({ id: 't1', input: { startDate: '2020-01-04', dueDate: '2020-02-04' } });
-      } finally { rect.mockRestore(); }
+      const timeline = await openTimeline();
+      const bar = within(timeline).getByRole('button', { name: /^Move Book venue/ });
+      const captured: number[] = [];
+      bar.setPointerCapture = (id: number) => { captured.push(id); };
+      fireEvent.pointerDown(bar, { pointerId: 7, clientX: 0 });
+      expect(captured).toEqual([7]);
+      fireEvent.pointerUp(bar, { pointerId: 7, clientX: 14 * 3 }); // 14 px a day on the Weeks scale
+      await vi.waitFor(() => expect(calls.saved).toHaveLength(1));
+      expect(calls.saved[0]).toMatchObject({ id: 't1', input: { startDate: '2020-01-04', dueDate: '2020-02-04' } });
+    });
+
+    it('changes only the due date when the right edge is dragged, and only the start date for the left edge', async () => {
+      calls.saved = [];
+      const timeline = await openTimeline();
+      const bar = within(timeline).getByRole('button', { name: /^Move Book venue/ });
+      const edge = (name: string) => bar.querySelector(`[data-edge="${name}"]`) as HTMLElement;
+      fireEvent.pointerDown(edge('due'), { pointerId: 1, clientX: 0 });
+      fireEvent.pointerUp(bar, { pointerId: 1, clientX: 14 * 2 });
+      await vi.waitFor(() => expect(calls.saved).toHaveLength(1));
+      expect(calls.saved[0]).toMatchObject({ input: { startDate: '2020-01-01', dueDate: '2020-02-03' } });
+      fireEvent.pointerDown(edge('start'), { pointerId: 2, clientX: 0 });
+      fireEvent.pointerUp(bar, { pointerId: 2, clientX: 14 * 5 });
+      await vi.waitFor(() => expect(calls.saved).toHaveLength(2));
+      expect(calls.saved[1]).toMatchObject({ input: { startDate: '2020-01-06', dueDate: '2020-02-01' } });
+    });
+
+    it('opens a task when its bar is clicked, and resizes the due date with Alt and the arrows', async () => {
+      calls.saved = [];
+      const timeline = await openTimeline();
+      const bar = within(timeline).getByRole('button', { name: /^Move Book venue/ });
+      fireEvent.keyDown(bar, { key: 'ArrowRight', altKey: true });
+      await vi.waitFor(() => expect(calls.saved).toHaveLength(1));
+      expect(calls.saved[0]).toMatchObject({ input: { startDate: '2020-01-01', dueDate: '2020-02-02' } });
+      fireEvent.pointerDown(bar, { pointerId: 3, clientX: 100 });
+      fireEvent.pointerUp(bar, { pointerId: 3, clientX: 101 });
+      expect(await screen.findByRole('button', { name: 'Save task' })).toBeInTheDocument();
     });
 
     it('says how soon a task is due in the timeline too', async () => {
@@ -499,6 +523,21 @@ describe('task tracker table', () => {
       fireEvent.click(screen.getByRole('button', { name: 'More options' }));
       const panel = await screen.findByRole('complementary', { name: 'New task' });
       expect(within(panel).getByLabelText('Status')).toHaveValue('blocked');
+    });
+
+    it('lists the chosen committee’s members first, then everyone else, and follows the committee', async () => {
+      renderAt('/admin/tasks');
+      await screen.findByText('Book venue', {}, { timeout: 5000 });
+      fireEvent.click(screen.getByRole('button', { name: 'Plan training' }));
+      const panel = await screen.findByRole('complementary', { name: 'Edit Plan training' });
+      const owner = within(panel).getByLabelText('Owner');
+      expect(within(within(owner).getByRole('group', { name: 'TCom members' })).getByRole('option', { name: 'Ben' })).toBeInTheDocument();
+      expect(within(within(owner).getByRole('group', { name: 'Other people' })).getByRole('option', { name: 'Ana' })).toBeInTheDocument();
+      expect(within(panel).queryByText(/is not in/)).not.toBeInTheDocument();
+      fireEvent.change(within(panel).getByLabelText('Committee *'), { target: { value: 'execom' } });
+      expect(within(within(owner).getByRole('group', { name: 'ExeCom members' })).getByRole('option', { name: 'Ana' })).toBeInTheDocument();
+      expect(within(within(owner).getByRole('group', { name: 'Other people' })).getByRole('option', { name: 'Ben' })).toBeInTheDocument();
+      expect(within(panel).getByText('Ben is not in ExeCom.')).toBeInTheDocument();
     });
 
     it('lets an admin assign a task to any existing account, group or not', async () => {

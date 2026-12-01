@@ -1110,3 +1110,49 @@ h1:focus { outline: none; }
 .board-quick { display: grid; gap: 6px; padding: 8px; border: 1px solid var(--line-strong); border-radius: 10px; background: var(--surface); }
 .board-quick input { min-height: 38px; }
 .task-summary > summary { cursor: pointer; margin: 6px 0; font-weight: 800; }
+
+/* Gantt: day grid in pixels, two-tier header, weekend shading, resize handles. */
+.gantt { position: relative; min-width: max-content; }
+.gantt-head { position: sticky; top: 0; z-index: 4; display: grid; grid-template-columns: var(--name) var(--chart); align-items: end; background: var(--paper); border-bottom: 1px solid var(--line-strong); }
+.gh-chart { display: grid; }
+.gh-months, .gh-days { display: flex; }
+.gh-months span { flex: none; padding: 4px 6px; border-left: 1px solid var(--line-strong); font-size: .74rem; font-weight: 800; color: var(--muted); overflow: hidden; white-space: nowrap; }
+.gh-days span { flex: none; display: grid; justify-items: center; font-size: .68rem; line-height: 1.1; color: var(--muted); overflow: hidden; }
+.gh-days small { font-size: .56rem; opacity: .8; }
+.gh-days .is-weekend { background: rgba(16, 26, 36, .06); }
+.gantt-bg { position: absolute; top: 44px; bottom: 0; left: var(--name); width: var(--chart); pointer-events: none; }
+.gantt .tl-row { grid-template-columns: var(--name) var(--chart); }
+.gantt .tl-track { width: var(--chart); }
+.gantt-laneBox > summary { cursor: pointer; list-style: none; position: sticky; left: 0; width: var(--name); }
+.gantt-laneBox > summary::-webkit-details-marker { display: none; }
+.gantt-laneBox > summary::before { content: "▾"; position: absolute; left: 0; }
+.gantt-laneBox:not([open]) > summary::before { content: "▸"; }
+.gantt-lane { margin: 12px 0 4px; padding-left: 16px; }
+.gantt .tl-today { top: 44px; background: #c4314b; }
+.tl-handle { position: absolute; top: 0; bottom: 0; width: 8px; cursor: ew-resize; }
+.tl-handle[data-edge="start"] { left: 0; }
+.tl-handle[data-edge="due"] { right: 0; }
+.tl-bar:hover .tl-handle { background: rgba(255, 255, 255, .45); }
+.gantt .tl-bar { cursor: grab; }
+
+/* One toolbar row: actions, view, filters share a height and a baseline. */
+.task-toolbar { display: flex; flex-wrap: wrap; align-items: flex-end; gap: 10px 14px; margin: 8px 0 12px; }
+.task-actions { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
+.task-toolbar .trail-tabs { margin: 0; align-items: center; }
+.task-toolbar .register-form { display: contents; }
+.task-toolbar .editor-field { flex: 0 1 190px; margin: 0; }
+.task-toolbar .editor-field label { font-size: .72rem; font-weight: 800; letter-spacing: .06em; text-transform: uppercase; color: var(--muted); }
+.task-toolbar .editor-field input, .task-toolbar .editor-field select, .task-toolbar .board-group select { min-height: 40px; }
+.task-toolbar .btn, .task-toolbar .chip { min-height: 40px; }
+.task-toolbar .board-group { margin-left: 0; }
+/* Gantt: compact name column, one controls row. */
+.tl-controls { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 14px; margin: 6px 0 8px; }
+.tl-scale { display: inline-flex; gap: 6px; }
+.tl-controls .tl-legend { margin: 0; }
+.gantt .tl-meta { display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: center; gap: 1px 6px; padding: 6px 8px; }
+.gantt .tl-meta > * { grid-column: 1; min-width: 0; }
+.gantt .tl-meta > .tl-title { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.gantt .tl-meta > button { grid-column: 2; grid-row: 1 / span 2; align-self: center; min-height: 30px; padding: 0 10px; }
+.gantt .tl-meta > .climb-muted { font-size: .72rem; line-height: 1.25; }
+.gantt .tl-row { min-height: 52px; }
+.gantt .task-overdue { justify-self: start; padding: 1px 8px; font-size: .68rem; }

@@ -1,11 +1,13 @@
-import { useRef, useState, type CSSProperties, type KeyboardEvent, type PointerEvent } from 'react';
+import { useEffect, useRef, useState, type CSSProperties, type KeyboardEvent, type PointerEvent } from 'react';
 import { boardLanes, type GroupBy } from '../../data/taskBoard';
-import { dragDays, parseChecklist, todayMarker } from '../../data/taskExtras';
-import { COMMITTEES, STATUSES, isOverdue, timelineOf, type Task } from '../../data/tasks';
+import { dayCells, dayNum, daysFromPx, ganttRange, mondayIndex, monthSegments, PX, SCALES, spanOf, type Scale } from '../../data/taskGantt';
+import { parseChecklist } from '../../data/taskExtras';
+import { COMMITTEES, STATUSES, isOverdue, type Task } from '../../data/tasks';
 import DueNote from './DueNote';
 
+const NAME_WIDTH = 250;
 const statusLabel = (key: string) => STATUSES.find(([k]) => k === key)?.[1] ?? key;
-const ZOOMS = [1, 2, 4];
+type Edge = 'start' | 'due';
 
 function datesText(t: Task): string {
   if (t.startDate && t.dueDate) return `${t.startDate} to ${t.dueDate}`;
@@ -32,31 +34,64 @@ function progressOf(task: Task): number {
   return items.length ? Math.round((items.filter((i) => i.done).length / items.length) * 100) : 0;
 }
 
-interface BarProps { task: Task; left: number; width: number; from: string; to: string; busy: boolean; trackRef: { current: HTMLDivElement | null }; onMove: (t: Task, days: number) => void }
+const tooltip = (t: Task) => [t.title, datesText(t), statusLabel(t.status), t.ownerName, progressOf(t) ? `${progressOf(t)}% of the checklist` : ''].filter(Boolean).join(' · ');
 
-// Moves with the arrow keys (1 day, Shift = 7) or by dragging; both end in the same date change.
-function BarHandle({ task, left, width, from, to, busy, trackRef, onMove }: BarProps) {
-  const startX = useRef<number | null>(null);
+interface BarProps {
+  task: Task; from: number; px: number; busy: boolean;
+  onEdit: (t: Task) => void; onMove: (t: Task, days: number) => void; onResize: (t: Task, edge: Edge, days: number) => void;
+}
+
+// Drag the bar to move both dates, drag an edge to change the start or the due date, click to open it. Keyboard: arrows move
+// (Shift = a week), Alt + arrows change the due date, Enter opens it. Every path ends in the same date change.
+function Bar({ task, from, px, busy, onEdit, onMove, onResize }: BarProps) {
+  const span = spanOf(task);
+  const press = useRef<{ x: number; mode: 'move' | Edge } | null>(null);
+  const [preview, setPreview] = useState(0);
+  const [mode, setMode] = useState<'move' | Edge>('move');
+  if (!span) return null;
+  const days = span.end - span.start + 1;
+  // While dragging the bar follows the pointer: whole days, so it snaps to the grid.
+  const left = (span.start - from + (mode === 'due' ? 0 : preview)) * px;
+  const width = (days + (mode === 'due' ? preview : 0) - (mode === 'start' ? preview : 0)) * px;
   const key = (e: KeyboardEvent) => {
     const step = e.shiftKey ? 7 : 1;
-    if (e.key === 'ArrowLeft') onMove(task, -step);
-    else if (e.key === 'ArrowRight') onMove(task, step);
-    else return;
+    const dir = { ArrowLeft: -step, ArrowRight: step }[e.key] ?? 0;
+    if (dir && e.altKey) onResize(task, 'due', dir);
+    else if (dir) onMove(task, dir);
+    else if (e.key !== 'Enter') return;
+    else onEdit(task);
     e.preventDefault();
   };
+  const down = (e: PointerEvent) => {
+    const edge = (e.target as HTMLElement).dataset.edge as Edge | undefined;
+    press.current = { x: e.clientX, mode: edge ?? 'move' };
+    setMode(edge ?? 'move');
+    e.currentTarget.setPointerCapture?.(e.pointerId);
+  };
+  const moveTo = (e: PointerEvent) => { if (press.current) setPreview(daysFromPx(e.clientX - press.current.x, px)); };
   const up = (e: PointerEvent) => {
-    if (startX.current === null) return;
-    const days = dragDays(e.clientX - startX.current, trackRef.current?.getBoundingClientRect().width ?? 0, from, to);
-    startX.current = null;
-    if (days) onMove(task, days);
+    const p = press.current;
+    press.current = null;
+    setPreview(0);
+    setMode('move');
+    if (!p) return;
+    const dx = e.clientX - p.x;
+    const moved = daysFromPx(dx, px);
+    if (Math.abs(dx) < 4) onEdit(task);
+    else if (p.mode === 'move') { if (moved) onMove(task, moved); }
+    else if (moved) onResize(task, p.mode, moved);
   };
   return (
     <span
-      className={`tl-bar is-${task.status} is-${task.committee}`} style={{ left: `${left}%`, width: `${width}%`, '--p': progressOf(task) } as CSSProperties}
-      role="button" tabIndex={busy ? -1 : 0} aria-disabled={busy} aria-label={`Move ${task.title}: arrow keys change its dates by a day, Shift by a week`}
-      data-progress={progressOf(task)}
-      onKeyDown={key} onPointerDown={(e) => { startX.current = e.clientX; e.currentTarget.setPointerCapture?.(e.pointerId); }} onPointerUp={up} onPointerCancel={() => { startX.current = null; }}
-    />
+      className={`tl-bar is-${task.status} is-${task.committee}`}
+      style={{ left: `${left}px`, width: `${Math.max(width, px)}px`, '--p': progressOf(task) } as CSSProperties}
+      role="button" tabIndex={busy ? -1 : 0} aria-disabled={busy} title={tooltip(task)} data-progress={progressOf(task)}
+      aria-label={`Move ${task.title}: arrow keys change its dates by a day, Shift by a week`}
+      onKeyDown={key} onPointerDown={down} onPointerMove={moveTo} onPointerUp={up} onPointerCancel={() => { press.current = null; setPreview(0); setMode('move'); }}
+    >
+      <span className="tl-handle" data-edge="start" aria-hidden="true" />
+      <span className="tl-handle" data-edge="due" aria-hidden="true" />
+    </span>
   );
 }
 
@@ -69,73 +104,91 @@ function Legend() {
   );
 }
 
-// Share of the range (0-100) at which each Monday falls, for the faint weekly grid lines.
-function mondays(from: string, to: string): number[] {
-  const day = 86_400_000;
-  const start = Date.parse(`${from}T00:00:00Z`);
-  const total = Math.round((Date.parse(`${to}T00:00:00Z`) - start) / day) + 1;
-  return Array.from({ length: total }, (_, i) => i).filter((i) => new Date(start + i * day).getUTCDay() === 1).map((i) => (i / total) * 100);
+interface HeaderProps { from: number; to: number; px: number; scale: Scale }
+
+// Two tiers: months across the top, then day numbers (Days), week starts (Weeks) or nothing (Months).
+function Header({ from, to, px, scale }: HeaderProps) {
+  return (
+    <div className="gantt-head" aria-hidden="true">
+      <span className="gantt-corner">Task</span>
+      <div className="gh-chart">
+        <div className="gh-months">{monthSegments(from, to).map((m, i) => <span key={`${m.label}${i}`} style={{ width: `${m.days * px}px` }}>{m.label}</span>)}</div>
+        {scale !== 'month' && (
+          <div className="gh-days">
+            {dayCells(from, to).map((c) => (
+              <span key={c.day} className={c.weekend ? 'is-weekend' : undefined} style={{ width: `${px}px` }}>
+                {scale === 'day' ? <>{c.num}<small>{c.weekday}</small></> : (c.monday && c.num)}
+              </span>
+            ))}
+          </div>
+        )}
+      </div>
+    </div>
+  );
 }
 
-// A Gantt chart: task names stay on the left while the chart scrolls; bars run from start to due on one shared scale,
-// with the text beside each bar carrying the same facts for screen readers. Lanes follow Group by (committee or person).
-export default function TaskTimeline({ tasks, today, busy, groupBy = 'committee', onEdit, onMove }: {
-  tasks: Task[]; today: string; busy: boolean; groupBy?: GroupBy; onEdit: (t: Task) => void; onMove: (t: Task, days: number) => void;
-}) {
-  const tl = timelineOf(tasks);
-  const [zoom, setZoom] = useState(1);
-  const trackRef = useRef<HTMLDivElement | null>(null);
-  const now = todayMarker(tl.from, tl.to, today);
-  const bars = new Map(tl.groups.flatMap((g) => g.bars).map((b) => [b.task.id, b]));
-  const lanes = boardLanes(tasks.filter((t) => bars.has(t.id)), groupBy === 'none' ? 'committee' : groupBy);
+interface Props {
+  tasks: Task[]; today: string; busy: boolean; groupBy?: GroupBy;
+  onEdit: (t: Task) => void; onMove: (t: Task, days: number) => void; onResize: (t: Task, edge: Edge, days: number) => void;
+}
+
+// A Gantt chart: task names stay on the left while the chart scrolls; bars run from start to due on a day grid with a month
+// and day header, weekends shaded and today marked. Lanes follow Group by (committee or person). The text beside each bar
+// carries the same facts for screen readers.
+export default function TaskTimeline({ tasks, today, busy, groupBy = 'committee', onEdit, onMove, onResize }: Props) {
+  const [scale, setScale] = useState<Scale>('week');
+  const scroller = useRef<HTMLDivElement | null>(null);
+  const [width, setWidth] = useState(0);
+  useEffect(() => {
+    const measure = () => setWidth(scroller.current?.clientWidth ?? 0);
+    measure();
+    window.addEventListener('resize', measure);
+    return () => window.removeEventListener('resize', measure);
+  }, []);
+  const px = PX[scale];
+  const dated = tasks.filter((t) => spanOf(t));
+  const undated = tasks.filter((t) => !spanOf(t));
+  const { from, to } = ganttRange(dated, today, Math.max(42, Math.ceil((width - NAME_WIDTH) / px))); // fill the screen, scroll beyond it
+  const total = to - from + 1;
+  const lanes = boardLanes(dated, groupBy === 'none' ? 'committee' : groupBy);
+  const todayX = (dayNum(today) - from) * px + px / 2;
+  const goToday = () => scroller.current?.scrollTo?.({ left: Math.max(0, todayX - 160), behavior: 'smooth' });
+  const chart = { '--px': `${px}px`, '--chart': `${total * px}px`, '--name': `${NAME_WIDTH}px` } as CSSProperties;
+  const weekend = `repeating-linear-gradient(to right, transparent 0, transparent ${5 * px}px, rgba(16, 26, 36, .06) ${5 * px}px, rgba(16, 26, 36, .06) ${7 * px}px)`;
   return (
     <section className="tl" aria-label="Timeline">
-      {tl.from && (
-        <p className="climb-muted">
-          {tl.from} to {tl.to}{' '}
-          <button type="button" className="chip" disabled={zoom === 1} onClick={() => setZoom(ZOOMS[ZOOMS.indexOf(zoom) - 1])}>Zoom out</button>{' '}
-          <button type="button" className="chip" disabled={zoom === ZOOMS.at(-1)} onClick={() => setZoom(ZOOMS[ZOOMS.indexOf(zoom) + 1])}>Zoom in</button>
-        </p>
-      )}
-      <Legend />
-      <div className="tl-scroll">
-        <div className="tl-inner gantt" style={{ width: `${zoom * 100}%` }}>
-          {tl.months.length > 0 && (
-            <>
-              <div className="gantt-head" aria-hidden="true">
-                <span className="gantt-corner">Task</span>
-                <div className="tl-axis">{tl.months.map((m) => <span key={m.label} style={{ left: `${m.left}%` }}>{m.label}</span>)}</div>
-              </div>
-              <div className="gantt-grid" aria-hidden="true">
-                {mondays(tl.from, tl.to).map((left) => <span key={`w${left}`} className="is-week" style={{ left: `${left}%` }} />)}
-                {tl.months.map((m) => <span key={m.label} style={{ left: `${m.left}%` }} />)}
-              </div>
-            </>
-          )}
-          {now !== null && <div className="tl-today" style={{ left: `calc(var(--name) + (100% - var(--name)) * ${now / 100})` } as CSSProperties} role="img" aria-label={`Today, ${today}`} />}
+      <div className="tl-controls">
+        <span className="tl-scale" role="group" aria-label="Scale">
+          {SCALES.map(([key, text]) => <button key={key} type="button" className="chip" aria-pressed={scale === key} onClick={() => setScale(key)}>{text}</button>)}
+        </span>
+        <button type="button" className="chip" onClick={goToday}>Today</button>
+        <Legend />
+      </div>
+      <div className="tl-scroll" ref={scroller}>
+        <div className="tl-inner gantt" style={chart}>
+          <Header from={from} to={to} px={px} scale={scale} />
+          <div className="gantt-bg" aria-hidden="true" style={scale === 'month' ? undefined : { backgroundImage: weekend, backgroundPosition: `${-mondayIndex(from) * px}px 0` }} />
+          <div className="tl-today" style={{ left: `calc(var(--name) + ${todayX}px)` }} role="img" aria-label={`Today, ${today}`} />
           {lanes.map((lane) => (
-            <div key={lane.key}>
-              <h2 className="gantt-lane">{lane.label}</h2>
+            <details key={lane.key} className="gantt-laneBox" open>
+              <summary><h2 className="gantt-lane">{lane.label}</h2></summary>
               <ul className="tl-rows">
-                {lane.tasks.map((task) => {
-                  const b = bars.get(task.id);
-                  return b && (
-                    <li key={task.id} className="tl-row">
-                      <Meta task={task} today={today} busy={busy} onEdit={onEdit} />
-                      <div className="tl-track" ref={trackRef}><BarHandle task={task} left={b.left} width={b.width} from={tl.from} to={tl.to} busy={busy} trackRef={trackRef} onMove={onMove} /></div>
-                    </li>
-                  );
-                })}
+                {lane.tasks.map((task) => (
+                  <li key={task.id} className="tl-row">
+                    <Meta task={task} today={today} busy={busy} onEdit={onEdit} />
+                    <div className="tl-track"><Bar task={task} from={from} px={px} busy={busy} onEdit={onEdit} onMove={onMove} onResize={onResize} /></div>
+                  </li>
+                ))}
               </ul>
-            </div>
+            </details>
           ))}
         </div>
       </div>
-      {tl.undated.length > 0 && (
+      {undated.length > 0 && (
         <div>
           <h2>No dates yet</h2>
           <ul className="tl-rows">
-            {tl.undated.map((t) => <li key={t.id} className="tl-row is-undated"><Meta task={t} today={today} busy={busy} onEdit={onEdit} /></li>)}
+            {undated.map((t) => <li key={t.id} className="tl-row is-undated"><Meta task={t} today={today} busy={busy} onEdit={onEdit} /></li>)}
           </ul>
         </div>
       )}
