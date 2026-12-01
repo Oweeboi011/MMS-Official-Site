@@ -11,7 +11,7 @@ const at = (day: string) => new Date(`${day}T00:00:00Z`);
 const SHOWN = 6;
 
 // Link that opens this event's details on the calendar page.
-export const eventLink = (e: CalendarEvent) =>
+const eventLink = (e: CalendarEvent) =>
   `${window.location.origin}${window.location.pathname}?event=${encodeURIComponent(eventKey(e))}`;
 
 function ShareButton({ event }: { event: CalendarEvent }) {
