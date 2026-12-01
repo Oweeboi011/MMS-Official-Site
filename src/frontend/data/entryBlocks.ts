@@ -82,11 +82,13 @@ export function entryBlocks(path: string, docs: Doc[]): ContentBlock[] {
   return items.length ? source.build(items) : [];
 }
 
-// "Edit event" from the calendar: a real entry opens in the editor; a sample event starts a new entry filled in from it.
-export function calendarEditLink(e: { entryId?: string; start: string; end?: string; title: string; detail?: string; details?: string; url?: string; poster?: string }): string {
-  if (e.entryId) return `/account/content?edit=${encodeURIComponent(e.entryId)}`;
-  const q = new URLSearchParams({ new: 'calendar', title: e.title, date: e.start });
-  const extra: [string, string | undefined][] = [['endDate', e.end], ['place', e.detail], ['details', e.details], ['url', e.url], ['poster', e.poster]];
-  for (const [k, v] of extra) if (v) q.set(k, v);
-  return `/account/content?${q.toString()}`;
+// "Edit event" on a sample event: a new calendar entry filled in from it. Only known fields, cut to their limits.
+export function eventDraft(e: { start: string; end?: string; title: string; detail?: string; details?: string; url?: string; poster?: string }): { page: 'calendar'; title: string; data: Record<string, string> } {
+  const given: Record<string, string | undefined> = { date: e.start, endDate: e.end, place: e.detail, details: e.details, url: e.url, poster: e.poster };
+  const data: Record<string, string> = {};
+  for (const f of FIELDS.calendar) {
+    const v = given[f.key];
+    if (v) data[f.key] = v.slice(0, f.max);
+  }
+  return { page: 'calendar', title: e.title.slice(0, 200), data };
 }

@@ -102,14 +102,3 @@ export function entryActions(status: EntryStatus, who: { mine: boolean; canRevie
 }
 
 export const entrySummary = (e: Entry) => Object.values(e.data).filter(Boolean).slice(0, 2).join(' · ');
-
-// A new calendar entry filled in from a link (calendar "Edit event" on a sample event). Only known calendar fields are kept.
-export function draftFromLink(params: URLSearchParams): { page: 'calendar'; title: string; data: Record<string, string> } | null {
-  if (params.get('new') !== 'calendar') return null;
-  const data: Record<string, string> = {};
-  for (const f of FIELDS.calendar) {
-    const v = params.get(f.key);
-    if (v) data[f.key] = v.slice(0, f.max);
-  }
-  return { page: 'calendar', title: (params.get('title') ?? '').slice(0, 200), data };
-}

@@ -13,6 +13,14 @@ vi.mock('../../src/frontend/services/useSiteData', () => ({
   useSiteSettings: () => ({ contactName: 'Admer', contactPhone: '+63 945 683 1874', membershipEmail: 'join@example.org' }),
 }));
 
+const edits = vi.hoisted(() => ({ saved: [] as unknown[], groups: ['tcom'] as string[] }));
+vi.mock('../../src/frontend/services/useAccount', () => ({ useAccount: () => ({ status: 'signedIn', account: { uid: 'u1', email: 'a@x.com', role: 'member', emailVerified: true, groups: edits.groups } }) }));
+vi.mock('../../src/frontend/services/contentEntries', () => ({
+  loadEntry: async (id: string) => ({ id, page: 'calendar', title: 'Poster night', data: { date: '2026-11-20', place: 'Hall' }, status: 'published', submittedBy: 'u9', submittedByName: 'Ben', reviewedBy: '', note: '', updatedAt: 1 }),
+  saveEntry: async (_a: unknown, input: unknown) => { edits.saved.push(input); },
+}));
+vi.mock('../../src/frontend/services/uploads', () => ({ uploadPoster: async () => 'https://x.org/p.jpg' }));
+
 const events: CalendarEvent[] = [
   { start: '2026-10-10', end: '2026-10-11', title: 'Mt. Marami open climb', kind: 'Climb', detail: 'Members & guests', details: 'Bring a headlamp.', url: 'https://example.org/marami' },
   { start: '2026-11-14', title: 'Wilderness First Aid', kind: 'Training' },
@@ -112,10 +120,37 @@ describe('ActivityCalendar', () => {
     expect(within(dialog).getByRole('img', { name: 'Poster: Poster night' })).toHaveAttribute('src', 'https://x.org/p.jpg');
   });
 
-  it('offers Edit event to signed-in people: a sample event starts a filled-in entry', () => {
+  it('edits a sample event inside its modal: a filled-in Calendar entry', async () => {
+    edits.saved = [];
+    edits.groups = ['tcom'];
+    const reload = vi.fn();
+    vi.stubGlobal('location', { ...window.location, reload, search: '' });
     render(<ActivityCalendar events={events} />);
     fireEvent.click(within(screen.getAllByRole('listitem').find((li) => li.textContent?.includes('Mt. Kinabalu')) as HTMLElement).getByRole('button', { name: 'Details' }));
-    expect(within(screen.getByRole('dialog', { name: 'Mt. Kinabalu' })).getByRole('link', { name: 'Edit event' }).getAttribute('href'))
-      .toBe('/account/content?new=calendar&title=Mt.+Kinabalu&date=2026-11-29&endDate=2026-12-02');
+    const dialog = screen.getByRole('dialog', { name: 'Mt. Kinabalu' });
+    fireEvent.click(within(dialog).getByRole('button', { name: 'Edit event' }));
+    expect(await within(dialog).findByDisplayValue('Mt. Kinabalu')).toBeInTheDocument();
+    expect(within(dialog).getByLabelText('Page')).toBeDisabled();
+    fireEvent.click(within(dialog).getByRole('button', { name: 'Send for review' }));
+    await vi.waitFor(() => expect(edits.saved).toEqual([{ id: undefined, page: 'calendar', title: 'Mt. Kinabalu', data: { date: '2026-11-29', endDate: '2026-12-02' }, status: 'pending' }]));
+    expect(reload).toHaveBeenCalled();
+    vi.unstubAllGlobals();
+  });
+
+  it('opens a real event\'s entry, and says so when the account may not edit it', async () => {
+    edits.groups = ['execom'];
+    const poster = [{ start: '2026-11-20', title: 'Poster night', kind: 'Organization', entryId: 'e7' }];
+    const { unmount } = render(<ActivityCalendar events={poster} />);
+    fireEvent.click(screen.getByRole('button', { name: 'Details' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Edit event' }));
+    expect(await screen.findByLabelText('Place')).toHaveValue('Hall');
+    unmount();
+    edits.groups = ['tcom']; // TCom edits only what they sent
+    render(<ActivityCalendar events={poster} />);
+    fireEvent.click(screen.getByRole('button', { name: 'Details' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Edit event' }));
+    expect(await screen.findByText(/can’t edit this event/)).toBeInTheDocument();
+    fireEvent.click(screen.getByRole('button', { name: 'Back to event' }));
+    expect(screen.getByRole('button', { name: 'Edit event' })).toBeInTheDocument();
   });
 });

@@ -1,4 +1,4 @@
-import { calendarEditLink, dateLabel, entryBlocks, entryPageOf } from '../../src/frontend/data/entryBlocks';
+import { dateLabel, eventDraft, entryBlocks, entryPageOf } from '../../src/frontend/data/entryBlocks';
 
 describe('dateLabel', () => {
   it('writes one day, a range in a month, and a range across months', () => {
@@ -50,9 +50,8 @@ describe('entryBlocks', () => {
     expect(events.find((e) => e.title === 'Q')?.poster).toBeUndefined();
   });
 
-  it('links a calendar event to its entry, or to a new entry filled in from a sample', () => {
-    expect(calendarEditLink({ entryId: 'e1', start: '2026-12-05', title: 'X' })).toBe('/account/content?edit=e1');
-    expect(calendarEditLink({ start: '2026-12-12', end: '2026-12-13', title: 'Nasugbu Trilogy', detail: 'Members' }))
-      .toBe('/account/content?new=calendar&title=Nasugbu+Trilogy&date=2026-12-12&endDate=2026-12-13&place=Members');
+  it('fills a new calendar entry from a sample event, known fields only', () => {
+    expect(eventDraft({ start: '2026-12-12', end: '2026-12-13', title: 'Nasugbu Trilogy', detail: 'Members' }))
+      .toEqual({ page: 'calendar', title: 'Nasugbu Trilogy', data: { date: '2026-12-12', endDate: '2026-12-13', place: 'Members' } });
   });
 });

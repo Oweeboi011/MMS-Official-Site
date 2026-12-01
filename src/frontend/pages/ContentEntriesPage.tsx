@@ -1,12 +1,11 @@
 import { useCallback, useState } from 'react';
-import { useSearchParams } from 'react-router-dom';
 import AccountTabs from '../components/AccountTabs';
 import ContentEntryForm from '../components/admin/ContentEntryForm';
 import DataTable from '../components/DataTable';
 import { useAdminList } from '../components/admin/useAdminList';
 import PageHero from '../components/PageHero';
 import SignInForm from '../components/SignInForm';
-import { STATUS_LABEL, draftFromLink, entryActions, entrySummary, type Entry } from '../data/contentEntries';
+import { STATUS_LABEL, entryActions, entrySummary, type Entry } from '../data/contentEntries';
 import { CONTENT_PAGES, hasContentRights, isContentReviewer, rightsFor } from '../data/contentRights';
 import { ENTRY_LIMIT, loadEntries, removeEntry, reviewEntry, saveEntry } from '../services/contentEntries';
 import type { Account } from '../services/auth';
@@ -35,16 +34,6 @@ function Row({ entry, account, busy, canReview, onEdit, run }: { entry: Entry; a
   );
 }
 
-// Opened from a calendar event's "Edit event": that entry, or a new one filled in from a sample event.
-function useLinkedEntry(rows: Entry[] | null | undefined) {
-  const [params, setParams] = useSearchParams();
-  const [link, setLink] = useState(() => ({ id: params.get('edit'), draft: draftFromLink(params) }));
-  const linked = link.id ? rows?.find((e) => e.id === link.id) : undefined;
-  const open: Entry | 'new' | null = linked ?? (link.draft && rows ? 'new' : null);
-  const clear = () => { setLink({ id: null, draft: null }); setParams({}, { replace: true }); };
-  return { open, draft: link.draft, clear };
-}
-
 function ListNotes({ message, canReview, rows }: { message: string; canReview: boolean; rows: Entry[] }) {
   const waiting = rows.filter((e) => e.status === 'pending').length;
   return (
@@ -62,14 +51,13 @@ function Entries({ account }: { account: Account }) {
   const load = useCallback(() => loadEntries(account, canReview), [account, canReview]);
   const { rows, message, busy, run } = useAdminList(load);
   const [editing, setEditing] = useState<Entry | 'new' | null>(null);
-  const link = useLinkedEntry(rows);
-  const open = editing ?? link.open;
-  const close = () => { setEditing(null); link.clear(); };
+  const open = editing;
+  const close = () => setEditing(null);
   if (!rows) return <p role="status">{message || 'Loading…'}</p>;
   return (
     <>
       {open ? (
-        <ContentEntryForm person={person} entry={open === 'new' ? undefined : open} draft={open === 'new' ? link.draft : null} busy={busy} onCancel={close} onUpload={(file) => uploadPoster(account.uid, file)}
+        <ContentEntryForm person={person} entry={open === 'new' ? undefined : open} busy={busy} onCancel={close} onUpload={(file) => uploadPoster(account.uid, file)}
           onSave={(input) => run(() => saveEntry(account, input, canReview))} />
       ) : (
         <p><button type="button" className="btn btn-primary" onClick={() => setEditing('new')}>New entry</button></p>

@@ -41,7 +41,7 @@ export default function ContentEntryForm({ person, entry, draft, busy, onSave, o
     <form className="register-form" onSubmit={(e) => void submit('pending', e)} noValidate>
       <div className="editor-field">
         <label htmlFor="ce-page">Page</label>
-        <select id="ce-page" value={page} disabled={Boolean(entry)} onChange={(e) => { setPage(e.target.value as ContentPage); setData({}); }}>
+        <select id="ce-page" value={page} disabled={Boolean(start)} onChange={(e) => { setPage(e.target.value as ContentPage); setData({}); }}>
           {pages.map(([p, label]) => <option key={p} value={p}>{label}</option>)}
         </select>
       </div>

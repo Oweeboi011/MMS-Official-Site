@@ -1,5 +1,4 @@
-import type { ReactNode } from 'react';
-import { Link } from 'react-router-dom';
+import { lazy, Suspense, useState, type ReactNode } from 'react';
 import { membershipEmail as SAMPLE_EMAIL } from '../data/content';
 import { calendarFileName, eventCalendar } from '../data/calendar';
 import { dateLabel } from '../data/entryBlocks';
@@ -12,6 +11,8 @@ import { kindClass } from './CalendarGrid';
 import EventShare from './EventShare';
 import Modal from './Modal';
 import RsvpButtons from './RsvpButtons';
+
+const EventEditor = lazy(() => import('./EventEditor')); // the Firebase editor loads only when someone edits
 
 const LONG_DAY = new Intl.DateTimeFormat('en-PH', { weekday: 'long', month: 'long', day: 'numeric', year: 'numeric', timeZone: 'UTC' });
 const at = (day: string) => new Date(`${day}T00:00:00Z`);
@@ -61,15 +62,19 @@ function Contact({ event }: { event: CalendarEvent }) {
 const countLine = (going: number, interested: number) =>
   [going && `${going} going`, interested && `${interested} interested`].filter(Boolean).join(' · ') || 'Be the first to say you’re going';
 
-interface Props { event: CalendarEvent; rsvps: EventRsvps | null; editHref?: string; onClose: () => void }
+interface Props { event: CalendarEvent; rsvps: EventRsvps | null; canEdit?: boolean; onClose: () => void }
 
 // A calendar activity laid out like a Facebook event: cover, date, title, answers and actions, then the details.
-export default function EventDetails({ event, rsvps, editHref, onClose }: Props) {
+export default function EventDetails({ event, rsvps, canEdit, onClose }: Props) {
+  const [editing, setEditing] = useState(false);
   const id = eventId(event);
   const tally = rsvps?.signedIn ? rsvps.tally(id) : null;
   return (
     <Modal title={event.title} onClose={onClose} cover>
       <Cover event={event} />
+      {editing ? (
+        <Suspense fallback={<p className="event-sheet" role="status">Opening…</p>}><EventEditor event={event} onDone={() => setEditing(false)} /></Suspense>
+      ) : (
       <div className="event-sheet">
         <p className="event-when">{whenLine(event)}</p>
         <h2 className="event-title">{event.title}</h2>
@@ -79,7 +84,7 @@ export default function EventDetails({ event, rsvps, editHref, onClose }: Props)
           <div className="event-bar-actions">
             <button type="button" className="btn" onClick={() => downloadIcs(eventCalendar(event, new Date()), calendarFileName(event.title))}>Add to calendar</button>
             <EventShare event={event} />
-            {editHref && <Link className="btn" to={editHref}>Edit event</Link>}
+            {canEdit && <button type="button" className="btn" onClick={() => setEditing(true)}>Edit event</button>}
           </div>
         </div>
         <h3 className="event-sub">Details</h3>
@@ -92,6 +97,7 @@ export default function EventDetails({ event, rsvps, editHref, onClose }: Props)
         </ul>
         {event.details && <p className="event-about">{event.details}</p>}
       </div>
+      )}
     </Modal>
   );
 }

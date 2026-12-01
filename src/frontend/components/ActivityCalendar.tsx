@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { calendarEditLink, dateLabel } from '../data/entryBlocks';
+import { dateLabel } from '../data/entryBlocks';
 import { manilaDay } from '../lib/manila';
 import { eventId } from '../data/eventRsvp';
 import { eventKey, eventsOnDay, firstEventDay, initialMonth, isPast, shiftMonth, type CalendarEvent, type Month } from '../lib/monthGrid';
@@ -56,7 +56,7 @@ export default function ActivityCalendar({ events }: { events: CalendarEvent[] }
       </div>
       <h3 className="cal-heading">Timeline</h3>
       <ActivityTimeline events={events} today={today} onOpen={setOpen} />
-      {open && <EventDetails event={open} rsvps={isPast(open, today) ? null : rsvps} editHref={rsvps.signedIn ? calendarEditLink(open) : undefined /* the editor checks the real rights */} onClose={close} />}
+      {open && <EventDetails event={open} rsvps={isPast(open, today) ? null : rsvps} canEdit={rsvps.signedIn /* the editor checks the real rights */} onClose={close} />}
     </>
   );
 }
