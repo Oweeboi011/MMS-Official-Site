@@ -103,7 +103,7 @@ export const dragDays = (dx: number, width: number, from: string, to: string): n
 export type TaskMode = 'table' | 'timeline' | 'board';
 export interface StoredView { mode: TaskMode; view: TaskView; groupBy: GroupBy }
 const MODES: TaskMode[] = ['table', 'timeline', 'board'];
-const GROUP_KEYS: GroupBy[] = ['none', 'owner', 'committee'];
+const GROUP_KEYS: GroupBy[] = ['none', 'owner', 'committee', 'project'];
 const SORT_KEYS: TaskView['sort'][] = ['due', 'title', 'status', 'committee'];
 const text = (v: unknown) => (typeof v === 'string' ? v : '');
 
