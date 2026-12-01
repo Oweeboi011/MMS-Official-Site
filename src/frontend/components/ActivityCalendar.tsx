@@ -57,7 +57,7 @@ export default function ActivityCalendar({ events }: { events: CalendarEvent[] }
       </div>
       <h3 className="cal-heading">Timeline</h3>
       <ActivityTimeline events={events} today={today} onOpen={setOpen} />
-      {open && <EventDetails event={open} rsvps={isPast(open, today) ? null : rsvps} canEdit={rsvps.signedIn /* the editor checks the real rights */} onClose={close} />}
+      {open && <EventDetails event={open} rsvps={isPast(open, today) ? null : rsvps} canEdit={rsvps.signedIn /* the editor checks the real rights */} canRemove={rsvps.admin} onClose={close} />}
     </>
   );
 }

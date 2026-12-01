@@ -5,30 +5,31 @@ import { firebaseConfigured } from './firebaseEnv';
 
 export interface EventRsvps {
   signedIn: boolean;
+  admin: boolean;
   error: string;
   tally: (eventId: string) => RsvpTally;
   press: (eventId: string, status: RsvpStatus) => void;
 }
 
 // The calendar is a public page: the Firebase SDK loads only for people the header already thinks are signed in.
-function useSignedInUid(): string | null {
+function useSignedIn(): { uid: string | null; admin: boolean } {
   const hinted = useSyncExternalStore(subscribeSignedInHint, readSignedInHint, () => false);
-  const [uid, setUid] = useState<string | null>(null);
+  const [who, setWho] = useState<{ uid: string | null; admin: boolean }>({ uid: null, admin: false });
   useEffect(() => {
     if (!hinted || !firebaseConfigured) return undefined;
     let live = true;
     let stop: (() => void) | undefined;
     void import('./auth').then(({ watchAccount }) => {
-      if (live) stop = watchAccount((a) => setUid(a?.uid ?? null), () => setUid(null));
+      if (live) stop = watchAccount((a) => setWho({ uid: a?.uid ?? null, admin: a?.role === 'admin' }), () => setWho({ uid: null, admin: false }));
     });
     return () => { live = false; stop?.(); };
   }, [hinted]);
-  return hinted ? uid : null;
+  return hinted ? who : { uid: null, admin: false };
 }
 
 // Signed-in members see counts and can answer; everyone else gets a sign-in prompt (the rules need an account).
 export function useEventRsvps(eventIds: readonly string[]): EventRsvps {
-  const uid = useSignedInUid();
+  const { uid, admin } = useSignedIn();
   const [rsvps, setRsvps] = useState<Rsvp[]>([]);
   const [error, setError] = useState('');
   const key = eventIds.join('|');
@@ -52,5 +53,5 @@ export function useEventRsvps(eventIds: readonly string[]): EventRsvps {
     import('./eventRsvps').then((m) => m.saveRsvp(uid, id, next)).catch(() => { put(was); setError('Could not save. Try again.'); });
   }, [rsvps, uid]);
 
-  return { signedIn: Boolean(uid), error, tally, press };
+  return { signedIn: Boolean(uid), admin: Boolean(uid) && admin, error, tally, press };
 }

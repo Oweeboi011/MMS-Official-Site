@@ -58,3 +58,18 @@ export async function removeEntry(entry: Entry): Promise<void> {
   await deleteDoc(doc(firebase().db, 'contentEntries', entry.id));
   await logAudit({ action: 'content deleted', targetType: 'content', targetId: entry.id, targetLabel: entry.title, details: entry.page });
 }
+
+// Admin "Remove event". A planned event is kept as a removed entry, so its sample doesn't come back; others are deleted.
+export async function removeCalendarEvent(account: Account, e: { entryId?: string; title: string }, draft: { title: string; data: Record<string, string> }, planned: boolean): Promise<void> {
+  if (!writesEnabled) throw new Error(readOnlyMessage);
+  const stamp = { status: 'published', updatedAt: serverTimestamp(), reviewedBy: account.uid };
+  if (e.entryId && !planned) await deleteDoc(doc(firebase().db, 'contentEntries', e.entryId));
+  else if (e.entryId) await updateDoc(doc(firebase().db, 'contentEntries', e.entryId), { 'data.removed': '1', ...stamp });
+  else {
+    await addDoc(entries(), {
+      page: 'calendar', title: draft.title, data: { ...cleanData('calendar', draft.data), removed: '1' }, ...stamp,
+      submittedBy: account.uid, submittedByName: account.name || account.email, createdAt: serverTimestamp(), publishedAt: serverTimestamp(),
+    });
+  }
+  await logAudit({ action: 'calendar event removed', targetType: 'content', targetId: e.entryId ?? 'calendar', targetLabel: e.title, details: 'calendar' });
+}

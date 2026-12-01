@@ -68,4 +68,10 @@ describe('entryBlocks', () => {
     const merged = withSampleEvents(live, sample)[0] as { events: { title: string; entryId?: string }[] };
     expect(merged.events.map((e) => `${e.title}${e.entryId ? '*' : ''}`)).toEqual(['Marami*', 'Orientation', 'Kibungan']);
   });
+
+  it('hides a removed event and the sample it stands for', () => {
+    const sample = [{ type: 'calendar' as const, title: 'C', events: [{ start: '2026-10-10', title: 'Marami', kind: 'Open Climb' }, { start: '2026-10-17', title: 'Orientation', kind: 'Training' }] }];
+    const live = [{ type: 'calendar' as const, title: 'C', events: [{ start: '2026-10-10', title: 'Marami', kind: 'Open Climb', entryId: 'e1', removed: true }] }];
+    expect((withSampleEvents(live, sample)[0] as { events: { title: string }[] }).events.map((e) => e.title)).toEqual(['Orientation']);
+  });
 });

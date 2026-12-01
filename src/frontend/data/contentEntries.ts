@@ -115,4 +115,4 @@ export function entryActions(status: EntryStatus, who: { mine: boolean; canRevie
   };
 }
 
-export const entrySummary = (e: Entry) => Object.values(e.data).filter(Boolean).slice(0, 2).join(' · ');
+export const entrySummary = (e: Entry) => (e.data.removed === '1' ? 'Removed from the calendar' : Object.values(e.data).filter(Boolean).slice(0, 2).join(' · '));

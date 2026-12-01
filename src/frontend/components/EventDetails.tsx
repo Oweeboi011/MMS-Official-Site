@@ -10,6 +10,7 @@ import { useSiteSettings } from '../services/useSiteData';
 import { kindClass } from './CalendarGrid';
 import EventShare from './EventShare';
 import Modal from './Modal';
+import EventRemove from './EventRemove';
 import RsvpButtons from './RsvpButtons';
 
 const EventEditor = lazy(() => import('./EventEditor')); // the Firebase editor loads only when someone edits
@@ -62,42 +63,50 @@ function Contact({ event }: { event: CalendarEvent }) {
 const countLine = (going: number, interested: number) =>
   [going && `${going} going`, interested && `${interested} interested`].filter(Boolean).join(' · ') || 'Be the first to say you’re going';
 
-interface Props { event: CalendarEvent; rsvps: EventRsvps | null; canEdit?: boolean; onClose: () => void }
+type Mode = 'view' | 'edit' | 'remove';
+interface Props { event: CalendarEvent; rsvps: EventRsvps | null; canEdit?: boolean; canRemove?: boolean; onClose: () => void }
 
-// A calendar activity laid out like a Facebook event: cover, date, title, answers and actions, then the details.
-export default function EventDetails({ event, rsvps, canEdit, onClose }: Props) {
-  const [editing, setEditing] = useState(false);
+function EventView({ event, rsvps, canEdit, canRemove, setMode }: Omit<Props, 'onClose'> & { setMode: (m: Mode) => void }) {
   const id = eventId(event);
   const tally = rsvps?.signedIn ? rsvps.tally(id) : null;
   return (
-    <Modal title={event.title} onClose={onClose} cover>
-      <Cover event={event} />
-      {editing ? (
-        <Suspense fallback={<p className="event-sheet" role="status">Opening…</p>}><EventEditor event={event} onDone={() => setEditing(false)} /></Suspense>
-      ) : (
-      <div className="event-sheet">
-        <p className="event-when">{whenLine(event)}</p>
-        <h2 className="event-title">{event.title}</h2>
-        {event.detail && <p className="event-where">{event.detail}</p>}
-        <div className="event-bar">
-          {rsvps && <RsvpButtons id={id} title={event.title} rsvps={rsvps} />}
-          <div className="event-bar-actions">
-            <button type="button" className="btn" onClick={() => downloadIcs(eventCalendar(event, new Date()), calendarFileName(event.title))}>Add to calendar</button>
-            <EventShare event={event} />
-            {canEdit && <button type="button" className="btn" onClick={() => setEditing(true)}>Edit event</button>}
-          </div>
+    <div className="event-sheet">
+      <p className="event-when">{whenLine(event)}</p>
+      <h2 className="event-title">{event.title}</h2>
+      {event.detail && <p className="event-where">{event.detail}</p>}
+      <div className="event-bar">
+        {rsvps && <RsvpButtons id={id} title={event.title} rsvps={rsvps} />}
+        <div className="event-bar-actions">
+          <button type="button" className="btn" onClick={() => downloadIcs(eventCalendar(event, new Date()), calendarFileName(event.title))}>Add to calendar</button>
+          <EventShare event={event} />
+          {canEdit && <button type="button" className="btn" onClick={() => setMode('edit')}>Edit event</button>}
+          {canRemove && <button type="button" className="btn" onClick={() => setMode('remove')}>Remove event</button>}
         </div>
-        <h3 className="event-sub">Details</h3>
-        <ul className="event-rows">
-          {tally && <Row icon="people">{countLine(tally.going, tally.interested)}</Row>}
-          <Row icon="tag">{event.kind}</Row>
-          {event.detail && <Row icon="pin">{event.detail}</Row>}
-          {event.url && <Row icon="link"><a href={event.url} target="_blank" rel="noopener noreferrer">More info (opens in new tab)</a></Row>}
-          <Contact event={event} />
-        </ul>
-        {event.details && <p className="event-about">{event.details}</p>}
       </div>
-      )}
+      <h3 className="event-sub">Details</h3>
+      <ul className="event-rows">
+        {tally && <Row icon="people">{countLine(tally.going, tally.interested)}</Row>}
+        <Row icon="tag">{event.kind}</Row>
+        {event.detail && <Row icon="pin">{event.detail}</Row>}
+        {event.url && <Row icon="link"><a href={event.url} target="_blank" rel="noopener noreferrer">More info (opens in new tab)</a></Row>}
+        <Contact event={event} />
+      </ul>
+      {event.details && <p className="event-about">{event.details}</p>}
+    </div>
+  );
+}
+
+// A calendar activity laid out like a Facebook event: cover, date, title, answers and actions, then the details.
+// Edit and Remove (admins) happen in the same window.
+export default function EventDetails({ onClose, ...props }: Props) {
+  const [mode, setMode] = useState<Mode>('view');
+  const back = () => setMode('view');
+  return (
+    <Modal title={props.event.title} onClose={onClose} cover>
+      <Cover event={props.event} />
+      {mode === 'edit' && <Suspense fallback={<p className="event-sheet" role="status">Opening…</p>}><EventEditor event={props.event} onDone={back} /></Suspense>}
+      {mode === 'remove' && <EventRemove event={props.event} onBack={back} />}
+      {mode === 'view' && <EventView {...props} setMode={setMode} />}
     </Modal>
   );
 }

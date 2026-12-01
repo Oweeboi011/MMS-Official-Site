@@ -7,7 +7,7 @@ import PageHero from '../components/PageHero';
 import SignInForm from '../components/SignInForm';
 import { STATUS_LABEL, entryActions, entrySummary, type Entry } from '../data/contentEntries';
 import { eventDraft, samplesLeft } from '../data/entryBlocks';
-import { subpageContent } from '../data/subpages';
+import { PLANNED_EVENTS } from '../data/plannedEvents';
 import { CONTENT_PAGES, hasContentRights, isContentReviewer, rightsFor } from '../data/contentRights';
 import { ENTRY_LIMIT, loadEntries, removeEntry, reviewEntry, saveEntry } from '../services/contentEntries';
 import type { Account } from '../services/auth';
@@ -37,11 +37,9 @@ function Row({ entry, account, busy, canReview, onEdit, run }: { entry: Entry; a
   );
 }
 
-const PLANNED = (subpageContent['/activities/calendar'] ?? []).flatMap((b) => (b.type === 'calendar' ? b.events : []));
-
 // Reviewers turn the planned (sample) calendar into real entries in one go, so each event can be edited from its modal.
 function PublishPlanned({ account, rows, busy, run }: { account: Account; rows: Entry[]; busy: boolean; run: (a: () => Promise<void>) => Promise<boolean> }) {
-  const left = samplesLeft(PLANNED, rows.filter((e) => e.page === 'calendar').map((e) => ({ start: e.data.date ?? '', end: e.data.endDate, title: e.title })));
+  const left = samplesLeft(PLANNED_EVENTS, rows.filter((e) => e.page === 'calendar').map((e) => ({ start: e.data.date ?? '', end: e.data.endDate, title: e.title })));
   if (!left.length) return null;
   const publishAll = async () => {
     for (const event of left) await saveEntry(account, { ...eventDraft(event), status: 'published' }, true);

@@ -6,19 +6,22 @@ import type { CalendarEvent } from '../../src/frontend/lib/monthGrid';
 
 const render = (ui: ReactElement) => rtlRender(<MemoryRouter>{ui}</MemoryRouter>);
 const press = vi.fn();
+const viewer = vi.hoisted(() => ({ admin: false }));
 vi.mock('../../src/frontend/services/useEventRsvps', () => ({
-  useEventRsvps: () => ({ signedIn: true, error: '', press, tally: (id: string) => (id.startsWith('2026-11-14') ? { going: 3, interested: 1, mine: 'going' } : { going: 0, interested: 0, mine: null }) }),
+  useEventRsvps: () => ({ signedIn: true, admin: viewer.admin, error: '', press, tally: (id: string) => (id.startsWith('2026-11-14') ? { going: 3, interested: 1, mine: 'going' } : { going: 0, interested: 0, mine: null }) }),
 }));
 vi.mock('../../src/frontend/services/useSiteData', () => ({
   useSiteSettings: () => ({ contactName: 'Admer', contactPhone: '+63 945 683 1874', membershipEmail: 'join@example.org' }),
 }));
 
-const edits = vi.hoisted(() => ({ saved: [] as unknown[], groups: ['tcom'] as string[] }));
+const edits = vi.hoisted(() => ({ removed: [] as string[], saved: [] as unknown[], groups: ['tcom'] as string[] }));
 vi.mock('../../src/frontend/services/useAccount', () => ({ useAccount: () => ({ status: 'signedIn', account: { uid: 'u1', email: 'a@x.com', role: 'member', emailVerified: true, groups: edits.groups } }) }));
 vi.mock('../../src/frontend/services/contentEntries', () => ({
   loadEntry: async (id: string) => ({ id, page: 'calendar', title: 'Poster night', data: { date: '2026-11-20', place: 'Hall' }, status: 'published', submittedBy: 'u9', submittedByName: 'Ben', reviewedBy: '', note: '', updatedAt: 1 }),
   saveEntry: async (_a: unknown, input: unknown) => { edits.saved.push(input); },
+  removeCalendarEvent: async (_a: unknown, e: { title: string }, _d: unknown, planned: boolean) => { edits.removed.push(`${e.title}:${planned}`); },
 }));
+vi.mock('../../src/frontend/services/auth', () => ({ currentAccount: async () => ({ uid: 'a1', email: 'a@x.com', role: 'admin', emailVerified: true, name: 'Admin' }) }));
 vi.mock('../../src/frontend/services/uploads', () => ({ uploadPoster: async () => 'https://x.org/p.jpg' }));
 
 const events: CalendarEvent[] = [
@@ -162,5 +165,28 @@ describe('ActivityCalendar', () => {
     expect(thumb.querySelector('img')).toHaveAttribute('src', 'https://x.org/p.jpg');
     fireEvent.click(thumb);
     expect(screen.getByRole('dialog', { name: 'Poster night' })).toBeInTheDocument();
+  });
+
+  it('lets only admins remove an event, after confirming in the modal', async () => {
+    const reload = vi.fn();
+    vi.stubGlobal('location', { ...window.location, reload, search: '' });
+    edits.removed = [];
+    viewer.admin = false;
+    const { unmount } = render(<ActivityCalendar events={[{ start: '2026-11-29', end: '2026-12-02', title: 'Mt. Kinabalu', kind: 'Special' }]} />);
+    fireEvent.click(screen.getByRole('button', { name: 'Details' }));
+    expect(screen.queryByRole('button', { name: 'Remove event' })).toBeNull();
+    unmount();
+    viewer.admin = true;
+    render(<ActivityCalendar events={[{ start: '2026-11-29', end: '2026-12-02', title: 'Mt. Kinabalu', kind: 'Special' }]} />);
+    fireEvent.click(screen.getByRole('button', { name: 'Details' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Remove event' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Keep it' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Remove event' }));
+    expect(screen.getByRole('heading', { name: 'Remove “Mt. Kinabalu”?' })).toBeInTheDocument();
+    fireEvent.click(screen.getByRole('button', { name: 'Remove event' }));
+    await vi.waitFor(() => expect(edits.removed).toEqual(['Mt. Kinabalu:true'])); // a planned event: kept as removed
+    expect(reload).toHaveBeenCalled();
+    vi.unstubAllGlobals();
+    viewer.admin = false;
   });
 });
