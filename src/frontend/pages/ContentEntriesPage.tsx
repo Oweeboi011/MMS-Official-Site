@@ -1,15 +1,17 @@
 import { useCallback, useState } from 'react';
-import { useSearchParams } from 'react-router-dom';
 import AccountTabs from '../components/AccountTabs';
 import ContentEntryForm from '../components/admin/ContentEntryForm';
 import DataTable from '../components/DataTable';
 import { useAdminList } from '../components/admin/useAdminList';
 import PageHero from '../components/PageHero';
 import SignInForm from '../components/SignInForm';
-import { STATUS_LABEL, draftFromLink, entryActions, entrySummary, type Entry } from '../data/contentEntries';
+import { STATUS_LABEL, entryActions, entrySummary, type Entry } from '../data/contentEntries';
+import { eventDraft, samplesLeft } from '../data/entryBlocks';
+import { PLANNED_EVENTS } from '../data/plannedEvents';
 import { CONTENT_PAGES, hasContentRights, isContentReviewer, rightsFor } from '../data/contentRights';
 import { ENTRY_LIMIT, loadEntries, removeEntry, reviewEntry, saveEntry } from '../services/contentEntries';
 import type { Account } from '../services/auth';
+import { forgetPublicData } from '../services/publicData';
 import { uploadPoster } from '../services/uploads';
 import { useAccount } from '../services/useAccount';
 
@@ -35,14 +37,20 @@ function Row({ entry, account, busy, canReview, onEdit, run }: { entry: Entry; a
   );
 }
 
-// Opened from a calendar event's "Edit event": that entry, or a new one filled in from a sample event.
-function useLinkedEntry(rows: Entry[] | null | undefined) {
-  const [params, setParams] = useSearchParams();
-  const [link, setLink] = useState(() => ({ id: params.get('edit'), draft: draftFromLink(params) }));
-  const linked = link.id ? rows?.find((e) => e.id === link.id) : undefined;
-  const open: Entry | 'new' | null = linked ?? (link.draft && rows ? 'new' : null);
-  const clear = () => { setLink({ id: null, draft: null }); setParams({}, { replace: true }); };
-  return { open, draft: link.draft, clear };
+// Reviewers turn the planned (sample) calendar into real entries in one go, so each event can be edited from its modal.
+function PublishPlanned({ account, rows, busy, run }: { account: Account; rows: Entry[]; busy: boolean; run: (a: () => Promise<void>) => Promise<boolean> }) {
+  const left = samplesLeft(PLANNED_EVENTS, rows.filter((e) => e.page === 'calendar').map((e) => ({ start: e.data.date ?? '', end: e.data.endDate, title: e.title })));
+  if (!left.length) return null;
+  const publishAll = async () => {
+    for (const event of left) await saveEntry(account, { ...eventDraft(event), status: 'published' }, true);
+    forgetPublicData();
+  };
+  return (
+    <p className="editor-actions">
+      <button type="button" className="btn" disabled={busy} onClick={() => void run(publishAll)}>Publish the {left.length} planned calendar events</button>
+      <span className="climb-muted">Makes each sample event a real entry you can edit.</span>
+    </p>
+  );
 }
 
 function ListNotes({ message, canReview, rows }: { message: string; canReview: boolean; rows: Entry[] }) {
@@ -62,18 +70,18 @@ function Entries({ account }: { account: Account }) {
   const load = useCallback(() => loadEntries(account, canReview), [account, canReview]);
   const { rows, message, busy, run } = useAdminList(load);
   const [editing, setEditing] = useState<Entry | 'new' | null>(null);
-  const link = useLinkedEntry(rows);
-  const open = editing ?? link.open;
-  const close = () => { setEditing(null); link.clear(); };
+  const open = editing;
+  const close = () => setEditing(null);
   if (!rows) return <p role="status">{message || 'Loading…'}</p>;
   return (
     <>
       {open ? (
-        <ContentEntryForm person={person} entry={open === 'new' ? undefined : open} draft={open === 'new' ? link.draft : null} busy={busy} onCancel={close} onUpload={(file) => uploadPoster(account.uid, file)}
+        <ContentEntryForm person={person} entry={open === 'new' ? undefined : open} busy={busy} onCancel={close} onUpload={(file) => uploadPoster(account.uid, file)}
           onSave={(input) => run(() => saveEntry(account, input, canReview))} />
       ) : (
         <p><button type="button" className="btn btn-primary" onClick={() => setEditing('new')}>New entry</button></p>
       )}
+      {canReview && <PublishPlanned account={account} rows={rows} busy={busy} run={run} />}
       <ListNotes message={message} canReview={canReview} rows={rows} />
       {rows.length === 0 ? <p>No entries yet.</p> : (
         <DataTable caption="Your page content entries" head={['Entry', 'Page', 'Status', 'Details', 'Actions']}>

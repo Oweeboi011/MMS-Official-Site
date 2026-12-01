@@ -36,7 +36,7 @@ const calendarBlocks = (items: Item[]): ContentBlock[] => [{
   events: items.filter((i) => i.data.date).map((i) => ({
     start: i.data.date ?? '', end: i.data.endDate || undefined, title: i.title,
     kind: optionLabel('calendar', 'kind', i.data.kind ?? ''), detail: i.data.place || undefined, details: i.data.details || undefined, url: /^https:\/\//i.test(i.data.url ?? '') ? i.data.url : undefined,
-    poster: /^https:\/\//i.test(i.data.poster ?? '') ? i.data.poster : undefined, entryId: i.id,
+    poster: /^https:\/\//i.test(i.data.poster ?? '') ? i.data.poster : undefined, entryId: i.id, removed: i.data.removed === '1' || undefined,
   })),
 }];
 
@@ -82,11 +82,33 @@ export function entryBlocks(path: string, docs: Doc[]): ContentBlock[] {
   return items.length ? source.build(items) : [];
 }
 
-// "Edit event" from the calendar: a real entry opens in the editor; a sample event starts a new entry filled in from it.
-export function calendarEditLink(e: { entryId?: string; start: string; end?: string; title: string; detail?: string; details?: string; url?: string; poster?: string }): string {
-  if (e.entryId) return `/account/content?edit=${encodeURIComponent(e.entryId)}`;
-  const q = new URLSearchParams({ new: 'calendar', title: e.title, date: e.start });
-  const extra: [string, string | undefined][] = [['endDate', e.end], ['place', e.detail], ['details', e.details], ['url', e.url], ['poster', e.poster]];
-  for (const [k, v] of extra) if (v) q.set(k, v);
-  return `/account/content?${q.toString()}`;
+// "Edit event" on a sample event: a new calendar entry filled in from it. Only known fields, cut to their limits.
+export type EventLike = { start: string; end?: string; title: string; kind?: string; detail?: string; details?: string; url?: string; poster?: string };
+const KIND_KEY: Record<string, string> = { climb: 'climb', 'open climb': 'climb', training: 'training', organization: 'event', outreach: 'outreach', conservation: 'conservation', special: 'special' };
+
+export function eventDraft(e: EventLike): { page: 'calendar'; title: string; data: Record<string, string> } {
+  const given: Record<string, string | undefined> = { date: e.start, endDate: e.end, place: e.detail, kind: KIND_KEY[(e.kind ?? '').toLowerCase()], details: e.details, url: e.url, poster: e.poster };
+  const data: Record<string, string> = {};
+  for (const f of FIELDS.calendar) {
+    const v = given[f.key];
+    if (v) data[f.key] = v.slice(0, f.max);
+  }
+  return { page: 'calendar', title: e.title.slice(0, 200), data };
+}
+
+const name = (t: string) => t.trim().toLowerCase();
+const sameEvent = (a: EventLike, b: EventLike) => name(a.title) === name(b.title) || (a.start === b.start && (a.end ?? '') === (b.end ?? ''));
+// Sample events no real entry stands for yet (same title, or same dates).
+export const samplesLeft = <T extends EventLike>(samples: T[], real: EventLike[]): T[] => samples.filter((s) => !real.some((e) => sameEvent(e, s)));
+
+// The calendar keeps the planned schedule: a published event takes the place of the sample it was made from
+// (same title, or same dates); the other sample events stay. A removed event still hides its sample.
+export function withSampleEvents(live: ContentBlock[], samples: ContentBlock[] | undefined): ContentBlock[] {
+  const real = live.find((b) => b.type === 'calendar');
+  const sample = samples?.find((b) => b.type === 'calendar');
+  if (real?.type !== 'calendar') return live;
+  const shown = real.events.filter((e) => !e.removed);
+  if (sample?.type !== 'calendar' || !samples) return live.map((b) => (b === real ? { ...real, events: shown } : b));
+  const events = [...samplesLeft(sample.events, real.events), ...shown].sort((a, b) => a.start.localeCompare(b.start));
+  return samples.map((b) => (b === sample ? { ...sample, events } : b));
 }

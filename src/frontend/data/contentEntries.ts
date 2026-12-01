@@ -15,7 +15,7 @@ export const FIELDS: Record<ContentPage, FieldDef[]> = {
     { key: 'date', label: 'Date', type: 'date', max: 10, required: true },
     { key: 'endDate', label: 'End date (if more than one day)', type: 'date', max: 10 },
     { key: 'place', label: 'Place', type: 'text', max: 200 },
-    { key: 'kind', label: 'Type', type: 'select', max: 20, options: [['climb', 'Climb or hike'], ['training', 'Training'], ['event', 'Organization'], ['outreach', 'Outreach']] },
+    { key: 'kind', label: 'Type', type: 'select', max: 20, options: [['climb', 'Open Climb'], ['training', 'Training'], ['event', 'Organization'], ['outreach', 'Outreach'], ['conservation', 'Conservation'], ['special', 'Special']] },
     DETAILS,
     LINK,
     { key: 'poster', label: 'Poster', type: 'image', max: 500 },
@@ -79,10 +79,24 @@ export function validateEntry(page: ContentPage, title: string, data: Record<str
   if (title.trim().length > 200) return 'The title is too long (max 200 characters).';
   const clean = cleanData(page, data);
   for (const f of FIELDS[page]) {
-    if (f.required && !clean[f.key]) return `${f.label} is required.`;
-    if ((clean[f.key] ?? '').length > f.max) return `${f.label} is too long (max ${f.max} characters).`;
-    if ((f.type === 'url' || f.type === 'image') && clean[f.key] && !/^https:\/\//i.test(clean[f.key])) return `${f.label} must start with https://`;
+    const problem = fieldProblem(f, clean[f.key] ?? '');
+    if (problem) return problem;
   }
+  return '';
+}
+
+function fieldProblem(f: FieldDef, value: string): string {
+  if (!value) return f.required ? `${f.label} is required.` : '';
+  if (value.length > f.max) return `${f.label} is too long (max ${f.max} characters).`;
+  if ((f.type === 'url' || f.type === 'image') && !/^https:\/\//i.test(value)) return `${f.label} must start with https://`;
+  return f.type === 'image' ? posterLinkProblem(value) : '';
+}
+
+// Facebook links never make a lasting poster: page links aren't images, and image links (fbcdn) expire.
+export function posterLinkProblem(url: string): string {
+  const host = /^https?:\/\/([^/?#]+)/i.exec(url.trim())?.[1]?.toLowerCase() ?? '';
+  if (/(^|\.)fbcdn\.net$/.test(host)) return 'Facebook image links stop working after a few days. Save the image from Facebook, then press Upload poster.';
+  if (/(^|\.)(facebook\.com|fb\.com|fb\.me)$/.test(host)) return 'That is a Facebook page, not an image. Save the image from Facebook, then press Upload poster.';
   return '';
 }
 
@@ -101,15 +115,4 @@ export function entryActions(status: EntryStatus, who: { mine: boolean; canRevie
   };
 }
 
-export const entrySummary = (e: Entry) => Object.values(e.data).filter(Boolean).slice(0, 2).join(' · ');
-
-// A new calendar entry filled in from a link (calendar "Edit event" on a sample event). Only known calendar fields are kept.
-export function draftFromLink(params: URLSearchParams): { page: 'calendar'; title: string; data: Record<string, string> } | null {
-  if (params.get('new') !== 'calendar') return null;
-  const data: Record<string, string> = {};
-  for (const f of FIELDS.calendar) {
-    const v = params.get(f.key);
-    if (v) data[f.key] = v.slice(0, f.max);
-  }
-  return { page: 'calendar', title: (params.get('title') ?? '').slice(0, 200), data };
-}
+export const entrySummary = (e: Entry) => (e.data.removed === '1' ? 'Removed from the calendar' : Object.values(e.data).filter(Boolean).slice(0, 2).join(' · '));

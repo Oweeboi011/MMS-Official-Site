@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { calendarEditLink, dateLabel } from '../data/entryBlocks';
+import { dateLabel } from '../data/entryBlocks';
 import { manilaDay } from '../lib/manila';
 import { eventId } from '../data/eventRsvp';
 import { eventKey, eventsOnDay, firstEventDay, initialMonth, isPast, shiftMonth, type CalendarEvent, type Month } from '../lib/monthGrid';
@@ -46,7 +46,8 @@ export default function ActivityCalendar({ events }: { events: CalendarEvent[] }
             {onDay.length === 0 && <p>No activities on this day.</p>}
             <ul>
               {onDay.map((e) => (
-                <li key={`${e.start}-${e.title}`} className={kindClass(e.kind)}>
+                <li key={`${e.start}-${e.title}`} className={`${kindClass(e.kind)}${e.poster ? ' has-poster' : ''}`}>
+                  {e.poster && <button type="button" className="cal-thumb" onClick={() => setOpen(e)} aria-label={`Details: ${e.title}`}><img src={e.poster} alt="" loading="lazy" /></button>}
                   <button type="button" className="cal-link" onClick={() => setOpen(e)}>{e.title}</button> · {dateLabel(e.start, e.end)} · {e.kind}{e.detail ? ` · ${e.detail}` : ''}
                 </li>
               ))}
@@ -56,7 +57,7 @@ export default function ActivityCalendar({ events }: { events: CalendarEvent[] }
       </div>
       <h3 className="cal-heading">Timeline</h3>
       <ActivityTimeline events={events} today={today} onOpen={setOpen} />
-      {open && <EventDetails event={open} rsvps={isPast(open, today) ? null : rsvps} editHref={rsvps.signedIn ? calendarEditLink(open) : undefined /* the editor checks the real rights */} onClose={close} />}
+      {open && <EventDetails event={open} rsvps={isPast(open, today) ? null : rsvps} canEdit={rsvps.signedIn /* the editor checks the real rights */} canRemove={rsvps.admin} onClose={close} />}
     </>
   );
 }

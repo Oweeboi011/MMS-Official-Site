@@ -52,20 +52,14 @@ describe('page content', () => {
     expect(await screen.findByText(/doesn’t have content rights/, {}, { timeout: 5000 })).toBeInTheDocument();
   });
 
-  it('opens an entry from a calendar "Edit event" link', async () => {
-    who.account = { ...who.account, uid: 'u1', groups: ['tcom'] };
-    renderAt('/account/content?edit=e1');
-    expect(await screen.findByDisplayValue('Pulag climb', {}, { timeout: 5000 })).toBeInTheDocument();
-    expect(screen.getByLabelText('Date *')).toHaveValue('2026-12-05');
-  });
-
-  it('starts a new calendar entry filled in from a sample event', async () => {
+  it('lets a reviewer publish the planned calendar events not yet entered', async () => {
     calls.saved = [];
-    who.account = { ...who.account, uid: 'u1', groups: ['tcom'] };
-    renderAt('/account/content?new=calendar&title=Nasugbu%20Trilogy&date=2026-12-12&endDate=2026-12-13&place=Members%20%26%20guests&junk=x');
-    expect(await screen.findByDisplayValue('Nasugbu Trilogy', {}, { timeout: 5000 })).toBeInTheDocument();
-    fireEvent.click(screen.getByRole('button', { name: 'Send for review' }));
-    await vi.waitFor(() => expect(calls.saved).toEqual([{ id: undefined, page: 'calendar', title: 'Nasugbu Trilogy',
-      data: { date: '2026-12-12', endDate: '2026-12-13', place: 'Members & guests' }, status: 'pending' }]));
+    who.account = { ...who.account, uid: 'x1', groups: ['execom'] };
+    renderAt('/account/content');
+    fireEvent.click(await screen.findByRole('button', { name: /^Publish the \d+ planned calendar events$/ }, { timeout: 5000 }));
+    await vi.waitFor(() => expect(calls.saved.length).toBeGreaterThan(10));
+    const saved = calls.saved as { title: string; status: string; page: string }[];
+    expect(saved.every((e) => e.status === 'published' && e.page === 'calendar')).toBe(true);
+    expect(saved.some((e) => e.title.startsWith('School supply drive'))).toBe(false); // e1 already stands for that day
   });
 });

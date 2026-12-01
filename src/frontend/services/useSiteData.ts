@@ -12,7 +12,7 @@ import type { ContentBlock } from '../data/subpages';
 import type { Doc } from '../lib/firestoreRest';
 import { manilaYear } from '../lib/manila';
 import { climbLogBlocks, climbLogPath } from '../data/climbLog';
-import { entryBlocks, entryPageOf } from '../data/entryBlocks';
+import { entryBlocks, entryPageOf, withSampleEvents } from '../data/entryBlocks';
 import { announcementsLoader, climbsLoader, entriesLoader, loadClimbLog, loadCommittees, loadCurrentOfficers, loadProgramPages, loadFaqs, loadGlossary, loadMedia, loadOfficers, loadReviews, loadSettings, loadSurveys, publicReadsEnabled } from './publicData';
 
 // undefined = loading or failed (show nothing); null = nothing there (not configured, no doc). `load` must be module-level.
@@ -61,12 +61,13 @@ function swapIn(blocks: ContentBlock[], docs: Doc[] | null | undefined, live: (b
   return docs === null || docs?.length === 0 ? blocks : live(blocks, docs ?? []);
 }
 
-// Officer-submitted entries (ADR 0010): real entries replace the sample blocks, never mixed; none keeps the sample.
-// A page with no sample blocks (e.g. videos) shows only entries.
+// Officer-submitted entries (ADR 0010): real entries replace the sample blocks; none keeps the sample.
+// The calendar mixes them (withSampleEvents). A page with no sample blocks (e.g. videos) shows only entries.
 function fromEntries(path: string, blocks: ContentBlock[] | undefined, docs: Doc[] | null | undefined): ContentBlock[] | undefined {
   if (docs === undefined) return blocks ? [] : blocks;
   const live = entryBlocks(path, docs ?? []);
-  return live.length ? live : blocks;
+  if (!live.length) return blocks;
+  return entryPageOf(path) === 'calendar' ? withSampleEvents(live, blocks) : live;
 }
 
 interface LivePage { load: () => Promise<Doc[] | null | undefined>; swap: (blocks: ContentBlock[], docs: Doc[]) => ContentBlock[] }

@@ -61,6 +61,13 @@ export function watchAccount(onChange: (account: Account | null) => void, onErro
   });
 }
 
+// The signed-in account once, with its role (for one-off actions like removing an event).
+export function currentAccount(): Promise<Account | null> {
+  return new Promise((resolve, reject) => {
+    const stop = watchAccount((a) => { setTimeout(() => stop()); resolve(a); }, reject);
+  });
+}
+
 export const signInWithEmail = (email: string, password: string) =>
   signInWithEmailAndPassword(firebase().auth, email, password);
 // New email accounts get a verification link right away (Google accounts are already verified).
