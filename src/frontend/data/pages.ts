@@ -1,5 +1,5 @@
-import type { Stat } from './content';
-import type { ContentBlock } from './subpages';
+import type { Stat } from './content.ts';
+import type { ContentBlock } from './subpages.ts';
 
 interface PageItem {
   title: string;

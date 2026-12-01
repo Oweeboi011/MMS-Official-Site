@@ -1,12 +1,14 @@
 import { useCallback, useEffect, useMemo, useState } from 'react';
-import { GROUPS, type GroupBy } from '../../data/taskBoard';
+import { GROUPS, shownTasks, type GroupBy } from '../../data/taskBoard';
+import { resizeDates } from '../../data/taskGantt';
 import { climbChoices, reminderText, shiftDates, type ClimbChoice, type TaskMode } from '../../data/taskExtras';
-import { manilaToday, taskInput, tasksToCsv, viewTasks, type Task, type TaskInput, type TaskView } from '../../data/tasks';
+import { blankTaskInput, manilaToday, taskInput, tasksToCsv, type Task, type TaskInput, type TaskView } from '../../data/tasks';
 import { downloadCsv } from '../../lib/download';
 import type { Account } from '../../services/auth';
 import { loadClimbLog } from '../../services/publicData';
-import { TASK_LIMIT, loadOwners, loadTasks, removeTask, saveTask, type TaskOwner } from '../../services/tasks';
+import { TASK_LIMIT, loadAccountOwners, loadOwners, loadTasks, removeTask, saveTask, type TaskOwner } from '../../services/tasks';
 import { useAdminList } from '../admin/useAdminList';
+import Modal from '../Modal';
 import TaskBoard from './TaskBoard';
 import TaskFilters from './TaskFilters';
 import TaskForm from './TaskForm';
@@ -20,17 +22,18 @@ import { useUndoDelete } from './useUndoDelete';
 type Editing = { task?: Task; initial?: Partial<TaskInput> } | null;
 
 interface ResultsProps {
-  tasks: Task[]; total: number; mode: TaskMode; groupBy: GroupBy; busy: boolean; selectedId?: string; staleOwner: (t: Task) => boolean;
+  tasks: Task[]; total: number; mode: TaskMode; groupBy: GroupBy; projects: Record<string, string>; busy: boolean; selectedId?: string; staleOwner: (t: Task) => boolean;
   onEdit: (t: Task) => void; onDelete: (t: Task) => void; onStatus: (t: Task, s: Task['status']) => void; onMove: (t: Task, days: number) => void;
-  onAdd: (initial: Partial<TaskInput>) => void; onClear: () => void;
+  onResize: (t: Task, edge: 'start' | 'due', days: number) => void;
+  onAdd: (initial: Partial<TaskInput>) => void; onQuickAdd: (input: Partial<TaskInput>) => void; onClear: () => void;
 }
 
-function Results({ tasks, total, mode, groupBy, busy, selectedId, staleOwner, onEdit, onDelete, onStatus, onMove, onAdd, onClear }: ResultsProps) {
+function Results({ tasks, total, mode, groupBy, projects, busy, selectedId, staleOwner, onEdit, onDelete, onStatus, onMove, onResize, onAdd, onQuickAdd, onClear }: ResultsProps) {
   if (total === 0 && mode !== 'board') return <p>No tasks yet. Add the first with New task.</p>;
   if (tasks.length === 0 && total > 0) return <p>No tasks match these filters. <button type="button" className="chip" onClick={onClear}>Clear filters</button></p>;
   const today = manilaToday();
-  if (mode === 'board') return <TaskBoard tasks={tasks} groupBy={groupBy} today={today} busy={busy} staleOwner={staleOwner} selectedId={selectedId} onEdit={onEdit} onStatus={onStatus} onAdd={onAdd} />;
-  if (mode === 'timeline') return <TaskTimeline tasks={tasks} today={today} busy={busy} onEdit={onEdit} onMove={onMove} />;
+  if (mode === 'board') return <TaskBoard tasks={tasks} groupBy={groupBy} projects={projects} today={today} busy={busy} staleOwner={staleOwner} selectedId={selectedId} onEdit={onEdit} onStatus={onStatus} onAdd={onAdd} onQuickAdd={onQuickAdd} />;
+  if (mode === 'timeline') return <TaskTimeline tasks={tasks} today={today} busy={busy} groupBy={groupBy} projects={projects} onEdit={onEdit} onMove={onMove} onResize={onResize} />;
   return <TaskTable tasks={tasks} today={today} busy={busy} staleOwner={staleOwner} onEdit={onEdit} onDelete={onDelete} onStatus={onStatus} />;
 }
 
@@ -42,10 +45,10 @@ function ViewToggle({ mode, groupBy, onMode, onGroup }: { mode: TaskMode; groupB
       {MODE_LABELS.map(([m, text]) => (
         <button key={m} type="button" className="chip" aria-pressed={mode === m} onClick={() => onMode(m)}>{text}</button>
       ))}
-      {mode === 'board' && (
+      {mode !== 'table' && (
         <label className="board-group">Group by{' '}
-          <select value={groupBy} onChange={(e) => onGroup(e.target.value as GroupBy)}>
-            {GROUPS.map(([key, text]) => <option key={key} value={key}>{text}</option>)}
+          <select value={mode === 'timeline' && groupBy === 'none' ? 'committee' : groupBy} onChange={(e) => onGroup(e.target.value as GroupBy)}>
+            {GROUPS.filter(([key]) => mode === 'board' || key !== 'none').map(([key, text]) => <option key={key} value={key}>{text}</option>)}
           </select>
         </label>
       )}
@@ -53,13 +56,19 @@ function ViewToggle({ mode, groupBy, onMode, onGroup }: { mode: TaskMode; groupB
   );
 }
 
-function Toolbar({ shown, reminder, onNew, onMine }: { shown: Task[]; reminder: string; onNew: () => void; onMine: () => void }) {
+function Actions({ shown, onNew, onRefresh }: { shown: Task[]; onNew: () => void; onRefresh: () => void }) {
+  return (
+    <div className="task-actions">
+      <button type="button" className="btn btn-primary" onClick={onNew}>New task</button>
+      <button type="button" className="btn" disabled={!shown.length} onClick={() => downloadCsv('committee-tasks', tasksToCsv(shown))}>Download CSV ({shown.length})</button>
+      <button type="button" className="chip" onClick={onRefresh}>Refresh</button>
+    </div>
+  );
+}
+
+function Hints({ reminder, onMine }: { reminder: string; onMine: () => void }) {
   return (
     <>
-      <p>
-        <button type="button" className="btn btn-primary" onClick={onNew}>New task</button>{' '}
-        <button type="button" className="btn" disabled={!shown.length} onClick={() => downloadCsv('committee-tasks', tasksToCsv(shown))}>Download CSV ({shown.length})</button>
-      </p>
       <p className="climb-muted">Shortcuts: N new task, T table, B board, L timeline.</p>
       {reminder && <p role="status" className="climb-notice">{reminder} <button type="button" className="chip" onClick={onMine}>Show my tasks</button></p>}
     </>
@@ -79,7 +88,21 @@ function Notices({ message, pending, onUndo, shown, visible, limited, max, onMor
   );
 }
 
-// The create/edit form; beside the board in the admin page, replacing the list on the account page.
+function DoneToggle({ show, keep, hidden, onChange }: { show: boolean; keep: boolean; hidden: number; onChange: (v: boolean) => void }) {
+  if (!show) return null;
+  return <p className="climb-muted"><label><input type="checkbox" checked={keep} onChange={(e) => onChange(e.target.checked)} /> Show tasks done more than 14 days ago ({keep ? 'all shown' : `${hidden} hidden`})</label></p>;
+}
+
+// Other officers change tasks too: reload every minute while nobody is editing.
+function useAutoRefresh(reload: () => Promise<unknown>, paused: boolean) {
+  useEffect(() => {
+    if (paused) return undefined;
+    const id = window.setInterval(() => { void reload(); }, 60_000);
+    return () => window.clearInterval(id);
+  }, [reload, paused]);
+}
+
+// The create/edit form, shown in a modal over the list.
 function Editor({ editing, owners, climbs, busy, onCancel, onSave }: {
   editing: NonNullable<Editing>; owners: TaskOwner[]; climbs: ClimbChoice[]; busy: boolean; onCancel: () => void; onSave: (input: TaskInput, id?: string) => Promise<boolean>;
 }) {
@@ -87,49 +110,58 @@ function Editor({ editing, owners, climbs, busy, onCancel, onSave }: {
 }
 
 const panelLabel = (editing: NonNullable<Editing>) => (editing.task ? `Edit ${editing.task.title}` : 'New task');
+const selectedOf = (editing: Editing) => editing?.task?.id;
+const hidesOldDone = (mode: TaskMode, keep: boolean) => mode === 'board' && !keep;
 
 // Someone who has left every group still owns their old tasks; say so on the card.
 const isStale = (owners: TaskOwner[] | null, t: Task) => owners !== null && Boolean(t.ownerUid) && !owners.some((o) => o.uid === t.ownerUid);
 
-// The tracker itself (ADR 0012): used by /account/tasks (table first) and /admin/tasks (board first, edit panel beside the board).
-export default function TaskWorkspace({ account, scope, firstMode, panel }: { account: Account; scope: string; firstMode: TaskMode; panel: boolean }) {
+// The tracker itself (ADR 0012): used by /account/tasks (table first, owners are group members) and /admin/tasks
+// (board first, owners are any account). A task opens in a modal.
+export default function TaskWorkspace({ account, scope, firstMode, ownersFrom }: { account: Account; scope: string; firstMode: TaskMode; ownersFrom: 'groups' | 'accounts' }) {
   const [max, setMax] = useState(TASK_LIMIT);
   const load = useCallback(() => loadTasks(max), [max]);
-  const { rows, message, busy, run } = useAdminList(load);
+  const { rows, message, busy, run, reload } = useAdminList(load);
+  const [q, setQ] = useState('');
+  const [keepDone, setKeepDone] = useState(false);
+  const [openedAt] = useState(() => Date.now()); // "done long ago" is judged from when the page opened
   const [owners, setOwners] = useState<TaskOwner[] | null>(null);
   const [climbs, setClimbs] = useState<ClimbChoice[]>([]);
   const [editing, setEditing] = useState<Editing>(null);
   const [{ mode, view, groupBy }, setStored] = useStoredView(account.uid, scope, firstMode);
   const undo = useUndoDelete((t) => run(() => removeTask(t)));
-  useEffect(() => { void loadOwners().then(setOwners, () => setOwners(null)); }, []);
+  useEffect(() => { void (ownersFrom === 'accounts' ? loadAccountOwners : loadOwners)().then(setOwners, () => setOwners(null)); }, [ownersFrom]);
   useEffect(() => { void loadClimbLog().then((docs) => setClimbs(climbChoices(docs ?? [], new Date())), () => setClimbs([])); }, []);
   const shortcuts = useMemo(() => ({
     n: () => setEditing({}), t: () => setStored((s) => ({ ...s, mode: 'table' })), b: () => setStored((s) => ({ ...s, mode: 'board' })), l: () => setStored((s) => ({ ...s, mode: 'timeline' })),
   }), [setStored]);
   useTaskShortcuts(!editing, shortcuts);
+  useAutoRefresh(reload, Boolean(editing));
   if (!rows) return <p role="status">{message || 'Loading…'}</p>;
   const ownerList = owners ?? [];
+  const projectNames = Object.fromEntries(climbs.map((c) => [c.path, c.label]));
   const form = editing && <Editor editing={editing} owners={ownerList} climbs={climbs} busy={busy} onCancel={() => setEditing(null)} onSave={(input, id) => run(() => saveTask(account, input, id, editing.task))} />;
-  if (editing && !panel) return <>{message && <p role="status">{message}</p>}{form}</>;
   const visible = rows.filter((t) => t.id !== undo.pending?.id);
-  const shown = viewTasks(visible, view);
+  const { shown, hidden } = shownTasks(visible, view, q, hidesOldDone(mode, keepDone), openedAt);
   const reminder = reminderText(visible, account.uid, manilaToday());
   const set = (patch: Partial<TaskView>) => setStored((s) => ({ ...s, view: { ...s.view, ...patch } }));
   const change = (t: Task, patch: Partial<ReturnType<typeof taskInput>>) => void run(() => saveTask(account, { ...taskInput(t), ...patch }, t.id, t));
   return (
-    <div className={editing ? 'task-split' : undefined}>
-      <div className="task-main">
-        <Toolbar shown={shown} reminder={reminder} onNew={() => setEditing({})} onMine={() => set({ ownerUid: account.uid, committee: '', status: '' })} />
-        <TaskSummary tasks={visible} today={manilaToday()} />
-        <ViewToggle mode={mode} groupBy={groupBy} onMode={(m) => setStored((s) => ({ ...s, mode: m }))} onGroup={(g) => setStored((s) => ({ ...s, groupBy: g }))} />
-        <TaskFilters view={view} owners={ownerList} myUid={account.uid} showSort={mode === 'table'} onChange={set} />
+    <div className="task-main">
+        <Hints reminder={reminder} onMine={() => set({ ownerUid: account.uid, committee: '', status: '' })} />
+        <details className="task-summary"><summary>Summary by committee</summary><TaskSummary tasks={visible} today={manilaToday()} /></details>
+        <div className="task-toolbar">
+          <Actions shown={shown} onNew={() => setEditing({})} onRefresh={() => void reload()} />
+          <ViewToggle mode={mode} groupBy={groupBy} onMode={(m) => setStored((s) => ({ ...s, mode: m }))} onGroup={(g) => setStored((s) => ({ ...s, groupBy: g }))} />
+          <TaskFilters view={view} owners={ownerList} myUid={account.uid} showSort={mode === 'table'} q={q} onQ={setQ} onChange={set} />
+        </div>
+        <DoneToggle show={mode === 'board' && (hidden > 0 || keepDone)} keep={keepDone} hidden={hidden} onChange={setKeepDone} />
         <Notices message={message} pending={undo.pending} onUndo={undo.undo} shown={shown.length} visible={visible.length} limited={rows.length >= max} max={max} onMore={() => setMax(max + TASK_LIMIT)} />
-        <Results tasks={shown} total={visible.length} mode={mode} groupBy={groupBy} busy={busy} selectedId={editing?.task?.id} onEdit={(t) => setEditing({ task: t })} onDelete={undo.request}
-          onAdd={(initial) => setEditing({ initial })} onClear={() => set({ committee: '', status: '', ownerUid: '' })}
+        <Results tasks={shown} total={visible.length} mode={mode} groupBy={groupBy} projects={projectNames} busy={busy} selectedId={selectedOf(editing)} onEdit={(t) => setEditing({ task: t })} onDelete={undo.request}
+          onAdd={(initial) => setEditing({ initial })} onQuickAdd={(input) => void run(() => saveTask(account, { ...blankTaskInput(), ...input }))} onClear={() => set({ committee: '', status: '', ownerUid: '' })}
           staleOwner={(t) => isStale(owners, t)}
-          onStatus={(t, status) => change(t, { status })} onMove={(t, days) => change(t, shiftDates(t, days))} />
-      </div>
-      {editing && <aside className="task-panel" aria-label={panelLabel(editing)}>{form}</aside>}
+          onStatus={(t, status) => change(t, { status })} onMove={(t, days) => change(t, shiftDates(t, days))} onResize={(t, edge, days) => change(t, resizeDates(t, edge, days))} />
+      {editing && <Modal title={panelLabel(editing)} onClose={() => setEditing(null)}>{form}</Modal>}
     </div>
   );
 }

@@ -5,6 +5,9 @@ const longDay = new Intl.DateTimeFormat('en-US', { weekday: 'long', month: 'long
 const monthName = new Intl.DateTimeFormat('en-US', { month: 'long', year: 'numeric', timeZone: 'UTC' });
 const MAX_CHIPS = 2;
 
+// On phones the chips hide; the day's first poster shows small instead.
+const posterOf = (list: CalendarEvent[]) => list.find((e) => e.poster)?.poster;
+
 export const kindClass = (kind: string) => `kind-${kind.toLowerCase().replace(/[^a-z]+/g, '-')}`;
 export const monthTitle = ({ year, month }: Month) => monthName.format(new Date(Date.UTC(year, month, 1)));
 export const dayTitle = (day: string) => longDay.format(new Date(`${day}T00:00:00Z`));
@@ -21,10 +24,11 @@ interface Props {
   selected: string | null;
   onSelect: (day: string) => void;
   onMonth: (by: number) => void;
+  onOpen: (event: CalendarEvent) => void;
 }
 
 // A real month grid: every day is a button; chips show on wide screens, a count on phones.
-export default function CalendarGrid({ events, month, today, selected, onSelect, onMonth }: Props) {
+export default function CalendarGrid({ events, month, today, selected, onSelect, onMonth, onOpen }: Props) {
   const weeks = monthGrid(month);
   return (
     <div className="cal">
@@ -56,9 +60,10 @@ export default function CalendarGrid({ events, month, today, selected, onSelect,
                         <span className="cal-num">{Number(day.slice(8))}</span>
                       </button>
                       <div className="cal-things">
-                        {list.slice(0, MAX_CHIPS).map((e) => <span key={e.title} className={`cal-chip ${kindClass(e.kind)}`} aria-hidden="true">{e.title}</span>)}
+                        {list.slice(0, MAX_CHIPS).map((e) => <button type="button" key={`${e.start}-${e.title}`} className={`cal-chip ${kindClass(e.kind)}`} onClick={() => onOpen(e)}>{e.poster && <img src={e.poster} alt="" loading="lazy" />}{e.title}</button>)}
                         {list.length > MAX_CHIPS && <span className="cal-more" aria-hidden="true">+{list.length - MAX_CHIPS} more</span>}
                         {list.length > 0 && <span className="cal-count" aria-hidden="true">{list.length}</span>}
+                        {posterOf(list) && <img className="cal-cell-poster" src={posterOf(list)} alt="" loading="lazy" />}
                       </div>
                     </td>
                   );

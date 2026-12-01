@@ -1,17 +1,38 @@
 import { useState, type FormEvent } from 'react';
 import type { ClimbChoice } from '../../data/taskExtras';
-import { COMMITTEES, REPEATS, STATUSES, taskInput, validateTask, type Task, type TaskInput } from '../../data/tasks';
+import { COMMITTEES, REPEATS, STATUSES, blankTaskInput, taskInput, validateTask, type Task, type TaskInput } from '../../data/tasks';
 import type { TaskOwner } from '../../services/tasks';
 import ChecklistEditor from './ChecklistEditor';
 import TaskHistory from './TaskHistory';
 
-const BLANK: TaskInput = { title: '', committee: 'execom', status: 'todo', ownerUid: '', ownerName: '', startDate: '', dueDate: '', notes: '', checklist: '', repeat: '', link: '' };
+
+// Owner: the chosen committee's members first, then everyone else (any account may own a task); says so when the owner is outside it.
+function OwnerField({ choices, committee, ownerUid, onPick }: { choices: TaskOwner[]; committee: TaskInput['committee']; ownerUid: string; onPick: (o: TaskOwner | undefined) => void }) {
+  const inside = (o: TaskOwner) => Boolean(o.groups?.includes(committee));
+  const label = COMMITTEES.find(([key]) => key === committee)?.[1] ?? committee;
+  const picked = choices.find((o) => o.uid === ownerUid);
+  const options = (list: TaskOwner[]) => list.map((o) => <option key={o.uid} value={o.uid}>{o.name}</option>);
+  const members = choices.filter(inside);
+  const others = choices.filter((o) => !inside(o));
+  return (
+    <div className="editor-field">
+      <label htmlFor="tk-owner">Owner</label>
+      <select id="tk-owner" value={ownerUid} onChange={(e) => onPick(choices.find((o) => o.uid === e.target.value))}>
+        <option value="">Unassigned</option>
+        {members.length > 0 && <optgroup label={`${label} members`}>{options(members)}</optgroup>}
+        {others.length > 0 && <optgroup label="Other people">{options(others)}</optgroup>}
+      </select>
+      {picked && !inside(picked) && <p className="climb-muted">{picked.name} is not in {label}.</p>}
+      {picked?.canSeeTasks === false && <p className="climb-notice" role="note">{picked.name} can’t open the task tracker yet. Add them to a committee under Committee members so they can see this task.</p>}
+    </div>
+  );
+}
 
 // New or edited task. The owner list is people who hold a group; an owner who left it stays selectable on their old tasks.
 export default function TaskForm({ task, initial, owners, climbs, busy, onSave, onCancel }: {
   task?: Task; initial?: Partial<TaskInput>; owners: TaskOwner[]; climbs: ClimbChoice[]; busy: boolean; onSave: (input: TaskInput, id?: string) => Promise<boolean>; onCancel: () => void;
 }) {
-  const [v, setV] = useState<TaskInput>(task ? taskInput(task) : { ...BLANK, ...initial });
+  const [v, setV] = useState<TaskInput>(task ? taskInput(task) : { ...blankTaskInput(), ...initial });
   const [error, setError] = useState('');
   const set = (patch: Partial<TaskInput>) => setV({ ...v, ...patch });
   const choices = v.ownerUid && !owners.some((o) => o.uid === v.ownerUid) ? [...owners, { uid: v.ownerUid, name: v.ownerName }] : owners;
@@ -36,13 +57,7 @@ export default function TaskForm({ task, initial, owners, climbs, busy, onSave, 
           {STATUSES.map(([key, label]) => <option key={key} value={key}>{label}</option>)}
         </select>
       </div>
-      <div className="editor-field">
-        <label htmlFor="tk-owner">Owner</label>
-        <select id="tk-owner" value={v.ownerUid} onChange={(e) => set({ ownerUid: e.target.value, ownerName: choices.find((o) => o.uid === e.target.value)?.name ?? '' })}>
-          <option value="">Unassigned</option>
-          {choices.map((o) => <option key={o.uid} value={o.uid}>{o.name}</option>)}
-        </select>
-      </div>
+      <OwnerField choices={choices} committee={v.committee} ownerUid={v.ownerUid} onPick={(o) => set({ ownerUid: o?.uid ?? '', ownerName: o?.name ?? '' })} />
       <div className="editor-field"><label htmlFor="tk-start">Start</label><input id="tk-start" type="date" value={v.startDate} onChange={(e) => set({ startDate: e.target.value })} /></div>
       <div className="editor-field"><label htmlFor="tk-due">Due</label><input id="tk-due" type="date" value={v.dueDate} onChange={(e) => set({ dueDate: e.target.value })} /></div>
       <div className="editor-field"><label htmlFor="tk-notes">Notes</label><textarea id="tk-notes" maxLength={2000} value={v.notes} onChange={(e) => set({ notes: e.target.value })} /></div>

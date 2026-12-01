@@ -1,3 +1,4 @@
+import { eventId } from './eventRsvp';
 import { manilaDay } from '../lib/manila';
 
 // "Add to calendar" (.ics, RFC 5545): one all-day event per climb. Only facts the site already shows; no times invented.
@@ -40,6 +41,23 @@ export function climbCalendar(climb: CalendarClimb, origin: string, stamp: Date)
     `URL:${url}`,
     'END:VEVENT',
     'END:VCALENDAR',
+  ];
+  return `${lines.map(fold).join('\r\n')}\r\n`;
+}
+
+export function eventCalendar(e: { title: string; start: string; end?: string; detail?: string; details?: string }, stamp: Date): string {
+  const last = e.end && e.end > e.start ? e.end : e.start;
+  const nextDay = new Date(new Date(`${last}T00:00:00Z`).getTime() + DAY_MS).toISOString().slice(0, 10);
+  const lines = [
+    'BEGIN:VCALENDAR', 'VERSION:2.0', 'PRODID:-//MMS//Calendar of Activities//EN', 'CALSCALE:GREGORIAN', 'BEGIN:VEVENT',
+    `UID:${eventId(e)}@metropolitanms.org`,
+    `DTSTAMP:${stamp.toISOString().replace(/[-:]|\.\d{3}/g, '')}`,
+    `DTSTART;VALUE=DATE:${compact(e.start)}`,
+    `DTEND;VALUE=DATE:${compact(nextDay)}`,
+    `SUMMARY:${escapeText(e.title)}`,
+    ...(e.detail ? [`LOCATION:${escapeText(e.detail)}`] : []),
+    ...(e.details ? [`DESCRIPTION:${escapeText(e.details)}`] : []),
+    'END:VEVENT', 'END:VCALENDAR',
   ];
   return `${lines.map(fold).join('\r\n')}\r\n`;
 }

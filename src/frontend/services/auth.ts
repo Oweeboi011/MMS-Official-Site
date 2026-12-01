@@ -21,20 +21,21 @@ export interface Account {
   emailVerified: boolean;
   name?: string; // the sign-in profile's display name, used to start a registration
   groups?: string[]; // BOT, ExeCom, TCom (users/{uid}.groups): what content they may submit
+  profileName?: string; // users/{uid}.name: the sender name chat shows (the rules check it)
 }
 
-const fromProfile = (d: Record<string, unknown>) => ({ role: String(d.role ?? 'member'), groups: cleanGroups(d.groups) });
+const fromProfile = (d: Record<string, unknown>) => ({ role: String(d.role ?? 'member'), groups: cleanGroups(d.groups), profileName: typeof d.name === 'string' ? d.name : '' });
 
 // First sign-in creates users/{uid}, role 'member' = any account (old-app value), not MMS membership.
 // Guests and members alike; registrations.memberType sets the fee. Admins are set in the console.
-async function profileOf(user: User): Promise<{ role: string; groups: string[] }> {
+async function profileOf(user: User): Promise<{ role: string; groups: string[]; profileName: string }> {
   const { db } = firebase();
   const ref = doc(db, 'users', user.uid);
   const snap = await getDoc(ref);
   if (snap.exists()) return fromProfile(snap.data());
   try {
     await setDoc(ref, { role: 'member', email: user.email ?? '', name: user.displayName ?? '', createdAt: serverTimestamp() });
-    return { role: 'member', groups: [] };
+    return { role: 'member', groups: [], profileName: user.displayName ?? '' };
   } catch (e) {
     // Another tab created it first (rules then refuse a second createdAt): use that profile.
     if ((e as { code?: string }).code !== 'permission-denied') throw e;
@@ -51,12 +52,19 @@ export function watchAccount(onChange: (account: Account | null) => void, onErro
     setSignedInHint(Boolean(user));
     if (!user) return onChange(null);
     profileOf(user)
-      .then(({ role, groups }) => {
+      .then(({ role, groups, profileName }) => {
         if (call !== latest) return;
         setSignedInHint(true, role);
-        onChange({ uid: user.uid, email: user.email ?? '', role, emailVerified: user.emailVerified, name: user.displayName ?? '', groups });
+        onChange({ uid: user.uid, email: user.email ?? '', role, emailVerified: user.emailVerified, name: user.displayName ?? '', groups, profileName });
       })
       .catch((e: Error) => { if (call === latest) onError(e); });
+  });
+}
+
+// The signed-in account once, with its role (for one-off actions like removing an event).
+export function currentAccount(): Promise<Account | null> {
+  return new Promise((resolve, reject) => {
+    const stop = watchAccount((a) => { setTimeout(() => stop()); resolve(a); }, reject);
   });
 }
 

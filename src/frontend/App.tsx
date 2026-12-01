@@ -52,6 +52,7 @@ const SportfestBoard = lazy(() => import('./components/SportfestBoard'));
 const AdminSportfestPage = lazy(() => import('./pages/AdminSportfestPage'));
 const ContentEntriesPage = lazy(() => import('./pages/ContentEntriesPage'));
 const TasksPage = lazy(() => import('./pages/TasksPage'));
+const ChatPage = lazy(() => import('./pages/ChatPage'));
 const WhatsNewPage = lazy(() => import('./pages/WhatsNewPage'));
 const AdminRegistrationsPage = lazy(() => import('./pages/AdminRegistrationsPage'));
 const AdminAuditPage = lazy(() => import('./pages/AdminAuditPage'));
@@ -60,6 +61,7 @@ const AdminSitemapPage = lazy(() => import('./pages/AdminSitemapPage'));
 const AdminUsersPage = lazy(() => import('./pages/AdminUsersPage'));
 const AdminTreasurerPage = lazy(() => import('./pages/AdminTreasurerPage'));
 const AdminTasksPage = lazy(() => import('./pages/AdminTasksPage'));
+const AdminCommitteesPage = lazy(() => import('./pages/AdminCommitteesPage'));
 const loading = <main className="section"><div className="shell"><p>Loading…</p></div></main>;
 // Sub-page text, the search index and photo credits are big and per-page: load them on demand (initialJs budget).
 const SubPage = lazyPage(() => import('./pages/SubPage'));
@@ -138,6 +140,7 @@ export default function App() {
         <Route path="/account/activities" element={<RouteErrorBoundary key="my-activities"><Suspense fallback={loading}><MyActivitiesPage /></Suspense></RouteErrorBoundary>} />
         <Route path="/account/content" element={<RouteErrorBoundary key="content"><Suspense fallback={loading}><ContentEntriesPage /></Suspense></RouteErrorBoundary>} />
         <Route path="/account/tasks" element={<RouteErrorBoundary key="tasks"><Suspense fallback={loading}><TasksPage /></Suspense></RouteErrorBoundary>} />
+        <Route path="/account/chat" element={<RouteErrorBoundary key="chat"><Suspense fallback={loading}><ChatPage /></Suspense></RouteErrorBoundary>} />
         <Route path="/account/whats-new" element={<RouteErrorBoundary key="whats-new"><Suspense fallback={loading}><WhatsNewPage /></Suspense></RouteErrorBoundary>} />
         <Route path="/help" element={<RouteErrorBoundary key="help"><Suspense fallback={loading}><HelpPage /></Suspense></RouteErrorBoundary>} />
         <Route path="/privacy" element={<RouteErrorBoundary key="privacy"><Suspense fallback={loading}><PrivacyPage /></Suspense></RouteErrorBoundary>} />
@@ -157,6 +160,7 @@ export default function App() {
         <Route path="/admin/sitemap" element={<RouteErrorBoundary key="admin-sitemap"><Suspense fallback={loading}><AdminSitemapPage /></Suspense></RouteErrorBoundary>} />
         <Route path="/admin/audit" element={<RouteErrorBoundary key="admin-audit"><Suspense fallback={loading}><AdminAuditPage /></Suspense></RouteErrorBoundary>} />
         <Route path="/admin/users" element={<RouteErrorBoundary key="admin-users"><Suspense fallback={loading}><AdminUsersPage /></Suspense></RouteErrorBoundary>} />
+        <Route path="/admin/committees" element={<RouteErrorBoundary key="admin-committees"><Suspense fallback={loading}><AdminCommitteesPage /></Suspense></RouteErrorBoundary>} />
         <Route path="/admin/tasks" element={<RouteErrorBoundary key="admin-tasks"><Suspense fallback={loading}><AdminTasksPage /></Suspense></RouteErrorBoundary>} />
         <Route path="/admin/treasurer" element={<RouteErrorBoundary key="admin-treasurer"><Suspense fallback={loading}><AdminTreasurerPage /></Suspense></RouteErrorBoundary>} />
         <Route path="/admin/registrations" element={<RouteErrorBoundary key="admin-regs"><Suspense fallback={loading}><AdminRegistrationsPage /></Suspense></RouteErrorBoundary>} />

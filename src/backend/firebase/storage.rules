@@ -79,6 +79,13 @@ service firebase.storage {
     // Shown on public event pages, so anyone reads; only admins write. The
     // GCash QR in particular is where members send money — an open write
     // would let any account holder swap in their own.
+    // Calendar posters (ADR 0013): public, since a published activity shows them. Storage cannot read groups
+    // (named Firestore database), so any signed-in person may upload to their own folder; a poster only shows once an entry is published.
+    match /event-posters/{userId}/{fileName} {
+      allow read: if true;
+      allow create: if isOwner(userId) && request.resource.size < 5 * 1024 * 1024 && request.resource.contentType.matches('image/.*');
+      allow delete: if isOwner(userId) || isAdmin();
+    }
     match /climbs/{allPaths=**} {
       allow read: if true;
       allow delete: if isAdmin();
