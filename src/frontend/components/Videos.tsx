@@ -1,7 +1,8 @@
-import { videos } from '../data/content';
 import { asset } from '../lib/asset';
+import { useVideos } from '../services/useSiteData';
 
 export default function Videos() {
+  const videos = useVideos();
   return (
     <section className="section" id="videos">
       <div className="shell">
@@ -17,8 +18,9 @@ export default function Videos() {
               <figcaption>
                 <strong>{v.title}</strong>
                 <span>
-                  {v.place} · <a href={v.credit.source} target="_blank" rel="noopener noreferrer">Video</a> by {v.credit.author},{' '}
-                  <a href={v.credit.licenseUrl} target="_blank" rel="noopener noreferrer">{v.credit.license}</a>
+                  {v.place}
+                  {v.credit && <> · <a href={v.credit.source} target="_blank" rel="noopener noreferrer">Video</a> by {v.credit.author},{' '}<a href={v.credit.licenseUrl} target="_blank" rel="noopener noreferrer">{v.credit.license}</a></>}
+                  {v.creditText && <> · {v.creditText}</>}
                 </span>
               </figcaption>
             </figure>

@@ -13,6 +13,10 @@ vi.mock('../../src/frontend/services/publicData', () => ({
   climbsLoader: () => async () => live.climbs,
   climbLoader: async () => live.climb,
   loadSurveys: async () => null,
+  loadFaqs: async () => null,
+  loadCommittees: async () => null,
+  loadGlossary: async () => null,
+  loadMedia: async () => null,
   loadOfficers: async () => [{ body: 'execom', role: 'President', name: 'Live President', current: true, order: 1 }],
   loadCurrentOfficers: async () => [{ body: 'execom', role: 'President', name: 'Live President', current: true, order: 1 }],
 }));

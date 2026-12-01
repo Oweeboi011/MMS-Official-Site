@@ -229,7 +229,9 @@ export interface Video {
   place: string;
   src: string;
   poster: string;
-  credit: { author: string; license: string; licenseUrl: string; source: string };
+  // Sample videos carry full licence links; videos from the database carry one free-text credit line.
+  credit?: { author: string; license: string; licenseUrl: string; source: string };
+  creditText?: string;
 }
 
 // Hotlinked from Wikimedia Commons (480p transcode) — swap in MMS climb videos later.

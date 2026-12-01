@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react';
-import { announcements, officers, openClimbs, surveys, type Announcement, type Officer, type Survey } from '../data/content';
+import { announcements, faqs, gallery, officers, openClimbs, surveys, videos, type Announcement, type Faq, type Officer, type Photo, type Survey, type Video } from '../data/content';
 import {
-  currentExecom, leadershipBlocks, leadershipPath, pendingSettings, sampleSettings, storiesBlocks, storiesPath, toAnnouncement, toSettings, toSurveys,
+  committeesBlocks, committeesPath, currentExecom, glossaryBlocks, glossaryPath, leadershipBlocks, leadershipPath, pendingSettings, sampleSettings, storiesBlocks, storiesPath, toAnnouncement, toFaqs, toGallery, toSettings, toSurveys, toVideos,
   type SiteSettings,
 } from '../data/liveContent';
 import { splitSchedule, toClimb, type ScheduleClimb } from '../data/climbs';
@@ -10,7 +10,7 @@ import type { Doc } from '../lib/firestoreRest';
 import { manilaYear } from '../lib/manila';
 import { climbLogBlocks, climbLogPath } from '../data/climbLog';
 import { entryBlocks, entryPageOf } from '../data/entryBlocks';
-import { announcementsLoader, climbsLoader, entriesLoader, loadClimbLog, loadCurrentOfficers, loadOfficers, loadReviews, loadSettings, loadSurveys, publicReadsEnabled } from './publicData';
+import { announcementsLoader, climbsLoader, entriesLoader, loadClimbLog, loadCommittees, loadCurrentOfficers, loadFaqs, loadGlossary, loadMedia, loadOfficers, loadReviews, loadSettings, loadSurveys, publicReadsEnabled } from './publicData';
 
 // undefined = loading or failed (show nothing); null = nothing there (not configured, no doc). `load` must be module-level.
 export function useLoaded<T>(load: (() => Promise<T | null | undefined>) | null): T | null | undefined {
@@ -29,6 +29,17 @@ function liveOr<T>(docs: Doc[] | null | undefined, live: (d: Doc[]) => T[], samp
   if (docs === undefined) return [];
   return docs?.length ? live(docs) : sample;
 }
+
+// Like liveOr, but a collection with docs of other kinds only (e.g. media with videos but no photos) keeps the sample for this list.
+function liveListOr<T>(docs: Doc[] | null | undefined, live: (d: Doc[]) => T[], sample: T[]): T[] {
+  if (docs === undefined) return [];
+  const rows = docs ? live(docs) : [];
+  return rows.length ? rows : sample;
+}
+
+export const useFaqs = (): Faq[] => liveListOr(useLoaded(loadFaqs), toFaqs, faqs);
+export const useGallery = (): Photo[] => liveListOr(useLoaded(loadMedia), toGallery, gallery);
+export const useVideos = (): Video[] => liveListOr(useLoaded(loadMedia), toVideos, videos);
 
 const ANNOUNCEMENTS_PAGE = 30;
 export const useAnnouncements = (limit = ANNOUNCEMENTS_PAGE): Announcement[] =>
@@ -55,18 +66,26 @@ function fromEntries(path: string, blocks: ContentBlock[] | undefined, docs: Doc
   return live.length ? live : blocks;
 }
 
-// Pages whose sample blocks give way to live data: leadership (officers) and stories (approved reviews).
+interface LivePage { load: () => Promise<Doc[] | null | undefined>; swap: (blocks: ContentBlock[], docs: Doc[]) => ContentBlock[] }
+
+// Pages whose sample blocks give way to live data. A Map, so the URL never picks a function by name; loaders are
+// called lazily and the arrow functions are module-level, so useLoaded sees the same function every render.
+const LIVE_PAGES = new Map<string, LivePage>([
+  [leadershipPath, { load: () => loadOfficers(), swap: leadershipBlocks }],
+  [committeesPath, { load: () => loadCommittees(), swap: committeesBlocks }],
+  [glossaryPath, { load: () => loadGlossary(), swap: glossaryBlocks }],
+  [storiesPath, { load: () => loadReviews(), swap: storiesBlocks }],
+  [climbLogPath, { load: () => loadClimbLog(), swap: (b, d) => climbLogBlocks(b, d, new Date()) }],
+]);
+
 export function useLiveBlocks(path: string, blocks: ContentBlock[] | undefined): ContentBlock[] | undefined {
   const entryPage = entryPageOf(path);
   const entryDocs = useLoaded(entryPage ? entriesLoader(entryPage) : null);
-  const officerDocs = useLoaded(path === leadershipPath ? loadOfficers : null);
-  const reviewDocs = useLoaded(path === storiesPath ? loadReviews : null);
-  const logDocs = useLoaded(path === climbLogPath ? loadClimbLog : null);
+  const page = LIVE_PAGES.get(path);
+  const docs = useLoaded(page?.load ?? null);
   if (entryPage) return fromEntries(path, blocks, entryDocs);
-  if (!blocks) return blocks;
-  if (path === leadershipPath) return swapIn(blocks, officerDocs, leadershipBlocks);
-  if (path === climbLogPath) return swapIn(blocks, logDocs, (b, d) => climbLogBlocks(b, d, new Date()));
-  return path === storiesPath ? swapIn(blocks, reviewDocs, storiesBlocks) : blocks;
+  if (!blocks || !page) return blocks;
+  return swapIn(blocks, docs, page.swap);
 }
 
 export interface ClimbSchedule {
