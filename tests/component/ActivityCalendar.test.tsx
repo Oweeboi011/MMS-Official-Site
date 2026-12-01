@@ -88,6 +88,9 @@ describe('ActivityCalendar', () => {
     window.history.replaceState(null, '', '/activities/calendar?event=2026-11-14-Wilderness%20First%20Aid');
     render(<ActivityCalendar events={events} />);
     expect(screen.getByRole('dialog', { name: 'Wilderness First Aid' })).toBeInTheDocument();
+    fireEvent.click(screen.getByRole('button', { name: 'Close' }));
+    fireEvent(screen.getByRole('dialog', { hidden: true }), new Event('close'));
+    expect(window.location.search).toBe('');
     window.history.replaceState(null, '', '/');
   });
 

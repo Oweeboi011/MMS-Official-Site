@@ -44,12 +44,12 @@ export function useEventRsvps(eventIds: readonly string[]): EventRsvps {
   const tally = useCallback((id: string) => tallyOf(rsvps, id, uid), [rsvps, uid]);
   const press = useCallback((id: string, status: RsvpStatus) => {
     if (!uid) return;
-    const before = rsvps;
-    const next = nextRsvp(tallyOf(before, id, uid).mine, status);
-    const others = before.filter((r) => !(r.eventId === id && r.uid === uid));
-    setRsvps(next ? [...others, { eventId: id, uid, status: next }] : others); // show it at once; undo if the save fails
+    const was = rsvps.find((r) => r.eventId === id && r.uid === uid);
+    const next = nextRsvp(was?.status ?? null, status);
+    const put = (row: Rsvp | undefined) => setRsvps((list) => [...list.filter((r) => !(r.eventId === id && r.uid === uid)), ...(row ? [row] : [])]);
+    put(next ? { eventId: id, uid, status: next } : undefined); // show it at once; undo just this answer if the save fails
     setError('');
-    import('./eventRsvps').then((m) => m.saveRsvp(uid, id, next)).catch(() => { setRsvps(before); setError('Could not save. Try again.'); });
+    import('./eventRsvps').then((m) => m.saveRsvp(uid, id, next)).catch(() => { put(was); setError('Could not save. Try again.'); });
   }, [rsvps, uid]);
 
   return { signedIn: Boolean(uid), error, tally, press };

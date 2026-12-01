@@ -346,6 +346,7 @@ await no("guest cannot submit", () => anon().collection("contentEntries").add(en
 await no("entry rejects a made-up page", () => admin().collection("contentEntries").add(entry("admin", "secrets")));
 await ok("entry accepts an https link", () => admin().collection("contentEntries").add(entry("admin", "calendar", { data: { date: "2026-12-05", url: "https://example.org/x" } })));
 await ok("calendar entry accepts an https poster", () => admin().collection("contentEntries").add(entry("admin", "calendar", { data: { date: "2026-12-05", poster: "https://firebasestorage.googleapis.com/v0/b/x/o/p.jpg" } })));
+await ok("calendar entry accepts an upper-case HTTPS poster", () => admin().collection("contentEntries").add(entry("admin", "calendar", { data: { date: "2026-12-05", poster: "HTTPS://x.org/p.jpg" } })));
 await no("calendar entry rejects a non-https poster", () => admin().collection("contentEntries").add(entry("admin", "calendar", { data: { date: "2026-12-05", poster: "http://example.org/p.jpg" } })));
 await no("entry rejects a javascript link", () => admin().collection("contentEntries").add(entry("admin", "calendar", { data: { date: "2026-12-05", url: "javascript:alert(1)" } })));
 await no("entry rejects an empty title", () => admin().collection("contentEntries").add(entry("admin", "calendar", { title: "" })));

@@ -20,6 +20,11 @@ export default function ActivityCalendar({ events }: { events: CalendarEvent[] }
   const [openKey, setOpenKey] = useState<string | null>(linkedEvent);
   const open = events.find((e) => eventKey(e) === openKey); // looked up live, so edits or removals show at once
   const setOpen = (e: CalendarEvent) => setOpenKey(eventKey(e));
+  const close = () => {
+    setOpenKey(null);
+    const url = new URL(window.location.href);
+    if (url.searchParams.has('event')) { url.searchParams.delete('event'); window.history.replaceState(window.history.state, '', url); }
+  };
   const goTo = (by: number) => {
     const next = shiftMonth(month, by);
     setMonth(next);
@@ -51,7 +56,7 @@ export default function ActivityCalendar({ events }: { events: CalendarEvent[] }
       </div>
       <h3 className="cal-heading">Timeline</h3>
       <ActivityTimeline events={events} today={today} onOpen={setOpen} />
-      {open && <EventDetails event={open} rsvps={isPast(open, today) ? null : rsvps} editHref={rsvps.signedIn ? calendarEditLink(open) : undefined /* the editor checks the real rights */} onClose={() => setOpenKey(null)} />}
+      {open && <EventDetails event={open} rsvps={isPast(open, today) ? null : rsvps} editHref={rsvps.signedIn ? calendarEditLink(open) : undefined /* the editor checks the real rights */} onClose={close} />}
     </>
   );
 }
