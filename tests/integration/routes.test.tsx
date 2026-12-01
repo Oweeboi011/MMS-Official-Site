@@ -157,4 +157,10 @@ describe('Page titles', () => {
     expect(document.title).toBe(home);
     meta.remove();
   });
+  it('adds a canonical link for the page and removes it on leaving', () => {
+    const { unmount } = renderAt('/search');
+    expect(document.head.querySelector<HTMLLinkElement>('link[rel="canonical"]')?.href).toBe('https://www.metropolitanms.org/search');
+    unmount();
+    expect(document.head.querySelector('link[rel="canonical"]')).toBeNull();
+  });
 });
