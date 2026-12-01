@@ -30,7 +30,7 @@ function Results({ tasks, total, mode, groupBy, busy, selectedId, staleOwner, on
   if (tasks.length === 0 && total > 0) return <p>No tasks match these filters. <button type="button" className="chip" onClick={onClear}>Clear filters</button></p>;
   const today = manilaToday();
   if (mode === 'board') return <TaskBoard tasks={tasks} groupBy={groupBy} today={today} busy={busy} staleOwner={staleOwner} selectedId={selectedId} onEdit={onEdit} onStatus={onStatus} onAdd={onAdd} />;
-  if (mode === 'timeline') return <TaskTimeline tasks={tasks} today={today} busy={busy} onEdit={onEdit} onMove={onMove} />;
+  if (mode === 'timeline') return <TaskTimeline tasks={tasks} today={today} busy={busy} groupBy={groupBy} onEdit={onEdit} onMove={onMove} />;
   return <TaskTable tasks={tasks} today={today} busy={busy} staleOwner={staleOwner} onEdit={onEdit} onDelete={onDelete} onStatus={onStatus} />;
 }
 
@@ -42,10 +42,10 @@ function ViewToggle({ mode, groupBy, onMode, onGroup }: { mode: TaskMode; groupB
       {MODE_LABELS.map(([m, text]) => (
         <button key={m} type="button" className="chip" aria-pressed={mode === m} onClick={() => onMode(m)}>{text}</button>
       ))}
-      {mode === 'board' && (
+      {mode !== 'table' && (
         <label className="board-group">Group by{' '}
-          <select value={groupBy} onChange={(e) => onGroup(e.target.value as GroupBy)}>
-            {GROUPS.map(([key, text]) => <option key={key} value={key}>{text}</option>)}
+          <select value={mode === 'timeline' && groupBy === 'none' ? 'committee' : groupBy} onChange={(e) => onGroup(e.target.value as GroupBy)}>
+            {GROUPS.filter(([key]) => mode === 'board' || key !== 'none').map(([key, text]) => <option key={key} value={key}>{text}</option>)}
           </select>
         </label>
       )}

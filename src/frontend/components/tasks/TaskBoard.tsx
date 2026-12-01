@@ -1,4 +1,4 @@
-import { useState, type CSSProperties } from 'react';
+import { useState, type CSSProperties, type ReactNode } from 'react';
 import { checklistProgress } from '../../data/taskExtras';
 import { boardLanes, hueOf, initials, laneColumns, type GroupBy, type Lane } from '../../data/taskBoard';
 import { COMMITTEES, STATUSES, isOverdue, type Task, type TaskInput } from '../../data/tasks';
@@ -43,6 +43,13 @@ function Card({ task, today, busy, stale, dragging, selected, onEdit, onStatus, 
   );
 }
 
+// A named lane collapses (monday-style group); the single unlabelled lane is just a wrapper.
+function LaneBox({ label, count, index, children }: { label: string; count: number; index: number; children: ReactNode }) {
+  const style = { '--lane': index % 6 } as CSSProperties;
+  if (!label) return <div className="board-lane is-flat">{children}</div>;
+  return <details className="board-lane" open style={style}><summary><h2>{label} <span className="climb-muted">({count})</span></h2></summary>{children}</details>;
+}
+
 // What "+ Add task" fills in: the column's status, plus the lane's person or committee.
 function preset(lane: Lane, groupBy: GroupBy, status: Task['status']): Partial<TaskInput> {
   const first = lane.tasks[0];
@@ -68,8 +75,7 @@ export default function TaskBoard({ tasks, groupBy, today, busy, staleOwner, sel
   return (
     <div className="task-board">
       {lanes.map((lane, i) => (
-        <details key={lane.key} className="board-lane" open style={{ '--lane': i % 6 } as CSSProperties}>
-          {lane.label && <summary><h2>{lane.label} <span className="climb-muted">({lane.tasks.length})</span></h2></summary>}
+        <LaneBox key={lane.key} label={lane.label} count={lane.tasks.length} index={i}>
           <div className="board-cols">
             {laneColumns(lane.tasks).map((col) => {
               const id = `${lane.key}:${col.status}`;
@@ -94,7 +100,7 @@ export default function TaskBoard({ tasks, groupBy, today, busy, staleOwner, sel
               );
             })}
           </div>
-        </details>
+        </LaneBox>
       ))}
     </div>
   );
