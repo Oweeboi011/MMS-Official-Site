@@ -1,7 +1,7 @@
-import { useCallback, useEffect, useState } from 'react';
+import { useCallback, useEffect, useState, useSyncExternalStore } from 'react';
 import { nextRsvp, tallyOf, type Rsvp, type RsvpStatus, type RsvpTally } from '../data/eventRsvp';
-import { loadRsvps, saveRsvp } from './eventRsvps';
-import { useAccount } from './useAccount';
+import { readSignedInHint, subscribeSignedInHint } from '../lib/signedInHint';
+import { firebaseConfigured } from './firebaseEnv';
 
 export interface EventRsvps {
   signedIn: boolean;
@@ -10,10 +10,25 @@ export interface EventRsvps {
   press: (eventId: string, status: RsvpStatus) => void;
 }
 
+// The calendar is a public page: the Firebase SDK loads only for people the header already thinks are signed in.
+function useSignedInUid(): string | null {
+  const hinted = useSyncExternalStore(subscribeSignedInHint, readSignedInHint, () => false);
+  const [uid, setUid] = useState<string | null>(null);
+  useEffect(() => {
+    if (!hinted || !firebaseConfigured) return undefined;
+    let live = true;
+    let stop: (() => void) | undefined;
+    void import('./auth').then(({ watchAccount }) => {
+      if (live) stop = watchAccount((a) => setUid(a?.uid ?? null), () => setUid(null));
+    });
+    return () => { live = false; stop?.(); };
+  }, [hinted]);
+  return hinted ? uid : null;
+}
+
 // Signed-in members see counts and can answer; everyone else gets a sign-in prompt (the rules need an account).
 export function useEventRsvps(eventIds: readonly string[]): EventRsvps {
-  const account = useAccount();
-  const uid = account.status === 'signedIn' ? account.account.uid : null;
+  const uid = useSignedInUid();
   const [rsvps, setRsvps] = useState<Rsvp[]>([]);
   const [error, setError] = useState('');
   const key = eventIds.join('|');
@@ -21,7 +36,8 @@ export function useEventRsvps(eventIds: readonly string[]): EventRsvps {
   useEffect(() => {
     if (!uid || !key) return undefined;
     let live = true;
-    loadRsvps(key.split('|')).then((r) => { if (live) setRsvps(r); }, () => { if (live) setError('Could not load who is going.'); });
+    import('./eventRsvps').then((m) => m.loadRsvps(key.split('|')))
+      .then((r) => { if (live) setRsvps(r); }, () => { if (live) setError('Could not load who is going.'); });
     return () => { live = false; };
   }, [uid, key]);
 
@@ -33,7 +49,7 @@ export function useEventRsvps(eventIds: readonly string[]): EventRsvps {
     const others = before.filter((r) => !(r.eventId === id && r.uid === uid));
     setRsvps(next ? [...others, { eventId: id, uid, status: next }] : others); // show it at once; undo if the save fails
     setError('');
-    saveRsvp(uid, id, next).catch(() => { setRsvps(before); setError('Could not save. Try again.'); });
+    import('./eventRsvps').then((m) => m.saveRsvp(uid, id, next)).catch(() => { setRsvps(before); setError('Could not save. Try again.'); });
   }, [rsvps, uid]);
 
   return { signedIn: Boolean(uid), error, tally, press };
