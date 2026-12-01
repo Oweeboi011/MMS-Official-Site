@@ -29,6 +29,7 @@ export default function WaiverConsent({ activity, form, errors, set }: SectionPr
   return (
     <fieldset className="register-section">
       <legend>Waiver and privacy</legend>
+      {/* eslint-disable-next-line jsx-a11y/no-noninteractive-tabindex -- a scrollable region must be keyboard focusable */}
       <div className="legal-box" role="region" tabIndex={0} aria-label="Waiver and Release of Liability"><Sections sections={waiverSections(activity)} /></div>
       <Check checked={form.waiverAgreed} error={errors.waiverAgreed} onChange={(v) => set('waiverAgreed', v)} label={WAIVER_AGREE} />
       <div className="editor-field">
