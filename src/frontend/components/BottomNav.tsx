@@ -4,6 +4,9 @@ import { sectionPath, sitemap, subpagePath } from '../data/sitemap';
 import { openNotifications } from '../lib/notificationsModal';
 import { readAdminHint, readSignedInHint, subscribeSignedInHint } from '../lib/signedInHint';
 
+// Account pages everyone signed in has; Tasks and Page content show as tabs for those with rights.
+const ACCOUNT_LINKS = [['/account/details', 'Profile'], ['/account/activities', 'Activities'], ['/account/climbs', 'Open Climbs'], ['/account/chat', 'Chats']] as const;
+
 export default function BottomNav() {
   const [open, setOpen] = useState(false);
   const signedIn = useSyncExternalStore(subscribeSignedInHint, readSignedInHint, () => false);
@@ -35,6 +38,11 @@ export default function BottomNav() {
           {isAdmin && <div className="menu-group"><Link className="menu-heading" to="/admin" onClick={() => setOpen(false)}>Admin</Link></div>}
           <div className="menu-group">
             <Link className="menu-heading" to={signedIn ? '/account/climbs' : '/account/sign-in'} onClick={() => setOpen(false)}>{signedIn ? 'My account' : 'Sign in'}</Link>
+            {signedIn && (
+              <div className="menu-links">
+                {ACCOUNT_LINKS.map(([to, label]) => <Link key={to} to={to} aria-current={pathname === to ? 'page' : undefined} onClick={() => setOpen(false)}>{label}</Link>)}
+              </div>
+            )}
           </div>
           {sitemap.map((section) => (
             <div className="menu-group" key={section.slug}>
