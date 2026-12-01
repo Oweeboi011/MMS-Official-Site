@@ -5,7 +5,7 @@ import { parseChecklist } from '../../data/taskExtras';
 import { COMMITTEES, STATUSES, isOverdue, type Task } from '../../data/tasks';
 import DueNote from './DueNote';
 
-const NAME_WIDTH = 250;
+const NAME_WIDTH = 300;
 const statusLabel = (key: string) => STATUSES.find(([k]) => k === key)?.[1] ?? key;
 type Edge = 'start' | 'due';
 
@@ -19,7 +19,7 @@ function Meta({ task, today, busy, onEdit }: { task: Task; today: string; busy: 
   const dates = datesText(task);
   return (
     <div className="tl-meta">
-      <span className="tl-title">{task.title}</span>
+      <span className="tl-title" title={task.title}>{task.title}</span>
       <span className="climb-muted">{[dates, statusLabel(task.status), task.ownerName].filter(Boolean).join(' · ')}</span>
       {isOverdue(task, today) && <span className="task-overdue">Overdue</span>}
       <DueNote task={task} today={today} />

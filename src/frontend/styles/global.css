@@ -1060,7 +1060,7 @@ h1:focus { outline: none; }
 .board-card:hover { box-shadow: 0 4px 12px rgba(16,26,36,.14); }
 .board-card.is-dragging { opacity: .45; }
 .board-card.is-selected { outline: 2px solid var(--focus); }
-.board-title { justify-self: start; text-align: left; font-weight: 800; }
+.board-title { justify-self: start; text-align: left; font-weight: 800; overflow-wrap: anywhere; }
 .board-meta { display: inline-flex; flex-wrap: wrap; align-items: center; gap: 4px 6px; color: var(--muted); font-size: .84rem; }
 .board-avatar { display: inline-grid; place-items: center; width: 24px; height: 24px; border-radius: 50%; background: hsl(var(--hue, 220) 50% 32%); color: #fff; font-size: .64rem; font-weight: 800; }
 .board-chips { display: flex; flex-wrap: wrap; gap: 4px; }
@@ -1146,7 +1146,7 @@ h1:focus { outline: none; }
 .tl-controls .tl-legend { margin: 0; }
 .gantt .tl-meta { display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: center; gap: 1px 6px; padding: 6px 8px; }
 .gantt .tl-meta > * { grid-column: 1; min-width: 0; }
-.gantt .tl-meta > .tl-title { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.gantt .tl-meta > .tl-title { white-space: normal; overflow-wrap: anywhere; line-height: 1.25; } /* the whole name, wrapped */
 .gantt .tl-meta > button { grid-column: 2; grid-row: 1 / span 2; align-self: center; min-height: 30px; padding: 0 10px; }
 .gantt .tl-meta > .climb-muted { font-size: .72rem; line-height: 1.25; }
 .gantt .tl-row { min-height: 52px; }
