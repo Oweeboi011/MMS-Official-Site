@@ -1169,3 +1169,11 @@ h1:focus { outline: none; }
 .committee-members li { display: flex; justify-content: space-between; gap: 8px; align-items: center; padding: 6px 0; border-bottom: 1px solid var(--line); }
 .committee-add { display: grid; gap: 8px; }
 .committee-add select { min-height: 40px; width: 100%; }
+
+/* Row 1: New task, CSV, Refresh. Row 2: Table / Board / Timeline, Group by, Search, Committee, Status, Owner on one line. */
+.task-actions { margin: 6px 0 10px; }
+.task-toolbar { flex-wrap: wrap; row-gap: 8px; margin-top: 0; }
+@media (min-width: 1100px) { .task-toolbar { flex-wrap: nowrap; } }
+.task-toolbar .trail-tabs { flex: none; flex-wrap: nowrap; }
+.task-toolbar .editor-field { flex: 1 1 120px; min-width: 100px; max-width: 200px; }
+.task-toolbar .editor-field input, .task-toolbar .editor-field select { width: 100%; }

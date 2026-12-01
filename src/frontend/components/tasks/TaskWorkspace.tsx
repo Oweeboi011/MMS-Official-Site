@@ -148,13 +148,13 @@ export default function TaskWorkspace({ account, scope, firstMode, ownersFrom }:
   const change = (t: Task, patch: Partial<ReturnType<typeof taskInput>>) => void run(() => saveTask(account, { ...taskInput(t), ...patch }, t.id, t));
   return (
     <div className="task-main">
-        <Hints reminder={reminder} onMine={() => set({ ownerUid: account.uid, committee: '', status: '' })} />
-        <details className="task-summary"><summary>Summary by committee</summary><TaskSummary tasks={visible} today={manilaToday()} /></details>
+        <Actions shown={shown} onNew={() => setEditing({})} onRefresh={() => void reload()} />
         <div className="task-toolbar">
-          <Actions shown={shown} onNew={() => setEditing({})} onRefresh={() => void reload()} />
           <ViewToggle mode={mode} groupBy={groupBy} onMode={(m) => setStored((s) => ({ ...s, mode: m }))} onGroup={(g) => setStored((s) => ({ ...s, groupBy: g }))} />
           <TaskFilters view={view} owners={ownerList} myUid={account.uid} showSort={mode === 'table'} q={q} onQ={setQ} onChange={set} />
         </div>
+        <Hints reminder={reminder} onMine={() => set({ ownerUid: account.uid, committee: '', status: '' })} />
+        <details className="task-summary"><summary>Summary by committee</summary><TaskSummary tasks={visible} today={manilaToday()} /></details>
         <DoneToggle show={mode === 'board' && (hidden > 0 || keepDone)} keep={keepDone} hidden={hidden} onChange={setKeepDone} />
         <Notices message={message} pending={undo.pending} onUndo={undo.undo} shown={shown.length} visible={visible.length} limited={rows.length >= max} max={max} onMore={() => setMax(max + TASK_LIMIT)} />
         <Results tasks={shown} total={visible.length} mode={mode} groupBy={groupBy} projects={projectNames} busy={busy} selectedId={selectedOf(editing)} onEdit={(t) => setEditing({ task: t })} onDelete={undo.request}
