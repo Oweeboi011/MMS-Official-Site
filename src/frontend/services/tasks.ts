@@ -17,7 +17,7 @@ export async function loadTasks(max = TASK_LIMIT): Promise<Task[]> {
 }
 
 // groups: which of bot / execom / tcom the person holds, so the form can list a committee's members first.
-export interface TaskOwner { uid: string; name: string; groups?: string[] }
+export interface TaskOwner { uid: string; name: string; groups?: string[]; canSeeTasks?: boolean }
 
 const groupsOf = (v: unknown): string[] => (Array.isArray(v) ? v.filter((g): g is string => typeof g === 'string') : []);
 
@@ -29,11 +29,11 @@ export async function loadOwners(): Promise<TaskOwner[]> {
 // Admin board: any existing account can own a task (admins may read every user; the rules do not tie a task owner to a group).
 export async function loadAccountOwners(): Promise<TaskOwner[]> {
   const users = await listUsers();
-  return users.map((u) => ({ uid: u.uid, name: u.name || u.email, groups: u.groups })).filter((o) => o.name).sort((a, b) => a.name.localeCompare(b.name));
+  return users.map((u) => ({ uid: u.uid, name: u.name || u.email, groups: u.groups, canSeeTasks: u.role === 'admin' || u.groups.length > 0 })).filter((o) => o.name).sort((a, b) => a.name.localeCompare(b.name));
 }
 
 const stored = (account: Account, input: TaskInput) =>
-  ({ ...input, title: input.title.trim(), notes: input.notes.trim(), updatedByName: account.name || 'An officer', updatedAt: serverTimestamp() });
+  ({ ...input, title: input.title.trim(), notes: input.notes.trim(), updatedByName: account.name || 'An officer', updatedBy: account.uid, updatedAt: serverTimestamp() });
 
 export interface TaskEvent { id: string; byName: string; summary: string; at: number }
 
