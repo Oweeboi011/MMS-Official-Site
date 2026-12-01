@@ -1,9 +1,12 @@
 import { useState } from 'react';
 import { calendarFileName, eventCalendar } from '../data/calendar';
 import { dateLabel } from '../data/entryBlocks';
+import { eventId } from '../data/eventRsvp';
 import { downloadIcs } from '../lib/downloadIcs';
 import { eventKey, isPast, sortEvents, type CalendarEvent } from '../lib/monthGrid';
+import { useEventRsvps } from '../services/useEventRsvps';
 import { kindClass } from './CalendarGrid';
+import RsvpButtons from './RsvpButtons';
 
 const MONTH = new Intl.DateTimeFormat('en-PH', { month: 'short', timeZone: 'UTC' });
 const WEEKDAY = new Intl.DateTimeFormat('en-PH', { weekday: 'short', timeZone: 'UTC' });
@@ -36,8 +39,9 @@ function ShareButton({ event }: { event: CalendarEvent }) {
 export default function EventCards({ events, today, onOpen }: { events: CalendarEvent[]; today: string; onOpen: (e: CalendarEvent) => void }) {
   const [all, setAll] = useState(false);
   const upcoming = sortEvents(events).filter((e) => !isPast(e, today));
-  if (upcoming.length === 0) return <p className="ev-empty">No upcoming activities yet. Check the calendar below for past ones.</p>;
   const shown = all ? upcoming : upcoming.slice(0, SHOWN);
+  const rsvps = useEventRsvps(shown.map(eventId));
+  if (upcoming.length === 0) return <p className="ev-empty">No upcoming activities yet. Check the calendar below for past ones.</p>;
   return (
     <>
       <ul className="ev-cards">
@@ -50,6 +54,7 @@ export default function EventCards({ events, today, onOpen }: { events: Calendar
                 <p className="ev-when">{WEEKDAY.format(at(e.start))}, {dateLabel(e.start, e.end)}{e.start <= today ? ' · Happening now' : ''}</p>
                 <h3><button type="button" className="ev-title" onClick={() => onOpen(e)}>{e.title}</button></h3>
                 {e.detail && <p className="ev-where">{e.detail}</p>}
+                <RsvpButtons id={eventId(e)} title={e.title} rsvps={rsvps} />
               </div>
             </div>
             <div className="ev-actions">
@@ -60,6 +65,7 @@ export default function EventCards({ events, today, onOpen }: { events: Calendar
           </li>
         ))}
       </ul>
+      {rsvps.error && <p className="account-message" role="alert">{rsvps.error}</p>}
       {upcoming.length > SHOWN && (
         <button type="button" className="btn ev-more" onClick={() => setAll((v) => !v)}>{all ? 'Show fewer' : `See all ${upcoming.length} upcoming`}</button>
       )}
