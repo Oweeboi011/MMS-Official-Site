@@ -36,6 +36,7 @@ const snapshot = {
   faqs: await q('faqs', { orderBy: [{ ...field('order') }], limit: 100 }),
   committees: await q('committees', { orderBy: [{ ...field('order') }], limit: 50 }),
   glossary: await q('glossary', { limit: 200 }),
+  programPages: await q('programPages', { limit: 10 }),
   media: await q('media', { orderBy: [{ ...field('order') }], limit: 100 }),
   officers: await q('officers', { orderBy: [{ ...field('current'), direction: 'DESCENDING' }], limit: 300 }),
   climbs: await q('climbs', { where: { fieldFilter: { ...field('startDate'), op: 'GREATER_THAN_OR_EQUAL', value: { timestampValue: yearStart } } }, orderBy: [{ ...field('startDate') }], limit: 200 }),

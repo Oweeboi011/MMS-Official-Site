@@ -1,0 +1,101 @@
+import { useState, type CSSProperties } from 'react';
+import { checklistProgress } from '../../data/taskExtras';
+import { boardLanes, hueOf, initials, laneColumns, type GroupBy, type Lane } from '../../data/taskBoard';
+import { COMMITTEES, STATUSES, isOverdue, type Task, type TaskInput } from '../../data/tasks';
+import DueNote from './DueNote';
+
+const committeeLabel = (key: string) => COMMITTEES.find(([k]) => k === key)?.[1] ?? key;
+
+interface Props {
+  tasks: Task[]; groupBy: GroupBy; today: string; busy: boolean; staleOwner: (t: Task) => boolean; selectedId?: string;
+  onEdit: (t: Task) => void; onStatus: (t: Task, status: Task['status']) => void; onAdd: (initial: Partial<TaskInput>) => void;
+}
+
+function Avatar({ uid, name }: { uid: string; name: string }) {
+  return <span className="board-avatar" style={{ '--hue': hueOf(uid || name) } as CSSProperties} aria-hidden="true">{initials(name)}</span>;
+}
+
+interface CardProps {
+  task: Task; today: string; busy: boolean; stale: boolean; dragging: boolean; selected: boolean;
+  onEdit: (t: Task) => void; onStatus: (t: Task, status: Task['status']) => void; onDragStart: () => void; onDragEnd: () => void;
+}
+
+function Card({ task, today, busy, stale, dragging, selected, onEdit, onStatus, onDragStart, onDragEnd }: CardProps) {
+  const progress = checklistProgress(task.checklist);
+  const late = isOverdue(task, today);
+  return (
+    <li className={`board-card${dragging ? ' is-dragging' : ''}${selected ? ' is-selected' : ''}`} draggable={!busy} onDragStart={onDragStart} onDragEnd={onDragEnd}>
+      <button type="button" className="link-button board-title" onClick={() => onEdit(task)}>{task.title}</button>
+      <span className="board-meta">
+        {task.ownerName ? <><Avatar uid={task.ownerUid} name={task.ownerName} /> {task.ownerName}</> : <span className="climb-muted">Unassigned</span>}
+        {stale && <span className="climb-muted"> (no longer in a group)</span>}
+      </span>
+      <span className="board-chips">
+        <span className="board-chip">{committeeLabel(task.committee)}</span>
+        {progress && <span className="board-chip">Checklist {progress}</span>}
+        <span className={`board-chip${late ? ' is-late' : ''}`}>{task.dueDate ? `Due ${task.dueDate}` : 'No due date'}{late ? ' · Overdue' : ''}</span>
+      </span>
+      <DueNote task={task} today={today} />
+      <select aria-label={`Move ${task.title} to`} value={task.status} disabled={busy} onChange={(e) => onStatus(task, e.target.value as Task['status'])}>
+        {STATUSES.map(([key, text]) => <option key={key} value={key}>{text}</option>)}
+      </select>
+    </li>
+  );
+}
+
+// What "+ Add task" fills in: the column's status, plus the lane's person or committee.
+function preset(lane: Lane, groupBy: GroupBy, status: Task['status']): Partial<TaskInput> {
+  const first = lane.tasks[0];
+  if (groupBy === 'owner' && first?.ownerUid) return { status, ownerUid: first.ownerUid, ownerName: first.ownerName };
+  if (groupBy === 'committee') return { status, committee: lane.key as TaskInput['committee'] };
+  return { status };
+}
+
+// Columns are the four statuses, lanes are people or committees. Drag a card to another column, or use its Move select
+// (keyboard and screen readers). Click a card to edit it.
+export default function TaskBoard({ tasks, groupBy, today, busy, staleOwner, selectedId, onEdit, onStatus, onAdd }: Props) {
+  const [dragging, setDragging] = useState<{ task: Task; lane: string } | null>(null);
+  const [over, setOver] = useState('');
+  // A card moves between status columns within its own lane (a person's lane never changes the owner).
+  const drop = (laneKey: string, status: Task['status']) => {
+    const drag = dragging;
+    setDragging(null);
+    setOver('');
+    if (drag && drag.lane === laneKey && drag.task.status !== status) onStatus(drag.task, status);
+  };
+  const lanes = boardLanes(tasks, groupBy);
+  const ColumnHeading = groupBy === 'none' ? 'h2' : 'h3'; // the page has an h1 only; columns sit one level below a lane heading
+  return (
+    <div className="task-board">
+      {lanes.map((lane, i) => (
+        <details key={lane.key} className="board-lane" open style={{ '--lane': i % 6 } as CSSProperties}>
+          {lane.label && <summary><h2>{lane.label} <span className="climb-muted">({lane.tasks.length})</span></h2></summary>}
+          <div className="board-cols">
+            {laneColumns(lane.tasks).map((col) => {
+              const id = `${lane.key}:${col.status}`;
+              return (
+                <div
+                  key={col.status}
+                  className={`board-col${over === id ? ' is-over' : ''}`}
+                  data-status={col.status}
+                  onDragOver={(e) => { if (dragging) { e.preventDefault(); setOver(id); } }}
+                  onDragLeave={() => setOver((o) => (o === id ? '' : o))}
+                  onDrop={(e) => { e.preventDefault(); drop(lane.key, col.status); }}
+                >
+                  <ColumnHeading className="board-col-head">{col.label} <span className="board-count">{col.tasks.length}</span></ColumnHeading>
+                  <ul>
+                    {col.tasks.map((t) => (
+                      <Card key={t.id} task={t} today={today} busy={busy} stale={staleOwner(t)} dragging={dragging?.task.id === t.id} selected={selectedId === t.id}
+                        onEdit={onEdit} onStatus={onStatus} onDragStart={() => setDragging({ task: t, lane: lane.key })} onDragEnd={() => { setDragging(null); setOver(''); }} />
+                    ))}
+                  </ul>
+                  <button type="button" className="board-add" disabled={busy} aria-label={`+ Add task to ${col.label}`} onClick={() => onAdd(preset(lane, groupBy, col.status))}>+ Add task</button>
+                </div>
+              );
+            })}
+          </div>
+        </details>
+      ))}
+    </div>
+  );
+}

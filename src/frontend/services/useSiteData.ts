@@ -3,16 +3,17 @@ import { glossary } from '../data/glossary';
 import { termPattern } from '../lib/terms';
 import { announcements, faqs, gallery, officers, openClimbs, surveys, videos, type Announcement, type Faq, type Officer, type Photo, type Survey, type Video } from '../data/content';
 import {
-  committeesBlocks, committeesPath, currentExecom, glossaryBlocks, glossaryPath, leadershipBlocks, leadershipPath, pendingSettings, sampleSettings, storiesBlocks, storiesPath, toAnnouncement, toFaqs, toGallery, toGlossaryEntries, toSettings, toSurveys, toVideos,
+  applyProgramPage, committeesBlocks, committeesPath, currentExecom, glossaryBlocks, glossaryPath, leadershipBlocks, leadershipPath, pendingSettings, sampleSettings, storiesBlocks, storiesPath, toAnnouncement, toFaqs, toGallery, toGlossaryEntries, toSettings, toSurveys, toVideos,
   type SiteSettings,
 } from '../data/liveContent';
 import { splitSchedule, toClimb, type ScheduleClimb } from '../data/climbs';
+import type { ProgramPageData } from '../data/pages';
 import type { ContentBlock } from '../data/subpages';
 import type { Doc } from '../lib/firestoreRest';
 import { manilaYear } from '../lib/manila';
 import { climbLogBlocks, climbLogPath } from '../data/climbLog';
 import { entryBlocks, entryPageOf } from '../data/entryBlocks';
-import { announcementsLoader, climbsLoader, entriesLoader, loadClimbLog, loadCommittees, loadCurrentOfficers, loadFaqs, loadGlossary, loadMedia, loadOfficers, loadReviews, loadSettings, loadSurveys, publicReadsEnabled } from './publicData';
+import { announcementsLoader, climbsLoader, entriesLoader, loadClimbLog, loadCommittees, loadCurrentOfficers, loadProgramPages, loadFaqs, loadGlossary, loadMedia, loadOfficers, loadReviews, loadSettings, loadSurveys, publicReadsEnabled } from './publicData';
 
 // undefined = loading or failed (show nothing); null = nothing there (not configured, no doc). `load` must be module-level.
 export function useLoaded<T>(load: (() => Promise<T | null | undefined>) | null): T | null | undefined {
@@ -130,4 +131,11 @@ export function useTermIndex(): TermIndex {
     liveIndexes.set(docs, index);
   }
   return index;
+}
+
+// A program page with admin-entered parts applied (matched by the last part of its path); the sample while nothing is entered.
+export function useProgramPage(page: ProgramPageData): ProgramPageData {
+  const docs = useLoaded(loadProgramPages);
+  const slug = page.path.split('/').pop();
+  return applyProgramPage(page, docs?.find((d) => d.slug === slug));
 }

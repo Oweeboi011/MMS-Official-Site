@@ -89,7 +89,6 @@ async function sendWelcome({ email, displayName }, setupLink, uid) {
 
 // onCall discards the message of a non-HttpsError, so unexpected failures get a reference id the admin can quote.
 function unexpectedError(err) {
-  // eslint-disable-next-line sonarjs/pseudo-random -- log correlation id, not a secret
   const refId = Date.now().toString(36) + Math.random().toString(36).slice(2, 6);
   logger.error("[createUser] Unexpected error", { refId, err: err.message });
   return new HttpsError("internal", `Unexpected error (ref ${refId}): ${err.message || String(err)}`);

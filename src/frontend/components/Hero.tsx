@@ -1,8 +1,9 @@
 import { Link } from 'react-router-dom';
-import { heroMeta } from '../data/content';
+import { useSiteSettings } from '../services/useSiteData';
 import GlossaryText from './GlossaryText';
 
 export default function Hero() {
+  const { heroMeta } = useSiteSettings();
   return (
     <header className="hero" id="home">
 
@@ -17,7 +18,7 @@ export default function Hero() {
           <Link className="btn btn-primary" to="/activities/open-climbs">Join an open climb <span aria-hidden="true">→</span></Link>
           <Link className="btn btn-ghost" to="/membership/join">Become a member</Link>
         </div>
-        <div className="hero-meta" aria-label="Highlights">
+        <div className="hero-meta" role="group" aria-label="Highlights">
           {heroMeta.map((item) => (
             <div key={item.label}><strong><GlossaryText text={item.value} /></strong><span>{item.label}</span></div>
           ))}
