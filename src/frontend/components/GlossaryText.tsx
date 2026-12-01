@@ -1,12 +1,10 @@
 import { Fragment } from 'react';
-import { glossary } from '../data/glossary';
-import { splitTerms, termPattern } from '../lib/terms';
-
-const names = new Map(glossary.map((g) => [g.term, g.name]));
-const pattern = termPattern([...names.keys()]);
+import { splitTerms } from '../lib/terms';
+import { useTermIndex } from '../services/useSiteData';
 
 // Abbreviations explained on hover, tap/focus (CSS shows the title), and to screen readers. Full list: /about/glossary.
 export default function GlossaryText({ text }: { text: string }) {
+  const { names, pattern } = useTermIndex();
   return (
     <>
       {splitTerms(text, pattern).map((seg, i) =>

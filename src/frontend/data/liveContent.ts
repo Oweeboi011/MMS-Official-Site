@@ -125,6 +125,11 @@ export const toGallery = (docs: Doc[]): Photo[] => mediaOf(docs, 'photo').map((d
 export const toVideos = (docs: Doc[]): Video[] =>
   mediaOf(docs, 'video').map((d) => ({ title: str(d.title), place: str(d.place), src: str(d.url), poster: str(d.poster), creditText: str(d.credit) || undefined }));
 
+export interface GlossaryEntry { term: string; name: string }
+
+export const toGlossaryEntries = (docs: Doc[]): GlossaryEntry[] =>
+  docs.filter((d) => str(d.term) && str(d.name)).map((d) => ({ term: str(d.term), name: str(d.name) }));
+
 export const committeesPath = '/about/committees';
 
 // Committees page: the cards come from Firestore; a card with no head name shows just the head's title.

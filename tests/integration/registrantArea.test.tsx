@@ -20,7 +20,7 @@ vi.mock('../../src/frontend/services/publicData', () => ({
   publicReadsEnabled: true,
   climbLoader: async (id: string) => ({ id, title: 'Mt. Pulag', status: 'open', startDate: new Date(Date.now() + 864e6), officers: [{ role: 'Team Leader', name: 'Tess L.' }] }),
   climbsLoader: () => async () => null, announcementsLoader: () => async () => null, loadSettings: async () => null,
-  loadSurveys: async () => null, loadOfficers: async () => null, loadCurrentOfficers: async () => null,
+  loadSurveys: async () => null, loadGlossary: async () => null, loadOfficers: async () => null, loadCurrentOfficers: async () => null,
 }));
 
 const wait = { timeout: 5000 };
