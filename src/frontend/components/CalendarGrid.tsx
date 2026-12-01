@@ -57,7 +57,7 @@ export default function CalendarGrid({ events, month, today, selected, onSelect,
                         <span className="cal-num">{Number(day.slice(8))}</span>
                       </button>
                       <div className="cal-things">
-                        {list.slice(0, MAX_CHIPS).map((e) => <button type="button" key={e.title} className={`cal-chip ${kindClass(e.kind)}`} onClick={() => onOpen(e)}>{e.title}</button>)}
+                        {list.slice(0, MAX_CHIPS).map((e) => <button type="button" key={`${e.start}-${e.title}`} className={`cal-chip ${kindClass(e.kind)}`} onClick={() => onOpen(e)}>{e.title}</button>)}
                         {list.length > MAX_CHIPS && <span className="cal-more" aria-hidden="true">+{list.length - MAX_CHIPS} more</span>}
                         {list.length > 0 && <span className="cal-count" aria-hidden="true">{list.length}</span>}
                       </div>

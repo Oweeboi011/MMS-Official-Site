@@ -28,7 +28,7 @@ export default function ActivityCalendar({ events }: { events: CalendarEvent[] }
             {onDay.length === 0 && <p>No activities on this day.</p>}
             <ul>
               {onDay.map((e) => (
-                <li key={e.title} className={kindClass(e.kind)}>
+                <li key={`${e.start}-${e.title}`} className={kindClass(e.kind)}>
                   <button type="button" className="cal-link" onClick={() => setOpen(e)}>{e.title}</button> · {dateLabel(e.start, e.end)} · {e.kind}{e.detail ? ` · ${e.detail}` : ''}
                 </li>
               ))}

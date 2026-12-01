@@ -4,6 +4,8 @@ export function downloadIcs(ics: string, fileName: string) {
   const link = document.createElement('a');
   link.href = url;
   link.download = fileName;
+  document.body.append(link);
   link.click();
-  URL.revokeObjectURL(url);
+  link.remove();
+  setTimeout(() => URL.revokeObjectURL(url), 1000); // Safari starts the download after click returns
 }
