@@ -1,17 +1,16 @@
 import { useState, type FormEvent } from 'react';
 import type { ClimbChoice } from '../../data/taskExtras';
-import { COMMITTEES, REPEATS, STATUSES, taskInput, validateTask, type Task, type TaskInput } from '../../data/tasks';
+import { COMMITTEES, REPEATS, STATUSES, blankTaskInput, taskInput, validateTask, type Task, type TaskInput } from '../../data/tasks';
 import type { TaskOwner } from '../../services/tasks';
 import ChecklistEditor from './ChecklistEditor';
 import TaskHistory from './TaskHistory';
 
-const BLANK: TaskInput = { title: '', committee: 'execom', status: 'todo', ownerUid: '', ownerName: '', startDate: '', dueDate: '', notes: '', checklist: '', repeat: '', link: '' };
 
 // New or edited task. The owner list is people who hold a group; an owner who left it stays selectable on their old tasks.
 export default function TaskForm({ task, initial, owners, climbs, busy, onSave, onCancel }: {
   task?: Task; initial?: Partial<TaskInput>; owners: TaskOwner[]; climbs: ClimbChoice[]; busy: boolean; onSave: (input: TaskInput, id?: string) => Promise<boolean>; onCancel: () => void;
 }) {
-  const [v, setV] = useState<TaskInput>(task ? taskInput(task) : { ...BLANK, ...initial });
+  const [v, setV] = useState<TaskInput>(task ? taskInput(task) : { ...blankTaskInput(), ...initial });
   const [error, setError] = useState('');
   const set = (patch: Partial<TaskInput>) => setV({ ...v, ...patch });
   const choices = v.ownerUid && !owners.some((o) => o.uid === v.ownerUid) ? [...owners, { uid: v.ownerUid, name: v.ownerName }] : owners;

@@ -1,6 +1,6 @@
-import { boardLanes, initials, laneColumns } from '../../src/frontend/data/taskBoard';
+import { boardLanes, initials, laneColumns, shownTasks } from '../../src/frontend/data/taskBoard';
 import { parseStoredView } from '../../src/frontend/data/taskExtras';
-import type { Task } from '../../src/frontend/data/tasks';
+import { isStaleDone, searchTasks, type Task, type TaskView } from '../../src/frontend/data/tasks';
 
 const task = (patch: Partial<Task>): Task => ({
   id: 'x', title: 'T', committee: 'execom', status: 'todo', ownerUid: '', ownerName: '', startDate: '', dueDate: '', notes: '', checklist: '', repeat: '', link: '', updatedAt: 0, updatedByName: '', ...patch,
@@ -53,5 +53,35 @@ describe('remembered view', () => {
     expect(parseStoredView(JSON.stringify({ mode: 'table', view: { sort: 'due' } }))).toMatchObject({ mode: 'table', groupBy: 'none' });
     expect(parseStoredView(JSON.stringify({ mode: 'board', groupBy: 'nope', view: { sort: 'due' } })).groupBy).toBe('none');
     expect(parseStoredView('not json')).toMatchObject({ mode: 'table', groupBy: 'none' });
+  });
+});
+
+describe('search and old done tasks', () => {
+  const day = 86_400_000;
+  const now = Date.parse('2026-12-01T00:00:00Z');
+  const all = [
+    task({ id: 'a', title: 'Book venue', ownerName: 'Ana Cruz', notes: 'Pulag deposit' }),
+    task({ id: 'b', title: 'Print forms', status: 'done', updatedAt: now - 20 * day }),
+    task({ id: 'c', title: 'Close accounts', status: 'done', updatedAt: now - 2 * day }),
+    task({ id: 'd', title: 'Old, unknown date', status: 'done', updatedAt: 0 }),
+  ];
+  const view: TaskView = { committee: '', status: '', ownerUid: '', sort: 'title' };
+
+  it('searches title, notes and owner, every word must match', () => {
+    expect(searchTasks(all, 'pulag').map((t) => t.id)).toEqual(['a']);
+    expect(searchTasks(all, 'ana deposit').map((t) => t.id)).toEqual(['a']);
+    expect(searchTasks(all, 'ana nothing')).toEqual([]);
+    expect(searchTasks(all, '  ')).toEqual(all);
+  });
+
+  it('calls a done task old after 14 days, never one with an unknown date', () => {
+    expect(all.map((t) => isStaleDone(t, now))).toEqual([false, true, false, false]);
+  });
+
+  it('hides old done tasks only when asked, and says how many', () => {
+    expect(shownTasks(all, view, '', true, now)).toMatchObject({ hidden: 1 });
+    expect(shownTasks(all, view, '', true, now).shown.map((t) => t.id)).toEqual(['a', 'c', 'd']); // by title
+    expect(shownTasks(all, view, '', false, now)).toMatchObject({ hidden: 0 });
+    expect(shownTasks(all, view, 'print', true, now)).toEqual({ shown: [], hidden: 1 });
   });
 });

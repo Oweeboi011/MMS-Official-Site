@@ -35,6 +35,23 @@ export const toTask = (id: string, d: Record<string, unknown>): Task => ({
   updatedAt: millis(d.updatedAt), updatedByName: str(d.updatedByName),
 });
 
+export const blankTaskInput = (): TaskInput => ({
+  title: '', committee: 'execom', status: 'todo', ownerUid: '', ownerName: '', startDate: '', dueDate: '', notes: '', checklist: '', repeat: '', link: '',
+});
+
+// Case-insensitive match on the title, notes, owner and checklist; blank matches everything.
+export function searchTasks(tasks: Task[], q: string): Task[] {
+  const words = q.toLowerCase().split(/\s+/).filter(Boolean);
+  if (!words.length) return tasks;
+  return tasks.filter((t) => {
+    const hay = `${t.title} ${t.notes} ${t.ownerName} ${t.checklist}`.toLowerCase();
+    return words.every((w) => hay.includes(w));
+  });
+}
+
+// A task finished a while ago: the board can hide it so Done does not grow forever (updatedAt 0 = unknown, never hidden).
+export const isStaleDone = (t: Task, nowMs: number, days = 14) => t.status === 'done' && t.updatedAt > 0 && nowMs - t.updatedAt > days * 86_400_000;
+
 export const isOverdue = (t: Task, today: string) => Boolean(t.dueDate) && t.dueDate < today && t.status !== 'done';
 
 // Officers are in the Philippines; the same task is overdue for everyone on the same day.
