@@ -1193,3 +1193,10 @@ h1:focus { outline: none; }
 .ev-status:empty { display: none; }
 .ev-more { margin-bottom: 8px; }
 .ev-empty { color: var(--muted); }
+/* Going / Interested under each event card's title. */
+.ev-rsvp { margin-top: 10px; }
+.ev-rsvp-buttons { display: flex; flex-wrap: wrap; gap: 6px; }
+.ev-rsvp-buttons .chip { min-height: 34px; padding: 4px 14px; font-size: .82rem; }
+.ev-rsvp-buttons .chip.is-on { background: var(--navy); border-color: var(--navy); color: #fff; }
+.ev-rsvp-count { margin: 6px 0 0; color: var(--muted); font-size: .82rem; font-weight: 700; }
+.ev-signin { display: inline-block; margin-top: 10px; font-size: .85rem; font-weight: 750; }

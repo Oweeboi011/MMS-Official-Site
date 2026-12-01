@@ -204,6 +204,15 @@ service cloud.firestore {
         allow delete: if isOfficer() && !exists(/databases/$(database)/documents/tasks/$(taskId));
       }
     }
+    // Going / Interested on calendar activities (ADR 0013). Only the person's own answer, under a fixed id; no names stored.
+    match /eventRsvps/{rsvpId} {
+      allow read: if isSignedIn();
+      allow create, update: if isSignedIn() && request.resource.data.keys().hasOnly(['eventId', 'uid', 'status', 'updatedAt']) &&
+        request.resource.data.uid == request.auth.uid && request.resource.data.status in ['going', 'interested'] &&
+        request.resource.data.eventId is string && request.resource.data.eventId.matches('^[0-9]{4}-[0-9]{2}-[0-9]{2}-[a-z0-9-]{1,80}$') &&
+        rsvpId == request.resource.data.eventId + '__' + request.auth.uid && request.resource.data.updatedAt == request.time;
+      allow delete: if isSignedIn() && (resource.data.uid == request.auth.uid || isAdmin());
+    }
     // Who can own a task: a copy of name and groups, so private user records stay private. setGroups writes it.
     match /groupMembers/{userId} {
       allow read: if isOfficer();
