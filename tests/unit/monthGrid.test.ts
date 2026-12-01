@@ -3,7 +3,7 @@ import { eventsOnDay, firstEventDay, initialMonth, isPast, monthGrid, shiftMonth
 const events: CalendarEvent[] = [
   { start: '2026-10-10', end: '2026-10-11', title: 'Marami', kind: 'Climb' },
   { start: '2026-11-29', end: '2026-12-02', title: 'Kinabalu', kind: 'Special' },
-  { start: '2026-12-19', title: 'Party', kind: 'Club' },
+  { start: '2026-12-19', title: 'Party', kind: 'Organization' },
 ];
 
 describe('monthGrid', () => {
