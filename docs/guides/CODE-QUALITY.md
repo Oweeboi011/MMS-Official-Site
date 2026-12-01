@@ -23,6 +23,7 @@ flowchart LR
 | High | Bad patterns, dead logic | eslint + sonarjs | `eslint.config.js` | ✅ |
 | High | Banned API / forbidden imports | eslint | `eslint.config.js` | ✅ |
 | High | Cyclomatic ≤ 12, cognitive ≤ 15 | eslint | `eslint.config.js` | ✅ |
+| High | Accessibility patterns in JSX (alt text, roles, keyboard handlers) | eslint-plugin-jsx-a11y | `eslint.config.js` (3 rules off: they crash on our minimatch 11 override; axe e2e covers them) | ✅ |
 | High | Cycles, layers, orphans, dev deps in src | dependency-cruiser | `.config/dependency-cruiser.cjs` | ✅ |
 | High | Dead code, exports, types (models), deps | knip | `.config/knip.json` | ✅ |
 | High | Duplication > 1.5% (baseline 1.30%, 31 clones, 2026-11-24) | jscpd | `.config/jscpd.json` | ✅ |
