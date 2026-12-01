@@ -13,9 +13,13 @@ describe('dateLabel', () => {
 describe('entryBlocks', () => {
   const doc = (title: string, data: Record<string, string>) => ({ title, data });
 
-  it('sorts the calendar by date and labels the type', () => {
-    const [block] = entryBlocks('/activities/calendar', [doc('B', { date: '2026-12-12', kind: 'event' }), doc('A', { date: '2026-12-05', kind: 'climb', place: 'Tanay' })]);
-    expect(block).toMatchObject({ type: 'table', rows: [['Dec 5', 'A', 'Climb or hike', 'Tanay'], ['Dec 12', 'B', 'Club event', '']] });
+  it('turns calendar entries into calendar events with a labelled type', () => {
+    const [block] = entryBlocks('/activities/calendar', [doc('B', { date: '2026-12-12', endDate: '2026-12-13', kind: 'event' }), doc('A', { date: '2026-12-05', kind: 'climb', place: 'Tanay' }), doc('No date', { kind: 'event' })]);
+    expect(block).toMatchObject({ type: 'calendar', events: [
+      { start: '2026-12-12', end: '2026-12-13', title: 'B', kind: 'Club event' },
+      { start: '2026-12-05', title: 'A', kind: 'Climb or hike', detail: 'Tanay' },
+    ] });
+    expect((block as { events: unknown[] }).events).toHaveLength(2);
   });
 
   it('puts each media kind on its own page', () => {

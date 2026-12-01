@@ -3,7 +3,7 @@ import type { Doc } from '../lib/firestoreRest';
 import { surveyState } from '../lib/survey';
 import {
   contactName, contactPhone, membershipEmail, motto, photoAlbumsUrl, previewNotice, socials,
-  type Announcement, type NavLink, type Officer, type Survey,
+  type Announcement, type Faq, type NavLink, type Officer, type Photo, type Survey, type Video,
 } from './content';
 import type { ContentBlock } from './subpages';
 
@@ -111,4 +111,34 @@ export function toSettings(d: Doc): SiteSettings {
     photoAlbumsUrl: str(d.photoAlbumsUrl),
     socials: Object.entries(socialLabels).filter(([k]) => str(links[k])).map(([k, label]) => ({ label, href: str(links[k]) })),
   };
+}
+
+const byOrderField = (a: Doc, b: Doc) => (Number(a.order) || 0) - (Number(b.order) || 0);
+
+export const toFaqs = (docs: Doc[]): Faq[] =>
+  [...docs].sort(byOrderField).filter((d) => str(d.q) && str(d.a)).map((d) => ({ q: str(d.q), a: str(d.a) }));
+
+const mediaOf = (docs: Doc[], kind: string) => [...docs].sort(byOrderField).filter((d) => d.kind === kind && str(d.title) && str(d.url));
+
+export const toGallery = (docs: Doc[]): Photo[] => mediaOf(docs, 'photo').map((d) => ({ src: str(d.url), alt: str(d.title) }));
+
+export const toVideos = (docs: Doc[]): Video[] =>
+  mediaOf(docs, 'video').map((d) => ({ title: str(d.title), place: str(d.place), src: str(d.url), poster: str(d.poster), creditText: str(d.credit) || undefined }));
+
+export const committeesPath = '/about/committees';
+
+// Committees page: the cards come from Firestore; a card with no head name shows just the head's title.
+export function committeesBlocks(blocks: ContentBlock[], docs: Doc[]): ContentBlock[] {
+  const items = [...docs].sort(byOrderField).filter((d) => str(d.title)).map((d) => ({
+    tag: str(d.tag), title: str(d.title), meta: str(d.headName) ? `${str(d.headTitle)}: ${str(d.headName)}` : str(d.headTitle), description: str(d.description),
+  }));
+  return blocks.map((b) => (b.type === 'cards' && items.length ? { ...b, items } : b));
+}
+
+export const glossaryPath = '/about/glossary';
+
+export function glossaryBlocks(blocks: ContentBlock[], docs: Doc[]): ContentBlock[] {
+  const items = docs.filter((d) => str(d.term) && str(d.name)).sort((a, b) => str(a.term).localeCompare(str(b.term)))
+    .map((d) => ({ tag: str(d.term), title: str(d.name), description: str(d.about) }));
+  return blocks.map((b) => (b.type === 'cards' && items.length ? { ...b, items } : b));
 }

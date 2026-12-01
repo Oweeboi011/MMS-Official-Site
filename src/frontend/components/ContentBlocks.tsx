@@ -1,4 +1,5 @@
 import { useState } from 'react';
+import ActivityCalendar from './ActivityCalendar';
 import GlossaryText from './GlossaryText';
 import type { ContentBlock } from '../data/subpages';
 
@@ -57,6 +58,8 @@ function Table({ columns, rows, pageSize }: { columns: string[]; rows: string[][
 
 function Block({ block }: { block: ContentBlock }) {
   switch (block.type) {
+    case 'calendar':
+      return <ActivityCalendar events={block.events} />;
     case 'text':
       return (
         <div className="prose">

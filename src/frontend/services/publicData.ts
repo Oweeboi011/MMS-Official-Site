@@ -68,6 +68,11 @@ export function announcementsLoader(limit: number) { // stable per limit, for us
 }
 // Approved reviews only (rules: published == true), newest first.
 export const loadReviews = () => once('reviews', () => query('reviews', { where: [{ field: 'published', op: 'EQUAL', value: true }], orderBy: { field: 'publishedAt', desc: true }, limit: 12 }));
+// Small admin-edited lists (rules: public read). Each page reads only its own.
+export const loadFaqs = () => once('faqs', () => query('faqs', { orderBy: { field: 'order' }, limit: 100 }));
+export const loadCommittees = () => once('committees', () => query('committees', { orderBy: { field: 'order' }, limit: 50 }));
+export const loadGlossary = () => once('glossary', () => query('glossary', { limit: 200 }));
+export const loadMedia = () => once('media', () => query('media', { orderBy: { field: 'order' }, limit: 100 }));
 export const loadSurveys = () => once('surveys', () => query('surveys', { limit: 50 }));
 export const loadCurrentOfficers = () => once('officers:current', () => query('officers', { where: [{ field: 'current', op: 'EQUAL', value: true }], limit: 50 }));
 // Leadership lists every term; current officers sort first so the cap never drops them.
@@ -98,7 +103,7 @@ export const loadSettings = () =>
 
 // R5c static fallback: dist/snapshot.json is written at deploy (scripts/snapshot.mjs) with the same reads, raw REST JSON.
 type Rows = Parameters<typeof decodeQuery>[0];
-interface Snapshot { announcements?: Rows; surveys?: Rows; officers?: Rows; climbs?: Rows; settings?: { fields?: Parameters<typeof decodeFields>[0] } | null }
+interface Snapshot { announcements?: Rows; faqs?: Rows; committees?: Rows; glossary?: Rows; media?: Rows; surveys?: Rows; officers?: Rows; climbs?: Rows; settings?: { fields?: Parameters<typeof decodeFields>[0] } | null }
 let snapshot: Promise<Snapshot | null> | null = null;
 const loadSnapshot = () => (snapshot ??= fetch(asset('/snapshot.json')).then((r) => (r.ok ? (r.json() as Promise<Snapshot>) : null), () => null));
 
@@ -122,6 +127,17 @@ const officersFrom = (s: Snapshot, which: string) => {
 const settingsFrom = (s: Snapshot) => (s.settings?.fields ? decodeFields(s.settings.fields) : null);
 const climbFrom = (s: Snapshot, id: string) => rowsOf(s.climbs)?.find((c) => c.id === id) ?? null;
 
+// The small admin-edited lists (FAQs, committees, glossary, media).
+function listFrom(s: Snapshot, kind: string) {
+  switch (kind) {
+    case 'faqs': return rowsOf(s.faqs);
+    case 'committees': return rowsOf(s.committees);
+    case 'glossary': return rowsOf(s.glossary);
+    case 'media': return rowsOf(s.media);
+    default: return undefined;
+  }
+}
+
 export function snapshotFor(id: string, s: Snapshot): Doc[] | Doc | null | undefined {
   const [kind, a = '', b = ''] = id.split(':');
   switch (kind) {
@@ -131,7 +147,7 @@ export function snapshotFor(id: string, s: Snapshot): Doc[] | Doc | null | undef
     case 'settings': return settingsFrom(s);
     case 'climb': return climbFrom(s, a);
     case 'climbs': return climbsIn(s, Number(a), b === 'true');
-    default: return undefined;
+    default: return listFrom(s, kind);
   }
 }
 

@@ -10,4 +10,10 @@ describe('security headers', () => {
     expect(scripts).not.toContain("'unsafe-inline'");
     expect(csp).toContain("object-src 'none'");
   });
+  it('allows no inline styles, and lets videos load from https links', () => {
+    const csp = headers.split(String.fromCharCode(10)).find((l) => l.trim().startsWith('Content-Security-Policy:')) ?? '';
+    const styles = csp.split(';').find((d) => d.trim().startsWith('style-src')) ?? '';
+    expect(styles).not.toContain("'unsafe-inline'");
+    expect(csp).toContain("media-src 'self' https:");
+  });
 });

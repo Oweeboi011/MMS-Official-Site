@@ -1,5 +1,6 @@
 import type { Stat } from './content';
 import { glossary } from './glossary';
+import type { CalendarEvent } from '../lib/monthGrid';
 import { topMountainColumns, topMountains } from './topMountains';
 
 interface BlockHead {
@@ -21,6 +22,7 @@ export type ContentBlock = BlockHead & (
   | { type: 'people'; items: { role: string; name: string; note?: string }[] }
   | { type: 'quotes'; items: { quote: string; name: string; meta: string }[] }
   | { type: 'checklist'; items: string[] }
+  | { type: 'calendar'; events: CalendarEvent[] }
 );
 
 export const leaveNoTrace = [
@@ -307,21 +309,20 @@ export const subpageContent: Record<string, ContentBlock[]> = {
   // ── Activities ─────────────────────────────────────────────
   '/activities/calendar': [
     {
-      type: 'table', eyebrow: 'Q4 2026', title: 'Calendar of activities.',
-      columns: ['Date', 'Activity', 'Category', 'Open to'],
-      rows: [
-        ['Oct 10–11', 'Mt. Marami open climb', 'Climb', 'Members & guests'],
-        ['Oct 17', 'BMCM 32 orientation', 'Training', 'Applicants'],
-        ['Oct 24–26', 'Kibungan Cross Country', 'Climb', 'Members & guests'],
-        ['Oct 31', 'Trail clean-up: Mt. Batulao', 'Conservation', 'Everyone'],
-        ['Nov 7–8', 'Mt. Timbak – Mt. Tabayoc', 'Climb', 'Members & guests'],
-        ['Nov 14', 'Wilderness First Aid (Day 1)', 'Training', 'Members'],
-        ['Nov 20–22', 'Mt. Pulag via Tawangan–Akiki', 'Climb', 'Members & guests'],
-        ['Nov 28–30', 'Bakun Trilogy', 'Climb', 'Members & guests'],
-        ['Nov 29 – Dec 2', 'Mt. Kinabalu', 'Special', 'Members'],
-        ['Dec 5', 'School supply drive: Tanay, Rizal', 'Outreach', 'Everyone'],
-        ['Dec 12–13', 'Nasugbu Trilogy', 'Climb', 'Members & guests'],
-        ['Dec 19', 'MMS Christmas party & awards night', 'Club', 'Members'],
+      type: 'calendar', eyebrow: 'Q4 2026', title: 'Calendar of activities.',
+      events: [
+        { start: '2026-10-10', end: '2026-10-11', title: 'Mt. Marami open climb', kind: 'Climb', detail: 'Members & guests' },
+        { start: '2026-10-17', title: 'BMCM 32 orientation', kind: 'Training', detail: 'Applicants' },
+        { start: '2026-10-24', end: '2026-10-26', title: 'Kibungan Cross Country', kind: 'Climb', detail: 'Members & guests' },
+        { start: '2026-10-31', title: 'Trail clean-up: Mt. Batulao', kind: 'Conservation', detail: 'Everyone' },
+        { start: '2026-11-07', end: '2026-11-08', title: 'Mt. Timbak – Mt. Tabayoc', kind: 'Climb', detail: 'Members & guests' },
+        { start: '2026-11-14', title: 'Wilderness First Aid (Day 1)', kind: 'Training', detail: 'Members' },
+        { start: '2026-11-20', end: '2026-11-22', title: 'Mt. Pulag via Tawangan–Akiki', kind: 'Climb', detail: 'Members & guests' },
+        { start: '2026-11-28', end: '2026-11-30', title: 'Bakun Trilogy', kind: 'Climb', detail: 'Members & guests' },
+        { start: '2026-11-29', end: '2026-12-02', title: 'Mt. Kinabalu', kind: 'Special', detail: 'Members' },
+        { start: '2026-12-05', title: 'School supply drive: Tanay, Rizal', kind: 'Outreach', detail: 'Everyone' },
+        { start: '2026-12-12', end: '2026-12-13', title: 'Nasugbu Trilogy', kind: 'Climb', detail: 'Members & guests' },
+        { start: '2026-12-19', title: 'MMS Christmas party & awards night', kind: 'Club', detail: 'Members' },
       ],
     },
   ],
