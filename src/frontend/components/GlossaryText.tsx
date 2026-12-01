@@ -12,6 +12,7 @@ export default function GlossaryText({ text }: { text: string }) {
       {splitTerms(text, pattern).map((seg, i) =>
         typeof seg === 'string'
           ? <Fragment key={i}>{seg}</Fragment>
+          // eslint-disable-next-line jsx-a11y/no-noninteractive-tabindex -- keyboard users need to reach the title tooltip
           : <abbr key={i} title={names.get(seg.term)} tabIndex={0}>{seg.term}<span className="sr-only"> ({names.get(seg.term)})</span></abbr>,
       )}
     </>
