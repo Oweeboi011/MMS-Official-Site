@@ -409,7 +409,7 @@ describe('task tracker table', () => {
       expect(within(column(/^Doing/)).getByRole('button', { name: 'Book venue' })).toBeInTheDocument();
       expect(within(column(/^To do/)).getByRole('button', { name: 'Plan training' })).toBeInTheDocument();
       expect(within(column(/^Done/)).getByRole('button', { name: 'Old chore' })).toBeInTheDocument();
-      expect(within(column(/^Doing/)).getByText('Overdue')).toBeInTheDocument();
+      expect(within(column(/^Doing/)).getByText(/Overdue/)).toBeInTheDocument();
     });
 
     it('moves a card with its Move select', async () => {
@@ -443,6 +443,52 @@ describe('task tracker table', () => {
       await openBoard();
       fireEvent.click(screen.getByRole('button', { name: 'Book venue' }));
       expect(await screen.findByLabelText('Title *')).toHaveValue('Book venue');
+    });
+  });
+
+  describe('admin task board', () => {
+    beforeEach(() => { window.localStorage.clear(); who.account = { ...who.account, role: 'admin' }; });
+    afterEach(() => { who.account = { ...who.account, role: 'member' }; });
+
+    it('opens on the board, not the table', async () => {
+      renderAt('/admin/tasks');
+      await screen.findByText('Book venue', {}, { timeout: 5000 });
+      expect(screen.getByRole('heading', { level: 1, name: 'Task board' })).toBeInTheDocument();
+      expect(screen.getByRole('button', { name: 'Board' })).toHaveAttribute('aria-pressed', 'true');
+      expect(screen.queryByRole('table', { name: 'Tasks' })).not.toBeInTheDocument();
+    });
+
+    it('is for admins only', async () => {
+      who.account = { ...who.account, role: 'member' };
+      renderAt('/admin/tasks');
+      expect(await screen.findByText(/Admins only/, {}, { timeout: 5000 })).toBeInTheDocument();
+      expect(screen.queryByText('Book venue')).not.toBeInTheDocument();
+    });
+
+    it('opens a task in a panel beside the board, which stays on screen', async () => {
+      renderAt('/admin/tasks');
+      await screen.findByText('Book venue', {}, { timeout: 5000 });
+      fireEvent.click(screen.getByRole('button', { name: 'Book venue' }));
+      const panel = await screen.findByRole('complementary', { name: 'Edit Book venue' });
+      expect(within(panel).getByLabelText('Title *')).toHaveValue('Book venue');
+      expect(screen.getByRole('button', { name: 'Plan training' })).toBeInTheDocument();
+    });
+
+    it('starts a new task in the column whose + Add task was pressed', async () => {
+      renderAt('/admin/tasks');
+      await screen.findByText('Book venue', {}, { timeout: 5000 });
+      fireEvent.click(screen.getByRole('button', { name: '+ Add task to Blocked' }));
+      const panel = await screen.findByRole('complementary', { name: 'New task' });
+      expect(within(panel).getByLabelText('Status')).toHaveValue('blocked');
+    });
+
+    it('fills the person when adding inside their lane', async () => {
+      renderAt('/admin/tasks');
+      await screen.findByText('Book venue', {}, { timeout: 5000 });
+      fireEvent.change(screen.getByLabelText('Group by'), { target: { value: 'owner' } });
+      fireEvent.click(screen.getAllByRole('button', { name: '+ Add task to To do' })[0]);
+      const panel = await screen.findByRole('complementary', { name: 'New task' });
+      expect(within(panel).getByLabelText('Owner')).toHaveValue('u1'); // lanes run A to Z: Ana first
     });
   });
 

@@ -108,8 +108,8 @@ const SORT_KEYS: TaskView['sort'][] = ['due', 'title', 'status', 'committee'];
 const text = (v: unknown) => (typeof v === 'string' ? v : '');
 
 // What the tracker remembers per person; anything unexpected falls back to the default view.
-export function parseStoredView(raw: string | null): StoredView {
-  const fallback: StoredView = { mode: 'table', view: { committee: '', status: '', ownerUid: '', sort: 'due' }, groupBy: 'none' };
+export function parseStoredView(raw: string | null, firstMode: TaskMode = 'table'): StoredView {
+  const fallback: StoredView = { mode: firstMode, view: { committee: '', status: '', ownerUid: '', sort: 'due' }, groupBy: 'none' };
   try {
     const d = JSON.parse(raw ?? '') as { mode?: unknown; view?: Record<string, unknown>; groupBy?: unknown };
     const sort = SORT_KEYS.find((k) => k === d.view?.sort);
