@@ -1,6 +1,7 @@
-import { journey } from '../data/content';
+import { useSiteSettings } from '../services/useSiteData';
 
 export default function Journey() {
+  const { journey } = useSiteSettings();
   return (
     <section className="section journey" id="journey">
       <div className="shell">

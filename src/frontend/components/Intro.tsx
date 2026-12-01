@@ -1,6 +1,7 @@
-import { stats } from '../data/content';
+import { useSiteSettings } from '../services/useSiteData';
 
 export default function Intro() {
+  const { stats } = useSiteSettings();
   return (
     <section className="section">
       <div className="shell">

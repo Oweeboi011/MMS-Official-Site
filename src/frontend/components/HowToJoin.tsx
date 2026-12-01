@@ -1,6 +1,7 @@
-import { joinSteps } from '../data/content';
+import { useSiteSettings } from '../services/useSiteData';
 
 export default function HowToJoin() {
+  const { joinSteps } = useSiteSettings();
   return (
     <section className="section" id="membership">
       <div className="shell">

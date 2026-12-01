@@ -1,8 +1,9 @@
 import { Link } from 'react-router-dom';
-import { heroMeta } from '../data/content';
+import { useSiteSettings } from '../services/useSiteData';
 import GlossaryText from './GlossaryText';
 
 export default function Hero() {
+  const { heroMeta } = useSiteSettings();
   return (
     <header className="hero" id="home">
 

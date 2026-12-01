@@ -1,5 +1,5 @@
 // Admin editor fields per site collection. Mirrors src/backend/firebase/firestore.rules (rules are the real check).
-import { rowsFromForm, rowsProblem, rowsToForm, type Column, type RecordsCodec } from './records';
+import { flatCodec, rowsFromForm, rowsProblem, rowsToForm, type Column, type RecordsCodec } from './records';
 
 type FieldKind = 'text' | 'longText' | 'lines' | 'records' | 'int' | 'bool' | 'select' | 'date' | 'link';
 
@@ -55,6 +55,16 @@ const order: Field = { key: 'order', label: 'Order', kind: 'int', required: true
 const published: Field[] = [
   { key: 'published', label: 'Published', kind: 'bool' },
   { key: 'publishedAt', label: 'Publish date', kind: 'date', required: true },
+];
+
+const statColumns: Column[] = [
+  { key: 'value', label: 'Number or short text', required: true, max: 20 },
+  { key: 'label', label: 'Label', required: true, max: 60 },
+];
+const stepColumns: Column[] = [
+  { key: 'tag', label: 'Tag (e.g. 01 / TRAIN)', required: true, max: 30 },
+  { key: 'title', label: 'Title', required: true, max: 80 },
+  { key: 'description', label: 'Description', required: true, max: 200 },
 ];
 
 export const siteCollections: CollectionSpec[] = [
@@ -159,6 +169,11 @@ export const siteCollections: CollectionSpec[] = [
       { key: 'socials.instagram', label: 'Instagram', kind: 'link' },
       { key: 'socials.youtube', label: 'YouTube', kind: 'link' },
       { key: 'socials.tiktok', label: 'TikTok', kind: 'link' },
+      { key: 'stats', label: 'Home page numbers (up to 6)', kind: 'records', columns: statColumns, codec: flatCodec(statColumns), hint: 'Leave empty to show the sample numbers. Only enter figures MMS has confirmed.' },
+      { key: 'heroMeta', label: 'Home top highlights (up to 4)', kind: 'records', columns: statColumns, codec: flatCodec(statColumns) },
+      { key: 'tickerItems', label: 'Home scrolling banner (one phrase per line)', kind: 'lines', max: 80 },
+      { key: 'joinSteps', label: 'How to join steps (up to 6)', kind: 'records', columns: stepColumns, codec: flatCodec(stepColumns) },
+      { key: 'journey', label: 'MMS journey cards (up to 4)', kind: 'records', columns: stepColumns, codec: flatCodec(stepColumns) },
     ],
   },
   {
