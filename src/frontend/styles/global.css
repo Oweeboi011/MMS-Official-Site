@@ -1105,3 +1105,8 @@ h1:focus { outline: none; }
 .tl .tl-bar.is-doing { background: #e8960f; }
 .tl .tl-bar.is-done { background: #00a35c; }
 .gantt-grid span.is-week { border-left-color: rgba(16, 26, 36, .06); }
+
+/* Quick add, summary fold, search. */
+.board-quick { display: grid; gap: 6px; padding: 8px; border: 1px solid var(--line-strong); border-radius: 10px; background: var(--surface); }
+.board-quick input { min-height: 38px; }
+.task-summary > summary { cursor: pointer; margin: 6px 0; font-weight: 800; }

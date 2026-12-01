@@ -21,5 +21,5 @@ export function useAdminList<T>(load: () => Promise<T[]>) {
       setBusy(false);
     }
   }, [reload]);
-  return { rows, message, busy, run };
+  return { rows, message, busy, run, reload };
 }

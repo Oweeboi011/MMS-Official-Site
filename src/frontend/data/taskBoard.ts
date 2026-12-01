@@ -1,5 +1,5 @@
 // Board view of the committee tasks: status columns, optionally one lane per person or committee. Plain data.
-import { COMMITTEES, STATUSES, UNASSIGNED, type Task } from './tasks';
+import { COMMITTEES, STATUSES, UNASSIGNED, isStaleDone, searchTasks, viewTasks, type Task, type TaskView } from './tasks';
 
 export type GroupBy = 'none' | 'owner' | 'committee';
 export const GROUPS: readonly (readonly [GroupBy, string])[] = [['none', 'No grouping'], ['owner', 'Person'], ['committee', 'Committee']];
@@ -38,3 +38,10 @@ export const hueOf = (key: string): number => [...key].reduce((h, c) => (h * 31 
 
 export const initials = (name: string): string =>
   name.split(/\s+/).filter(Boolean).slice(0, 2).map((w) => w[0].toUpperCase()).join('') || '?';
+
+// What the workspace shows: the filters, then the search, then (board only) without tasks finished long ago.
+export function shownTasks(visible: Task[], view: TaskView, q: string, hideOldDone: boolean, nowMs: number): { shown: Task[]; hidden: number } {
+  const found = searchTasks(viewTasks(visible, view), q);
+  const shown = hideOldDone ? found.filter((t) => !isStaleDone(t, nowMs)) : found;
+  return { shown, hidden: found.length - shown.length };
+}
