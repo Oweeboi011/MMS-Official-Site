@@ -21,6 +21,7 @@
   --line-hover: rgba(16,26,36,.35);
   --tint-faint: rgba(16,26,36,.05);
   --navy-ink: var(--navy);
+  --gold-ink: #7a5b00;
   --red-ink: var(--red);
   --green-ink: var(--green);
   color-scheme: light dark;
@@ -138,9 +139,9 @@ button { font: inherit; }
 .journey-card:nth-child(2) { background: var(--green); }
 .journey-card:nth-child(3) { color: #171913; background: var(--gold); }
 .journey-card:nth-child(4) { background: var(--red); }
-.card-number { font-size: .72rem; font-weight: 900; letter-spacing: .12em; opacity: .7; }
+.card-number { font-size: .72rem; font-weight: 900; letter-spacing: .12em; opacity: .92; }
 .journey-card h3 { margin: 0 0 10px; font-size: 1.7rem; line-height: 1; }
-.journey-card p { margin: 0; max-width: 255px; opacity: .78; }
+.journey-card p { margin: 0; max-width: 255px; opacity: .92; }
 
 .programs-grid { display: grid; gap: 14px; }
 .program-card { position: relative; overflow: hidden; display: flex; flex-direction: column; gap: 12px; padding: 30px 26px 26px; border-radius: var(--radius); background: var(--surface); border: 1px solid var(--line); box-shadow: var(--shadow); }
@@ -402,7 +403,7 @@ footer { padding: 44px 0 95px; color: rgba(255,255,255,.72); background: #09121b
 /* Program pages */
 .page-hero { min-height: 56svh; }
 @media (min-width: 760px) { .page-hero { min-height: 72svh; } }
-.page-hero h1 { font-size: clamp(2.8rem, 11vw, 6.4rem); line-height: .9; }
+.page-hero h1 { font-size: clamp(2.2rem, 9.5vw, 6.4rem); line-height: .9; overflow-wrap: anywhere; }
 .page-facts { padding-bottom: 0; }
 .page-facts .stats { margin-top: 0; }
 .page-facts .stat strong { color: var(--accent-ink, var(--navy-ink)); }
@@ -533,7 +534,7 @@ a.program-card:hover { transform: translateY(-3px); }
 .see-all { display: inline-flex; align-items: center; min-height: 32px; margin-top: 14px; }
 abbr[title] { text-decoration: underline dotted; text-underline-offset: 3px; cursor: help; }
 abbr[title]:focus::after { content: " (" attr(title) ")"; font-weight: 400; } /* tap/keyboard shows meaning */
-.sr-only { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+.sr-only { position: absolute; left: 0; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
 
 /* Site search (L9). */
 .nav-search { margin-left: auto; padding: 8px 14px; border: 1px solid rgba(255,255,255,.35); border-radius: 999px; font-size: .8rem; font-weight: 800; transition: background .2s ease; }
@@ -938,6 +939,7 @@ input[type="file"]::file-selector-button:hover { background: var(--ink-solid); }
     --line-hover: rgba(255,255,255,.5);
     --tint-faint: rgba(255,255,255,.06);
     --navy-ink: #b3b8ff;
+    --gold-ink: var(--gold);
     --red-ink: #ff9d97;
     --green-ink: #86dc9d;
   }
@@ -983,9 +985,11 @@ input[type="file"]::file-selector-button:hover { background: var(--ink-solid); }
 .cal-bar .chip { min-width: 44px; min-height: 40px; }
 .cal-grid { width: 100%; table-layout: fixed; border-collapse: collapse; background: var(--surface); }
 .cal-grid th { padding: 8px 0; color: var(--muted); font-size: .72rem; font-weight: 850; letter-spacing: .08em; text-transform: uppercase; text-align: center; }
-.cal-grid td { padding: 0; border: 1px solid var(--line); vertical-align: top; }
-.cal-day-btn { display: flex; flex-direction: column; align-items: flex-start; gap: 3px; width: 100%; min-height: 52px; padding: 6px; border: 0; background: transparent; color: var(--ink); font: inherit; text-align: left; cursor: pointer; }
+.cal-grid td { position: relative; padding: 0; border: 1px solid var(--line); vertical-align: top; }
+.cal-day-btn { display: block; position: static; width: 100%; min-height: 52px; padding: 6px 6px 0; border: 0; background: transparent; color: var(--ink); font: inherit; text-align: left; cursor: pointer; }
+.cal-day-btn::after { content: ""; position: absolute; inset: 0; }
 .cal-day-btn:hover { background: var(--row-hover); }
+.cal-things { display: flex; flex-direction: column; align-items: flex-start; gap: 3px; padding: 2px 6px 6px; pointer-events: none; }
 .cal-day-btn:focus-visible { outline: 3px solid var(--focus); outline-offset: -3px; }
 .cal-day-btn.is-selected { box-shadow: inset 0 0 0 3px var(--focus); }
 .is-outside .cal-day-btn { color: var(--muted); background: var(--paper); }

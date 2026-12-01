@@ -2,5 +2,5 @@
 // twin (var(--navy-ink)), so both are set; anything that is not one of the three tokens is used as is.
 export const accentVars = (accent: string): Record<string, string> => ({
   '--accent': accent,
-  '--accent-ink': accent.replace(/^var\(--(navy|green|red)\)$/, 'var(--$1-ink)'),
+  '--accent-ink': accent.replace(/^var\(--(navy|green|red|gold)\)$/, 'var(--$1-ink)'),
 });
