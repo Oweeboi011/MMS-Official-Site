@@ -6,7 +6,7 @@
 
 | You are | Read |
 |---|---|
-| **Officer or lead** (decisions, content, climbs) | [OVERVIEW](guides/OVERVIEW.md) → [USER-GUIDE](guides/USER-GUIDE.md) → [SOLUTION-PLAN](solution-plan/SOLUTION-PLAN.md) (open items waiting on you) → [decisions](adr/) |
+| **Officer or lead** (decisions, content, climbs) | [OVERVIEW](guides/OVERVIEW.md) → [USER-GUIDE](guides/USER-GUIDE.md) → [SOLUTION-PLAN](solution-plan/SOLUTION-PLAN.md) (open items waiting on you) → [decisions](adr/) → [UX-RECOMMENDATIONS](guides/UX-RECOMMENDATIONS.md) |
 | **Member or guest** | [USER-GUIDE](guides/USER-GUIDE.md) |
 | **Site admin** (`/admin`) | [USER-GUIDE](guides/USER-GUIDE.md) → [DATA](guides/DATA.md) → [UX-RECOMMENDATIONS](guides/UX-RECOMMENDATIONS.md) |
 | **Owner** (accounts, billing, domain) | [BILLING](guides/BILLING.md) → [DEPLOYMENT](guides/DEPLOYMENT.md) → [SECURITY](guides/SECURITY.md) |

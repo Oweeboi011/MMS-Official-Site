@@ -36,5 +36,7 @@ export function useAdminList<T>(load: () => Promise<T[]>) {
       if (pending.current === 0) await reload();
     }
   }, [reload]);
-  return { rows, message, busy, run, reload, quick };
+  // The minute timer skips while saves are pending, so it can't overwrite an optimistic row with stale data.
+  const refresh = useCallback(() => (pending.current > 0 ? Promise.resolve() : reload()), [reload]);
+  return { rows, message, busy, run, reload, refresh, quick };
 }

@@ -1,10 +1,10 @@
 # UI/UX recommendations
 
-> - **Purpose:** Fifty ranked, concrete ideas to make the site easier and nicer to use.
+> - **Purpose:** Fifty concrete ideas to make the site easier and nicer to use.
 > - **For:** officers/leads, admins, developers
 > - **In short:** A to-do list for the look and feel. Each line is one small change. Nothing here is decided: pick items, then turn them into issues on the board.
 
-Status: **Proposed** unless marked **Done**. Order within a group is by value for effort.
+Status: **Proposed** unless marked **Done**. Grouped by area; within a group, higher value for effort first.
 
 ## Calendar and events
 
@@ -22,7 +22,7 @@ Status: **Proposed** unless marked **Done**. Order within a group is by value fo
 ## Task board
 
 11. Optimistic card moves, no board lock while saving (**Done**).
-12. Keyboard drag alternative: "Move to…" menu on every card (a select exists; make it a compact menu).
+12. Make the existing "Move to" select on each card a compact menu with the same keyboard support.
 13. Card colour stripe by committee, avatar by owner, so a board reads at a glance.
 14. WIP hint: warn when a person has many tasks in Doing.
 15. Quick filters as chips: My tasks, Overdue, Due this week.
@@ -30,7 +30,7 @@ Status: **Proposed** unless marked **Done**. Order within a group is by value fo
 17. Inline edit of the title and due date on a card without opening the panel.
 18. Undo toast for status moves as well as deletes.
 19. Show the checklist as a thin progress bar, not only "2/5".
-20. Remember each person's last view, filters and grouping per device (partly done).
+20. Remember each person's last view, filters and grouping per device (**Done** for the task tracker; extend to the calendar).
 
 ## Navigation and layout
 
@@ -67,7 +67,7 @@ Status: **Proposed** unless marked **Done**. Order within a group is by value fo
 
 43. Skeleton placeholders instead of "Loading…" text on lists and boards.
 44. Responsive images (`srcset`, WebP/AVIF) and lazy loading below the fold.
-45. Respect `prefers-reduced-motion` and `prefers-color-scheme` everywhere (cards done).
+45. Respect `prefers-reduced-motion` and `prefers-color-scheme` everywhere (event cards respect reduced motion; audit the rest).
 46. Minimum 44 px touch targets for all buttons and chips.
 47. Visible focus rings and a working skip link on every page (check each new page).
 48. Contrast check for every kind colour, text and badge in light and dark mode.

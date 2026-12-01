@@ -68,5 +68,7 @@ describe('relativeLabel', () => {
   it('says nothing for finished or far-off activities', () => {
     expect(relativeLabel(ev('2026-11-01'), today)).toBe('');
     expect(relativeLabel(ev('2027-03-01'), today)).toBe('');
+    expect(relativeLabel(ev('2027-01-09'), today)).toBe('In 60 days');
+    expect(relativeLabel(ev('2027-01-10'), today)).toBe('');
   });
 });

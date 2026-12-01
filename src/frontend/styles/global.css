@@ -1019,7 +1019,7 @@ input[type="file"]::file-selector-button:hover { background: var(--ink-solid); }
 .cal-day li { margin: 8px 0 0; padding-left: 10px; border-left: 4px solid var(--k, var(--muted)); }
 .cal-heading { margin: 36px 0 4px; font-size: 1.4rem; }
 .cal-timeline h4 { margin: 22px 0 8px; color: var(--muted); font-size: .8rem; font-weight: 850; letter-spacing: .1em; text-transform: uppercase; }
-/* Facebook-style event cards: cover band in the kind colour, date badge, body, quick actions. */
+/* Social-style event cards: cover band in the kind colour, date badge, body, quick actions. */
 .event-cards { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 17rem), 1fr)); gap: 16px; margin: 0; padding: 0; list-style: none; }
 .event-card { display: flex; flex-direction: column; overflow: hidden; border: 1px solid var(--line); border-radius: 16px; background: var(--surface); box-shadow: 0 1px 3px rgb(0 0 0 / 8%); transition: box-shadow .15s, transform .15s; }
 .event-card:hover, .event-card:focus-within { box-shadow: 0 6px 18px rgb(0 0 0 / 14%); transform: translateY(-2px); }
@@ -1037,7 +1037,7 @@ input[type="file"]::file-selector-button:hover { background: var(--ink-solid); }
 .event-body .cal-tags { margin: 0; }
 .event-body .cal-tags:empty { display: none; }
 .event-card-actions { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 8px; }
-.event-card.is-past { opacity: .72; }
+.event-card.is-past .event-when, .event-card.is-past .event-body strong { color: var(--muted); }
 .event-card.is-past .event-cover { filter: grayscale(.7); }
 .cal-tags { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 10px; color: var(--muted); font-size: .88rem; }
 .cal-next { padding: 2px 9px; border-radius: 999px; background: var(--gold); color: #171913; font-size: .72rem; font-weight: 850; letter-spacing: .06em; text-transform: uppercase; }

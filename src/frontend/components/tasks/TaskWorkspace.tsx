@@ -121,7 +121,7 @@ const isStale = (owners: TaskOwner[] | null, t: Task) => owners !== null && Bool
 export default function TaskWorkspace({ account, scope, firstMode, ownersFrom }: { account: Account; scope: string; firstMode: TaskMode; ownersFrom: 'groups' | 'accounts' }) {
   const [max, setMax] = useState(TASK_LIMIT);
   const load = useCallback(() => loadTasks(max), [max]);
-  const { rows, message, busy, run, reload, quick } = useAdminList(load);
+  const { rows, message, busy, run, reload, refresh, quick } = useAdminList(load);
   const [q, setQ] = useState('');
   const [keepDone, setKeepDone] = useState(false);
   const [openedAt] = useState(() => Date.now()); // "done long ago" is judged from when the page opened
@@ -136,7 +136,7 @@ export default function TaskWorkspace({ account, scope, firstMode, ownersFrom }:
     n: () => setEditing({}), t: () => setStored((s) => ({ ...s, mode: 'table' })), b: () => setStored((s) => ({ ...s, mode: 'board' })), l: () => setStored((s) => ({ ...s, mode: 'timeline' })),
   }), [setStored]);
   useTaskShortcuts(!editing, shortcuts);
-  useAutoRefresh(reload, Boolean(editing));
+  useAutoRefresh(refresh, Boolean(editing));
   if (!rows) return <p role="status">{message || 'Loading…'}</p>;
   const ownerList = owners ?? [];
   const projectNames = Object.fromEntries(climbs.map((c) => [c.path, c.label]));
