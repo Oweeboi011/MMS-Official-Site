@@ -43,7 +43,7 @@ export function useChatRoom(roomId: string, account: Account): ChatRoomState {
     };
     loadLatest(roomId).then((list) => {
       if (!live) return;
-      cursor.current = lastChange(list, Date.now() - 60_000);
+      cursor.current = lastChange(list, 0); // server time from the messages, never this device's clock
       lastNew.current = Date.now();
       setMessages(list);
       setLoading(false);

@@ -340,6 +340,7 @@ await no("plain member cannot submit", () => m2().collection("contentEntries").a
 await no("guest cannot submit", () => anon().collection("contentEntries").add(entry("x", "calendar")));
 await no("entry rejects a made-up page", () => admin().collection("contentEntries").add(entry("admin", "secrets")));
 await ok("entry accepts an https link", () => admin().collection("contentEntries").add(entry("admin", "calendar", { data: { date: "2026-12-05", url: "https://example.org/x" } })));
+await ok("entry accepts an upper-case HTTPS link", () => admin().collection("contentEntries").add(entry("admin", "calendar", { data: { date: "2026-12-05", url: "HTTPS://example.org/x" } })));
 await no("entry rejects a javascript link", () => admin().collection("contentEntries").add(entry("admin", "calendar", { data: { date: "2026-12-05", url: "javascript:alert(1)" } })));
 await no("entry rejects an empty title", () => admin().collection("contentEntries").add(entry("admin", "calendar", { title: "" })));
 await no("entry rejects unknown fields", () => admin().collection("contentEntries").add(entry("admin", "calendar", { extra: 1 })));
@@ -388,6 +389,8 @@ for (const who of ["tcom1", "exec1", "bot1"]) {
   await ok(`${who} edits a task`, () => as(who).doc("tasks/t1").update({ status: "doing", updatedAt: FV.serverTimestamp() }));
 }
 const event = (uid, extra = {}) => ({ at: FV.serverTimestamp(), byUid: uid, byName: "Ana", summary: "Status To do → Done", ...extra });
+await ok("task records its editor", () => as("exec1").doc("tasks/t1").update({ status: "doing", updatedBy: "exec1", updatedAt: FV.serverTimestamp() }));
+await no("task cannot name someone else as editor", () => as("exec1").doc("tasks/t1").update({ status: "todo", updatedBy: "tcom1", updatedAt: FV.serverTimestamp() }));
 await ok("officer adds a task history entry", () => as("exec1").collection("tasks/t1/history").add(event("exec1")));
 await ok("officer reads task history", () => as("tcom1").collection("tasks/t1/history").get());
 await no("history entry cannot name another person", () => as("exec1").collection("tasks/t1/history").add(event("tcom1")));
@@ -451,7 +454,7 @@ await no("member cannot clear someone else's answer", () => m2().doc("eventRsvps
 await ok("member clears own answer", () => m1().doc("eventRsvps/2026-12-12-nasugbu-trilogy__m1").delete());
 console.log("Firestore: group chat (committee rooms, admin-made groups)");
 await seed();
-const chatMsg = (uid, extra = {}) => ({ uid, name: "N", text: "hello", createdAt: FV.serverTimestamp(), updatedAt: FV.serverTimestamp(),
+const chatMsg = (uid, extra = {}) => ({ uid, name: uid, text: "hello", createdAt: FV.serverTimestamp(), updatedAt: FV.serverTimestamp(),
   expireAt: TS.fromMillis(Date.now() + 365 * 86400000), edited: false, removed: false, reactions: {}, ...extra });
 const room = (extra = {}) => ({ name: "Pulag team", memberUids: ["m1", "exec1"], createdBy: "admin", updatedAt: FV.serverTimestamp(), ...extra });
 await ok("ExeCom member posts in the ExeCom room", () => as("exec1").doc("chatRooms/execom/messages/x1").set(chatMsg("exec1")));
@@ -459,6 +462,7 @@ await ok("ExeCom member reads the ExeCom room", () => as("exec1").collection("ch
 await no("TCom member cannot read the ExeCom room", () => as("tcom1").collection("chatRooms/execom/messages").get());
 await no("plain member cannot post in a committee room", () => m1().doc("chatRooms/tcom/messages/x2").set(chatMsg("m1")));
 await ok("admin reads any committee room", () => admin().collection("chatRooms/execom/messages").get());
+await no("cannot post under someone else's name", () => as("exec1").doc("chatRooms/execom/messages/x7").set(chatMsg("exec1", { name: "MMS President" })));
 await no("cannot post as someone else", () => as("exec1").doc("chatRooms/execom/messages/x3").set(chatMsg("tcom1")));
 await no("message rejects a missing expiry", () => as("exec1").doc("chatRooms/execom/messages/x4").set({ ...chatMsg("exec1"), expireAt: null }));
 await no("message rejects preset reactions", () => as("exec1").doc("chatRooms/execom/messages/x5").set(chatMsg("exec1", { reactions: { exec1: "👍" } })));
@@ -482,6 +486,7 @@ await no("reaction must be from the list", () => as("exec1").doc("chatRooms/g1/m
 await ok("member takes their reaction back", () => as("exec1").doc("chatRooms/g1/messages/y1").update(upd({ "reactions.exec1": FV.delete() })));
 await no("member cannot remove someone else's message", () => as("exec1").doc("chatRooms/g1/messages/y1").update(upd({ text: "", removed: true })));
 await ok("admin removes a message", () => admin().doc("chatRooms/g1/messages/y1").update(upd({ text: "", removed: true })));
+await no("author cannot bring back a removed message", () => m1().doc("chatRooms/g1/messages/y1").update(upd({ text: "back", edited: true, removed: false })));
 await no("nobody deletes a message outright", () => admin().doc("chatRooms/g1/messages/y1").delete());
 await ok("admin deletes the group", () => admin().doc("chatRooms/g1").delete());
 

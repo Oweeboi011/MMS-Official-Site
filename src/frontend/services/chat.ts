@@ -49,7 +49,7 @@ export async function loadChanged(roomId: string, sinceMs: number): Promise<Mess
 
 export async function sendMessage(roomId: string, account: Account, text: string): Promise<void> {
   await addDoc(messages(roomId), {
-    uid: account.uid, name: account.name || account.email.split('@')[0], text: text.trim(), createdAt: serverTimestamp(), updatedAt: serverTimestamp(),
+    uid: account.uid, name: account.profileName || account.email.split('@')[0], text: text.trim(), createdAt: serverTimestamp(), updatedAt: serverTimestamp(),
     expireAt: Timestamp.fromDate(expiresAt(Date.now())), edited: false, removed: false, reactions: {},
   });
 }
