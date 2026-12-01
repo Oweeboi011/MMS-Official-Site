@@ -443,6 +443,20 @@ await no("owner entry rejects an unknown group", () => admin().doc("groupMembers
 await no("owner entry rejects empty groups", () => admin().doc("groupMembers/m2").set({ name: "Di", groups: [], updatedAt: FV.serverTimestamp() }));
 await ok("BOT removes an owner entry", () => as("bot1").doc("groupMembers/m1").delete());
 
+console.log("Firestore: event RSVPs (own answer only)");
+await seed();
+const rsvp = (uid, extra = {}) => ({ eventId: "2026-12-12-nasugbu-trilogy", uid, status: "going", updatedAt: FV.serverTimestamp(), ...extra });
+await ok("member says going", () => m1().doc("eventRsvps/2026-12-12-nasugbu-trilogy__m1").set(rsvp("m1")));
+await ok("member switches to interested", () => m1().doc("eventRsvps/2026-12-12-nasugbu-trilogy__m1").set(rsvp("m1", { status: "interested" })));
+await ok("another member reads the answers", () => m2().collection("eventRsvps").where("eventId", "==", "2026-12-12-nasugbu-trilogy").get());
+await no("guest cannot read answers", () => anon().collection("eventRsvps").get());
+await no("member cannot answer for someone else", () => m1().doc("eventRsvps/2026-12-12-nasugbu-trilogy__m2").set(rsvp("m2")));
+await no("answer must sit under its own id", () => m1().doc("eventRsvps/other__m1").set(rsvp("m1")));
+await no("answer rejects an unknown status", () => m1().doc("eventRsvps/2026-12-12-nasugbu-trilogy__m1").set(rsvp("m1", { status: "maybe" })));
+await no("answer rejects extra fields", () => m1().doc("eventRsvps/2026-12-12-nasugbu-trilogy__m1").set(rsvp("m1", { name: "Ana" })));
+await no("member cannot clear someone else's answer", () => m2().doc("eventRsvps/2026-12-12-nasugbu-trilogy__m1").delete());
+await ok("member clears own answer", () => m1().doc("eventRsvps/2026-12-12-nasugbu-trilogy__m1").delete());
+
 console.log("Firestore: sportfest scoreboard (signed-in read, admin write)");
 await seed();
 const game = { name: "Tug of war", category: "Sports", date: "May 9", status: "completed", gameClass: "B", maxPoints: 20, year: 2026 };

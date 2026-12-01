@@ -2,6 +2,10 @@ import { fireEvent, render, screen, within } from '@testing-library/react';
 import ActivityCalendar from '../../src/frontend/components/ActivityCalendar';
 import type { CalendarEvent } from '../../src/frontend/lib/monthGrid';
 
+const press = vi.fn();
+vi.mock('../../src/frontend/services/useEventRsvps', () => ({
+  useEventRsvps: () => ({ signedIn: true, error: '', press, tally: (id: string) => (id.startsWith('2026-11-14') ? { going: 3, interested: 1, mine: 'going' } : { going: 0, interested: 0, mine: null }) }),
+}));
 vi.mock('../../src/frontend/services/useSiteData', () => ({
   useSiteSettings: () => ({ contactName: 'Admer', contactPhone: '+63 945 683 1874', membershipEmail: 'join@example.org' }),
 }));
@@ -82,6 +86,15 @@ describe('ActivityCalendar', () => {
     render(<ActivityCalendar events={events} />);
     expect(screen.getByRole('dialog', { name: 'Wilderness First Aid' })).toBeInTheDocument();
     window.history.replaceState(null, '', '/');
+  });
+
+  it('shows Going / Interested with counts, and my answer pressed', () => {
+    render(<ActivityCalendar events={events} />);
+    const answers = screen.getByRole('group', { name: 'Your answer for Wilderness First Aid' });
+    expect(within(answers).getByRole('button', { name: '✓ Going' })).toHaveAttribute('aria-pressed', 'true');
+    expect(screen.getByText('3 going · 1 interested')).toBeInTheDocument();
+    fireEvent.click(screen.getByRole('group', { name: 'Your answer for Mt. Kinabalu' }).querySelectorAll('button')[1]);
+    expect(press).toHaveBeenCalledWith('2026-11-29-mt-kinabalu', 'interested');
   });
 
   it('shows a poster on the card cover and at the top of Details', () => {
