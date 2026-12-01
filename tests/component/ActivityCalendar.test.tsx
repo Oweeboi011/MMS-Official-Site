@@ -2,8 +2,12 @@ import { fireEvent, render, screen, within } from '@testing-library/react';
 import ActivityCalendar from '../../src/frontend/components/ActivityCalendar';
 import type { CalendarEvent } from '../../src/frontend/lib/monthGrid';
 
+vi.mock('../../src/frontend/services/useSiteData', () => ({
+  useSiteSettings: () => ({ contactName: 'Admer', contactPhone: '+63 945 683 1874', membershipEmail: 'join@example.org' }),
+}));
+
 const events: CalendarEvent[] = [
-  { start: '2026-10-10', end: '2026-10-11', title: 'Mt. Marami open climb', kind: 'Climb', detail: 'Members & guests' },
+  { start: '2026-10-10', end: '2026-10-11', title: 'Mt. Marami open climb', kind: 'Climb', detail: 'Members & guests', details: 'Bring a headlamp.', url: 'https://example.org/marami' },
   { start: '2026-11-14', title: 'Wilderness First Aid', kind: 'Training' },
   { start: '2026-11-29', end: '2026-12-02', title: 'Mt. Kinabalu', kind: 'Special' },
 ];
@@ -41,5 +45,25 @@ describe('ActivityCalendar', () => {
     expect(within(items[0]).getByText('Done')).toBeInTheDocument();
     expect(within(items[1]).getByText('Next up')).toBeInTheDocument();
     expect(within(items[2]).queryByText('Next up')).toBeNull();
+  });
+
+  it('opens details with contact and actions from a calendar chip', () => {
+    render(<ActivityCalendar events={events} />);
+    fireEvent.click(screen.getByRole('button', { name: 'Previous month' }));
+    fireEvent.click(screen.getAllByRole('button', { name: 'Mt. Marami open climb' })[0]);
+    const dialog = screen.getByRole('dialog', { hidden: true });
+    expect(within(dialog).getByText('Bring a headlamp.')).toBeInTheDocument();
+    expect(within(dialog).getByText(/Admer · \+63 945 683 1874 · join@example.org/)).toBeInTheDocument();
+    expect(within(dialog).getByRole('link', { name: 'More info' })).toHaveAttribute('href', 'https://example.org/marami');
+    expect(within(dialog).getByRole('link', { name: 'Call' })).toHaveAttribute('href', 'tel:+639456831874');
+    expect(within(dialog).getByRole('link', { name: 'Email us' }).getAttribute('href')).toContain('mailto:join@example.org?subject=');
+    expect(within(dialog).getByRole('button', { name: 'Add to calendar' })).toBeInTheDocument();
+  });
+
+  it('opens details from a timeline title', () => {
+    render(<ActivityCalendar events={events} />);
+    const timeline = screen.getByRole('heading', { name: 'Timeline' }).nextElementSibling as HTMLElement;
+    fireEvent.click(within(timeline).getByRole('button', { name: 'Mt. Kinabalu' }));
+    expect(screen.getByRole('dialog', { hidden: true })).toHaveAccessibleName('Mt. Kinabalu');
   });
 });

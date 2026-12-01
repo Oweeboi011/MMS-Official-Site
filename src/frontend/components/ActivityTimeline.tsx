@@ -3,7 +3,7 @@ import { isPast, monthOf, sortEvents, type CalendarEvent } from '../lib/monthGri
 import { kindClass, monthTitle } from './CalendarGrid';
 
 // Every activity in date order, grouped by month; finished ones are dimmed and labelled, the next one is flagged.
-export default function ActivityTimeline({ events, today }: { events: CalendarEvent[]; today: string }) {
+export default function ActivityTimeline({ events, today, onOpen }: { events: CalendarEvent[]; today: string; onOpen: (event: CalendarEvent) => void }) {
   const sorted = sortEvents(events);
   const next = sorted.find((e) => !isPast(e, today));
   const groups = sorted.reduce<{ key: string; items: CalendarEvent[] }[]>((acc, e) => {
@@ -23,7 +23,7 @@ export default function ActivityTimeline({ events, today }: { events: CalendarEv
               <li key={`${e.start}-${e.title}`} className={`${kindClass(e.kind)}${isPast(e, today) ? ' is-past' : ''}`}>
                 <span className="cal-when">{dateLabel(e.start, e.end)}</span>
                 <span className="cal-what">
-                  <strong>{e.title}</strong>
+                  <strong><button type="button" className="cal-link" onClick={() => onOpen(e)}>{e.title}</button></strong>
                   <span className="cal-tags">
                     <span className="news-tag">{e.kind}</span>
                     {e.detail && <span>{e.detail}</span>}

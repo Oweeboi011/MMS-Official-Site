@@ -1,5 +1,5 @@
 // Pure date helpers for the activity calendar. Days are 'YYYY-MM-DD' strings so no time zone can shift them.
-export interface CalendarEvent { start: string; end?: string; title: string; kind: string; detail?: string }
+export interface CalendarEvent { start: string; end?: string; title: string; kind: string; detail?: string; details?: string; url?: string }
 export interface Month { year: number; month: number } // month: 0-11
 
 const DAY_MS = 86_400_000;

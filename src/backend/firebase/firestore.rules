@@ -138,7 +138,7 @@ service cloud.firestore {
     function entryDataIsValid(f) {
       return f.keys().hasOnly(['date', 'endDate', 'place', 'kind', 'details', 'url', 'section', 'body', 'mountain', 'region']) &&
         shortText(f, 'date', 10) && shortText(f, 'endDate', 10) && shortText(f, 'place', 200) && shortText(f, 'kind', 20) &&
-        shortText(f, 'details', 2000) && shortText(f, 'url', 500) && shortText(f, 'section', 20) && shortText(f, 'body', 2000) &&
+        shortText(f, 'details', 2000) && shortText(f, 'url', 500) && (!('url' in f) || f.url == '' || f.url.matches('^https://.*')) && shortText(f, 'section', 20) && shortText(f, 'body', 2000) &&
         shortText(f, 'mountain', 200) && shortText(f, 'region', 200);
     }
     function contentEntryIsValid(d) {

@@ -21,10 +21,11 @@ interface Props {
   selected: string | null;
   onSelect: (day: string) => void;
   onMonth: (by: number) => void;
+  onOpen: (event: CalendarEvent) => void;
 }
 
 // A real month grid: every day is a button; chips show on wide screens, a count on phones.
-export default function CalendarGrid({ events, month, today, selected, onSelect, onMonth }: Props) {
+export default function CalendarGrid({ events, month, today, selected, onSelect, onMonth, onOpen }: Props) {
   const weeks = monthGrid(month);
   return (
     <div className="cal">
@@ -56,7 +57,7 @@ export default function CalendarGrid({ events, month, today, selected, onSelect,
                         <span className="cal-num">{Number(day.slice(8))}</span>
                       </button>
                       <div className="cal-things">
-                        {list.slice(0, MAX_CHIPS).map((e) => <span key={e.title} className={`cal-chip ${kindClass(e.kind)}`} aria-hidden="true">{e.title}</span>)}
+                        {list.slice(0, MAX_CHIPS).map((e) => <button type="button" key={`${e.start}-${e.title}`} className={`cal-chip ${kindClass(e.kind)}`} onClick={() => onOpen(e)}>{e.title}</button>)}
                         {list.length > MAX_CHIPS && <span className="cal-more" aria-hidden="true">+{list.length - MAX_CHIPS} more</span>}
                         {list.length > 0 && <span className="cal-count" aria-hidden="true">{list.length}</span>}
                       </div>
