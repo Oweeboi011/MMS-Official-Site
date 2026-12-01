@@ -41,3 +41,11 @@ export async function submitDocument(registrationId: string, climbId: string, ui
   const uploaded = await upload(prefix, climbId, uid, file);
   await updateDoc(doc(firebase().db, 'registrations', registrationId), { [field]: uploaded, updatedAt: serverTimestamp() });
 }
+
+// Calendar poster: shrunk in the browser, then public (storage.rules event-posters). Returns the image's https link.
+export async function uploadPoster(uid: string, original: File): Promise<string> {
+  if (!writesEnabled) throw new Error(readOnlyMessage);
+  const file = await compressImage(original);
+  const snap = await uploadBytes(ref(bucket(), `event-posters/${uid}/${Date.now()}_${safeName(file.name)}`), file, { contentType: file.type || undefined });
+  return getDownloadURL(snap.ref);
+}

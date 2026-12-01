@@ -1,4 +1,4 @@
-import { dateLabel, entryBlocks, entryPageOf } from '../../src/frontend/data/entryBlocks';
+import { calendarEditLink, dateLabel, entryBlocks, entryPageOf } from '../../src/frontend/data/entryBlocks';
 
 describe('dateLabel', () => {
   it('writes one day, a range in a month, and a range across months', () => {
@@ -41,5 +41,18 @@ describe('entryBlocks', () => {
     expect(entryBlocks('/about/our-story', [doc('X', {})])).toEqual([]);
     expect(entryPageOf('/explore/trails')).toBe('trails');
     expect(entryPageOf('/about/our-story')).toBeNull();
+  });
+
+  it('carries an https poster onto the calendar event, and drops anything else', () => {
+    const [block] = entryBlocks('/activities/calendar', [{ title: 'P', data: { date: '2026-12-05', poster: 'https://x.org/p.jpg' } }, { title: 'Q', data: { date: '2026-12-06', poster: 'javascript:x' } }]);
+    const events = (block as { events: { title: string; poster?: string }[] }).events;
+    expect(events.find((e) => e.title === 'P')?.poster).toBe('https://x.org/p.jpg');
+    expect(events.find((e) => e.title === 'Q')?.poster).toBeUndefined();
+  });
+
+  it('links a calendar event to its entry, or to a new entry filled in from a sample', () => {
+    expect(calendarEditLink({ entryId: 'e1', start: '2026-12-05', title: 'X' })).toBe('/account/content?edit=e1');
+    expect(calendarEditLink({ start: '2026-12-12', end: '2026-12-13', title: 'Nasugbu Trilogy', detail: 'Members' }))
+      .toBe('/account/content?new=calendar&title=Nasugbu+Trilogy&date=2026-12-12&endDate=2026-12-13&place=Members');
   });
 });

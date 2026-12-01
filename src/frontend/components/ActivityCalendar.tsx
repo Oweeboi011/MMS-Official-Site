@@ -1,7 +1,9 @@
 import { useState } from 'react';
-import { dateLabel } from '../data/entryBlocks';
+import { calendarEditLink, dateLabel } from '../data/entryBlocks';
 import { manilaDay } from '../lib/manila';
-import { eventKey, eventsOnDay, firstEventDay, initialMonth, shiftMonth, type CalendarEvent, type Month } from '../lib/monthGrid';
+import { eventId } from '../data/eventRsvp';
+import { eventKey, eventsOnDay, firstEventDay, initialMonth, isPast, shiftMonth, type CalendarEvent, type Month } from '../lib/monthGrid';
+import { useEventRsvps } from '../services/useEventRsvps';
 import ActivityTimeline from './ActivityTimeline';
 import CalendarGrid, { dayTitle, kindClass } from './CalendarGrid';
 import EventCards from './EventCards';
@@ -18,16 +20,23 @@ export default function ActivityCalendar({ events }: { events: CalendarEvent[] }
   const [openKey, setOpenKey] = useState<string | null>(linkedEvent);
   const open = events.find((e) => eventKey(e) === openKey); // looked up live, so edits or removals show at once
   const setOpen = (e: CalendarEvent) => setOpenKey(eventKey(e));
+  const close = () => {
+    setOpenKey(null);
+    const url = new URL(window.location.href);
+    if (url.searchParams.has('event')) { url.searchParams.delete('event'); window.history.replaceState(window.history.state, '', url); }
+  };
   const goTo = (by: number) => {
     const next = shiftMonth(month, by);
     setMonth(next);
     setSelected(firstEventDay(events, next));
   };
   const onDay = selected ? eventsOnDay(events, selected) : [];
+  // One answer state for the cards and the open event, so Going in either shows in both.
+  const rsvps = useEventRsvps(events.filter((e) => !isPast(e, today)).map(eventId));
   return (
     <>
       <h3 className="cal-heading">Upcoming events</h3>
-      <EventCards events={events} today={today} onOpen={setOpen} />
+      <EventCards events={events} today={today} rsvps={rsvps} onOpen={setOpen} />
       <h3 className="cal-heading">Calendar</h3>
       <CalendarGrid events={events} month={month} today={today} selected={selected} onSelect={setSelected} onMonth={goTo} onOpen={setOpen} />
       <div className="cal-day" aria-live="polite">
@@ -47,7 +56,7 @@ export default function ActivityCalendar({ events }: { events: CalendarEvent[] }
       </div>
       <h3 className="cal-heading">Timeline</h3>
       <ActivityTimeline events={events} today={today} onOpen={setOpen} />
-      {open && <EventDetails event={open} onClose={() => setOpenKey(null)} />}
+      {open && <EventDetails event={open} rsvps={isPast(open, today) ? null : rsvps} editHref={rsvps.signedIn ? calendarEditLink(open) : undefined /* the editor checks the real rights */} onClose={close} />}
     </>
   );
 }
