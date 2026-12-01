@@ -20,7 +20,8 @@ vi.mock('../../src/frontend/services/tasks', () => ({
     { id: 't5', title: 'Print forms', committee: 'execom', status: 'doing', ownerUid: 'u9', ownerName: 'Gone Guy', startDate: '2030-01-01', dueDate: '2030-01-02', notes: 'Venue https://example.com/venue and javascript:alert(1)', checklist: '[x] Book hall\n[ ] Print', repeat: 'weekly', link: '/activities/open-climbs', updatedByName: 'Cara', updatedAt: -2 },
   ]; },
   loadHistory: async (id: string) => (id === 't2' ? [{ id: 'h1', byName: 'Cara', summary: 'Status To do → Doing', at: Date.parse('2026-11-23T04:00:00Z') }] : []),
-  loadOwners: async () => [{ uid: 'u1', name: 'Ana' }, { uid: 'u2', name: 'Ben' }],
+  loadOwners: async () => [{ uid: 'u1', name: 'Ana', groups: ['execom'] }, { uid: 'u2', name: 'Ben', groups: ['tcom'] }],
+  loadAccountOwners: async () => [{ uid: 'u1', name: 'Ana', groups: ['execom'] }, { uid: 'u2', name: 'Ben', groups: ['tcom'] }, { uid: 'u7', name: 'Cara (not in a group)', groups: [] }],
   saveTask: async (_a: unknown, input: unknown, id?: string, previous?: { status: string }) => {
     if (fail.next) { const message = fail.next; fail.next = ''; throw new Error(message); }
     calls.saved.push({ input, id });
@@ -114,7 +115,7 @@ describe('task tracker table', () => {
     expect(await screen.findByText(/Title is required/)).toBeInTheDocument();
     fireEvent.change(screen.getByLabelText('Title *'), { target: { value: 'Order patches' } });
     fireEvent.change(screen.getByLabelText('Committee *'), { target: { value: 'tcom' } });
-    fireEvent.change(screen.getByLabelText('Owner'), { target: { value: 'u2' } });
+    fireEvent.change(within(screen.getByRole('dialog', { name: 'New task' })).getByLabelText('Owner'), { target: { value: 'u2' } });
     fireEvent.click(screen.getByRole('button', { name: 'Save task' }));
     await vi.waitFor(() => expect(calls.saved).toEqual([{
       id: undefined,
@@ -170,7 +171,7 @@ describe('task tracker table', () => {
     renderAt('/account/tasks');
     await screen.findByText('Plan training', {}, { timeout: 5000 });
     fireEvent.click(within(rowFor('Plan training')).getByRole('button', { name: 'Edit' }));
-    fireEvent.change(screen.getByLabelText('Status'), { target: { value: 'blocked' } });
+    fireEvent.change(within(screen.getByRole('dialog', { name: 'Edit Plan training' })).getByLabelText('Status'), { target: { value: 'blocked' } });
     fireEvent.click(screen.getByRole('button', { name: 'Save task' }));
     await vi.waitFor(() => expect(calls.saved).toHaveLength(1));
     // Exactly the stored fields: id and updatedAt in the payload would be rejected by the rules.
@@ -340,13 +341,32 @@ describe('task tracker table', () => {
       expect(screen.getByRole('table', { name: 'Tasks' })).toBeInTheDocument();
     });
 
-    it('shows today, a legend and zoom', async () => {
+    it('can group the bars into lanes per person instead of per committee', async () => {
+      const timeline = await openTimeline();
+      const group = screen.getByLabelText('Group by');
+      expect(group).toHaveValue('committee');
+      expect(within(group).queryByRole('option', { name: 'No grouping' })).not.toBeInTheDocument();
+      fireEvent.change(group, { target: { value: 'owner' } });
+      expect(within(timeline).getByRole('heading', { name: 'Ana' })).toBeInTheDocument();
+      expect(within(timeline).getByRole('heading', { name: 'Unassigned' })).toBeInTheDocument();
+      expect(within(timeline).queryByRole('heading', { name: 'ExeCom' })).not.toBeInTheDocument();
+    });
+
+    it('draws how much of a checklist is done inside the bar', async () => {
+      const timeline = await openTimeline();
+      const bars = within(timeline).getAllByRole('button', { name: /^Move / });
+      expect(bars.every((b) => b.hasAttribute('data-progress'))).toBe(true);
+    });
+
+    it('shows today, a legend and a Days / Weeks / Months scale', async () => {
       const timeline = await openTimeline();
       expect(within(timeline).getByRole('img', { name: /^Today, \d{4}-\d{2}-\d{2}$/ })).toBeInTheDocument();
       expect(within(within(timeline).getByRole('list', { name: 'Legend' })).getByText('Blocked')).toBeInTheDocument();
-      expect(within(timeline).getByRole('button', { name: 'Zoom out' })).toBeDisabled();
-      fireEvent.click(within(timeline).getByRole('button', { name: 'Zoom in' }));
-      expect(within(timeline).getByRole('button', { name: 'Zoom out' })).toBeEnabled();
+      const scale = within(timeline).getByRole('group', { name: 'Scale' });
+      expect(within(scale).getByRole('button', { name: 'Weeks' })).toHaveAttribute('aria-pressed', 'true');
+      fireEvent.click(within(scale).getByRole('button', { name: 'Days' }));
+      expect(within(scale).getByRole('button', { name: 'Days' })).toHaveAttribute('aria-pressed', 'true');
+      expect(within(timeline).getByRole('button', { name: 'Today' })).toBeInTheDocument();
     });
 
     it('moves a task’s dates a day, or a week with Shift, from the keyboard', async () => {
@@ -363,20 +383,42 @@ describe('task tracker table', () => {
 
     it('moves a task by dragging its bar, even when released away from it', async () => {
       calls.saved = [];
-      const width = 1000;
-      const rect = vi.spyOn(HTMLElement.prototype, 'getBoundingClientRect').mockReturnValue({ width, height: 12, top: 0, left: 0, right: width, bottom: 12, x: 0, y: 0, toJSON: () => ({}) });
-      try {
-        const timeline = await openTimeline();
-        const bar = within(timeline).getByRole('button', { name: /^Move Book venue/ });
-        const captured: number[] = [];
-        bar.setPointerCapture = (id: number) => { captured.push(id); };
-        const total = (Date.parse('2039-01-01') - Date.parse('2020-01-01')) / 86_400_000 + 1;
-        fireEvent.pointerDown(bar, { pointerId: 7, clientX: 0 });
-        expect(captured).toEqual([7]);
-        fireEvent.pointerUp(bar, { pointerId: 7, clientX: (width / total) * 3 });
-        await vi.waitFor(() => expect(calls.saved).toHaveLength(1));
-        expect(calls.saved[0]).toMatchObject({ id: 't1', input: { startDate: '2020-01-04', dueDate: '2020-02-04' } });
-      } finally { rect.mockRestore(); }
+      const timeline = await openTimeline();
+      const bar = within(timeline).getByRole('button', { name: /^Move Book venue/ });
+      const captured: number[] = [];
+      bar.setPointerCapture = (id: number) => { captured.push(id); };
+      fireEvent.pointerDown(bar, { pointerId: 7, clientX: 0 });
+      expect(captured).toEqual([7]);
+      fireEvent.pointerUp(bar, { pointerId: 7, clientX: 14 * 3 }); // 14 px a day on the Weeks scale
+      await vi.waitFor(() => expect(calls.saved).toHaveLength(1));
+      expect(calls.saved[0]).toMatchObject({ id: 't1', input: { startDate: '2020-01-04', dueDate: '2020-02-04' } });
+    });
+
+    it('changes only the due date when the right edge is dragged, and only the start date for the left edge', async () => {
+      calls.saved = [];
+      const timeline = await openTimeline();
+      const bar = within(timeline).getByRole('button', { name: /^Move Book venue/ });
+      const edge = (name: string) => bar.querySelector(`[data-edge="${name}"]`) as HTMLElement;
+      fireEvent.pointerDown(edge('due'), { pointerId: 1, clientX: 0 });
+      fireEvent.pointerUp(bar, { pointerId: 1, clientX: 14 * 2 });
+      await vi.waitFor(() => expect(calls.saved).toHaveLength(1));
+      expect(calls.saved[0]).toMatchObject({ input: { startDate: '2020-01-01', dueDate: '2020-02-03' } });
+      fireEvent.pointerDown(edge('start'), { pointerId: 2, clientX: 0 });
+      fireEvent.pointerUp(bar, { pointerId: 2, clientX: 14 * 5 });
+      await vi.waitFor(() => expect(calls.saved).toHaveLength(2));
+      expect(calls.saved[1]).toMatchObject({ input: { startDate: '2020-01-06', dueDate: '2020-02-01' } });
+    });
+
+    it('opens a task when its bar is clicked, and resizes the due date with Alt and the arrows', async () => {
+      calls.saved = [];
+      const timeline = await openTimeline();
+      const bar = within(timeline).getByRole('button', { name: /^Move Book venue/ });
+      fireEvent.keyDown(bar, { key: 'ArrowRight', altKey: true });
+      await vi.waitFor(() => expect(calls.saved).toHaveLength(1));
+      expect(calls.saved[0]).toMatchObject({ input: { startDate: '2020-01-01', dueDate: '2020-02-02' } });
+      fireEvent.pointerDown(bar, { pointerId: 3, clientX: 100 });
+      fireEvent.pointerUp(bar, { pointerId: 3, clientX: 101 });
+      expect(await screen.findByRole('button', { name: 'Save task' })).toBeInTheDocument();
     });
 
     it('says how soon a task is due in the timeline too', async () => {
@@ -465,11 +507,11 @@ describe('task tracker table', () => {
       expect(screen.queryByText('Book venue')).not.toBeInTheDocument();
     });
 
-    it('opens a task in a panel beside the board, which stays on screen', async () => {
+    it('opens a task in a modal over the board', async () => {
       renderAt('/admin/tasks');
       await screen.findByText('Book venue', {}, { timeout: 5000 });
       fireEvent.click(screen.getByRole('button', { name: 'Book venue' }));
-      const panel = await screen.findByRole('complementary', { name: 'Edit Book venue' });
+      const panel = await screen.findByRole('dialog', { name: 'Edit Book venue' });
       expect(within(panel).getByLabelText('Title *')).toHaveValue('Book venue');
       expect(screen.getByRole('button', { name: 'Plan training' })).toBeInTheDocument();
     });
@@ -478,8 +520,76 @@ describe('task tracker table', () => {
       renderAt('/admin/tasks');
       await screen.findByText('Book venue', {}, { timeout: 5000 });
       fireEvent.click(screen.getByRole('button', { name: '+ Add task to Blocked' }));
-      const panel = await screen.findByRole('complementary', { name: 'New task' });
+      fireEvent.click(screen.getByRole('button', { name: 'More options' }));
+      const panel = await screen.findByRole('dialog', { name: 'New task' });
       expect(within(panel).getByLabelText('Status')).toHaveValue('blocked');
+    });
+
+    it('lists the chosen committee’s members first, then everyone else, and follows the committee', async () => {
+      renderAt('/admin/tasks');
+      await screen.findByText('Book venue', {}, { timeout: 5000 });
+      fireEvent.click(screen.getByRole('button', { name: 'Plan training' }));
+      const panel = await screen.findByRole('dialog', { name: 'Edit Plan training' });
+      const owner = within(panel).getByLabelText('Owner');
+      expect(within(within(owner).getByRole('group', { name: 'TCom members' })).getByRole('option', { name: 'Ben' })).toBeInTheDocument();
+      expect(within(within(owner).getByRole('group', { name: 'Other people' })).getByRole('option', { name: 'Ana' })).toBeInTheDocument();
+      expect(within(panel).queryByText(/is not in/)).not.toBeInTheDocument();
+      fireEvent.change(within(panel).getByLabelText('Committee *'), { target: { value: 'execom' } });
+      expect(within(within(owner).getByRole('group', { name: 'ExeCom members' })).getByRole('option', { name: 'Ana' })).toBeInTheDocument();
+      expect(within(within(owner).getByRole('group', { name: 'Other people' })).getByRole('option', { name: 'Ben' })).toBeInTheDocument();
+      expect(within(panel).getByText('Ben is not in ExeCom.')).toBeInTheDocument();
+    });
+
+    it('lets an admin assign a task to any existing account, group or not', async () => {
+      calls.saved.length = 0;
+      renderAt('/admin/tasks');
+      await screen.findByText('Book venue', {}, { timeout: 5000 });
+      fireEvent.click(screen.getByRole('button', { name: 'Book venue' }));
+      const panel = await screen.findByRole('dialog', { name: 'Edit Book venue' });
+      expect(within(panel).getByRole('option', { name: 'Cara (not in a group)' })).toBeInTheDocument();
+      fireEvent.change(within(panel).getByLabelText('Owner'), { target: { value: 'u7' } });
+      fireEvent.click(within(panel).getByRole('button', { name: 'Save task' }));
+      await act(async () => { await Promise.resolve(); });
+      expect(calls.saved).toMatchObject([{ id: 't1', input: { ownerUid: 'u7', ownerName: 'Cara (not in a group)' } }]);
+    });
+
+    it('keeps the account page to group members', async () => {
+      who.account = { ...who.account, role: 'member' };
+      renderAt('/account/tasks');
+      await screen.findByText('Book venue', {}, { timeout: 5000 });
+      fireEvent.click(within(rowFor('Book venue')).getByRole('button', { name: 'Edit' }));
+      expect(screen.queryByRole('option', { name: 'Cara (not in a group)' })).not.toBeInTheDocument();
+    });
+
+    it('adds a task to a column from a typed title, without opening the form', async () => {
+      calls.saved.length = 0;
+      renderAt('/admin/tasks');
+      await screen.findByText('Book venue', {}, { timeout: 5000 });
+      fireEvent.click(screen.getByRole('button', { name: '+ Add task to Blocked' }));
+      const title = screen.getByLabelText('Title of the new task in Blocked');
+      fireEvent.change(title, { target: { value: 'Call the LGU' } });
+      fireEvent.submit(title.closest('form') as HTMLFormElement);
+      await act(async () => { await Promise.resolve(); });
+      expect(calls.saved).toMatchObject([{ input: { title: 'Call the LGU', status: 'blocked', committee: 'execom' } }]);
+      expect(screen.queryByRole('dialog', { name: 'New task' })).not.toBeInTheDocument();
+    });
+
+    it('finds tasks by title or owner with the search box', async () => {
+      renderAt('/admin/tasks');
+      await screen.findByText('Book venue', {}, { timeout: 5000 });
+      fireEvent.change(screen.getByLabelText('Search'), { target: { value: 'ben' } });
+      expect(screen.getByRole('button', { name: 'Plan training' })).toBeInTheDocument();
+      expect(screen.queryByRole('button', { name: 'Book venue' })).not.toBeInTheDocument();
+    });
+
+    it('has a Refresh button that reloads the tasks', async () => {
+      calls.limits.length = 0;
+      renderAt('/admin/tasks');
+      await screen.findByText('Book venue', {}, { timeout: 5000 });
+      const before = calls.limits.length;
+      fireEvent.click(screen.getByRole('button', { name: 'Refresh' }));
+      await act(async () => { await Promise.resolve(); });
+      expect(calls.limits.length).toBeGreaterThan(before);
     });
 
     it('fills the person when adding inside their lane', async () => {
@@ -487,7 +597,8 @@ describe('task tracker table', () => {
       await screen.findByText('Book venue', {}, { timeout: 5000 });
       fireEvent.change(screen.getByLabelText('Group by'), { target: { value: 'owner' } });
       fireEvent.click(screen.getAllByRole('button', { name: '+ Add task to To do' })[0]);
-      const panel = await screen.findByRole('complementary', { name: 'New task' });
+      fireEvent.click(screen.getByRole('button', { name: 'More options' }));
+      const panel = await screen.findByRole('dialog', { name: 'New task' });
       expect(within(panel).getByLabelText('Owner')).toHaveValue('u1'); // lanes run A to Z: Ana first
     });
   });
@@ -506,6 +617,6 @@ describe('task tracker table', () => {
       expect(await violations()).toEqual([]);
       fireEvent.click(screen.getByRole('button', { name: 'Edit Plan training' }));
       expect(await violations()).toEqual([]);
-    });
+    }, 20_000); // four axe scans in one test: slow on CI
   });
 });

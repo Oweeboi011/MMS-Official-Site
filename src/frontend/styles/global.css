@@ -1046,9 +1046,6 @@ h1:focus { outline: none; }
 /* Task board: status columns with coloured headers, collapsible lanes per person or committee, edit panel beside it. */
 .board-group { display: inline-flex; align-items: center; gap: 6px; margin-left: 8px; font-weight: 700; }
 .task-board { display: grid; gap: 18px; }
-.task-split { display: grid; gap: 22px; align-items: start; }
-@media (min-width: 1100px) { .task-split { grid-template-columns: minmax(0, 1fr) 400px; } .task-panel { position: sticky; top: 96px; } }
-.task-panel { padding: 18px; border: 1px solid var(--line); border-radius: 16px; background: var(--surface); box-shadow: 0 8px 24px rgba(16,26,36,.08); }
 .board-lane { --lane-hue: calc(var(--lane, 0) * 60); border-left: 5px solid hsl(var(--lane-hue) 55% 45%); padding-left: 12px; }
 .board-lane > summary { cursor: pointer; list-style: none; }
 .board-lane > summary::-webkit-details-marker { display: none; }
@@ -1079,3 +1076,123 @@ h1:focus { outline: none; }
 .board-card select { min-height: 34px; }
 .board-add { padding: 8px; border: 1px dashed var(--line-strong); border-radius: 10px; background: transparent; color: var(--muted); font: inherit; font-weight: 700; cursor: pointer; }
 .board-add:hover:not(:disabled), .board-add:focus-visible { background: var(--surface); color: var(--ink); }
+
+/* Gantt timeline: names stay put on the left, bars and month grid scroll on the right. */
+.gantt { --name: 250px; }
+.gantt-head { display: grid; grid-template-columns: var(--name) minmax(0, 1fr); align-items: end; border-bottom: 1px solid var(--line-strong); }
+.gantt-head .tl-axis { margin: 6px 0 0; border-bottom: 0; }
+.gantt-corner { position: sticky; left: 0; z-index: 3; padding: 0 8px 4px; background: var(--paper); font-size: .72rem; font-weight: 850; letter-spacing: .08em; text-transform: uppercase; color: var(--muted); }
+.gantt-grid { position: absolute; top: 0; bottom: 0; left: var(--name); right: 0; pointer-events: none; }
+.gantt-grid span { position: absolute; top: 0; bottom: 0; border-left: 1px solid var(--line); }
+.gantt-lane { position: sticky; left: 0; margin: 14px 0 4px; padding-left: 8px; font-size: .95rem; }
+.gantt .tl-rows { gap: 0; margin: 0; }
+.gantt .tl-row { display: grid; grid-template-columns: var(--name) minmax(0, 1fr); align-items: center; border-bottom: 1px solid var(--line); }
+.gantt .tl-row:hover { background: rgba(16, 26, 36, .04); }
+.gantt .tl-meta { position: sticky; left: 0; z-index: 2; gap: 2px 8px; padding: 6px 8px; background: var(--paper); font-size: .8rem; }
+.gantt .tl-title { font-size: .88rem; }
+.gantt .tl-track { height: 28px; margin: 0; background: transparent; }
+.gantt .tl-bar { top: 4px; bottom: 4px; border-radius: 8px; overflow: hidden; }
+.gantt .tl-bar.is-doing { background: #e8960f; }
+.gantt .tl-bar.is-done { background: #00a35c; }
+.gantt .tl-bar::after { content: ""; position: absolute; inset: 0 auto 0 0; width: calc(var(--p, 0) * 1%); background: rgba(0, 0, 0, .28); }
+.is-undated { display: block; }
+
+/* Polish from real renders: compact filter bar, board fits beside the edit panel, tidy checklist rows, matching legend colours. */
+.task-main .register-form { display: flex; flex-wrap: wrap; gap: 8px 14px; margin: 6px 0 10px; }
+.task-main .register-form .editor-field { flex: 0 1 200px; margin: 0; }
+.task-main .register-form select { min-height: 38px; }
+.board-lane.is-flat { padding: 0; border: 0; }
+.task-checklist-editor .editor-field { display: grid; grid-template-columns: 24px minmax(0, 1fr) auto; align-items: center; gap: 8px; margin: 0 0 8px; }
+.task-checklist-editor input[type="checkbox"] { width: 20px; min-height: 20px; height: 20px; margin: 0; }
+.tl .tl-bar.is-doing { background: #e8960f; }
+.tl .tl-bar.is-done { background: #00a35c; }
+.gantt-grid span.is-week { border-left-color: rgba(16, 26, 36, .06); }
+
+/* Quick add, summary fold, search. */
+.board-quick { display: grid; gap: 6px; padding: 8px; border: 1px solid var(--line-strong); border-radius: 10px; background: var(--surface); }
+.board-quick input { min-height: 38px; }
+.task-summary > summary { cursor: pointer; margin: 6px 0; font-weight: 800; }
+
+/* Gantt: day grid in pixels, two-tier header, weekend shading, resize handles. */
+.gantt { position: relative; min-width: max-content; }
+.gantt-head { position: sticky; top: 0; z-index: 4; display: grid; grid-template-columns: var(--name) var(--chart); align-items: end; background: var(--paper); border-bottom: 1px solid var(--line-strong); }
+.gh-chart { display: grid; }
+.gh-months, .gh-days { display: flex; }
+.gh-months span { flex: none; padding: 4px 6px; border-left: 1px solid var(--line-strong); font-size: .74rem; font-weight: 800; color: var(--muted); overflow: hidden; white-space: nowrap; }
+.gh-days span { flex: none; display: grid; justify-items: center; font-size: .68rem; line-height: 1.1; color: var(--muted); overflow: hidden; }
+.gh-days small { font-size: .56rem; opacity: .8; }
+.gh-days .is-weekend { background: rgba(16, 26, 36, .06); }
+.gantt-bg { position: absolute; top: 44px; bottom: 0; left: var(--name); width: var(--chart); pointer-events: none; }
+.gantt .tl-row { grid-template-columns: var(--name) var(--chart); }
+.gantt .tl-track { width: var(--chart); }
+.gantt-laneBox > summary { cursor: pointer; list-style: none; position: sticky; left: 0; width: var(--name); }
+.gantt-laneBox > summary::-webkit-details-marker { display: none; }
+.gantt-laneBox > summary::before { content: "▾"; position: absolute; left: 0; }
+.gantt-laneBox:not([open]) > summary::before { content: "▸"; }
+.gantt-lane { margin: 12px 0 4px; padding-left: 16px; }
+.gantt .tl-today { top: 44px; background: #c4314b; }
+.tl-handle { position: absolute; top: 0; bottom: 0; width: 8px; cursor: ew-resize; }
+.tl-handle[data-edge="start"] { left: 0; }
+.tl-handle[data-edge="due"] { right: 0; }
+.tl-bar:hover .tl-handle { background: rgba(255, 255, 255, .45); }
+.gantt .tl-bar { cursor: grab; }
+
+/* One toolbar row: actions, view, filters share a height and a baseline. */
+.task-toolbar { display: flex; flex-wrap: wrap; align-items: flex-end; gap: 10px 14px; margin: 8px 0 12px; }
+.task-actions { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
+.task-toolbar .trail-tabs { margin: 0; align-items: center; }
+.task-toolbar .register-form { display: contents; }
+.task-toolbar .editor-field { flex: 0 1 190px; margin: 0; }
+.task-toolbar .editor-field label { font-size: .72rem; font-weight: 800; letter-spacing: .06em; text-transform: uppercase; color: var(--muted); }
+.task-toolbar .editor-field input, .task-toolbar .editor-field select, .task-toolbar .board-group select { min-height: 40px; }
+.task-toolbar .btn, .task-toolbar .chip { min-height: 40px; }
+.task-toolbar .board-group { margin-left: 0; }
+/* Gantt: compact name column, one controls row. */
+.tl-controls { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 14px; margin: 6px 0 8px; }
+.tl-scale { display: inline-flex; gap: 6px; }
+.tl-controls .tl-legend { margin: 0; }
+.gantt .tl-meta { display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: center; gap: 1px 6px; padding: 6px 8px; }
+.gantt .tl-meta > * { grid-column: 1; min-width: 0; }
+.gantt .tl-meta > .tl-title { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.gantt .tl-meta > button { grid-column: 2; grid-row: 1 / span 2; align-self: center; min-height: 30px; padding: 0 10px; }
+.gantt .tl-meta > .climb-muted { font-size: .72rem; line-height: 1.25; }
+.gantt .tl-row { min-height: 52px; }
+.gantt .task-overdue { justify-self: start; padding: 1px 8px; font-size: .68rem; }
+
+/* Project timeline: lane summary bar and milestone diamonds. */
+.gantt .tl-row.is-summary { min-height: 30px; border-bottom: 0; }
+.gantt .is-summary .tl-meta { padding: 2px 8px; }
+.tl-summary { position: absolute; top: 9px; height: 10px; border-radius: 2px; background: rgba(16, 26, 36, .22); border-left: 3px solid var(--ink); border-right: 3px solid var(--ink); overflow: hidden; }
+.tl-summary::after { content: ""; position: absolute; inset: 0 auto 0 0; width: calc(var(--p, 0) * 1%); background: var(--ink); }
+.gantt .tl-bar.is-milestone { top: 5px; bottom: 5px; border-radius: 3px; transform: rotate(45deg) scale(.8); min-width: 18px; }
+.gantt .tl-bar.is-milestone .tl-handle { display: none; }
+
+/* Committee members page. */
+.committee-grid { display: grid; gap: 16px; }
+@media (min-width: 900px) { .committee-grid { grid-template-columns: repeat(3, 1fr); align-items: start; } }
+.committee-box { padding: 14px 16px; border: 1px solid var(--line); border-radius: 16px; background: var(--surface); }
+.committee-box h2 { margin: 0 0 8px; font-size: 1.1rem; }
+.committee-members { display: grid; gap: 4px; margin: 0 0 12px; padding: 0; list-style: none; }
+.committee-members li { display: flex; justify-content: space-between; gap: 8px; align-items: center; padding: 6px 0; border-bottom: 1px solid var(--line); }
+.committee-add { display: grid; gap: 8px; }
+.committee-add select { min-height: 40px; width: 100%; }
+
+/* Row 1: New task, CSV, Refresh. Row 2: Table / Board / Timeline, Group by, Search, Committee, Status, Owner on one line. */
+.task-actions { margin: 6px 0 10px; }
+.task-toolbar { flex-wrap: wrap; row-gap: 8px; margin-top: 0; }
+@media (min-width: 1100px) { .task-toolbar { flex-wrap: nowrap; } }
+.task-toolbar .trail-tabs { flex: none; flex-wrap: nowrap; }
+.task-toolbar .editor-field { flex: 1 1 120px; min-width: 100px; max-width: 200px; }
+.task-toolbar .editor-field input, .task-toolbar .editor-field select { width: 100%; }
+
+/* Status on a card: a small coloured pill (still a select, so keyboard and screen readers can change it). */
+.board-card .board-status { justify-self: start; width: auto; min-height: 30px; padding: 2px 30px 2px 12px; border: 0; border-radius: 999px; background-color: #c4c4c4; color: #171913; font-size: .78rem; font-weight: 800; }
+.board-card .board-status[data-status="doing"] { background-color: #fdab3d; }
+.board-card .board-status[data-status="blocked"] { background-color: #c4314b; color: #fff; }
+.board-card .board-status[data-status="done"] { background-color: #00c875; }
+/* Task modal: wider, two columns, long fields across the full width. */
+.modal:has(#tk-title) { width: min(760px, calc(100vw - 32px)); max-height: min(88vh, 860px); }
+.modal .register-form:has(#tk-title) { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px 16px; }
+.modal .register-form:has(#tk-title) > :is(.editor-field:has(#tk-title), .editor-field:has(#tk-notes), .editor-field:has(#tk-link), fieldset, .editor-actions, p, .task-history, [role="alert"]) { grid-column: 1 / -1; }
+.modal .register-form:has(#tk-title) .editor-field :is(input, select, textarea) { width: 100%; }
+@media (max-width: 599px) { .modal .register-form:has(#tk-title) { grid-template-columns: 1fr; } }

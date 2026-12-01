@@ -16,10 +16,13 @@ function Filter({ id, label, value, onChange, options }: { id: string; label: st
 }
 
 // Filters for both views; Sort applies to the table only.
-export default function TaskFilters({ view, owners, myUid, showSort, onChange }: { view: TaskView; owners: TaskOwner[]; myUid: string; showSort: boolean; onChange: (patch: Partial<TaskView>) => void }) {
+export default function TaskFilters({ view, owners, myUid, showSort, q, onQ, onChange }: {
+  view: TaskView; owners: TaskOwner[]; myUid: string; showSort: boolean; q: string; onQ: (q: string) => void; onChange: (patch: Partial<TaskView>) => void;
+}) {
   const ownerOptions = [[myUid, 'My tasks'], [UNASSIGNED, 'Unassigned'], ...owners.filter((o) => o.uid !== myUid).map((o) => [o.uid, o.name] as const)] as const;
   return (
     <div className="register-form">
+      <div className="editor-field"><label htmlFor="tf-search">Search</label><input id="tf-search" type="search" placeholder="Title, notes or owner" value={q} onChange={(e) => onQ(e.target.value)} /></div>
       <Filter id="tf-committee" label="Committee" value={view.committee} onChange={(committee) => onChange({ committee })} options={COMMITTEES} />
       <Filter id="tf-status" label="Status" value={view.status} onChange={(status) => onChange({ status })} options={STATUSES} />
       <Filter id="tf-owner" label="Owner" value={view.ownerUid} onChange={(ownerUid) => onChange({ ownerUid })} options={ownerOptions} />
