@@ -59,6 +59,7 @@ const AdminInsightsPage = lazy(() => import('./pages/AdminInsightsPage'));
 const AdminSitemapPage = lazy(() => import('./pages/AdminSitemapPage'));
 const AdminUsersPage = lazy(() => import('./pages/AdminUsersPage'));
 const AdminTreasurerPage = lazy(() => import('./pages/AdminTreasurerPage'));
+const AdminTasksPage = lazy(() => import('./pages/AdminTasksPage'));
 const loading = <main className="section"><div className="shell"><p>Loading…</p></div></main>;
 // Sub-page text, the search index and photo credits are big and per-page: load them on demand (initialJs budget).
 const SubPage = lazyPage(() => import('./pages/SubPage'));
@@ -156,6 +157,7 @@ export default function App() {
         <Route path="/admin/sitemap" element={<RouteErrorBoundary key="admin-sitemap"><Suspense fallback={loading}><AdminSitemapPage /></Suspense></RouteErrorBoundary>} />
         <Route path="/admin/audit" element={<RouteErrorBoundary key="admin-audit"><Suspense fallback={loading}><AdminAuditPage /></Suspense></RouteErrorBoundary>} />
         <Route path="/admin/users" element={<RouteErrorBoundary key="admin-users"><Suspense fallback={loading}><AdminUsersPage /></Suspense></RouteErrorBoundary>} />
+        <Route path="/admin/tasks" element={<RouteErrorBoundary key="admin-tasks"><Suspense fallback={loading}><AdminTasksPage /></Suspense></RouteErrorBoundary>} />
         <Route path="/admin/treasurer" element={<RouteErrorBoundary key="admin-treasurer"><Suspense fallback={loading}><AdminTreasurerPage /></Suspense></RouteErrorBoundary>} />
         <Route path="/admin/registrations" element={<RouteErrorBoundary key="admin-regs"><Suspense fallback={loading}><AdminRegistrationsPage /></Suspense></RouteErrorBoundary>} />
         <Route path="/admin/climbs/:id/sheet" element={<RouteErrorBoundary key="day-sheet"><Suspense fallback={loading}><ClimbDaySheetPage /></Suspense></RouteErrorBoundary>} />
