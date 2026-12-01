@@ -20,7 +20,9 @@ function Head({ eyebrow, title, intro }: { eyebrow?: string; title?: string; int
   );
 }
 
-function Table({ columns, rows, pageSize }: { columns: string[]; rows: string[][]; pageSize?: number }) {
+const headLabel = ({ title, eyebrow }: { title?: string; eyebrow?: string }) => title ?? eyebrow ?? 'Table';
+
+function Table({ columns, rows, pageSize, label }: { columns: string[]; rows: string[][]; pageSize?: number; label: string }) {
   // Page is tied to the rows it was picked for, so a new table (e.g. after navigating) starts at page 1.
   const [state, setState] = useState({ rows, page: 0 });
   const page = state.rows === rows ? state.page : 0;
@@ -30,7 +32,8 @@ function Table({ columns, rows, pageSize }: { columns: string[]; rows: string[][
   const shown = rows.slice(page * size, (page + 1) * size);
   return (
     <>
-      <div className="table-wrap">
+      {/* eslint-disable-next-line jsx-a11y/no-noninteractive-tabindex -- a scrollable region must be keyboard focusable */}
+      <div className="table-wrap" role="region" aria-label={label} tabIndex={0}>
         <table className="data-table">
           <thead><tr>{columns.map((c) => <th key={c} scope="col">{c}</th>)}</tr></thead>
           <tbody>
@@ -103,7 +106,7 @@ function Block({ block }: { block: ContentBlock }) {
         </ol>
       );
     case 'table':
-      return <Table columns={block.columns} rows={block.rows} pageSize={block.pageSize} />;
+      return <Table columns={block.columns} rows={block.rows} pageSize={block.pageSize} label={headLabel(block)} />;
     case 'timeline':
       return (
         <ol className="timeline">
