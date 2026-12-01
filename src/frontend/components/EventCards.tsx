@@ -59,7 +59,7 @@ export default function EventCards({ events, today, onOpen }: { events: Calendar
             </div>
             <div className="ev-actions">
               <button type="button" className="btn btn-primary" onClick={() => onOpen(e)}>Details</button>
-              <button type="button" className="btn" onClick={() => downloadIcs(eventCalendar(e, new Date()), calendarFileName(e.title))} aria-label={`Add ${e.title} to calendar`}>Add to calendar</button>
+              <button type="button" className="btn" onClick={() => downloadIcs(eventCalendar(e, new Date()), calendarFileName(e.title))} aria-label={`Add to calendar: ${e.title}`}>Add to calendar</button>
               <ShareButton event={e} />
             </div>
           </li>
