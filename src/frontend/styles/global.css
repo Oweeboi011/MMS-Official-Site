@@ -952,3 +952,7 @@ input[type="file"]::file-selector-button:hover { background: var(--ink-solid); }
   .task-table td, .task-table th { border-bottom: 0; padding: 4px 0; }
   .task-table td[data-label]::before { content: attr(data-label) ': '; font-weight: 700; }
 }
+
+.skip-link { position: absolute; left: .75rem; top: -4rem; z-index: 1000; padding: .6rem 1rem; border-radius: 8px; background: #fff; color: var(--navy); font-weight: 700; }
+.skip-link:focus { top: .75rem; outline: 3px solid var(--focus); outline-offset: 2px; }
+h1:focus { outline: none; }
