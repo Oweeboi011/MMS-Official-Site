@@ -22,4 +22,9 @@ describe('task assignment notice', () => {
   it('opens My tasks from the bell', () => {
     expect(siteLink('/account/tasks')).toBe('/account/tasks');
   });
+  it('uses the editor uid when the task has one, so two people with one name still get told', () => {
+    const named = { ...task, ownerName: 'Mark Reyes', updatedByName: 'Mark Reyes' };
+    expect(assignmentNotice(null, { ...named, updatedBy: 'other' }, 't1')?.userId).toBe('ana');
+    expect(assignmentNotice(null, { ...named, updatedBy: 'ana' }, 't1')).toBeNull();
+  });
 });

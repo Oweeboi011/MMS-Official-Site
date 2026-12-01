@@ -138,7 +138,7 @@ service cloud.firestore {
     function entryDataIsValid(f) {
       return f.keys().hasOnly(['date', 'endDate', 'place', 'kind', 'details', 'url', 'poster', 'section', 'body', 'mountain', 'region']) &&
         shortText(f, 'date', 10) && shortText(f, 'endDate', 10) && shortText(f, 'place', 200) && shortText(f, 'kind', 20) &&
-        shortText(f, 'details', 2000) && shortText(f, 'url', 500) && (!('url' in f) || f.url == '' || f.url.matches('^https://.*')) && shortText(f, 'section', 20) && shortText(f, 'body', 2000) &&
+        shortText(f, 'details', 2000) && shortText(f, 'url', 500) && (!('url' in f) || f.url == '' || f.url.lower().matches('^https://.*')) && shortText(f, 'section', 20) && shortText(f, 'body', 2000) &&
         shortText(f, 'mountain', 200) && shortText(f, 'region', 200) &&
         shortText(f, 'poster', 500) && (!('poster' in f) || f.poster == '' || f.poster.lower().matches('^https://.*'));
     }
@@ -182,10 +182,11 @@ service cloud.firestore {
       return d.get(k, '') == '' || (d[k] is string && d[k].matches('^20[23][0-9]-(0[1-9]|1[0-2])-(0[1-9]|[12][0-9]|3[01])$'));
     }
     function taskIsValid(d) {
-      return d.keys().hasOnly(['title', 'committee', 'status', 'ownerUid', 'ownerName', 'startDate', 'dueDate', 'notes', 'checklist', 'repeat', 'link', 'updatedByName', 'createdBy', 'createdAt', 'updatedAt']) &&
+      return d.keys().hasOnly(['title', 'committee', 'status', 'ownerUid', 'ownerName', 'startDate', 'dueDate', 'notes', 'checklist', 'repeat', 'link', 'updatedByName', 'updatedBy', 'createdBy', 'createdAt', 'updatedAt']) &&
         d.committee in ['execom', 'tcom'] && d.get('repeat', '') in ['', 'weekly', 'monthly'] && d.status in ['todo', 'doing', 'blocked', 'done'] &&
         text(d, 'title', 1, 200) && shortText(d, 'ownerUid', 128) && shortText(d, 'ownerName', 200) && shortText(d, 'notes', 2000) &&
         shortText(d, 'checklist', 2000) && shortText(d, 'updatedByName', 200) && shortText(d, 'link', 300) &&
+        (!('updatedBy' in d) || d.updatedBy == request.auth.uid) &&
         (d.get('link', '') == '' || d.link.matches('^(https://[^ ]+|/[^/ ][^ ]*|/)$')) &&
         isoDate(d, 'startDate') && isoDate(d, 'dueDate') &&
         (d.get('startDate', '') == '' || d.get('dueDate', '') == '' || d.startDate <= d.dueDate);
@@ -790,6 +791,47 @@ service cloud.firestore {
       allow write: if false;
     }
 
+    // Group chat (ADR 0014). Committee rooms have no document: the room id is the group. Admin-made groups list their members.
+    function chatRoomOpen(roomId) {
+      return isAdmin() || (roomId in ['bot', 'execom', 'tcom'] && hasGroup(roomId)) ||
+        (exists(/databases/$(database)/documents/chatRooms/$(roomId)) &&
+          request.auth.uid in get(/databases/$(database)/documents/chatRooms/$(roomId)).data.memberUids);
+    }
+    // The sender's name is their profile name, or their email's first part when the profile has none: no posting as someone else.
+    function chatNameIsMine(name) {
+      let profile = get(/databases/$(database)/documents/users/$(request.auth.uid)).data.get('name', '');
+      return name is string && (name == profile ||
+        (profile == '' && request.auth.token.email is string && name == request.auth.token.email.split('@')[0]));
+    }
+    match /chatRooms/{roomId} {
+      allow read: if isSignedIn() && (isAdmin() || request.auth.uid in resource.data.memberUids);
+      allow create, update: if isAdmin() && !(roomId in ['bot', 'execom', 'tcom']) &&
+        request.resource.data.keys().hasOnly(['name', 'memberUids', 'createdBy', 'updatedAt']) &&
+        text(request.resource.data, 'name', 1, 80) && request.resource.data.memberUids is list &&
+        request.resource.data.memberUids.size() >= 2 && request.resource.data.memberUids.size() <= 100 &&
+        shortText(request.resource.data, 'createdBy', 128) && request.resource.data.updatedAt == request.time;
+      allow delete: if isAdmin();
+      match /messages/{msgId} {
+        allow read: if isSignedIn() && chatRoomOpen(roomId);
+        allow create: if isSignedIn() && chatRoomOpen(roomId) &&
+          request.resource.data.keys().hasOnly(['uid', 'name', 'text', 'createdAt', 'updatedAt', 'expireAt', 'edited', 'removed', 'reactions']) &&
+          request.resource.data.uid == request.auth.uid && text(request.resource.data, 'text', 1, 2000) &&
+          chatNameIsMine(request.resource.data.name) && request.resource.data.createdAt == request.time &&
+          request.resource.data.updatedAt == request.time && request.resource.data.expireAt is timestamp &&
+          request.resource.data.edited == false && request.resource.data.removed == false && request.resource.data.reactions == {};
+        // Own edit or removal; an admin's removal; or anyone in the room changing only their own reaction.
+        allow update: if isSignedIn() && chatRoomOpen(roomId) && request.resource.data.updatedAt == request.time && (
+          (resource.data.uid == request.auth.uid && resource.data.removed == false && affected().hasOnly(['text', 'edited', 'removed', 'updatedAt']) &&
+            ((request.resource.data.removed == true && request.resource.data.text == '') ||
+             (request.resource.data.removed == false && request.resource.data.edited == true && text(request.resource.data, 'text', 1, 2000)))) ||
+          (isAdmin() && affected().hasOnly(['text', 'removed', 'updatedAt']) && request.resource.data.removed == true && request.resource.data.text == '') ||
+          (affected().hasOnly(['reactions', 'updatedAt']) && request.resource.data.reactions is map &&
+            request.resource.data.reactions.diff(resource.data.reactions).affectedKeys().hasOnly([request.auth.uid]) &&
+            (!(request.auth.uid in request.resource.data.reactions) ||
+              request.resource.data.reactions[request.auth.uid] in ['👍', '❤️', '😂', '😮', '😢', '🙏'])));
+        allow delete: if false; // the TTL policy on expireAt removes old messages
+      }
+    }
     match /notifications/{notifId} {
       allow read: if isSignedIn() && (isOwner(resource.data.userId) || isAdmin());
       // Only the read flag may be toggled by the owner; everything else is

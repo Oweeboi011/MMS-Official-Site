@@ -20,6 +20,7 @@ export default function AccountTabs() {
       {TABS.map((t) => <NavLink key={t.to} to={t.to} end>{t.label}</NavLink>)}
       {content && <NavLink to="/account/content" end>Page content</NavLink>}
       {tasks && <NavLink to="/account/tasks" end>Tasks</NavLink>}
+      {person !== null && <NavLink to="/account/chat" end>Chats</NavLink>}
     </nav>
   );
 }

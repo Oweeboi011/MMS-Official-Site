@@ -23,6 +23,7 @@ function OwnerField({ choices, committee, ownerUid, onPick }: { choices: TaskOwn
         {others.length > 0 && <optgroup label="Other people">{options(others)}</optgroup>}
       </select>
       {picked && !inside(picked) && <p className="climb-muted">{picked.name} is not in {label}.</p>}
+      {picked?.canSeeTasks === false && <p className="climb-notice" role="note">{picked.name} can’t open the task tracker yet. Add them to a committee under Committee members so they can see this task.</p>}
     </div>
   );
 }

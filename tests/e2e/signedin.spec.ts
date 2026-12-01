@@ -114,3 +114,22 @@ test.describe('dark mode', () => {
     expect(await violations(page)).toEqual([]);
   });
 });
+
+test('an ExeCom member chats in the committee room, reacts, and the chat passes axe', async ({ page }) => {
+  const email = await seedUser('chat', ['execom']);
+  await signIn(page, email);
+  await expect(page.getByRole('button', { name: 'New task' })).toBeVisible({ timeout: 30_000 });
+  await page.goto('/account/chat');
+  await page.getByRole('button', { name: /ExeCom/ }).click();
+  const box = page.getByLabel('Message ExeCom');
+  await box.fill('Briefing at 7 pm');
+  await box.press('Enter');
+  await expect(page.locator('.chat-bubble', { hasText: 'Briefing at 7 pm' })).toBeVisible();
+  await expect(box).toHaveValue('');
+  await page.getByRole('button', { name: 'React' }).click();
+  await page.getByRole('button', { name: '🙏' }).click();
+  await expect(page.getByRole('button', { name: '🙏 1, yours: remove' })).toBeVisible();
+  expect(await violations(page)).toEqual([]);
+  await page.reload();
+  await expect(page.locator('.chat-bubble', { hasText: 'Briefing at 7 pm' })).toBeVisible({ timeout: 15_000 });
+});

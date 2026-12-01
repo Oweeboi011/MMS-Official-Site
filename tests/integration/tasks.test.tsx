@@ -592,6 +592,16 @@ describe('task tracker table', () => {
       expect(calls.limits.length).toBeGreaterThan(before);
     });
 
+    it('fills the project when adding inside a project lane', async () => {
+      renderAt('/admin/tasks');
+      await screen.findByText('Book venue', {}, { timeout: 5000 });
+      fireEvent.change(screen.getByLabelText('Group by'), { target: { value: 'project' } });
+      fireEvent.click(screen.getAllByRole('button', { name: '+ Add task to To do' })[0]);
+      fireEvent.click(screen.getByRole('button', { name: 'More options' }));
+      const panel = await screen.findByRole('dialog', { name: 'New task' });
+      expect(within(panel).getByLabelText('Related link')).toHaveValue('/activities/open-climbs');
+    });
+
     it('fills the person when adding inside their lane', async () => {
       renderAt('/admin/tasks');
       await screen.findByText('Book venue', {}, { timeout: 5000 });
