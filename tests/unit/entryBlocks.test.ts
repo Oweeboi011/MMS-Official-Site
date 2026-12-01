@@ -16,7 +16,7 @@ describe('entryBlocks', () => {
   it('turns calendar entries into calendar events with a labelled type', () => {
     const [block] = entryBlocks('/activities/calendar', [doc('B', { date: '2026-12-12', endDate: '2026-12-13', kind: 'event' }), doc('A', { date: '2026-12-05', kind: 'climb', place: 'Tanay' }), doc('No date', { kind: 'event' })]);
     expect(block).toMatchObject({ type: 'calendar', events: [
-      { start: '2026-12-12', end: '2026-12-13', title: 'B', kind: 'Club event' },
+      { start: '2026-12-12', end: '2026-12-13', title: 'B', kind: 'Organization' },
       { start: '2026-12-05', title: 'A', kind: 'Climb or hike', detail: 'Tanay' },
     ] });
     expect((block as { events: unknown[] }).events).toHaveLength(2);
