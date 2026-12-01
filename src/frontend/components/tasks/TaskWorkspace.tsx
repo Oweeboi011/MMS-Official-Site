@@ -121,7 +121,7 @@ const isStale = (owners: TaskOwner[] | null, t: Task) => owners !== null && Bool
 export default function TaskWorkspace({ account, scope, firstMode, ownersFrom }: { account: Account; scope: string; firstMode: TaskMode; ownersFrom: 'groups' | 'accounts' }) {
   const [max, setMax] = useState(TASK_LIMIT);
   const load = useCallback(() => loadTasks(max), [max]);
-  const { rows, message, busy, run, reload } = useAdminList(load);
+  const { rows, message, busy, run, reload, quick } = useAdminList(load);
   const [q, setQ] = useState('');
   const [keepDone, setKeepDone] = useState(false);
   const [openedAt] = useState(() => Date.now()); // "done long ago" is judged from when the page opened
@@ -145,7 +145,8 @@ export default function TaskWorkspace({ account, scope, firstMode, ownersFrom }:
   const { shown, hidden } = shownTasks(visible, view, q, hidesOldDone(mode, keepDone), openedAt);
   const reminder = reminderText(visible, account.uid, manilaToday());
   const set = (patch: Partial<TaskView>) => setStored((s) => ({ ...s, view: { ...s.view, ...patch } }));
-  const change = (t: Task, patch: Partial<ReturnType<typeof taskInput>>) => void run(() => saveTask(account, { ...taskInput(t), ...patch }, t.id, t));
+  const change = (t: Task, patch: Partial<TaskInput>) =>
+    void quick((all) => all.map((r) => (r.id === t.id ? { ...r, ...patch, updatedAt: Date.now() } : r)), () => saveTask(account, { ...taskInput(t), ...patch }, t.id, t));
   return (
     <div className="task-main">
         <Hints reminder={reminder} onMine={() => set({ ownerUid: account.uid, committee: '', status: '' })} />
