@@ -23,8 +23,9 @@ export default function ClimbPhotos({ photos, title }: { photos: string[]; title
         ))}
       </div>
       {open !== null && (
+        // eslint-disable-next-line jsx-a11y/no-noninteractive-element-interactions -- arrow keys from the buttons inside bubble up here
         <div className="lightbox" role="dialog" aria-modal="true" aria-label={`${title} photo ${open + 1} of ${photos.length}`} onKeyDown={onKey}>
-          <img src={photos[open]} alt={`${title} photo ${open + 1}`} />
+          <img src={photos[open]} alt={`${title}, ${open + 1} of ${photos.length}`} />
           <div className="lightbox-bar">
             {photos.length > 1 && <button type="button" className="btn" onClick={() => step(-1)} aria-label="Previous photo">‹</button>}
             <button ref={close} type="button" className="btn btn-primary" onClick={() => setOpen(null)}>Close</button>
