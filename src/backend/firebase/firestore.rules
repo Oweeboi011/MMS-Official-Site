@@ -143,7 +143,7 @@ service cloud.firestore {
     }
     function contentEntryIsValid(d) {
       return d.keys().hasOnly(['page', 'title', 'data', 'status', 'submittedBy', 'submittedByName', 'reviewedBy', 'note', 'createdAt', 'updatedAt', 'publishedAt']) &&
-        d.page in ['calendar', 'media', 'membership', 'trails', 'destinations'] &&
+        d.page in ['calendar', 'media', 'membership', 'trails', 'destinations', 'about'] &&
         d.status in ['draft', 'pending', 'published', 'rejected'] &&
         d.data is map && text(d, 'title', 1, 200) && shortText(d, 'note', 500);
     }

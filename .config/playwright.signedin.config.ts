@@ -5,7 +5,7 @@ import { defineConfig, devices } from '@playwright/test';
 const PORT = 4174;
 export default defineConfig({
   testDir: '../tests/e2e',
-  testMatch: 'signedin.spec.ts',
+  testMatch: ['signedin.spec.ts', 'signedin-pages.spec.ts'],
   outputDir: '../test-results',
   workers: 1,
   retries: process.env.CI ? 1 : 0,
