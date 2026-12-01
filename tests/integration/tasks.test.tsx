@@ -341,6 +341,23 @@ describe('task tracker table', () => {
       expect(screen.getByRole('table', { name: 'Tasks' })).toBeInTheDocument();
     });
 
+    it('can group the bars into lanes per person instead of per committee', async () => {
+      const timeline = await openTimeline();
+      const group = screen.getByLabelText('Group by');
+      expect(group).toHaveValue('committee');
+      expect(within(group).queryByRole('option', { name: 'No grouping' })).not.toBeInTheDocument();
+      fireEvent.change(group, { target: { value: 'owner' } });
+      expect(within(timeline).getByRole('heading', { name: 'Ana' })).toBeInTheDocument();
+      expect(within(timeline).getByRole('heading', { name: 'Unassigned' })).toBeInTheDocument();
+      expect(within(timeline).queryByRole('heading', { name: 'ExeCom' })).not.toBeInTheDocument();
+    });
+
+    it('draws how much of a checklist is done inside the bar', async () => {
+      const timeline = await openTimeline();
+      const bars = within(timeline).getAllByRole('button', { name: /^Move / });
+      expect(bars.every((b) => b.hasAttribute('data-progress'))).toBe(true);
+    });
+
     it('shows today, a legend and zoom', async () => {
       const timeline = await openTimeline();
       expect(within(timeline).getByRole('img', { name: /^Today, \d{4}-\d{2}-\d{2}$/ })).toBeInTheDocument();

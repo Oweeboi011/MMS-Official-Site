@@ -1,5 +1,6 @@
-import { useRef, useState, type KeyboardEvent, type PointerEvent } from 'react';
-import { dragDays, todayMarker } from '../../data/taskExtras';
+import { useRef, useState, type CSSProperties, type KeyboardEvent, type PointerEvent } from 'react';
+import { boardLanes, type GroupBy } from '../../data/taskBoard';
+import { dragDays, parseChecklist, todayMarker } from '../../data/taskExtras';
 import { COMMITTEES, STATUSES, isOverdue, timelineOf, type Task } from '../../data/tasks';
 import DueNote from './DueNote';
 
@@ -25,6 +26,12 @@ function Meta({ task, today, busy, onEdit }: { task: Task; today: string; busy: 
   );
 }
 
+// Share of the checklist that is ticked (0 when there is none); drawn as a darker fill inside the bar.
+function progressOf(task: Task): number {
+  const items = parseChecklist(task.checklist);
+  return items.length ? Math.round((items.filter((i) => i.done).length / items.length) * 100) : 0;
+}
+
 interface BarProps { task: Task; left: number; width: number; from: string; to: string; busy: boolean; trackRef: { current: HTMLDivElement | null }; onMove: (t: Task, days: number) => void }
 
 // Moves with the arrow keys (1 day, Shift = 7) or by dragging; both end in the same date change.
@@ -45,8 +52,9 @@ function BarHandle({ task, left, width, from, to, busy, trackRef, onMove }: BarP
   };
   return (
     <span
-      className={`tl-bar is-${task.status} is-${task.committee}`} style={{ left: `${left}%`, width: `${width}%` }}
+      className={`tl-bar is-${task.status} is-${task.committee}`} style={{ left: `${left}%`, width: `${width}%`, '--p': progressOf(task) } as CSSProperties}
       role="button" tabIndex={busy ? -1 : 0} aria-disabled={busy} aria-label={`Move ${task.title}: arrow keys change its dates by a day, Shift by a week`}
+      data-progress={progressOf(task)}
       onKeyDown={key} onPointerDown={(e) => { startX.current = e.clientX; e.currentTarget.setPointerCapture?.(e.pointerId); }} onPointerUp={up} onPointerCancel={() => { startX.current = null; }}
     />
   );
@@ -61,12 +69,17 @@ function Legend() {
   );
 }
 
-// Bars run from start to due on one shared scale; the text beside each bar carries the same facts for screen readers.
-export default function TaskTimeline({ tasks, today, busy, onEdit, onMove }: { tasks: Task[]; today: string; busy: boolean; onEdit: (t: Task) => void; onMove: (t: Task, days: number) => void }) {
+// A Gantt chart: task names stay on the left while the chart scrolls; bars run from start to due on one shared scale,
+// with the text beside each bar carrying the same facts for screen readers. Lanes follow Group by (committee or person).
+export default function TaskTimeline({ tasks, today, busy, groupBy = 'committee', onEdit, onMove }: {
+  tasks: Task[]; today: string; busy: boolean; groupBy?: GroupBy; onEdit: (t: Task) => void; onMove: (t: Task, days: number) => void;
+}) {
   const tl = timelineOf(tasks);
   const [zoom, setZoom] = useState(1);
   const trackRef = useRef<HTMLDivElement | null>(null);
   const now = todayMarker(tl.from, tl.to, today);
+  const bars = new Map(tl.groups.flatMap((g) => g.bars).map((b) => [b.task.id, b]));
+  const lanes = boardLanes(tasks.filter((t) => bars.has(t.id)), groupBy === 'none' ? 'committee' : groupBy);
   return (
     <section className="tl" aria-label="Timeline">
       {tl.from && (
@@ -78,23 +91,30 @@ export default function TaskTimeline({ tasks, today, busy, onEdit, onMove }: { t
       )}
       <Legend />
       <div className="tl-scroll">
-        <div className="tl-inner" style={{ width: `${zoom * 100}%` }}>
+        <div className="tl-inner gantt" style={{ width: `${zoom * 100}%` }}>
           {tl.months.length > 0 && (
-            <div className="tl-axis" aria-hidden="true">
-              {tl.months.map((m) => <span key={m.label} style={{ left: `${m.left}%` }}>{m.label}</span>)}
-            </div>
+            <>
+              <div className="gantt-head" aria-hidden="true">
+                <span className="gantt-corner">Task</span>
+                <div className="tl-axis">{tl.months.map((m) => <span key={m.label} style={{ left: `${m.left}%` }}>{m.label}</span>)}</div>
+              </div>
+              <div className="gantt-grid" aria-hidden="true">{tl.months.map((m) => <span key={m.label} style={{ left: `${m.left}%` }} />)}</div>
+            </>
           )}
-          {now !== null && <div className="tl-today" style={{ left: `${now}%` }} role="img" aria-label={`Today, ${today}`} />}
-          {tl.groups.map((g) => (
-            <div key={g.committee}>
-              <h2>{g.label}</h2>
+          {now !== null && <div className="tl-today" style={{ left: `calc(var(--name) + (100% - var(--name)) * ${now / 100})` } as CSSProperties} role="img" aria-label={`Today, ${today}`} />}
+          {lanes.map((lane) => (
+            <div key={lane.key}>
+              <h2 className="gantt-lane">{lane.label}</h2>
               <ul className="tl-rows">
-                {g.bars.map((b) => (
-                  <li key={b.task.id} className="tl-row">
-                    <Meta task={b.task} today={today} busy={busy} onEdit={onEdit} />
-                    <div className="tl-track" ref={trackRef}><BarHandle task={b.task} left={b.left} width={b.width} from={tl.from} to={tl.to} busy={busy} trackRef={trackRef} onMove={onMove} /></div>
-                  </li>
-                ))}
+                {lane.tasks.map((task) => {
+                  const b = bars.get(task.id);
+                  return b && (
+                    <li key={task.id} className="tl-row">
+                      <Meta task={task} today={today} busy={busy} onEdit={onEdit} />
+                      <div className="tl-track" ref={trackRef}><BarHandle task={task} left={b.left} width={b.width} from={tl.from} to={tl.to} busy={busy} trackRef={trackRef} onMove={onMove} /></div>
+                    </li>
+                  );
+                })}
               </ul>
             </div>
           ))}
@@ -104,7 +124,7 @@ export default function TaskTimeline({ tasks, today, busy, onEdit, onMove }: { t
         <div>
           <h2>No dates yet</h2>
           <ul className="tl-rows">
-            {tl.undated.map((t) => <li key={t.id} className="tl-row"><Meta task={t} today={today} busy={busy} onEdit={onEdit} /></li>)}
+            {tl.undated.map((t) => <li key={t.id} className="tl-row is-undated"><Meta task={t} today={today} busy={busy} onEdit={onEdit} /></li>)}
           </ul>
         </div>
       )}
