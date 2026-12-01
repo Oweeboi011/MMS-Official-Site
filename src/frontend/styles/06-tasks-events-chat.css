@@ -44,7 +44,7 @@
 .tl-controls .tl-legend { margin: 0; }
 .gantt .tl-meta { display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: center; gap: 1px 6px; padding: 6px 8px; }
 .gantt .tl-meta > * { grid-column: 1; min-width: 0; }
-.gantt .tl-meta > .tl-title { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.gantt .tl-meta > .tl-title { white-space: normal; overflow-wrap: anywhere; line-height: 1.25; } /* the whole name, wrapped */
 .gantt .tl-meta > button { grid-column: 2; grid-row: 1 / span 2; align-self: center; min-height: 30px; padding: 0 10px; }
 .gantt .tl-meta > .climb-muted { font-size: .72rem; line-height: 1.25; }
 .gantt .tl-row { min-height: 52px; }
@@ -219,3 +219,9 @@
 .tracker th small { font-weight: 400; }
 .tracker-override { display: block; margin-top: 4px; font-size: .8rem; white-space: nowrap; }
 .trainee-matches { flex-basis: 100%; margin: 0; padding: 0; list-style: none; display: grid; gap: 4px; }
+
+/* Status on a card: a small coloured pill (still a select, so keyboard and screen readers can change it). */
+.board-card .board-status { justify-self: start; width: auto; min-height: 30px; padding: 2px 30px 2px 12px; border: 0; border-radius: 999px; background-color: #c4c4c4; color: #171913; font-size: .78rem; font-weight: 800; }
+.board-card .board-status[data-status="doing"] { background-color: #fdab3d; }
+.board-card .board-status[data-status="blocked"] { background-color: #c4314b; color: #fff; }
+.board-card .board-status[data-status="done"] { background-color: #00c875; }
