@@ -118,6 +118,7 @@ button { font: inherit; }
 
 .ticker { overflow: hidden; color: #fff; background: var(--red); border-block: 1px solid rgba(255,255,255,.2); }
 .ticker-track { width: max-content; display: flex; gap: 42px; padding: 13px 0; animation: track 24s linear infinite; font-size: .75rem; font-weight: 900; letter-spacing: .13em; text-transform: uppercase; }
+.ticker:hover .ticker-track { animation-play-state: paused; }
 @keyframes track { to { transform: translateX(-50%); } }
 
 .intro-grid { display: grid; gap: 24px; }
@@ -351,6 +352,7 @@ footer { padding: 44px 0 95px; color: rgba(255,255,255,.72); background: #09121b
 @media (prefers-reduced-motion: reduce) {
   html { scroll-behavior: auto; }
   *, *::before, *::after { animation-duration: .01ms !important; animation-iteration-count: 1 !important; transition-duration: .01ms !important; }
+  .ticker-track { animation: none; } /* the scrolling banner stands still */
 }
 
 /* About */

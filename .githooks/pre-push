@@ -1,0 +1,3 @@
+#!/bin/sh
+# Typecheck before a push (a few seconds); CI repeats it. Never bypass with --no-verify.
+npm run typecheck || exit 1

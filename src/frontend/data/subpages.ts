@@ -309,7 +309,7 @@ export const subpageContent: Record<string, ContentBlock[]> = {
   // ── Activities ─────────────────────────────────────────────
   '/activities/calendar': [
     {
-      type: 'calendar', eyebrow: 'Q4 2026', title: 'Calendar of activities.',
+      type: 'calendar', eyebrow: 'Q4 2026 & 2027 training season', title: 'Calendar of activities.',
       events: [
         { start: '2026-10-10', end: '2026-10-11', title: 'Mt. Marami open climb', kind: 'Climb', detail: 'Members & guests' },
         { start: '2026-10-17', title: 'BMCM 32 orientation', kind: 'Training', detail: 'Applicants' },
@@ -323,6 +323,21 @@ export const subpageContent: Record<string, ContentBlock[]> = {
         { start: '2026-12-05', title: 'School supply drive: Tanay, Rizal', kind: 'Outreach', detail: 'Everyone' },
         { start: '2026-12-12', end: '2026-12-13', title: 'Nasugbu Trilogy', kind: 'Climb', detail: 'Members & guests' },
         { start: '2026-12-19', title: 'MMS Christmas party & awards night', kind: 'Club', detail: 'Members' },
+        { start: '2027-01-03', title: 'BMCM Orientation', kind: 'Training', detail: 'Venue to be announced' },
+        { start: '2027-01-16', end: '2027-01-17', title: 'Basic Mountaineering Course Proper', kind: 'Training', detail: 'Nature Discovery Camp, Tagaytay City' },
+        { start: '2027-01-23', title: 'Basic Life Support (BLS) and First Aid Response', kind: 'Training', detail: 'Powerlink, Roxas Boulevard, City of Manila' },
+        { start: '2027-02-06', end: '2027-02-07', title: 'First Minor Training Hike, Map Reading, Orienteering, and Team Building', kind: 'Training', detail: 'Mt. Marami, Maragondon, Cavite' },
+        { start: '2027-02-20', end: '2027-02-21', title: 'Second Minor Training Hike and Cook Fest', kind: 'Training', detail: 'Mt. Polis, Bauko, Mountain Province' },
+        { start: '2027-03-06', end: '2027-03-07', title: 'Third Minor Training Hike and Night Trek', kind: 'Training', detail: 'Mt. Lantik, Nasugbu, Batangas' },
+        { start: '2027-03-13', title: 'MMS 33rd Foundation Anniversary', kind: 'Club', detail: 'Venue to be announced' },
+        { start: '2027-03-20', title: 'Indoor Wall Climb', kind: 'Training', detail: 'Power-up Alabang, Muntinlupa City' },
+        { start: '2027-04-03', end: '2027-04-04', title: 'First Major Training Hike', kind: 'Training', detail: 'Mt. Purgatory, Bokod, Benguet' },
+        { start: '2027-04-10', end: '2027-04-11', title: 'Outdoor Rappelling and Rock Climb', kind: 'Training', detail: 'Wawa, Rodriguez, Rizal' },
+        { start: '2027-04-24', end: '2027-04-25', title: 'Second Major Training Hike', kind: 'Training', detail: 'Mt. Kalawitan, Sabangan, Mountain Province' },
+        { start: '2027-05-08', end: '2027-05-09', title: 'Panagbangi MMS 2027 Sportsfest', kind: 'Club', detail: 'JE Camp, Tanay, Rizal' },
+        { start: '2027-05-22', end: '2027-05-23', title: 'Panagbangi MMS 2027 Beachineering', kind: 'Club', detail: 'Beach in Batangas' },
+        { start: '2027-06-05', end: '2027-06-06', title: 'BMCM Graduation Program and Rites', kind: 'Training', detail: 'Batch 2027 choice of venue' },
+        { start: '2027-12-04', title: 'Oath Taking (MMS Christmas Party)', kind: 'Club', detail: 'Venue to be announced. Induction rites happen during open climbs, Jul–Dec 2027' },
       ],
     },
   ],
