@@ -952,3 +952,48 @@ input[type="file"]::file-selector-button:hover { background: var(--ink-solid); }
   .task-table td, .task-table th { border-bottom: 0; padding: 4px 0; }
   .task-table td[data-label]::before { content: attr(data-label) ': '; font-weight: 700; }
 }
+
+/* Activity calendar: month grid, picked-day list and timeline. Colour only decorates; every kind is also written out. */
+.kind-climb, .kind-climb-or-hike { --k: var(--green); }
+.kind-training { --k: var(--navy); }
+.kind-conservation { --k: #2a7f86; }
+.kind-special { --k: var(--gold); }
+.kind-outreach { --k: var(--red); }
+.kind-club, .kind-club-event { --k: #7a4fa0; }
+.cal-bar { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin-bottom: 12px; }
+.cal-bar h3 { margin: 0; font-size: 1.3rem; }
+.cal-bar .chip { min-width: 44px; min-height: 40px; }
+.cal-grid { width: 100%; table-layout: fixed; border-collapse: collapse; background: var(--surface); }
+.cal-grid th { padding: 8px 0; color: var(--muted); font-size: .72rem; font-weight: 850; letter-spacing: .08em; text-transform: uppercase; text-align: center; }
+.cal-grid td { padding: 0; border: 1px solid var(--line); vertical-align: top; }
+.cal-day-btn { display: flex; flex-direction: column; align-items: flex-start; gap: 3px; width: 100%; min-height: 52px; padding: 6px; border: 0; background: transparent; color: var(--ink); font: inherit; text-align: left; cursor: pointer; }
+.cal-day-btn:hover { background: var(--row-hover); }
+.cal-day-btn:focus-visible { outline: 3px solid var(--focus); outline-offset: -3px; }
+.cal-day-btn.is-selected { box-shadow: inset 0 0 0 3px var(--focus); }
+.is-outside .cal-day-btn { color: var(--muted); background: var(--paper); }
+.cal-num { font-weight: 800; font-size: .9rem; }
+.is-today .cal-num { padding: 0 7px; border-radius: 999px; background: var(--navy); color: #fff; }
+.cal-chip { display: block; width: 100%; padding: 2px 6px; border-left: 4px solid var(--k, var(--muted)); border-radius: 4px; background: var(--paper); color: var(--ink); font-size: .72rem; line-height: 1.3; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.cal-more { color: var(--muted); font-size: .7rem; font-weight: 700; }
+.cal-count { display: none; min-width: 22px; padding: 1px 6px; border-radius: 999px; background: var(--navy); color: #fff; font-size: .72rem; font-weight: 800; text-align: center; }
+@media (max-width: 759px) {
+  .cal-chip, .cal-more { display: none; }
+  .cal-count { display: inline-block; }
+}
+@media (min-width: 760px) { .cal-day-btn { min-height: 104px; } }
+.cal-day { margin-top: 18px; padding: 16px 18px; border: 1px solid var(--line); border-radius: 16px; background: var(--surface); }
+.cal-day h3 { margin: 0 0 8px; font-size: 1.1rem; }
+.cal-day p { margin: 0; color: var(--muted); }
+.cal-day ul { margin: 0; padding: 0; list-style: none; }
+.cal-day li { margin: 8px 0 0; padding-left: 10px; border-left: 4px solid var(--k, var(--muted)); }
+.cal-heading { margin: 36px 0 4px; font-size: 1.4rem; }
+.cal-timeline h4 { margin: 22px 0 8px; color: var(--muted); font-size: .8rem; font-weight: 850; letter-spacing: .1em; text-transform: uppercase; }
+.cal-timeline ol { margin: 0; padding: 0 0 0 20px; list-style: none; border-left: 2px solid var(--line-strong); }
+.cal-timeline li { position: relative; display: grid; grid-template-columns: 8rem 1fr; gap: 4px 14px; padding: 10px 0; }
+.cal-timeline li::before { content: ""; position: absolute; left: -28px; top: 16px; width: 12px; height: 12px; border-radius: 50%; background: var(--k, var(--muted)); border: 2px solid var(--paper); }
+.cal-when { font-weight: 800; white-space: nowrap; }
+.cal-what { display: grid; gap: 4px; }
+.cal-tags { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 10px; color: var(--muted); font-size: .88rem; }
+.cal-timeline li.is-past .cal-when, .cal-timeline li.is-past strong { color: var(--muted); font-weight: 600; }
+.cal-next { padding: 2px 9px; border-radius: 999px; background: var(--gold); color: #171913; font-size: .72rem; font-weight: 850; letter-spacing: .06em; text-transform: uppercase; }
+@media (max-width: 559px) { .cal-timeline li { grid-template-columns: 1fr; } }

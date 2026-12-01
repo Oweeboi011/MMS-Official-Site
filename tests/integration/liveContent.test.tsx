@@ -37,7 +37,7 @@ describe('pages read site content from Firestore', () => {
 
   it('keeps the sample calendar while nothing is published', async () => {
     renderAt('/activities/calendar');
-    expect(await screen.findByText('Mt. Marami open climb')).toBeInTheDocument(); // sample while nothing is published
+    expect((await screen.findAllByText('Mt. Marami open climb')).length).toBeGreaterThan(0); // sample while nothing is published
   });
 
   it('replaces the sample calendar when entries are published', async () => {
@@ -46,8 +46,8 @@ describe('pages read site content from Firestore', () => {
       { title: 'Training day', data: { date: '2026-12-05', kind: 'training' } },
     ];
     renderAt('/activities/calendar');
-    expect(await screen.findByText('Pulag climb')).toBeInTheDocument();
-    expect(screen.getByText('Dec 12–13')).toBeInTheDocument();
+    expect((await screen.findAllByText('Pulag climb')).length).toBeGreaterThan(0);
+    expect(screen.getAllByText('Dec 12–13').length).toBeGreaterThan(0);
     expect(screen.queryByText('Mt. Marami open climb')).not.toBeInTheDocument();
   });
 
