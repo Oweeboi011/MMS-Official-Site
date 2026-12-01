@@ -7,6 +7,8 @@ import NotificationsHost from './components/NotificationsHost';
 import RouteErrorBoundary from './components/RouteErrorBoundary';
 import { lazyPage, preloadPages } from './components/lazyPage';
 import ScrollManager from './components/ScrollManager';
+import RouteFocus from './components/RouteFocus';
+import SkipLink from './components/SkipLink';
 import PageViews from './components/PageViews';
 import About from './components/About';
 import Faq from './components/Faq';
@@ -103,7 +105,9 @@ export default function App() {
   usePrefetchPages();
   return (
     <>
+      <SkipLink />
       <ScrollManager />
+      <RouteFocus />
       <PageViews />
       {/* Rendered at the root so the fixed nav sits above every page section. */}
       <Nav />
