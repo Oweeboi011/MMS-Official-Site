@@ -54,10 +54,12 @@ export default function CalendarGrid({ events, month, today, selected, onSelect,
                         onClick={() => onSelect(day)}
                       >
                         <span className="cal-num">{Number(day.slice(8))}</span>
+                      </button>
+                      <div className="cal-things">
                         {list.slice(0, MAX_CHIPS).map((e) => <span key={e.title} className={`cal-chip ${kindClass(e.kind)}`} aria-hidden="true">{e.title}</span>)}
                         {list.length > MAX_CHIPS && <span className="cal-more" aria-hidden="true">+{list.length - MAX_CHIPS} more</span>}
                         {list.length > 0 && <span className="cal-count" aria-hidden="true">{list.length}</span>}
-                      </button>
+                      </div>
                     </td>
                   );
                 })}
