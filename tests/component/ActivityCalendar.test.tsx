@@ -156,6 +156,8 @@ describe('ActivityCalendar', () => {
 
   it('shows a small poster in the day list that opens the event', () => {
     render(<ActivityCalendar events={[{ start: '2026-11-20', title: 'Poster night', kind: 'Organization', poster: 'https://x.org/p.jpg' }]} />);
+    expect(document.querySelector('.cal-chip img')).toHaveAttribute('src', 'https://x.org/p.jpg'); // month grid, wide screens
+    expect(document.querySelector('.cal-cell-poster')).toHaveAttribute('src', 'https://x.org/p.jpg'); // month grid, phones
     const thumb = within(document.querySelector('.cal-day') as HTMLElement).getByRole('button', { name: 'Details: Poster night' });
     expect(thumb.querySelector('img')).toHaveAttribute('src', 'https://x.org/p.jpg');
     fireEvent.click(thumb);
