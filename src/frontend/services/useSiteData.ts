@@ -1,7 +1,9 @@
 import { useEffect, useState } from 'react';
+import { glossary } from '../data/glossary';
+import { termPattern } from '../lib/terms';
 import { announcements, faqs, gallery, officers, openClimbs, surveys, videos, type Announcement, type Faq, type Officer, type Photo, type Survey, type Video } from '../data/content';
 import {
-  committeesBlocks, committeesPath, currentExecom, glossaryBlocks, glossaryPath, leadershipBlocks, leadershipPath, pendingSettings, sampleSettings, storiesBlocks, storiesPath, toAnnouncement, toFaqs, toGallery, toSettings, toSurveys, toVideos,
+  committeesBlocks, committeesPath, currentExecom, glossaryBlocks, glossaryPath, leadershipBlocks, leadershipPath, pendingSettings, sampleSettings, storiesBlocks, storiesPath, toAnnouncement, toFaqs, toGallery, toGlossaryEntries, toSettings, toSurveys, toVideos,
   type SiteSettings,
 } from '../data/liveContent';
 import { splitSchedule, toClimb, type ScheduleClimb } from '../data/climbs';
@@ -106,4 +108,26 @@ export function useClimbSchedule(year: number | null): ClimbSchedule {
   const climbs = (docs ?? []).flatMap((d) => toClimb(d, now) ?? []);
   const { upcoming, completed } = splitSchedule(climbs, year ?? thisYear);
   return { upcoming: year === null ? upcoming : [], completed, loading: false };
+}
+
+export interface TermIndex { names: Map<string, string>; pattern: RegExp }
+
+const indexOf = (entries: { term: string; name: string }[]): TermIndex => {
+  const names = new Map(entries.map((g) => [g.term, g.name]));
+  return { names, pattern: termPattern([...names.keys()]) };
+};
+const sampleIndex = indexOf(glossary);
+const liveIndexes = new WeakMap<Doc[], TermIndex>();
+
+// Terms explained on hover. The sample list until the glossary has entries (and while it loads, so text never shifts).
+export function useTermIndex(): TermIndex {
+  const docs = useLoaded(loadGlossary);
+  if (!docs?.length) return sampleIndex;
+  let index = liveIndexes.get(docs);
+  if (!index) {
+    const entries = toGlossaryEntries(docs);
+    index = entries.length ? indexOf(entries) : sampleIndex;
+    liveIndexes.set(docs, index);
+  }
+  return index;
 }
