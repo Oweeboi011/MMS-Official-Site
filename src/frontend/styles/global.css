@@ -1258,7 +1258,7 @@ h1:focus { outline: none; }
 .chat-people input[type="search"] { width: 100%; }
 @media (hover: none) { .chat-actions { opacity: 1; } }
 @media (max-width: 759px) {
-  .chat { grid-template-columns: 1fr; height: 78vh; }
+  .chat { grid-template-columns: 1fr; height: calc(100dvh - 120px); scroll-margin: 12px 0 96px; } /* clear the fixed bottom nav */
   .chat.has-open .chat-side, .chat:not(.has-open) .chat-thread { display: none; }
   .chat-side { border-right: 0; }
   .chat-back { display: inline-flex; }

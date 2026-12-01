@@ -1,5 +1,5 @@
 import { useEffect, useLayoutEffect, useRef, useState } from 'react';
-import { MAX_TEXT, arrange, validateText, type Room } from '../../data/chat';
+import { MAX_TEXT, arrange, validateText, type Message, type Room } from '../../data/chat';
 import type { Account } from '../../services/auth';
 import { useChatRoom } from '../../services/useChatRoom';
 import MessageItem from './MessageItem';
@@ -26,7 +26,7 @@ function Composer({ roomName, onSend }: { roomName: string; onSend: (text: strin
   );
 }
 
-interface Props { room: Room; account: Account; onEditGroup?: () => void; onBack: () => void; onSeen: () => void }
+interface Props { room: Room; account: Account; onEditGroup?: () => void; onBack: () => void; onSeen: (newest: Message) => void }
 
 // The open conversation: header, messages (kept scrolled to the newest unless you scrolled up), and the message box.
 export default function ChatThread({ room, account, onEditGroup, onBack, onSeen }: Props) {
@@ -34,13 +34,14 @@ export default function ChatThread({ room, account, onEditGroup, onBack, onSeen 
   const list = useRef<HTMLDivElement>(null);
   const stick = useRef(true);
   const shown = arrange(chat.messages);
-  const newest = chat.messages.at(-1)?.id;
+  const last = chat.messages.at(-1);
+  const newest = last?.id;
 
   useLayoutEffect(() => {
     const el = list.current;
     if (el && stick.current) el.scrollTop = el.scrollHeight;
   }, [newest, chat.loading]);
-  useEffect(() => { if (newest) onSeen(); }, [newest, onSeen]);
+  useEffect(() => { if (last) onSeen(last); }, [last, onSeen]);
 
   return (
     <section className="chat-thread" aria-label={`${room.name} chat`}>

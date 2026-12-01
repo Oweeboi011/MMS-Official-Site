@@ -2,7 +2,7 @@
 import { GROUPS } from './contentRights';
 
 export const MAX_TEXT = 2000;
-export const KEEP_DAYS = 365; // messages carry expireAt; a Firestore TTL policy deletes them after this
+const KEEP_DAYS = 365; // messages carry expireAt; a Firestore TTL policy deletes them after this
 export const REACTIONS = ['👍', '❤️', '😂', '😮', '😢', '🙏'] as const;
 export type Reaction = (typeof REACTIONS)[number];
 
@@ -16,8 +16,6 @@ interface Person { uid: string; role: string; groups: string[] }
 // Committee rooms need no document: their id is the group key, and the rules check the group.
 export const committeeRooms = (p: Person): Room[] =>
   GROUPS.filter(([key]) => p.role === 'admin' || p.groups.includes(key)).map(([key, label]) => ({ id: key, name: label, kind: 'committee', memberUids: [] }));
-
-export const isCommitteeRoom = (id: string) => GROUPS.some(([key]) => key === id);
 
 export function validateText(text: string): string {
   const t = text.trim();

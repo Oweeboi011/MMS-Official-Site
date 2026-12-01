@@ -18,7 +18,7 @@ function saveMarks(marks: Record<string, number>) {
   try { localStorage.setItem(KEY, JSON.stringify(marks)); } catch { /* private window: unread marks just reset */ }
 }
 
-export interface RoomPreviews { last: Record<string, Message | undefined>; unread: (roomId: string, myUid: string) => boolean; markRead: (roomId: string) => void }
+export interface RoomPreviews { last: Record<string, Message | undefined>; unread: (roomId: string, myUid: string) => boolean; markRead: (roomId: string, newest?: Message) => void }
 
 // Each room's newest message, every 30 s while visible: one read per room.
 export function useRoomPreviews(rooms: readonly Room[]): RoomPreviews {
@@ -44,7 +44,9 @@ export function useRoomPreviews(rooms: readonly Room[]): RoomPreviews {
     return Boolean(m && m.uid !== myUid && m.at > (marks[roomId] ?? 0));
   }, [last, marks]);
 
-  const markRead = useCallback((roomId: string) => {
+  // The open chat passes its newest message, so the list shows it now instead of at the next poll.
+  const markRead = useCallback((roomId: string, newest?: Message) => {
+    if (newest) setLast((prev) => ({ ...prev, [roomId]: newest }));
     setMarks((prev) => {
       const next = { ...prev, [roomId]: Date.now() };
       saveMarks(next);

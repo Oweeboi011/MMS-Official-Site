@@ -1,6 +1,6 @@
-import { useCallback, useEffect, useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import { useSearchParams } from 'react-router-dom';
-import { committeeRooms, previewText, type Room } from '../../data/chat';
+import { committeeRooms, previewText, type Message, type Room } from '../../data/chat';
 import type { Account } from '../../services/auth';
 import { deleteGroup, loadGroupRooms, saveGroup } from '../../services/chat';
 import { useRoomPreviews } from '../../services/useRoomPreviews';
@@ -50,11 +50,14 @@ export default function ChatWorkspace({ account }: { account: Account }) {
   const reload = useCallback(() => loadGroupRooms(account).then(setGroups, () => setError('Could not load your group chats.')), [account]);
   useEffect(() => { void reload(); }, [reload]);
   const markRead = previews.markRead;
-  const seen = useCallback(() => { if (openId) markRead(openId); }, [openId, markRead]);
+  const seen = useCallback((newest: Message) => { if (openId) markRead(openId, newest); }, [openId, markRead]);
   const go = (id: string) => setParams(id ? { room: id } : {});
+  const box = useRef<HTMLDivElement>(null);
+  // On a phone the chat fills the screen; bring its message box above the bottom nav when a chat opens.
+  useEffect(() => { if (openId && window.matchMedia?.('(max-width: 759px)').matches) box.current?.scrollIntoView?.({ block: 'end' }); }, [openId]);
 
   return (
-    <div className={`chat${open ? ' has-open' : ''}`}>
+    <div ref={box} className={`chat${open ? ' has-open' : ''}`}>
       <aside className="chat-side" aria-label="Chats">
         <div className="chat-side-head">
           <h2>Chats</h2>
