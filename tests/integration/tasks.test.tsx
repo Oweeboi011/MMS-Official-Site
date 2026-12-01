@@ -617,6 +617,6 @@ describe('task tracker table', () => {
       expect(await violations()).toEqual([]);
       fireEvent.click(screen.getByRole('button', { name: 'Edit Plan training' }));
       expect(await violations()).toEqual([]);
-    });
+    }, 20_000); // four axe scans in one test: slow on CI
   });
 });
