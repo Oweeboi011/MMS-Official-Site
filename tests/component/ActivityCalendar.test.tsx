@@ -66,4 +66,21 @@ describe('ActivityCalendar', () => {
     fireEvent.click(within(timeline).getByRole('button', { name: 'Mt. Kinabalu' }));
     expect(screen.getByRole('dialog', { hidden: true })).toHaveAccessibleName('Mt. Kinabalu');
   });
+
+  it('shows upcoming events as cards with date tile and actions, past ones left out', () => {
+    render(<ActivityCalendar events={events} />);
+    const cards = screen.getAllByRole('listitem').filter((li) => li.classList.contains('ev-card'));
+    expect(cards.map((c) => within(c).getByRole('heading', { level: 3 }).textContent)).toEqual(['Wilderness First Aid', 'Mt. Kinabalu']);
+    expect(within(cards[0]).getByText(/^Sat, /).textContent).toMatch(/14/);
+    expect(within(cards[1]).getByRole('button', { name: 'Share Mt. Kinabalu' })).toBeInTheDocument();
+    fireEvent.click(within(cards[1]).getByRole('button', { name: 'Details' }));
+    expect(screen.getByRole('dialog', { name: 'Mt. Kinabalu' })).toBeInTheDocument();
+  });
+
+  it('opens the event from a shared link', () => {
+    window.history.replaceState(null, '', '/activities/calendar?event=2026-11-14-Wilderness%20First%20Aid');
+    render(<ActivityCalendar events={events} />);
+    expect(screen.getByRole('dialog', { name: 'Wilderness First Aid' })).toBeInTheDocument();
+    window.history.replaceState(null, '', '/');
+  });
 });

@@ -24,6 +24,7 @@ export function monthGrid({ year, month }: Month): string[][] {
 const endOf = (e: CalendarEvent) => (e.end && e.end > e.start ? e.end : e.start);
 export const eventsOnDay = (events: CalendarEvent[], day: string) => events.filter((e) => e.start <= day && day <= endOf(e));
 export const isPast = (e: CalendarEvent, today: string) => endOf(e) < today;
+export const eventKey = (e: CalendarEvent) => `${e.start}-${e.title}`;
 export const sortEvents = (events: CalendarEvent[]) => [...events].sort((a, b) => a.start.localeCompare(b.start) || a.title.localeCompare(b.title));
 
 // Opens on the month of the next activity still to come (an ongoing one counts as today), else the latest month.
