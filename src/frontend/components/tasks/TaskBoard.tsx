@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState, type CSSProperties, type ReactNode } from 'react';
 import { checklistProgress } from '../../data/taskExtras';
-import { boardLanes, hueOf, initials, laneColumns, type GroupBy, type Lane } from '../../data/taskBoard';
+import { boardLanes, laneColumns, type GroupBy, type Lane } from '../../data/taskBoard';
+import Avatar from '../Avatar';
 import { COMMITTEES, STATUSES, isOverdue, type Task, type TaskInput } from '../../data/tasks';
 import DueNote from './DueNote';
 
@@ -9,10 +10,6 @@ const committeeLabel = (key: string) => COMMITTEES.find(([k]) => k === key)?.[1]
 interface Props {
   tasks: Task[]; groupBy: GroupBy; projects?: Record<string, string>; today: string; busy: boolean; staleOwner: (t: Task) => boolean; selectedId?: string;
   onEdit: (t: Task) => void; onStatus: (t: Task, status: Task['status']) => void; onAdd: (initial: Partial<TaskInput>) => void; onQuickAdd: (input: Partial<TaskInput>) => void;
-}
-
-function Avatar({ uid, name }: { uid: string; name: string }) {
-  return <span className="board-avatar" style={{ '--hue': hueOf(uid || name) } as CSSProperties} aria-hidden="true">{initials(name)}</span>;
 }
 
 interface CardProps {
