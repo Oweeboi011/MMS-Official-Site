@@ -53,13 +53,14 @@ test('an ExeCom member adds, changes and views a task, and the signed-in page pa
   const email = await seedUser('execom', ['execom']);
   await signIn(page, email);
   await page.getByRole('button', { name: 'New task' }).click();
-  await page.getByLabel('Title *').fill('Book the venue');
-  await page.getByLabel('Owner').selectOption({ label: 'execom' });
-  await page.getByLabel('Start').fill(manilaDay(0));
-  await page.getByLabel('Due').fill(manilaDay(3));
-  await page.getByRole('button', { name: 'Add item' }).click();
-  await page.getByLabel('Item 1').fill('Call the hall');
-  await page.getByRole('button', { name: 'Save task' }).click();
+  const form = page.getByRole('dialog'); // the editor is a modal; the filter bar has its own "Owner"
+  await form.getByLabel('Title *').fill('Book the venue');
+  await form.getByLabel('Owner').selectOption({ label: 'execom' });
+  await form.getByLabel('Start').fill(manilaDay(0));
+  await form.getByLabel('Due').fill(manilaDay(3));
+  await form.getByRole('button', { name: 'Add item' }).click();
+  await form.getByLabel('Item 1').fill('Call the hall');
+  await form.getByRole('button', { name: 'Save task' }).click();
 
   const row = page.getByRole('row', { name: /Book the venue/ });
   await expect(row).toBeVisible();
