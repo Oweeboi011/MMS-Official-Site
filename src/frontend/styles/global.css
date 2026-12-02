@@ -909,6 +909,8 @@ a[target='_blank']:not([class])::after { content: ' ↗'; font-size: .85em; }
 .year-picker label, .admin-filterbar label, .finder label, .records label { font-weight: 800; }
 
 .year-picker { align-items: flex-end; }
+.year-picker select { color: var(--ink); }
+.more-climbs summary { margin-top: 12px; font-weight: 800; cursor: pointer; }
 
 input[type="file"] { padding: 8px 10px; }
 input[type="file"]::file-selector-button { margin-right: 12px; padding: 8px 16px; border: 0; border-radius: 999px; background: var(--navy); color: #fff; font: inherit; font-weight: 700; cursor: pointer; }
