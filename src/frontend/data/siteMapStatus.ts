@@ -63,7 +63,7 @@ function features(f: PageFacts): MapPage[] {
     { path: '/account/details', label: 'Profile', area: ACCOUNTS, ...live() },
     { path: '/account/activities', label: 'My activities', area: ACCOUNTS, ...live() },
     { path: '/content', label: 'Page content', area: ACCOUNTS, ...live() },
-    { path: '/tasks', label: 'Tasksboard', area: ACCOUNTS, ...live() },
+    { path: '/admin/tasks', label: 'Tasksboard', area: ACCOUNTS, ...live() },
     { path: '/chat', label: 'Chats', area: ACCOUNTS, ...live() },
     { path: '/account/climbs', label: 'My climbs', area: ACCOUNTS, ...live() },
     { path: '/account/whats-new', label: 'What is new', area: ACCOUNTS, ...live() },

@@ -40,7 +40,7 @@ describe('Nav', () => {
     setSignedInHint(true, 'member', true);
     renderNav('/');
     fireEvent.click(screen.getByRole('button', { name: 'My account' }));
-    expect(screen.getByRole('link', { name: 'Tasksboard' })).toHaveAttribute('href', '/tasks');
+    expect(screen.getByRole('link', { name: 'Tasksboard' })).toHaveAttribute('href', '/admin/tasks');
     expect(screen.queryByRole('link', { name: 'Admin' })).toBeNull();
     act(() => setSignedInHint(true, 'admin'));
     expect(screen.getByRole('link', { name: 'Admin' })).toHaveAttribute('href', '/admin');

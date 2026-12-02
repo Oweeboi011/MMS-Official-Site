@@ -52,7 +52,6 @@ const MyActivitiesPage = lazy(() => import('./pages/MyActivitiesPage'));
 const SportfestBoard = lazy(() => import('./components/SportfestBoard'));
 const AdminSportfestPage = lazy(() => import('./pages/AdminSportfestPage'));
 const ContentEntriesPage = lazy(() => import('./pages/ContentEntriesPage'));
-const TasksPage = lazy(() => import('./pages/TasksPage'));
 const ChatPage = lazy(() => import('./pages/ChatPage'));
 const WhatsNewPage = lazy(() => import('./pages/WhatsNewPage'));
 const AdminRegistrationsPage = lazy(() => import('./pages/AdminRegistrationsPage'));
@@ -144,7 +143,6 @@ export default function App() {
         <Route path="/account/details" element={<RouteErrorBoundary key="my-details"><Suspense fallback={loading}><MyDetailsPage /></Suspense></RouteErrorBoundary>} />
         <Route path="/account/activities" element={<RouteErrorBoundary key="my-activities"><Suspense fallback={loading}><MyActivitiesPage /></Suspense></RouteErrorBoundary>} />
         <Route path="/content" element={<RouteErrorBoundary key="content"><Suspense fallback={loading}><ContentEntriesPage /></Suspense></RouteErrorBoundary>} />
-        <Route path="/tasks" element={<RouteErrorBoundary key="tasks"><Suspense fallback={loading}><TasksPage /></Suspense></RouteErrorBoundary>} />
         <Route path="/chat" element={<RouteErrorBoundary key="chat"><Suspense fallback={loading}><ChatPage /></Suspense></RouteErrorBoundary>} />
         <Route path="/account/whats-new" element={<RouteErrorBoundary key="whats-new"><Suspense fallback={loading}><WhatsNewPage /></Suspense></RouteErrorBoundary>} />
         <Route path="/help" element={<RouteErrorBoundary key="help"><Suspense fallback={loading}><HelpPage /></Suspense></RouteErrorBoundary>} />
@@ -154,7 +152,8 @@ export default function App() {
         <Route path="/my-registrations" element={<Navigate to="/account/climbs" replace />} />
         <Route path="/event/:id" element={<ParamRedirect to="/climbs/:id" />} />
         {/* Officer tools moved out of /account (owner ask 2026-12-02); old links and bell notices still land. */}
-        <Route path="/account/tasks" element={<ParamRedirect to="/tasks" />} />
+        <Route path="/account/tasks" element={<ParamRedirect to="/admin/tasks" />} />
+        <Route path="/tasks" element={<ParamRedirect to="/admin/tasks" />} />
         <Route path="/account/chat" element={<ParamRedirect to="/chat" />} />
         <Route path="/account/content" element={<ParamRedirect to="/content" />} />
         <Route path="/feedback/:id" element={<Navigate to="/account/climbs" replace />} />

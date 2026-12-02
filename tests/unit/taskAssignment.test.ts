@@ -8,7 +8,7 @@ describe('task assignment notice', () => {
   it('tells the new owner, with who assigned it and the due date, and links to the task', () => {
     expect(assignmentNotice(null, task, 't1')).toEqual({
       id: 'task_t1_ana', userId: 'ana', type: 'task_assigned', title: 'New task: Print waivers',
-      message: 'Owee assigned this to you. Due 2026-12-10.', link: '/tasks?task=t1',
+      message: 'Owee assigned this to you. Due 2026-12-10.', link: '/admin/tasks?task=t1',
     });
   });
   it('stays quiet when the owner is unchanged or removed', () => {
@@ -23,10 +23,10 @@ describe('task assignment notice', () => {
     expect(assignmentNotice(task, { ...task, ownerUid: 'ben', ownerName: 'Ben Reyes' }, 't1')?.userId).toBe('ben');
   });
   it('opens the task from the bell, and the tracker for older notices', () => {
-    expect(siteLink('/tasks?task=t1')).toBe('/tasks?task=t1');
-    expect(siteLink('/tasks')).toBe('/tasks');
-    expect(siteLink('/tasks?task=a b')).toBe('/account/climbs');
-    expect(siteLink('/account/tasks?task=t1')).toBe('/tasks?task=t1');
+    expect(siteLink('/admin/tasks?task=t1')).toBe('/admin/tasks?task=t1');
+    expect(siteLink('/admin/tasks')).toBe('/admin/tasks');
+    expect(siteLink('/admin/tasks?task=a b')).toBe('/admin/registrations');
+    expect(siteLink('/account/tasks?task=t1')).toBe('/admin/tasks?task=t1');
   });
   it('uses the editor uid when the task has one, so two people with one name are not taken for the owner', () => {
     const named = { ...task, ownerName: 'Mark Reyes', updatedByName: 'Mark Reyes' };

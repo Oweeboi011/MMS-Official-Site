@@ -12,6 +12,6 @@ export function assignmentNotice(before, after, taskId) {
     type: "task_assigned",
     title: `New task: ${after.title}`,
     message: who + due,
-    link: `/tasks?task=${taskId}`,
+    link: `/admin/tasks?task=${taskId}`,
   };
 }
