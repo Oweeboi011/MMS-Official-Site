@@ -1,4 +1,5 @@
-import { act, render, screen } from '@testing-library/react';
+import { act, fireEvent, render, screen } from '@testing-library/react';
+import BottomNav from '../../src/frontend/components/BottomNav';
 import { MemoryRouter } from 'react-router-dom';
 import Nav from '../../src/frontend/components/Nav';
 import { previewNotice } from '../../src/frontend/data/content';
@@ -38,5 +39,16 @@ describe('Nav', () => {
     expect(screen.getByRole('link', { name: 'Admin' })).toHaveAttribute('href', '/admin');
     act(() => setSignedInHint(false));
     expect(screen.queryByRole('link', { name: 'Admin' })).not.toBeInTheDocument();
+  });
+
+  it('puts Chats in the header and the phone menu once signed in', () => {
+    setSignedInHint(true, 'member');
+    render(<MemoryRouter initialEntries={['/']}><Nav /><BottomNav /></MemoryRouter>);
+    expect(screen.getByRole('link', { name: 'Chats' })).toHaveAttribute('href', '/account/chat');
+    fireEvent.click(screen.getByRole('button', { name: 'Menu' }));
+    expect(screen.getAllByRole('link', { name: 'Chats' })).toHaveLength(2);
+    expect(screen.getByRole('link', { name: 'Profile' })).toHaveAttribute('href', '/account/details');
+    act(() => setSignedInHint(false));
+    expect(screen.queryByRole('link', { name: 'Chats' })).not.toBeInTheDocument();
   });
 });

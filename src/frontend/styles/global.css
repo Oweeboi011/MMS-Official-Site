@@ -718,6 +718,7 @@ abbr[title]:focus::after { content: " (" attr(title) ")"; font-weight: 400; } /*
 .event-arrow { font-size: 1rem; transition: background .16s ease, color .16s ease, border-color .16s ease, transform .16s ease; }
 .event:hover .event-arrow { background: var(--gold); border-color: var(--gold); color: #171913; transform: translateX(3px); }
 /* Modal panel (notifications): a native <dialog>. */
+@media (max-width: 759px) { .nav-chat { display: none !important; } } /* phones: Chats is in the menu */
 .nav-bell { display: inline-grid; place-items: center; width: 38px; height: 38px; padding: 0; background: transparent; color: inherit; cursor: pointer; }
 .modal { width: min(560px, calc(100vw - 32px)); max-height: min(78vh, 640px); padding: 0; border: 0; border-radius: 22px; background: var(--surface); color: var(--ink); box-shadow: 0 30px 80px rgba(16, 26, 36, .35); overflow: hidden; }
 .modal[open] { display: flex; flex-direction: column; }
