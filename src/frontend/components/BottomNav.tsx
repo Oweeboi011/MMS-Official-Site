@@ -2,15 +2,15 @@ import { useEffect, useState, useSyncExternalStore } from 'react';
 import { Link, useLocation } from 'react-router-dom';
 import { sectionPath, sitemap, subpagePath } from '../data/sitemap';
 import { openNotifications } from '../lib/notificationsModal';
-import { readAdminHint, readSignedInHint, subscribeSignedInHint } from '../lib/signedInHint';
-
-// Account pages everyone signed in has; Tasks and Page content show as tabs for those with rights.
-const ACCOUNT_LINKS = [['/account/details', 'Profile'], ['/account/activities', 'Activities'], ['/account/climbs', 'Open Climbs'], ['/account/chat', 'Chats']] as const;
+import { accountLinks } from '../data/accountLinks';
+import { readAdminHint, readOfficerHint, readSignedInHint, subscribeSignedInHint } from '../lib/signedInHint';
+import SignOutButton from './SignOutButton';
 
 export default function BottomNav() {
   const [open, setOpen] = useState(false);
   const signedIn = useSyncExternalStore(subscribeSignedInHint, readSignedInHint, () => false);
   const isAdmin = useSyncExternalStore(subscribeSignedInHint, readAdminHint, () => false);
+  const isOfficer = useSyncExternalStore(subscribeSignedInHint, readOfficerHint, () => false);
   const { pathname, hash } = useLocation();
   const [route, setRoute] = useState(pathname + hash);
   const current = (match: boolean) => (match && !open ? 'page' : undefined);
@@ -35,14 +35,16 @@ export default function BottomNav() {
             <Link className="menu-heading" to="/" onClick={() => setOpen(false)}>Home</Link>
           </div>
           {signedIn && <div className="menu-group"><button type="button" className="menu-heading link-button" onClick={() => { setOpen(false); openNotifications(); }}>Notifications</button></div>}
-          {isAdmin && <div className="menu-group"><Link className="menu-heading" to="/admin" onClick={() => setOpen(false)}>Admin</Link></div>}
           <div className="menu-group">
-            <Link className="menu-heading" to={signedIn ? '/account/climbs' : '/account/sign-in'} onClick={() => setOpen(false)}>{signedIn ? 'My account' : 'Sign in'}</Link>
-            {signedIn && (
-              <div className="menu-links">
-                {ACCOUNT_LINKS.map(([to, label]) => <Link key={to} to={to} aria-current={pathname === to ? 'page' : undefined} onClick={() => setOpen(false)}>{label}</Link>)}
-              </div>
-            )}
+            {signedIn ? (
+              <>
+                <p className="menu-heading">My account</p>
+                <div className="menu-links">
+                  {accountLinks({ admin: isAdmin, officer: isOfficer }).map((l) => <Link key={l.to} to={l.to} aria-current={pathname === l.to ? 'page' : undefined} onClick={() => setOpen(false)}>{l.label}</Link>)}
+                  <SignOutButton className="menu-signout" />
+                </div>
+              </>
+            ) : <Link className="menu-heading" to="/account/sign-in" onClick={() => setOpen(false)}>Sign in</Link>}
           </div>
           {sitemap.map((section) => (
             <div className="menu-group" key={section.slug}>

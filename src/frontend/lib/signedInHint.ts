@@ -12,11 +12,17 @@ function stored(): string | null {
 }
 
 export const readSignedInHint = (): boolean => stored() !== null;
-export const readAdminHint = (): boolean => stored() === 'admin'; // shows the header's Admin link; /admin still checks the real role
+export const readAdminHint = (): boolean => stored() === 'admin'; // shows Admin in the account menu; /admin still checks the real role
+export const readOfficerHint = (): boolean => stored() === 'admin' || stored() === 'officer'; // Tasks and Page content
 
-export function setSignedInHint(signedIn: boolean, role?: string): void {
+function hintValue(role?: string, officer = false): string {
+  if (role === 'admin') return 'admin';
+  return officer ? 'officer' : '1';
+}
+
+export function setSignedInHint(signedIn: boolean, role?: string, officer = false): void {
   try {
-    if (signedIn) localStorage.setItem(KEY, role === 'admin' ? 'admin' : '1');
+    if (signedIn) localStorage.setItem(KEY, hintValue(role, officer));
     else localStorage.removeItem(KEY);
   } catch {
     // storage blocked: the header just keeps offering "Sign in"
