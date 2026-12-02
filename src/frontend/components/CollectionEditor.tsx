@@ -35,7 +35,7 @@ function Control({ field, value, disabled, onChange }: InputProps) {
         </select>
       );
     case 'records':
-      return <RecordsInput id={id} label={field.label} columns={field.columns ?? []} groupBy={field.groupBy} value={text} disabled={disabled} onChange={onChange} />;
+      return <RecordsInput id={id} label={field.label} columns={field.columns ?? []} groupBy={field.groupBy} cards={field.cards} value={text} disabled={disabled} onChange={onChange} />;
     case 'longText':
     case 'lines':
       return <textarea id={id} disabled={disabled} rows={field.kind === 'lines' ? 6 : 4} maxLength={field.max} value={text} onChange={onText} />;
