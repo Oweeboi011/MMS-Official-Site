@@ -111,7 +111,7 @@ export const loadSettings = () =>
 type Rows = Parameters<typeof decodeQuery>[0];
 interface Snapshot { announcements?: Rows; faqs?: Rows; committees?: Rows; glossary?: Rows; programPages?: Rows; media?: Rows; surveys?: Rows; officers?: Rows; climbs?: Rows; settings?: { fields?: Parameters<typeof decodeFields>[0] } | null }
 let snapshot: Promise<Snapshot | null> | null = null;
-const loadSnapshot = () => (snapshot ??= fetch(asset('/snapshot.json')).then((r) => (r.ok ? (r.json() as Promise<Snapshot>) : null), () => null));
+const loadSnapshot = () => (snapshot ??= fetch(asset('/snapshot.json')).then((r) => (r.ok ? (r.json() as Promise<Snapshot>) : null)).catch(() => null)); // dev: HTML fallback, not JSON
 
 const startMs = (d: Doc) => (d.startDate instanceof Date ? d.startDate.getTime() : 0);
 
