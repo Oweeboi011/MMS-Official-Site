@@ -1,5 +1,6 @@
 import { applyProgramPage } from '../../src/frontend/data/liveContent';
 import { bmcPage } from '../../src/frontend/data/pages';
+import { programPages } from '../../src/frontend/data/programPages';
 import { siteCollections } from '../../src/frontend/data/siteSchemas';
 
 describe('program pages from Firestore', () => {
@@ -40,6 +41,6 @@ describe('program pages from Firestore', () => {
   it('has an admin form with the page picker and the editable parts', () => {
     const spec = siteCollections.find((c) => c.id === 'programPages');
     expect(spec?.fields.map((f) => f.key)).toEqual(['slug', 'intro', 'facts', 'sections', 'checklistTitle', 'checklist', 'ctaTitle', 'ctaText', 'ctaLabel']);
-    expect(spec?.fields[0].options).toEqual(['bmcm', 'open-climbs', 'outreach', 'sart']);
+    expect([...(spec?.fields[0].options ?? [])].sort()).toEqual(programPages.map((p) => p.path.split('/').pop()).sort()); // every program page is editable
   });
 });

@@ -1,5 +1,6 @@
 // Page data that officers submit and publish (ADR 0010; collection contentEntries). Plain data: no Firebase here.
 import type { ContentPage } from './contentRights';
+import { TRAINING_COURSES } from './trainingCourses';
 
 export type EntryStatus = 'draft' | 'pending' | 'published' | 'rejected';
 export const STATUS_LABEL: Record<EntryStatus, string> = { draft: 'Draft', pending: 'Waiting for review', published: 'Published', rejected: 'Rejected' };
@@ -16,6 +17,7 @@ export const FIELDS: Record<ContentPage, FieldDef[]> = {
     { key: 'endDate', label: 'End date (if more than one day)', type: 'date', max: 10 },
     { key: 'place', label: 'Place', type: 'text', max: 200 },
     { key: 'kind', label: 'Type', type: 'select', max: 20, options: [['climb', 'Open Climb'], ['training', 'Training'], ['event', 'Organization'], ['outreach', 'Outreach'], ['conservation', 'Conservation'], ['special', 'Special']] },
+    { key: 'course', label: 'Training course (shows the event on that training page)', type: 'select', max: 20, options: TRAINING_COURSES },
     DETAILS,
     LINK,
     { key: 'poster', label: 'Poster', type: 'image', max: 500 },

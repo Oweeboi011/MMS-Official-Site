@@ -39,7 +39,7 @@ flowchart LR
 
 ## Editing content
 
-- Subpages: `src/frontend/data/subpages.ts`. Program pages: `pages.ts`. Home: `content.ts`.
+- Subpages: `src/frontend/data/subpages.ts`. Program pages: `pages.ts` + `trainingPages.ts` (list: `programPages.ts`; training ones load on demand). Home: `content.ts`.
 - New subpage: add to `sitemap.ts`, then its blocks to `subpages.ts`.
 - Photos: add to `data/images.json` → `node tools/fetch-images.mjs`. Albums: Drive links ([media](../solution-plan/SOLUTION-PLAN.md#media)).
 - Real data only from MMS. All confirmed → `previewNotice = ''`.

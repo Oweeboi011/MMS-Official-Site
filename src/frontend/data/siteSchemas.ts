@@ -192,7 +192,7 @@ export const siteCollections: CollectionSpec[] = [
     id: 'programPages', label: 'Program pages', titleField: 'slug',
     columns: [column('Page', 'slug'), column('Intro', 'intro')],
     fields: [
-      { key: 'slug', label: 'Page', kind: 'select', required: true, options: ['bmcm', 'open-climbs', 'outreach', 'sart'] },
+      { key: 'slug', label: 'Page', kind: 'select', required: true, options: ['bmcm', 'amc', 'outdoor-skills', 'first-aid', 'leadership', 'safety', 'open-climbs', 'outreach', 'sart'] },
       { key: 'intro', label: 'Intro (under the title)', kind: 'longText', max: 600 },
       { key: 'facts', label: 'Numbers at the top (up to 6)', kind: 'records', columns: statColumns, codec: flatCodec(statColumns), hint: 'Leave a part empty to keep the sample for it. Only enter confirmed facts.' },
       { key: 'sections', label: 'Sections', kind: 'records', columns: sectionColumns, codec: groupedCodec('section', 'items', sectionColumns), hint: 'One row per item; rows with the same section heading form one section. Replaces all sample sections.' },

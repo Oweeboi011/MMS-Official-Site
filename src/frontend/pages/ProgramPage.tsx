@@ -19,13 +19,15 @@ export default function ProgramPage({ page: samplePage, children }: Props) {
       <PageHero eyebrow={page.eyebrow} title={page.title} intro={page.intro} image={page.image} />
 
       <main style={accentVars(page.accent) as CSSProperties}>
-        <section className="section page-facts">
-          <div className="shell stats">
-            {page.facts.map((f) => (
-              <div className="stat" key={f.label}><strong>{f.value}</strong><span>{f.label}</span></div>
-            ))}
-          </div>
-        </section>
+        {page.facts.length > 0 && (
+          <section className="section page-facts">
+            <div className="shell stats">
+              {page.facts.map((f) => (
+                <div className="stat" key={f.label}><strong>{f.value}</strong><span>{f.label}</span></div>
+              ))}
+            </div>
+          </section>
+        )}
 
         {children}
 
