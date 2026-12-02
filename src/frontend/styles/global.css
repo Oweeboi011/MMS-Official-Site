@@ -588,7 +588,8 @@ abbr[title]:focus::after { content: " (" attr(title) ")"; font-weight: 400; } /*
 .records table { border-collapse: collapse; min-width: 100%; }
 .records th { text-align: left; font-size: .78rem; padding: 0 6px 4px 0; }
 .records td { padding: 0 6px 6px 0; vertical-align: middle; }
-.records td input[type="text"], .records td select { width: 100%; min-width: 90px; }
+.records td :is(input[type="text"], select, textarea) { width: 100%; min-width: 90px; }
+.records textarea { field-sizing: content; min-height: 3em; max-height: 60vh; }
 .records-actions { white-space: nowrap; }
 .records > .chip { justify-self: start; }
 .editor-bool { grid-template-columns: auto 1fr; align-items: center; }
