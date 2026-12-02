@@ -62,3 +62,10 @@ describe('Open Climbs parity: found in plan review 2026-11-09', () => {
   // member (/help) and officer (/admin/help) guides: tests/integration/help.test.tsx
   // lightweight markdown (**bold**) in announcements, surveys, guides: components/RichText (tests/unit/guide.test.tsx)
 });
+
+describe('Open Climbs parity: found in repo review 2026-12-02', () => {
+  // transport pickup points + rider roster: tests/unit/transport.test.ts (/admin/climbs/:id)
+  it.todo('accommodation: who stays in each option, from chosen fees');
+  it.todo('service sharing: group registrants who split one porter or other shared service');
+  it.todo('self-paid fees: paid to the venue or locals, not owed to MMS');
+});

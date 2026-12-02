@@ -83,6 +83,7 @@ export const climbsSpec: CollectionSpec = {
     { key: 'donationDrive.suggestedItems', label: 'Items needed (one per line)', kind: 'longText', max: 2000 },
     { key: 'announcements', label: 'Climb announcements (shown on the climb page)', kind: 'records', columns: noticeColumns, codec: flatCodec(noticeColumns), hint: 'Tick Pinned for reminders that stay on top. **bold** allowed.' },
     { key: 'fees', label: 'Fees', kind: 'records', columns: feeColumns, codec: flatCodec(feeColumns), hint: 'Amount in pesos, or TBA. Guest fee: charged to guests only, never members.' },
+    { key: 'pickupPoints', label: 'Transport pickup points (one per line, e.g. Cubao)', kind: 'lines', max: 80, hint: 'Only when a fee with "transport" in its name is sold. Assign riders under Registrations.' },
     { key: 'officers', label: 'Climb officers (shown on the climb page)', kind: 'records', columns: officerColumns, codec: flatCodec(officerColumns) },
     { key: 'itinerary', label: 'Itinerary', kind: 'records', columns: itineraryColumns, codec: groupedCodec('day', 'entries', itineraryColumns), hint: 'One row per activity; rows with the same day name in a row form that day.' },
     { key: 'trailMaps', label: 'Trail routes (maps)', kind: 'records', columns: routeColumns, codec: flatCodec(routeColumns), hint: 'One row per route; the first is shown first. Replaces the single links below.' },

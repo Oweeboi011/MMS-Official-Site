@@ -52,6 +52,11 @@ export async function setNoShow(reg: AdminReg, noShow: boolean, by: string) {
   await logAudit({ action: noShow ? 'marked no-show' : 'no-show cleared', targetType: 'registration', targetId: reg.id, targetLabel: `${reg.name} · ${reg.title}` });
 }
 
+export async function setPickupPoint(reg: AdminReg, pickupPoint: string) {
+  await patch(reg.id, { pickupPoint, updatedAt: serverTimestamp() });
+  await logAudit({ action: 'pickup point set', targetType: 'registration', targetId: reg.id, targetLabel: `${reg.name} · ${reg.title}`, details: pickupPoint || 'not set' });
+}
+
 // climbExpenses/{climbId}: admin-only cost lines (old app ExpensesCard: items [{ label, amount }]).
 export async function loadExpenses(climbId: string): Promise<Expense[]> {
   const snap = await getDoc(doc(firebase().db, 'climbExpenses', climbId));
