@@ -18,5 +18,5 @@ export function climbStats(rows: MyClimb[]): ClimbStats {
 // Site role plus officer groups, e.g. "Admin · ExeCom".
 export function roleLabel(role: string, groups: string[]): string {
   const names = GROUPS.filter(([key]) => groups.includes(key)).map(([, name]) => name);
-  return [role === 'admin' ? 'Admin' : 'Member', ...names].join(' · ');
+  return [role === 'admin' ? 'Admin' : 'Standard', ...names].join(' · ');
 }

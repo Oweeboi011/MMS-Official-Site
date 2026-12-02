@@ -14,9 +14,9 @@ describe('ClimbAside admin links', () => {
   it('shows Registrants and Edit climb to admins only', () => {
     setSignedInHint(true, 'member');
     renderAside();
-    expect(screen.queryByRole('link', { name: 'Edit climb' })).toBeNull();
+    expect(screen.queryByRole('button', { name: 'Edit climb' })).toBeNull();
     act(() => setSignedInHint(true, 'admin'));
     expect(screen.getByRole('link', { name: 'Registrants' })).toHaveAttribute('href', '/admin/climbs/c 1');
-    expect(screen.getByRole('link', { name: 'Edit climb' })).toHaveAttribute('href', '/admin?edit=c%201');
+    expect(screen.getByRole('button', { name: 'Edit climb' })).toHaveAttribute('aria-haspopup', 'dialog');
   });
 });

@@ -46,8 +46,9 @@ export function mountainRows(page: MountainPage, now: Date, known: Ratings = new
     });
 }
 
-// Live peaks replace the static top-100 table; with none yet, the static list stays.
-export function mountainBlocks(blocks: ContentBlock[], page: MountainPage, now: Date): ContentBlock[] {
+// Live peaks replace the static top-100 table; with none yet (empty collection: no page), the static list stays.
+export function mountainBlocks(blocks: ContentBlock[], page: MountainPage | undefined, now: Date): ContentBlock[] {
+  if (!page) return blocks;
   const table = blocks.find((b) => b.type === 'table' && b.columns[1] === 'Mountain');
   const rows = mountainRows(page, now, table?.type === 'table' ? ratingsFrom(table.rows) : undefined);
   if (!rows.length) return blocks;
