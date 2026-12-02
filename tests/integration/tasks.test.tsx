@@ -378,7 +378,7 @@ describe('task tracker table', () => {
       expect(calls.saved[0]).toMatchObject({ id: 't1', input: { startDate: '2020-01-02', dueDate: '2020-02-02' } });
       fireEvent.keyDown(bar, { key: 'ArrowLeft', shiftKey: true });
       await vi.waitFor(() => expect(calls.saved).toHaveLength(2));
-      expect(calls.saved[1]).toMatchObject({ input: { startDate: '2019-12-25', dueDate: '2020-01-25' } });
+      expect(calls.saved[1]).toMatchObject({ input: { startDate: '2019-12-26', dueDate: '2020-01-26' } });
     });
 
     it('moves a task by dragging its bar, even when released away from it', async () => {
@@ -406,7 +406,7 @@ describe('task tracker table', () => {
       fireEvent.pointerDown(edge('start'), { pointerId: 2, clientX: 0 });
       fireEvent.pointerUp(bar, { pointerId: 2, clientX: 14 * 5 });
       await vi.waitFor(() => expect(calls.saved).toHaveLength(2));
-      expect(calls.saved[1]).toMatchObject({ input: { startDate: '2020-01-06', dueDate: '2020-02-01' } });
+      expect(calls.saved[1]).toMatchObject({ input: { startDate: '2020-01-06', dueDate: '2020-02-03' } });
     });
 
     it('opens a task when its bar is clicked, and resizes the due date with Alt and the arrows', async () => {

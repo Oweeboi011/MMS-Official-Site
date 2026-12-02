@@ -18,7 +18,9 @@ export interface Field {
   columns?: Column[]; // records
   codec?: RecordsCodec; // records: stored shape <-> rows
   hint?: string;
-  upload?: 'poster'; // link: also an Upload button (public poster image)
+  upload?: 'poster' | 'photos'; // link: Upload button (public poster); lines: upload several photos
+  section?: string; // editor heading (with a divider) before the first field of each section
+  groupBy?: string; // records: rows grouped under this column (itinerary days)
 }
 
 export interface ListColumn { label: string; get: (doc: Doc) => string }
@@ -94,6 +96,8 @@ export const siteCollections: CollectionSpec[] = [
       { key: 'name', label: 'Name', kind: 'text', required: true, max: 120 },
       { key: 'current', label: 'Current (untick for past officers)', kind: 'bool', defaultOn: true },
       { key: 'term', label: 'Term (required for past officers)', kind: 'text', max: 40 },
+      { key: 'batch', label: 'Batch (e.g. BMC 2015)', kind: 'text', max: 60 },
+      { key: 'photo', label: 'Photo', kind: 'link', upload: 'poster' },
       order,
     ],
     check: (v) => (v.current !== true && !String(v.term ?? '').trim() ? 'Past officers need a term.' : null),
