@@ -22,11 +22,11 @@ function Users({ admin }: { admin: Account }) {
   const open: UserRow | undefined = rows.find((u) => u.uid === openUid);
   return (
     <>
-      <AdminStats items={[['Accounts', String(rows.length)], ['Admins', String(rows.filter((u) => u.role === 'admin').length)], ['Members', String(rows.filter((u) => u.role !== 'admin').length)]]} />
+      <AdminStats items={[['Accounts', String(rows.length)], ['Admins', String(rows.filter((u) => u.role === 'admin').length)], ['Standard', String(rows.filter((u) => u.role !== 'admin').length)]]} />
       <div className="admin-filterbar">
         <div className="editor-field filter-wide"><label htmlFor="user-search">Search email or name</label><input id="user-search" type="search" value={q} onChange={(e) => setQ(e.target.value)} /></div>
-        <div className="editor-field"><label htmlFor="user-role">Role</label>
-          <select id="user-role" value={role} onChange={(e) => setRoleFilter(e.target.value)}><option value="">All roles</option><option value="admin">Admins</option><option value="member">Members</option></select>
+        <div className="editor-field"><label htmlFor="user-role">Site access</label>
+          <select id="user-role" value={role} onChange={(e) => setRoleFilter(e.target.value)}><option value="">All roles</option><option value="admin">Admins</option><option value="member">Standard</option></select>
         </div>
       </div>
       <AddAccount run={run} busy={busy} />

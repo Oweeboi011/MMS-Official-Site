@@ -21,11 +21,9 @@ export function AddAccount({ run, busy }: { run: Run; busy: boolean }) {
     setName('');
   };
   return (
-    <form className="admin-filters" onSubmit={(e) => void submit(e)} noValidate>
-      <label htmlFor="new-email">New account email</label>
-      <input id="new-email" type="email" value={email} onChange={(e) => setEmail(e.target.value)} />
-      <label htmlFor="new-name">Name</label>
-      <input id="new-name" value={name} onChange={(e) => setName(e.target.value)} />
+    <form className="admin-filterbar" onSubmit={(e) => void submit(e)} noValidate>
+      <div className="editor-field filter-wide"><label htmlFor="new-email">New account email</label><input id="new-email" type="email" value={email} onChange={(e) => setEmail(e.target.value)} /></div>
+      <div className="editor-field"><label htmlFor="new-name">Name</label><input id="new-name" value={name} onChange={(e) => setName(e.target.value)} /></div>
       <button type="submit" className="btn" disabled={busy}>Add account</button>
       {note && <p role="status">{note}</p>}
     </form>
