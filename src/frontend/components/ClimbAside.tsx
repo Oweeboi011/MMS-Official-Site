@@ -1,4 +1,4 @@
-import { useSyncExternalStore } from 'react';
+import { lazy, Suspense, useState, useSyncExternalStore } from 'react';
 import { Link } from 'react-router-dom';
 import type { ClimbDetail } from '../data/climbDetail';
 import type { MyClimb } from '../data/myClimbs';
@@ -8,6 +8,8 @@ import AddToCalendar from './AddToCalendar';
 import ClimbOfficers from './ClimbOfficers';
 import FeeSchedule from './FeeSchedule';
 import ShareClimb from './ShareClimb';
+
+const ClimbEditModal = lazy(() => import('./ClimbEditModal')); // admin only: keeps the editor out of the climb page
 
 const SCHEDULE = '/activities/open-climbs';
 
@@ -56,13 +58,15 @@ function JoinButton({ climb, id }: { climb: ClimbDetail; id: string }) {
 }
 
 // Admins (session hint; the pages check the real role): straight to this climb's registrants or its edit form.
-function AdminLinks({ id }: { id: string }) {
+function AdminLinks({ id, title }: { id: string; title: string }) {
   const admin = useSyncExternalStore(subscribeSignedInHint, readAdminHint, () => false);
+  const [editing, setEditing] = useState(false);
   if (!admin) return null;
   return (
     <>
       <Link className="btn" to={`/admin/climbs/${id}`}>Registrants</Link>
-      <Link className="btn" to={`/admin?edit=${encodeURIComponent(id)}`}>Edit climb</Link>
+      <button type="button" className="btn" aria-haspopup="dialog" onClick={() => setEditing(true)}>Edit climb</button>
+      {editing && <Suspense fallback={<p role="status">Opening the editor…</p>}><ClimbEditModal id={id} title={title} onClose={() => setEditing(false)} /></Suspense>}
     </>
   );
 }
@@ -73,7 +77,7 @@ function Actions({ climb, id, registered }: { climb: ClimbDetail; id: string; re
       {registered ? <Registered row={registered} /> : <JoinButton climb={climb} id={id} />}
       {!climb.over && !climb.cancelled && <AddToCalendar climb={climb} />}
       <Link className="btn" to={SCHEDULE}>All open climbs</Link>
-      <AdminLinks id={id} />
+      <AdminLinks id={id} title={climb.title} />
     </div>
   );
 }
