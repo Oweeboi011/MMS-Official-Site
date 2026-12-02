@@ -16,6 +16,7 @@ export function useAdminList<T>(load: () => Promise<T[]>) {
       return true;
     } catch (e) {
       setMessage(`Not saved: ${(e as Error).message}`);
+      await reload(); // a batch may have saved part-way: show what did
       return false;
     } finally {
       setBusy(false);

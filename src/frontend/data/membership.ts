@@ -25,9 +25,15 @@ export function toMembership(d: Record<string, unknown>, now: Date): Membership 
 }
 
 const nameOf = (key: string, options: readonly (readonly [string, string])[]) => options.find(([k]) => k === key)?.[1] ?? '';
-// "Full-fledged member · since 2019", "Guest", or "Not set".
-export function membershipLabel(m: Membership): string {
+// memberSince is shown as the member's Batch (owner rename 2026-12-03); the stored field keeps its name.
+export function stageLabel(m: Membership): string {
   if (m.accountType === 'guest') return 'Guest';
   if (m.accountType !== 'member') return 'Not set';
-  return [nameOf(m.stage, STAGES) || 'Member', m.memberSince ? `since ${m.memberSince}` : ''].filter(Boolean).join(' · ');
+  return nameOf(m.stage, STAGES) || 'Member';
+}
+export const batchLabel = (m: Membership) => (m.accountType === 'member' && m.memberSince ? String(m.memberSince) : '—');
+
+// "Full-fledged member · Batch 2019", "Guest", or "Not set".
+export function membershipLabel(m: Membership): string {
+  return [stageLabel(m), m.accountType === 'member' && m.memberSince ? `Batch ${m.memberSince}` : ''].filter(Boolean).join(' · ');
 }

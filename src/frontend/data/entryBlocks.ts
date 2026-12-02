@@ -75,7 +75,6 @@ const SOURCES: Record<string, Source> = {
 
 export const entryPageOf = (path: string): ContentPage | null => SOURCES[path]?.page ?? null;
 
-// Blocks for one page from its published entries; empty when none apply (the page keeps its sample blocks).
 const updatedFmt = new Intl.DateTimeFormat('en-US', { month: 'short', day: 'numeric', year: 'numeric', timeZone: 'Asia/Manila' });
 
 // Newest publish (updatedAt) among the entries, so readers can tell fresh from stale (#455).
@@ -84,13 +83,14 @@ function updatedLabel(docs: Doc[]) {
   return latest ? `Updated ${updatedFmt.format(latest)}` : undefined;
 }
 
+// Blocks for one page from its published entries; empty when none apply (the page keeps its sample blocks).
 export function entryBlocks(path: string, docs: Doc[]): ContentBlock[] {
   const source = SOURCES[path];
   if (!source) return [];
-  const items = docs.map(toItem).filter((i) => i.title && (source.keep?.(i) ?? true));
-  if (!items.length) return [];
-  const [first, ...rest] = source.build(items);
-  const updated = updatedLabel(docs);
+  const shown = docs.map((d) => [d, toItem(d)] as const).filter(([, i]) => i.title && (source.keep?.(i) ?? true));
+  if (!shown.length) return [];
+  const [first, ...rest] = source.build(shown.map(([, i]) => i));
+  const updated = updatedLabel(shown.map(([d]) => d)); // only this page's entries: pages share an entry page
   return first ? [{ ...first, ...(updated && { updated }) }, ...rest] : [];
 }
 

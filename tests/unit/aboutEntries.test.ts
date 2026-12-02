@@ -34,4 +34,13 @@ describe('About MMS entries (mission and history)', () => {
     expect(rest.every((b) => !b.updated)).toBe(true);
     expect(withSampleEvents([first], subpageContent['/activities/calendar'])[0]).toMatchObject({ updated: 'Updated Dec 3, 2026' });
   });
+
+  it('dates each page only from the entries it shows', () => {
+    const at = (iso: string) => new Date(iso);
+    const docs = [
+      { page: 'about', status: 'published', title: 'Mission', data: { section: 'mission', body: 'M' }, updatedAt: at('2026-11-01T02:00:00Z') },
+      { page: 'about', status: 'published', title: 'History', data: { section: 'history', body: 'H' }, updatedAt: at('2026-12-02T02:00:00Z') },
+    ];
+    expect(entryBlocks('/about/mission', docs)[0]?.updated).toBe('Updated Nov 1, 2026');
+  });
 });

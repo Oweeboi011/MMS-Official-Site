@@ -14,9 +14,10 @@ describe('bulk registration actions', () => {
 
   it('verifies every submitted payment of a registrant in one write', () => {
     const r = reg('a', 'pending', [{ amount: 500, status: 'submitted' }, { amount: 300, status: 'verified' }, { amount: 200, status: 'submitted' }]);
-    const { steps, skipped } = bulkPlan([r, reg('b', 'pending')], 'paid');
+    const cancelled = reg('c', 'cancelled', [{ amount: 100, status: 'submitted' }]);
+    const { steps, skipped } = bulkPlan([r, reg('b', 'pending'), cancelled], 'paid');
     expect(steps).toMatchObject([{ change: 'verify 2 payments', payments: [0, 2] }]);
-    expect(skipped.map((x) => x.id)).toEqual(['b']);
+    expect(skipped.map((x) => x.id)).toEqual(['b', 'c']); // a cancelled registrant's receipt needs a refund or rejection
     const patch = reviewPayment(r, [0, 2], 'verified', { name: 'tl', uid: 'u' }, 'now');
     expect(patch.payments.map((p) => p.status)).toEqual(['verified', 'verified', 'verified']);
   });

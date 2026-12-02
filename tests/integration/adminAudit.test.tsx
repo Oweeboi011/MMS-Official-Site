@@ -20,8 +20,11 @@ describe('admin: audit log', () => {
   });
 
   it('filters by who, action and Manila date, and exports what is shown', async () => {
-    const download = vi.fn();
-    vi.stubGlobal('URL', Object.assign(URL, { createObjectURL: download.mockReturnValue('blob:x'), revokeObjectURL: vi.fn() }));
+    URL.createObjectURL ??= () => ''; // jsdom lacks both; spies below restore what was there
+    URL.revokeObjectURL ??= () => undefined;
+    const download = vi.spyOn(URL, 'createObjectURL').mockReturnValue('blob:x');
+    const revoke = vi.spyOn(URL, 'revokeObjectURL').mockImplementation(() => undefined);
+    onTestFinished(() => { download.mockRestore(); revoke.mockRestore(); });
     renderAt('/admin/audit');
     await screen.findByText('payment verified · ₱800', {}, { timeout: 5000 });
     fireEvent.change(screen.getByLabelText('Who'), { target: { value: 'bo@x.com' } });
@@ -35,7 +38,6 @@ describe('admin: audit log', () => {
     expect(download).toHaveBeenCalledTimes(1);
     fireEvent.click(screen.getByRole('button', { name: 'Clear filters' }));
     expect(screen.getByText('Showing 3 of the newest 3 entries.')).toBeInTheDocument();
-    vi.unstubAllGlobals();
   });
 
   it('writes Manila times and defuses spreadsheet formulas in the CSV', () => {

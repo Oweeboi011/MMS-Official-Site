@@ -2,7 +2,7 @@
 import { decodeFields, decodeQuery, runQueryBody, type Doc, type Filter, type QueryOptions } from '../lib/firestoreRest';
 import { asset } from '../lib/asset';
 import { manilaYearStart } from '../lib/manila';
-import { noteReadFailed } from './readStatus';
+import { noteRead } from './readStatus';
 
 import { DATABASE_ID, FIRESTORE_EMULATOR, firebaseConfig, firebaseConfigured, useEmulators } from './firebaseEnv';
 
@@ -33,10 +33,10 @@ async function request(path: string, init?: RequestInit): Promise<unknown> {
 const cache = new Map<string, Promise<unknown>>();
 function once<T>(id: string, load: () => Promise<T | null>): Promise<T | null | undefined> {
   if (!cache.has(id)) {
-    cache.set(id, load().catch(async () => {
+    cache.set(id, load().then((v) => { noteRead(id, true); return v; }, async () => {
       cache.delete(id);
       const copy = await fromSnapshot(id); // R5c: last good deploy-time copy, else undefined
-      if (copy === undefined) noteReadFailed();
+      noteRead(id, copy !== undefined);
       return copy as T | null | undefined;
     }));
   }

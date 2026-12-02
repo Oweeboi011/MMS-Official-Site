@@ -15,7 +15,7 @@ describe('membership', () => {
   });
 
   it('labels it in plain words', () => {
-    expect(membershipLabel({ accountType: 'member', stage: 'full', memberSince: 2019 })).toBe('Full-fledged member · since 2019');
+    expect(membershipLabel({ accountType: 'member', stage: 'full', memberSince: 2019 })).toBe('Full-fledged member · Batch 2019');
     expect(membershipLabel({ accountType: 'member', stage: '', memberSince: null })).toBe('Member');
     expect(membershipLabel({ accountType: 'guest', stage: '', memberSince: null })).toBe('Guest');
     expect(membershipLabel({ accountType: '', stage: '', memberSince: null })).toBe('Not set');

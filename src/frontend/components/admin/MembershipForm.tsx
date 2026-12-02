@@ -23,7 +23,7 @@ export default function MembershipForm({ value, busy, run, onSave }: { value: Me
         <select id="ms-stage" value={guest ? '' : m.stage} disabled={guest} onChange={(e) => setM({ ...m, stage: e.target.value as Stage })}>
           <option value="">Not set</option>{STAGES.map(([k, n]) => <option key={k} value={k}>{n}</option>)}
         </select></div>
-      <div className="editor-field"><label htmlFor="ms-since">Member since</label>
+      <div className="editor-field"><label htmlFor="ms-since">Batch</label>
         <select id="ms-since" value={guest || !m.memberSince ? '' : String(m.memberSince)} disabled={guest} onChange={(e) => setM({ ...m, memberSince: e.target.value ? Number(e.target.value) : null })}>
           <option value="">Not set</option>{years.map((y) => <option key={y}>{y}</option>)}
         </select></div>
