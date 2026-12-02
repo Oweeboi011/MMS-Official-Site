@@ -23,6 +23,7 @@ export interface MyClimb {
   details: Details;
   name: string; // as registered
   pickup: string; // transport pickup point an admin assigned ('' = none)
+  noShow: boolean; // confirmed but didn't come (admin flag)
   paymentStatus: string;
   fees: FeeLine[]; // the fee lines this registration owes (selected ones)
   refunded: number;
@@ -79,6 +80,7 @@ export function toMyClimb(id: string, d: Doc): MyClimb {
     details: detailsOf(d),
     name: str(d.name),
     pickup: str(d.pickupPoint),
+    noShow: d.noShow === true,
     payments: (Array.isArray(d.payments) ? d.payments : []).map((p) => (p ?? {}) as Doc).map((p) => ({ amount: typeof p.amount === 'number' ? p.amount : Number(p.amount) || 0, status: str(p.status) || 'submitted', note: str(p.note) })),
     waiver: d.waiverSigned === true ? { name: str(d.waiverSignedName), signedAt: millis(d.waiverSignedAt), location: str(d.climbLocation) } : null,
   };

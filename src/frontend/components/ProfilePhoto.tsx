@@ -2,7 +2,9 @@ import { useEffect, useState, type ChangeEvent } from 'react';
 import { myPhoto, removePhoto, savePhoto, type MyPhoto } from '../services/profilePhoto';
 
 // Saves at once, apart from the details form. Signed-in members see a new photo in chats and tasks.
-export default function ProfilePhoto({ uid }: { uid: string }) {
+// `forMember`: an admin adding or changing someone else's photo (users list).
+export default function ProfilePhoto({ uid, forMember = false }: { uid: string; forMember?: boolean }) {
+  const inputId = forMember ? `photo-${uid}` : 'd-photo';
   const [photo, setPhoto] = useState<MyPhoto>({ url: '', shared: false });
   const { url } = photo;
   const [state, setState] = useState({ busy: false, message: '' });
@@ -29,14 +31,14 @@ export default function ProfilePhoto({ uid }: { uid: string }) {
 
   return (
     <div className="profile-photo">
-      {url ? <img src={url} alt="Your profile" width="96" height="96" /> : <span className="profile-photo-empty" aria-hidden="true">No photo</span>}
+      {url ? <img src={url} alt={forMember ? 'Member photo' : 'Your profile'} width="96" height="96" /> : <span className="profile-photo-empty" aria-hidden="true">No photo</span>}
       <div>
-        <label htmlFor="d-photo">{url ? 'Change photo' : 'Add photo'}</label>
-        <input id="d-photo" type="file" accept="image/*" disabled={state.busy} onChange={pick} />
+        <label htmlFor={inputId}>{url ? 'Change photo' : 'Add photo'}</label>
+        <input id={inputId} type="file" accept="image/*" disabled={state.busy} onChange={pick} />
         {url && <button type="button" className="link-button" disabled={state.busy} onClick={() => void run(async () => { await removePhoto(uid); return { url: '', shared: false }; })}>Remove</button>}
-        <p className="climb-muted">{url && !photo.shared
+        {!forMember && <p className="climb-muted">{url && !photo.shared
           ? 'Only you and the officers see this photo. Upload it again to show it beside your name in chats and tasks.'
-          : 'Signed-in members see your photo beside your name in chats and tasks. It is never shown on public pages.'}</p>
+          : 'Signed-in members see your photo beside your name in chats and tasks. It is never shown on public pages.'}</p>}
         {state.message && <p role="alert" className="field-error">{state.message}</p>}
       </div>
     </div>
