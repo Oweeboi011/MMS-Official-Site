@@ -37,7 +37,7 @@ const calendarBlocks = (items: Item[]): ContentBlock[] => [{
   events: items.filter((i) => i.data.date).map((i) => ({
     start: i.data.date ?? '', end: i.data.endDate || undefined, title: i.title,
     kind: optionLabel('calendar', 'kind', i.data.kind ?? ''), detail: i.data.place || undefined, details: i.data.details || undefined, url: /^https:\/\//i.test(i.data.url ?? '') ? i.data.url : undefined,
-    poster: /^https:\/\//i.test(i.data.poster ?? '') ? i.data.poster : undefined, entryId: i.id, removed: i.data.removed === '1' || undefined,
+    poster: /^https:\/\//i.test(i.data.poster ?? '') ? i.data.poster : undefined, course: i.data.course || undefined, entryId: i.id, removed: i.data.removed === '1' || undefined,
   })),
 }];
 
@@ -84,11 +84,11 @@ export function entryBlocks(path: string, docs: Doc[]): ContentBlock[] {
 }
 
 // "Edit event" on a sample event: a new calendar entry filled in from it. Only known fields, cut to their limits.
-export type EventLike = { start: string; end?: string; title: string; kind?: string; detail?: string; details?: string; url?: string; poster?: string };
+export type EventLike = { start: string; end?: string; title: string; kind?: string; detail?: string; details?: string; url?: string; poster?: string; course?: string };
 const KIND_KEY: Record<string, string> = { climb: 'climb', 'open climb': 'climb', training: 'training', organization: 'event', outreach: 'outreach', conservation: 'conservation', special: 'special' };
 
 export function eventDraft(e: EventLike): { page: 'calendar'; title: string; data: Record<string, string> } {
-  const given: Record<string, string | undefined> = { date: e.start, endDate: e.end, place: e.detail, kind: KIND_KEY[(e.kind ?? '').toLowerCase()], details: e.details, url: e.url, poster: e.poster };
+  const given: Record<string, string | undefined> = { date: e.start, endDate: e.end, place: e.detail, kind: KIND_KEY[(e.kind ?? '').toLowerCase()], details: e.details, url: e.url, poster: e.poster, course: e.course };
   const data: Record<string, string> = {};
   for (const f of FIELDS.calendar) {
     const v = given[f.key];

@@ -728,12 +728,15 @@ abbr[title]:focus::after { content: " (" attr(title) ")"; font-weight: 400; } /*
 .account-menu-list .is-split { margin-top: 4px; padding-top: 4px; border-top: 1px solid var(--line); }
 .menu-signout { padding: 7px 12px; border: 0; border-radius: 999px; background: var(--paper); color: var(--red-ink); font: inherit; font-size: .82rem; font-weight: 700; cursor: pointer; }
 .nav-bell { display: inline-grid; place-items: center; width: 38px; height: 38px; padding: 0; background: transparent; color: inherit; cursor: pointer; }
-.modal { width: min(560px, calc(100vw - 32px)); max-height: min(78vh, 640px); padding: 0; border: 0; border-radius: 22px; background: var(--surface); color: var(--ink); box-shadow: 0 30px 80px rgba(16, 26, 36, .35); overflow: hidden; }
+.modal { width: min(560px, calc(100vw - 32px)); max-height: min(88vh, 820px); padding: 0; border: 0; border-radius: 22px; background: var(--surface); color: var(--ink); box-shadow: 0 30px 80px rgba(16, 26, 36, .35); overflow: hidden; }
 .modal[open] { display: flex; flex-direction: column; }
 .modal::backdrop { background: rgba(16, 26, 36, .55); backdrop-filter: blur(3px); }
-.modal-head { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 18px 22px; border-bottom: 1px solid var(--line); }
+.modal-head { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 16px 22px; border-bottom: 1px solid var(--line); }
 .modal-head h2 { margin: 0; font-size: 1.2rem; }
-.modal-body { overflow-y: auto; padding: 18px 22px 24px; }
+.modal-body { overflow-y: auto; overscroll-behavior: contain; padding: 18px 22px 24px; }
+/* Save stays in reach on long forms. */
+.modal-body .editor-actions { position: sticky; bottom: 0; margin: 0 -22px -24px; padding: 12px 22px; border-top: 1px solid var(--line); background: var(--surface); }
+@media (max-width: 600px) { .modal.modal { width: 100vw; max-width: 100vw; max-height: 92vh; margin: auto 0 0; border-radius: 22px 22px 0 0; } }
 .notify-summary { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin: 0 0 12px; }
 .notify-list { list-style: none; margin: 0; padding: 0; display: grid; }
 .notify-list li { display: grid; gap: 2px; padding: 12px 0 12px 16px; border-top: 1px solid var(--line); position: relative; }
@@ -1117,7 +1120,9 @@ h1:focus { outline: none; }
 .task-main .register-form .editor-field { flex: 0 1 200px; margin: 0; }
 .task-main .register-form select { min-height: 38px; }
 .board-lane.is-flat { padding: 0; border: 0; }
-.task-checklist-editor .editor-field { display: grid; grid-template-columns: 24px minmax(0, 1fr) auto; align-items: center; gap: 8px; margin: 0 0 8px; }
+.task-checklist-editor .editor-field { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin: 0 0 8px; }
+.task-checklist-editor .editor-field input:not([type]) { flex: 1 1 160px; }
+.task-main .task-form > :is(.task-full, fieldset, section, p, .editor-actions) { flex-basis: 100%; }
 .task-checklist-editor input[type="checkbox"] { width: 20px; min-height: 20px; height: 20px; margin: 0; }
 .tl .tl-bar.is-doing { background: #e8960f; }
 .tl .tl-bar.is-done { background: #00a35c; }
@@ -1253,7 +1258,7 @@ h1:focus { outline: none; }
 .event-contact-links { display: inline-flex; gap: 12px; margin-left: 10px; }
 .event-about { margin: 14px 0 0; white-space: pre-line; }
 
-/* Group chat (/account/chat): Messenger layout. List left, conversation right; one at a time on phones. */
+/* Group chat (/chat): Messenger layout. List left, conversation right; one at a time on phones. */
 .board-avatar.is-large { width: 40px; height: 40px; font-size: .85rem; }
 .officer-card .board-avatar { width: 96px; height: 96px; font-size: 1.6rem; }
 .chat { display: grid; grid-template-columns: 300px 1fr; height: min(72vh, 760px); min-height: 460px; overflow: hidden; border: 1px solid var(--line); border-radius: 20px; background: var(--surface); }

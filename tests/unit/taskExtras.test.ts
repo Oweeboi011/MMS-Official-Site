@@ -16,6 +16,10 @@ describe('checklist', () => {
     expect(parseChecklist('[ ] Book ')).toEqual([{ text: 'Book ', done: false }]);
     expect(formatChecklist(parseChecklist('[ ] Book '))).toBe('[ ] Book ');
   });
+  it('keeps a remark after a tab and folds tabs or line breaks typed into either field', () => {
+    expect(parseChecklist('[x] Book hall\tpaid 50%\n[ ] Print')).toEqual([{ text: 'Book hall', done: true, remark: 'paid 50%' }, { text: 'Print', done: false }]);
+    expect(formatChecklist([{ text: 'a\tb', done: false, remark: 'c\nd' }, { text: 'e', done: true, remark: '' }])).toBe('[ ] a b\tc d\n[x] e');
+  });
   it('shows progress only when there are items', () => {
     expect(checklistProgress('[x] a\n[ ] b\n[x] c')).toBe('2/3');
     expect(checklistProgress('')).toBe('');

@@ -2,7 +2,7 @@ import { Link } from 'react-router-dom';
 import PageHero from '../components/PageHero';
 import RichText from '../components/RichText';
 import { firstClimbChecklist, guideSections } from '../data/beginnerGuide';
-import { leaveNoTrace } from '../data/subpages';
+import { leaveNoTrace } from '../data/leaveNoTrace';
 
 // #170: "New to mountaineering?" — what the ratings mean and what to expect on a first open climb.
 export default function GuidePage() {

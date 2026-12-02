@@ -4,18 +4,27 @@ import { toClimb } from './climbs';
 import type { GroupBy } from './taskBoard';
 import { COMMITTEES, REPEATS, STATUSES, isOverdue, type Task, type TaskInput, type TaskView } from './tasks';
 
-export interface CheckItem { text: string; done: boolean }
+export interface CheckItem { text: string; done: boolean; remark?: string }
 
-// One line per item: "[x] done thing" or "[ ] open thing"; a plain line counts as open.
+// A tab splits item from remark: inputs cannot type one, so it never shows up inside either.
+const split = (rest: string, done: boolean): CheckItem => {
+  const [text, ...remark] = rest.split('\t');
+  return remark.length ? { text, done, remark: remark.join(' ') } : { text, done };
+};
+
+// One line per item: "[x] done thing" or "[ ] open thing", then an optional tab and remark; a plain line counts as open.
 export const parseChecklist = (s: string): CheckItem[] =>
   s.split('\n').filter((l) => l.trim()).map((line) => {
     const l = line.trimStart();
     const m = /^\[([ xX])\] ?(.*)$/.exec(l);
     // Item text keeps its trailing space so a person can type a multi-word item in the editor.
-    return m ? { text: m[2], done: m[1] !== ' ' } : { text: l.trimEnd(), done: false };
+    return m ? split(m[2], m[1] !== ' ') : split(l.trimEnd(), false);
   });
 
-export const formatChecklist = (items: CheckItem[]): string => items.map((i) => `[${i.done ? 'x' : ' '}] ${i.text}`).join('\n');
+const oneLine = (s: string) => s.replace(/[\t\r\n]/g, ' ');
+
+export const formatChecklist = (items: CheckItem[]): string =>
+  items.map((i) => `[${i.done ? 'x' : ' '}] ${oneLine(i.text)}${i.remark ? '\t' + oneLine(i.remark) : ''}`).join('\n');
 
 export function checklistProgress(s: string): string {
   const items = parseChecklist(s);

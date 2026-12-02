@@ -1,5 +1,5 @@
-// One list of account pages for the header menu, the phone menu and the account tabs, so all three match.
-// Officers (any group) and admins also get Tasks and Page content; admins get Admin and User accounts.
+// The My account menu (header and phone): the person's account pages, then Chats; officers (any group) and admins
+// also get Tasksboard and Page content, admins Admin and User accounts. The tools live outside /account (owner ask 2026-12-02).
 export interface AccountLink { to: string; label: string }
 
 export function accountLinks(who: { admin: boolean; officer: boolean }): AccountLink[] {
@@ -8,8 +8,11 @@ export function accountLinks(who: { admin: boolean; officer: boolean }): Account
     { to: '/account/details', label: 'Profile' },
     { to: '/account/climbs', label: 'My climbs' },
     { to: '/account/activities', label: 'Activities' },
-    { to: '/account/chat', label: 'Chats' },
-    ...(staff ? [{ to: '/account/tasks', label: 'Tasks' }, { to: '/account/content', label: 'Page content' }] : []),
+    { to: '/chat', label: 'Chats' },
+    ...(staff ? [{ to: '/admin/tasks', label: 'Tasksboard' }, { to: '/content', label: 'Page content' }] : []),
     ...(who.admin ? [{ to: '/admin', label: 'Admin' }, { to: '/admin/users', label: 'User accounts' }] : []),
   ];
 }
+
+// Tabs on account pages: only the /account pages.
+export const accountTabLinks = (): AccountLink[] => accountLinks({ admin: false, officer: false }).filter((l) => l.to.startsWith('/account/'));

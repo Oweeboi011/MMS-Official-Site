@@ -2,7 +2,8 @@
 import type { SearchDoc } from '../lib/search';
 import { announcements, faqs, gallery, joinSteps, journey, mountains, officers, openClimbs, surveys, videos } from './content';
 import { glossary } from './glossary';
-import { programPages, type ProgramPageData } from './pages';
+import type { ProgramPageData } from './pages';
+import { programPages } from './programPages';
 import { sectionPath, sitemap, subpagePath } from './sitemap';
 import { subpageContent, type ContentBlock } from './subpages';
 

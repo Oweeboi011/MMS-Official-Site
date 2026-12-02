@@ -38,7 +38,7 @@ function Dock({ account }: { account: Account }) {
             <>
               <div className="chat-side-head">
                 <h2>Chats</h2>
-                <Link to="/account/chat">Full view</Link>
+                <Link to="/chat">Full view</Link>
               </div>
               <RoomList rooms={rooms} openId="" myUid={account.uid} previews={previews} onOpen={setRoomId} />
             </>

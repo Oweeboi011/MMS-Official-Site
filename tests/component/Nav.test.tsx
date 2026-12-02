@@ -36,11 +36,11 @@ describe('Nav', () => {
     expect(screen.getByRole('link', { name: 'Sign in' })).toBeInTheDocument();
   });
 
-  it('adds Tasks and Page content for officers, and Admin for admins', () => {
+  it('adds Tasksboard and Page content for officers, and Admin for admins', () => {
     setSignedInHint(true, 'member', true);
     renderNav('/');
     fireEvent.click(screen.getByRole('button', { name: 'My account' }));
-    expect(screen.getByRole('link', { name: 'Tasks' })).toHaveAttribute('href', '/account/tasks');
+    expect(screen.getByRole('link', { name: 'Tasksboard' })).toHaveAttribute('href', '/admin/tasks');
     expect(screen.queryByRole('link', { name: 'Admin' })).toBeNull();
     act(() => setSignedInHint(true, 'admin'));
     expect(screen.getByRole('link', { name: 'Admin' })).toHaveAttribute('href', '/admin');
@@ -52,7 +52,7 @@ describe('Nav', () => {
   it('puts Chats in the header and the phone menu once signed in', () => {
     setSignedInHint(true, 'member');
     render(<MemoryRouter initialEntries={['/']}><Nav /><BottomNav /></MemoryRouter>);
-    expect(screen.getByRole('link', { name: 'Chats' })).toHaveAttribute('href', '/account/chat');
+    expect(screen.getByRole('link', { name: 'Chats' })).toHaveAttribute('href', '/chat');
     fireEvent.click(screen.getByRole('button', { name: 'Menu' }));
     expect(screen.getAllByRole('link', { name: 'Chats' })).toHaveLength(2);
     expect(screen.getByRole('link', { name: 'Profile' })).toHaveAttribute('href', '/account/details');

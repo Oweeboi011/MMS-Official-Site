@@ -7,7 +7,7 @@ const AUTH = 'http://127.0.0.1:9099/identitytoolkit.googleapis.com/v1';
 const DOCS = 'http://127.0.0.1:8080/v1/projects/demo-mms/databases/openclimbs/documents';
 const PASSWORD = 'Test-pass-123';
 const routes = [
-  '/account/climbs', '/account/details', '/account/activities', '/account/content', '/account/tasks', '/account/whats-new', '/account/chat',
+  '/account/climbs', '/account/details', '/account/activities', '/content', '/account/whats-new', '/chat',
   '/admin', '/admin/help', '/admin/insights', '/admin/sportfest', '/admin/sitemap', '/admin/audit', '/admin/users', '/admin/treasurer', '/admin/registrations',
   '/admin/committees', '/admin/tasks', '/admin/climbs/sweep', '/admin/climbs/sweep/sheet',
   '/activities/sportfest',
@@ -31,7 +31,7 @@ for (const [role, vp] of ['admin', 'member'].flatMap((r) => viewports.map((v) =>
     test.setTimeout(240_000);
     await page.setViewportSize({ width: vp.width, height: vp.height });
     const email = await seedUser(role);
-    await page.goto('/account/tasks');
+    await page.goto('/admin/tasks');
     await page.getByLabel('Email').fill(email);
     await page.getByLabel('Password').fill(PASSWORD);
     await page.getByRole('button', { name: 'Sign in', exact: true }).click();

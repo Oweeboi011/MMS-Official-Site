@@ -1,16 +1,18 @@
-import { formatChecklist, parseChecklist } from '../../data/taskExtras';
+import { formatChecklist, parseChecklist, type CheckItem } from '../../data/taskExtras';
 
-// Items live in the task as text lines; this edits them one row at a time.
+// Items live in the task as text lines; this edits them one row at a time, each with an optional remark.
 export default function ChecklistEditor({ value, onChange }: { value: string; onChange: (v: string) => void }) {
   const items = parseChecklist(value);
   const update = (next: typeof items) => onChange(formatChecklist(next));
+  const patch = (n: number, change: Partial<CheckItem>) => update(items.map((x, i) => (i === n ? { ...x, ...change } : x)));
   return (
     <fieldset className="task-checklist-editor">
       <legend>Checklist</legend>
       {items.map((item, n) => (
         <div key={n} className="editor-field">
-          <input type="checkbox" aria-label={`Done: ${item.text}`} checked={item.done} onChange={(e) => update(items.map((x, i) => (i === n ? { ...x, done: e.target.checked } : x)))} />
-          <input aria-label={`Item ${n + 1}`} value={item.text} onChange={(e) => update(items.map((x, i) => (i === n ? { ...x, text: e.target.value } : x)))} />
+          <input type="checkbox" aria-label={`Done: ${item.text}`} checked={item.done} onChange={(e) => patch(n, { done: e.target.checked })} />
+          <input aria-label={`Item ${n + 1}`} value={item.text} onChange={(e) => patch(n, { text: e.target.value })} />
+          <input aria-label={`Remarks, row ${n + 1}`} placeholder="Remarks" value={item.remark ?? ''} onChange={(e) => patch(n, { remark: e.target.value })} />
           <button type="button" className="link-button" onClick={() => update(items.filter((_, i) => i !== n))}>Remove item {n + 1}</button>
         </div>
       ))}

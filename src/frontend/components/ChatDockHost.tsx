@@ -9,6 +9,6 @@ export default function ChatDockHost() {
   const signedIn = useSyncExternalStore(subscribeSignedInHint, readSignedInHint, () => false);
   const [wide] = useState(() => window.matchMedia?.('(min-width: 760px)').matches ?? false);
   const { pathname } = useLocation();
-  if (!signedIn || !wide || pathname === '/account/chat') return null;
+  if (!signedIn || !wide || pathname === '/chat') return null;
   return <Suspense fallback={null}><ChatDock /></Suspense>;
 }

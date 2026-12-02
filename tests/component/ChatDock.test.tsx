@@ -27,7 +27,7 @@ describe('ChatDock', () => {
     const bubble = await screen.findByRole('button', { name: 'Chats, 1 with new messages' });
     fireEvent.click(bubble);
     const panel = screen.getByRole('dialog', { name: 'Chats' });
-    expect(within(panel).getByRole('link', { name: 'Full view' })).toHaveAttribute('href', '/account/chat');
+    expect(within(panel).getByRole('link', { name: 'Full view' })).toHaveAttribute('href', '/chat');
     fireEvent.click(within(panel).getByRole('button', { name: /ExeCom/ }));
     expect(await within(panel).findByText('Bus leaves at 9')).toBeInTheDocument();
     fireEvent.click(within(panel).getByRole('button', { name: 'Chats' })); // back to the list
