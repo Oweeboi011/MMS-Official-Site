@@ -1,5 +1,6 @@
 // `climbs` docs (old Open Climbs shape) → schedule rows. Rules: docs/guides/CONTEXT.md#climbs.
 import type { Doc } from '../lib/firestoreRest';
+import type { CalendarEvent } from '../lib/monthGrid';
 import { fromManilaDay, manilaDay, manilaYear } from '../lib/manila';
 import type { Difficulty, OpenClimb } from './content';
 
@@ -92,4 +93,13 @@ export function splitSchedule(climbs: ScheduleClimb[], year: number) {
     upcoming: climbs.filter((c) => !c.over).sort((a, b) => time(a) - time(b)),
     completed: climbs.filter((c) => c.over && c.start && manilaYear(c.start) === year).sort((a, b) => time(b) - time(a)),
   };
+}
+
+// Open Climbs on the calendar: each dated climb is an event that links to its page (details and sign-up).
+export function climbEvents(climbs: ScheduleClimb[]): CalendarEvent[] {
+  return climbs.filter((c) => c.id && c.start).map((c) => ({
+    start: manilaDay(c.start as Date), end: c.end ? manilaDay(c.end) : undefined, title: c.title, kind: 'Open Climb',
+    detail: c.location || undefined, details: [c.type, c.rating ? `${c.difficulty} (${c.rating})` : c.difficulty, c.postponed ? 'Postponed' : c.status].filter(Boolean).join(' \u00b7 '),
+    climbId: c.id,
+  }));
 }

@@ -2,6 +2,7 @@
 import type { Doc } from '../lib/firestoreRest';
 import { FIELDS } from './contentEntries';
 import type { ContentPage } from './contentRights';
+import type { CalendarEvent } from '../lib/monthGrid';
 import type { ContentBlock } from './subpages';
 
 interface Item { id?: string; title: string; data: Record<string, string> }
@@ -111,4 +112,10 @@ export function withSampleEvents(live: ContentBlock[], samples: ContentBlock[] |
   if (sample?.type !== 'calendar' || !samples) return live.map((b) => (b === real ? { ...real, events: shown } : b));
   const events = [...samplesLeft(sample.events, real.events), ...shown].sort((a, b) => a.start.localeCompare(b.start));
   return samples.map((b) => (b === sample ? { ...sample, events } : b));
+}
+
+// The calendar with the Open Climbs schedule: a climb takes the place of a calendar event with its title or dates.
+export function withClimbEvents(events: CalendarEvent[], climbs: CalendarEvent[]): CalendarEvent[] {
+  if (!climbs.length) return events;
+  return [...samplesLeft(events, climbs), ...climbs].sort((a, b) => a.start.localeCompare(b.start));
 }

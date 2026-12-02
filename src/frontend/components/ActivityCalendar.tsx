@@ -32,7 +32,7 @@ export default function ActivityCalendar({ events }: { events: CalendarEvent[] }
   };
   const onDay = selected ? eventsOnDay(events, selected) : [];
   // One answer state for the cards and the open event, so Going in either shows in both.
-  const rsvps = useEventRsvps(events.filter((e) => !isPast(e, today)).map(eventId));
+  const rsvps = useEventRsvps(events.filter((e) => !isPast(e, today) && !e.climbId).map(eventId)); // climbs: sign up on the climb page
   return (
     <>
       <h3 className="cal-heading">Upcoming events</h3>
@@ -57,7 +57,7 @@ export default function ActivityCalendar({ events }: { events: CalendarEvent[] }
       </div>
       <h3 className="cal-heading">Timeline</h3>
       <ActivityTimeline events={events} today={today} onOpen={setOpen} />
-      {open && <EventDetails event={open} rsvps={isPast(open, today) ? null : rsvps} canEdit={rsvps.signedIn /* the editor checks the real rights */} canRemove={rsvps.admin} onClose={close} />}
+      {open && <EventDetails event={open} rsvps={isPast(open, today) || open.climbId ? null : rsvps} canEdit={rsvps.signedIn && !open.climbId /* the editor checks the real rights */} canRemove={rsvps.admin && !open.climbId} onClose={close} />}
     </>
   );
 }
