@@ -129,8 +129,8 @@ function useOpenFromLink(rows: Task[] | null, open: (t: Task) => void) {
   }, [id, rows, open, setParams]);
 }
 
-// The tracker itself (ADR 0012): used by /tasks (table first, owners are group members) and /admin/tasks
-// (board first, owners are any account). A task opens in a modal.
+// The tracker itself (ADR 0012), on /admin/tasks: officers get the table and group members as owners, admins the
+// board and any account. A task opens in a modal.
 export default function TaskWorkspace({ account, scope, firstMode, ownersFrom }: { account: Account; scope: string; firstMode: TaskMode; ownersFrom: 'groups' | 'accounts' }) {
   const [max, setMax] = useState(TASK_LIMIT);
   const load = useCallback(() => loadTasks(max), [max]);
