@@ -151,7 +151,7 @@ test('an admin opens a climb page, sees its registrants link and edits it in pla
   await expect(page.getByRole('link', { name: 'Registrants' })).toHaveAttribute('href', `/admin/climbs/${id}`);
   await page.getByRole('button', { name: 'Edit climb' }).click();
   const editor = page.getByRole('dialog', { name: `Edit ${title}` });
-  await expect(editor.getByLabel('Mountain / climb name *')).toHaveValue(title);
+  await expect(editor.getByLabel('Climb name (e.g. Bakun Trilogy) *')).toHaveValue(title);
   await expect(page).toHaveURL(new RegExp(`/climbs/${id}$`));
   await expect(editor.getByRole('button', { name: 'Delete' })).toHaveCount(0);
 });
