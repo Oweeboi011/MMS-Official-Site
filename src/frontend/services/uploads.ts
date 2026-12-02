@@ -49,3 +49,10 @@ export async function uploadPoster(uid: string, original: File): Promise<string>
   const snap = await uploadBytes(ref(bucket(), `event-posters/${uid}/${Date.now()}_${safeName(file.name)}`), file, { contentType: file.type || undefined });
   return getDownloadURL(snap.ref);
 }
+
+// A poster from the admin editors: same public folder, under whoever is signed in.
+export async function uploadMyPoster(original: File): Promise<string> {
+  const uid = firebase().auth.currentUser?.uid;
+  if (!uid) throw new Error('Sign in again to upload.');
+  return uploadPoster(uid, original);
+}

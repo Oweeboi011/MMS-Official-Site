@@ -321,6 +321,9 @@ await ok("anyone reads a poster", () => env.unauthenticatedContext().storage().r
 await no("member cannot upload to someone else's poster folder", () => sm1().ref("event-posters/m2/1_p.jpg").put(png, { contentType: "image/jpeg" }));
 await no("poster must be an image", () => sm1().ref("event-posters/m1/2_p.pdf").put(png, { contentType: "application/pdf" }));
 await no("guest cannot upload a poster", () => env.unauthenticatedContext().storage().ref("event-posters/x/1_p.jpg").put(png, { contentType: "image/jpeg" }));
+await ok("member uploads own shared photo", () => sm1().ref("member-photos/m1/avatar").put(png, { contentType: "image/png" }));
+await no("member cannot set another member's photo", () => sm2().ref("member-photos/m1/avatar").put(png, { contentType: "image/png" }));
+await ok("admin sets a member's photo", () => sad().ref("member-photos/m1/avatar").put(png, { contentType: "image/png" }));
 await ok("public reads GCash QR", () => env.unauthenticatedContext().storage().ref("gcash-qr/c1/qr.png").getMetadata());
 await ok("admin uploads then deletes template", async () => { await sad().ref("permit-templates/c1/t.pdf").put(png, { contentType: "application/pdf" }); await sad().ref("permit-templates/c1/t.pdf").delete(); });
 

@@ -18,6 +18,7 @@ export interface Field {
   columns?: Column[]; // records
   codec?: RecordsCodec; // records: stored shape <-> rows
   hint?: string;
+  upload?: 'poster'; // link: also an Upload button (public poster image)
 }
 
 export interface ListColumn { label: string; get: (doc: Doc) => string }

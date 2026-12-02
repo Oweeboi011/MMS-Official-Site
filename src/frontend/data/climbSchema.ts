@@ -66,6 +66,7 @@ export const climbsSpec: CollectionSpec = {
     { key: 'elevationGain', label: 'Elevation gain (e.g. 900 m)', kind: 'text', max: 40 },
     { key: 'recommendedDays', label: 'Recommended (e.g. 2 days)', kind: 'text', max: 40 },
     { key: 'maxParticipants', label: 'Slots', kind: 'int', range: [1, 500] },
+    { key: 'poster', label: 'Poster (climb page and calendar)', kind: 'link', upload: 'poster' },
     { key: 'description', label: 'About the climb', kind: 'longText', max: 4000 },
     { key: 'features', label: 'Features', kind: 'text', max: 300 },
     { key: 'waterSourceNote', label: 'Water source note', kind: 'longText', max: 500 },
