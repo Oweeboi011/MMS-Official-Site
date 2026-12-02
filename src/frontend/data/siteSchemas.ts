@@ -18,7 +18,7 @@ export interface Field {
   columns?: Column[]; // records
   codec?: RecordsCodec; // records: stored shape <-> rows
   hint?: string;
-  upload?: 'poster' | 'photos'; // link: Upload button (public poster); lines: upload several photos
+  upload?: 'poster' | 'qr' | 'photos'; // link: Upload button (public image; poster = editor banner); lines: several photos
   section?: string; // editor heading (with a divider) before the first field of each section
   groupBy?: string; // records: rows grouped under this column (itinerary days)
   cards?: boolean; // records: each row as a card of labelled fields (many columns)

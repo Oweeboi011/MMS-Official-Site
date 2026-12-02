@@ -10,6 +10,7 @@ import FeeSchedule from './FeeSchedule';
 import ShareClimb from './ShareClimb';
 
 const ClimbEditModal = lazy(() => import('./ClimbEditModal')); // admin only: keeps the editor out of the climb page
+const ClimbContacts = lazy(() => import('./ClimbContacts')); // admin only: needs the Firebase SDK
 
 const SCHEDULE = '/activities/open-climbs';
 
@@ -69,6 +70,11 @@ function AdminLinks({ id, title }: { id: string; title: string }) {
       {editing && <Suspense fallback={<p role="status">Opening the editor…</p>}><ClimbEditModal id={id} title={title} onClose={() => setEditing(false)} /></Suspense>}
     </>
   );
+}
+
+function AdminContacts({ id }: { id: string }) {
+  const admin = useSyncExternalStore(subscribeSignedInHint, readAdminHint, () => false);
+  return admin ? <Suspense fallback={null}><ClimbContacts id={id} /></Suspense> : null;
 }
 
 function Actions({ climb, id, registered }: { climb: ClimbDetail; id: string; registered: MyClimb | null }) {
@@ -134,6 +140,7 @@ export default function ClimbAside({ climb, id, registered }: { climb: ClimbDeta
       <Fees climb={climb} />
       <Requirements climb={climb} />
       <ClimbOfficers climb={climb} />
+      <AdminContacts id={id} />
       {!climb.cancelled && <div className="aside-card"><ShareClimb climb={climb} /></div>}
     </aside>
   );
