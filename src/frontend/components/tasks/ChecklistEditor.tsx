@@ -12,7 +12,7 @@ export default function ChecklistEditor({ value, onChange }: { value: string; on
         <div key={n} className="editor-field">
           <input type="checkbox" aria-label={`Done: ${item.text}`} checked={item.done} onChange={(e) => patch(n, { done: e.target.checked })} />
           <input aria-label={`Item ${n + 1}`} value={item.text} onChange={(e) => patch(n, { text: e.target.value })} />
-          <input aria-label={`Remarks for item ${n + 1}`} placeholder="Remarks" value={item.remark ?? ''} onChange={(e) => patch(n, { remark: e.target.value })} />
+          <input aria-label={`Remarks, row ${n + 1}`} placeholder="Remarks" value={item.remark ?? ''} onChange={(e) => patch(n, { remark: e.target.value })} />
           <button type="button" className="link-button" onClick={() => update(items.filter((_, i) => i !== n))}>Remove item {n + 1}</button>
         </div>
       ))}
