@@ -27,7 +27,8 @@ const EMAIL_FEATURES = ['Emails to members'];
 
 const GAP = 84;
 const COL = [0, 330, 680];
-const col = <T>(items: T[], make: (item: T, y: number) => FlowNode): FlowNode[] => items.map((item, i) => make(item, i * GAP));
+const SECTION_GAP = 130; // section boxes list every sample page, so they run to 4–5 lines
+const col = <T>(items: T[], make: (item: T, y: number) => FlowNode, gap = GAP): FlowNode[] => items.map((item, i) => make(item, i * gap));
 
 export function buildFlow(pages: MapPage[], f: PageFacts): { nodes: FlowNode[]; edges: FlowEdge[] } {
   const byPath = new Map(pages.map((p) => [p.path, p]));
@@ -57,7 +58,7 @@ export function buildFlow(pages: MapPage[], f: PageFacts): { nodes: FlowNode[]; 
   }).filter((s) => s.sample.length > 0);
   const sectionNodes: FlowNode[] = [
     { id: 'signoff', x: COL[1], y: row * GAP + 20, title: 'Officers confirm or replace the copy', sub: 'content sign-off', state: 'info' },
-    ...col(sections, (s, y) => ({ id: `s:${s.label}`, x: COL[2], y, title: s.label, sub: `${s.sample.length} page${s.sample.length === 1 ? '' : 's'} on sample copy: ${s.sample.map((p) => p.label).join(', ')}`, state: 'sample' as const })),
+    ...col(sections, (s, y) => ({ id: `s:${s.label}`, x: COL[2], y, title: s.label, sub: `${s.sample.length} page${s.sample.length === 1 ? '' : 's'} on sample copy: ${s.sample.map((p) => p.label).join(', ')}`, state: 'sample' as const }), SECTION_GAP),
   ];
   for (const s of sections) edges.push({ id: `signoff>s:${s.label}`, from: 'signoff', to: `s:${s.label}`, state: 'sample' });
   return { nodes: [...sourceNodes, ...pageNodes, ...sectionNodes], edges };
