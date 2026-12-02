@@ -40,6 +40,8 @@ export interface OpenClimb {
 export interface Officer {
   role: string;
   name: string;
+  photo?: string;
+  batch?: string;
 }
 
 export interface Faq {
