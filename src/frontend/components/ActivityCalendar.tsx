@@ -2,10 +2,12 @@ import { useState } from 'react';
 import { dateLabel } from '../data/entryBlocks';
 import { manilaDay } from '../lib/manila';
 import { eventId } from '../data/eventRsvp';
+import { eventImage } from '../data/samplePoster';
 import { eventKey, eventsOnDay, firstEventDay, initialMonth, isPast, shiftMonth, type CalendarEvent, type Month } from '../lib/monthGrid';
 import { useEventRsvps } from '../services/useEventRsvps';
 import ActivityTimeline from './ActivityTimeline';
 import CalendarGrid, { dayTitle, kindClass } from './CalendarGrid';
+import AddEvent from './AddEvent';
 import EventCards from './EventCards';
 import EventDetails from './EventDetails';
 
@@ -35,6 +37,7 @@ export default function ActivityCalendar({ events }: { events: CalendarEvent[] }
   const rsvps = useEventRsvps(events.filter((e) => !isPast(e, today) && !e.climbId).map(eventId)); // climbs: sign up on the climb page
   return (
     <>
+      {rsvps.signedIn && <AddEvent day={selected ?? today} />}
       <h3 className="cal-heading">Upcoming events</h3>
       <EventCards events={events} today={today} rsvps={rsvps} onOpen={setOpen} />
       <h3 className="cal-heading">Calendar</h3>
@@ -46,8 +49,8 @@ export default function ActivityCalendar({ events }: { events: CalendarEvent[] }
             {onDay.length === 0 && <p>No activities on this day.</p>}
             <ul>
               {onDay.map((e) => (
-                <li key={`${e.start}-${e.title}`} className={`${kindClass(e.kind)}${e.poster ? ' has-poster' : ''}`}>
-                  {e.poster && <button type="button" className="cal-thumb" onClick={() => setOpen(e)} aria-label={`Details: ${e.title}`}><img src={e.poster} alt="" loading="lazy" /></button>}
+                <li key={`${e.start}-${e.title}`} className={`${kindClass(e.kind)} has-poster`}>
+                  <button type="button" className="cal-thumb" onClick={() => setOpen(e)} aria-label={`Details: ${e.title}`}><img src={eventImage(e)} alt="" loading="lazy" /></button>
                   <button type="button" className="cal-link" onClick={() => setOpen(e)}>{e.title}</button> · {dateLabel(e.start, e.end)} · {e.kind}{e.detail ? ` · ${e.detail}` : ''}
                 </li>
               ))}
