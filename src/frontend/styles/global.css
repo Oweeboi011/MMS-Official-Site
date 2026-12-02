@@ -1277,8 +1277,9 @@ h1:focus { outline: none; }
 .chat-msg { margin-top: 2px; }
 .chat-msg.has-header { margin-top: 12px; }
 .chat-row { display: flex; align-items: flex-start; gap: 8px; }
-.chat-msg.is-mine .chat-row { justify-content: flex-end; }
-.chat-avatar-gap { flex: none; width: 24px; }
+.chat-msg.is-mine .chat-row { flex-direction: row-reverse; } /* mine on the right, my picture outside */
+.chat-avatar-gap { flex: none; width: 32px; }
+.chat-row > .board-avatar { flex: none; width: 32px; height: 32px; font-size: .72rem; }
 .chat-col { display: grid; justify-items: start; max-width: min(75%, 560px); }
 .chat-msg.is-mine .chat-col { justify-items: end; }
 .chat-meta { margin: 0 0 2px; color: var(--muted); font-size: .72rem; }
