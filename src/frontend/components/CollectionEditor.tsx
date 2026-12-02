@@ -44,11 +44,14 @@ function Control({ field, value, disabled, onChange }: InputProps) {
   }
 }
 
+// Poster: the editor's banner; QR: a plain image field.
+const imageKind = (upload: Field['upload']) => (upload === 'qr' ? { noun: 'QR code' } : { banner: true });
+
 function FieldInput({ field, value, readOnly, locked, onChange }: { field: Field; value: string | boolean; readOnly: boolean; locked: boolean; onChange: (v: string | boolean) => void }) {
   if (field.upload && !readOnly && !locked) {
     return field.upload === 'photos'
       ? <PhotosField id={`field-${field.key}`} label={field.label} hint={field.hint} value={String(value)} onChange={onChange} onUpload={uploadMyPoster} />
-      : <PosterField def={{ key: field.key, label: field.label, type: 'image', max: 500 }} value={String(value)} onChange={onChange} onUpload={uploadMyPoster} />;
+      : <PosterField def={{ key: field.key, label: field.label, type: 'image', max: 500 }} value={String(value)} onChange={onChange} onUpload={uploadMyPoster} {...imageKind(field.upload)} />;
   }
   return (
     <div className={`editor-field editor-${field.kind}`}>

@@ -8,15 +8,15 @@ import { column, dayColumn, type CollectionSpec, type Field, type FormValues } f
 const feeColumns: Column[] = [
   { key: 'label', label: 'Fee', required: true, max: 80 },
   { key: 'amount', label: 'Amount (₱ or TBA)', required: true, max: 20 },
-  { key: 'note', label: 'Note', max: 200 },
+  { key: 'note', label: 'Note', max: 400 },
   { key: 'optional', label: 'Optional', kind: 'bool' },
   { key: 'isGuestFee', label: 'Guest fee', kind: 'bool' },
 ];
 const noticeColumns: Column[] = [
-  { key: 'message', label: 'Announcement', required: true, max: 1000 },
+  { key: 'message', label: 'Announcement', required: true, max: 6000 },
   { key: 'pinned', label: 'Pinned', kind: 'bool' },
 ];
-const OFFICER_ROLES = ['Senior Team Leader', 'Team Leader', 'Assistant Team Leader', 'Scribe'] as const;
+const OFFICER_ROLES = ['Senior Team Leader', 'Team Leader', 'Assistant Team Leader', 'Scribe', 'Off-Site Monitoring'] as const;
 const officerColumns: Column[] = [
   { key: 'role', label: 'Role', kind: 'select', required: true, options: OFFICER_ROLES },
   { key: 'name', label: 'Name', required: true, max: 120 },
@@ -82,16 +82,16 @@ export const climbsSpec: CollectionSpec = {
     { key: 'trailClass', label: 'Trail class (1–6)', kind: 'int', range: [1, 6] },
     { key: 'jumpOff', label: 'Jump-off', kind: 'text', max: 200 },
     { key: 'jumpOffElevation', label: 'Jump-off elevation (m)', kind: 'int', range: [0, 9000] },
-    { key: 'distanceToSummit', label: 'Jump-off to peak (e.g. 6 km)', kind: 'text', max: 40 },
-    { key: 'roundTripDistance', label: 'Round trip (e.g. 12 km)', kind: 'text', max: 40 },
+    { key: 'distanceToSummit', label: 'Jump-off to peak (e.g. 6 km)', kind: 'text', max: 160 },
+    { key: 'roundTripDistance', label: 'Round trip (e.g. 12 km)', kind: 'text', max: 160 },
     { key: 'elevationGain', label: 'Elevation gain (e.g. 900 m)', kind: 'text', max: 40 },
     { key: 'recommendedDays', label: 'Recommended (e.g. 2 days)', kind: 'text', max: 40 },
     { key: 'itinerary', label: 'Days and activities', kind: 'records', columns: itineraryColumns, codec: groupedCodec('day', 'entries', itineraryColumns), groupBy: 'day', section: 'Itinerary', hint: 'Add a day, then its activities in order. Rename a day in its heading.' },
     { key: 'description', label: 'About the climb', kind: 'longText', max: 4000, section: 'About and photos' },
-    { key: 'features', label: 'Features', kind: 'text', max: 300 },
-    { key: 'trailImages', label: 'Photos', kind: 'lines', linesAreLinks: true, max: 500, upload: 'photos', hint: 'Upload several at once, or paste https:// links, one per line.' },
+    { key: 'features', label: 'Features', kind: 'text', max: 600 },
+    { key: 'trailImages', label: 'Photos', kind: 'lines', linesAreLinks: true, max: 1000, upload: 'photos', hint: 'Upload several at once, or paste https:// links, one per line.' },
     { key: 'waterSourceNote', label: 'Water source note', kind: 'longText', max: 500, section: 'Preparation' },
-    { key: 'thingsToBring', label: 'Things to bring (one per line; blank = default list)', kind: 'lines', max: 120 },
+    { key: 'thingsToBring', label: 'Things to bring (one per line; blank = default list)', kind: 'lines', max: 300 },
     ...REQUIRED_DOCS.flatMap((t, i): Field[] => [
       { key: t.requiresField, label: `Require: ${t.label}`, kind: 'bool', ...(i === 0 && { section: 'Required documents' }) },
       { key: t.sampleUrlField, label: `${t.label}: template / sample link`, kind: 'link' },
@@ -101,7 +101,7 @@ export const climbsSpec: CollectionSpec = {
     { key: 'pickupPoints', label: 'Transport pickup points (one per line, e.g. Cubao)', kind: 'lines', max: 80, hint: 'Only when a fee with "transport" in its name is sold. Assign riders under Registrations.' },
     { key: 'gcashName', label: 'GCash account name (MMS account only)', kind: 'text', max: 120, hint: 'Never a personal wallet (open item 23).' },
     { key: 'gcashNumber', label: 'GCash number', kind: 'text', max: 20 },
-    { key: 'gcashQrUrl', label: 'GCash / QR Ph code image link', kind: 'link' },
+    { key: 'gcashQrUrl', label: 'GCash / QR Ph code', kind: 'link', upload: 'qr', hint: 'Upload the QR image, or paste its link.' },
     { key: 'announcements', label: 'Climb announcements (shown on the climb page)', kind: 'records', columns: noticeColumns, codec: flatCodec(noticeColumns), section: 'Announcements', hint: 'Tick Pinned for reminders that stay on top. **bold** allowed.' },
     { key: 'trailMaps', label: 'Trail routes (maps)', kind: 'records', columns: routeColumns, codec: flatCodec(routeColumns), section: 'Maps', hint: 'One row per route; the first is shown first. Replaces the single links below.' },
     { key: 'googleMapsUrl', label: 'Google Maps link (single route, older climbs)', kind: 'link' },

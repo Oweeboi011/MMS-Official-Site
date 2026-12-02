@@ -815,8 +815,7 @@ abbr[title]:focus::after { content: " (" attr(title) ")"; font-weight: 400; } /*
 .modal-wide { width: min(1200px, calc(100vw - 32px)); max-height: 94vh; }
 .modal-wide .editor-form { max-width: none; grid-template-columns: repeat(auto-fill, minmax(min(100%, 260px), 1fr)); gap: 14px 20px; align-items: start; }
 .modal-wide .editor-form > :is(.editor-todo, .editor-actions, .editor-longText, .editor-lines, .editor-records, .poster-field, .photos-field, .editor-section) { grid-column: 1 / -1; }
-.modal-wide .poster-field { order: -1; }
-.modal-wide .poster-preview { width: 100%; max-width: none; max-height: 320px; object-fit: cover; }
+.modal-wide .is-banner img { width: 100%; max-width: none; max-height: 320px; object-fit: cover; }
 .editor-section { margin: 14px 0 0; padding-top: 16px; border-top: 2px solid var(--line); font-size: 1.1rem; }
 .records-group input { width: calc(100% - 130px); margin: 10px 10px 0 0; font-weight: 700; }
 .photo-thumbs { display: flex; flex-wrap: wrap; gap: 10px; margin: 0; padding: 0; list-style: none; }
