@@ -33,8 +33,10 @@ describe('climb link previews', () => {
   it('adds a schema.org Event only for dated, public climbs, with officer text unable to close the script', () => {
     const climb = { title: 'Tarak </script>', location: 'Bataan', startDate: '2026-12-05', endDate: '2026-12-06', cancellationStatus: 'postponed' };
     const tag = climbEventJsonLd(climb, 'https://mms.test/climbs/x', 'https://mms.test');
-    expect(tag.match(/<\/script>/g)).toHaveLength(1);
-    const event = JSON.parse(tag.replace(/^<script[^>]*>|<\/script>$/g, ''));
+    const close = '</script>';
+    expect(tag.split(close)).toHaveLength(2); // one closing tag: the officer's '</script>' was escaped
+    expect(tag.endsWith(close)).toBe(true);
+    const event = JSON.parse(tag.slice(tag.indexOf('>') + 1, -close.length));
     expect(event).toMatchObject({ '@type': 'Event', name: 'Tarak </script>', startDate: '2026-12-05', endDate: '2026-12-06', eventStatus: 'https://schema.org/EventPostponed' });
     expect(climbEventJsonLd({ title: 'No date' }, 'u', 'o')).toBe('');
     expect(climbEventJsonLd({ ...climb, status: 'draft' }, 'u', 'o')).toBe('');
