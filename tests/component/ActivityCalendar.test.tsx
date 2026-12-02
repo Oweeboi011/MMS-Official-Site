@@ -189,4 +189,16 @@ describe('ActivityCalendar', () => {
     vi.unstubAllGlobals();
     viewer.admin = false;
   });
+
+  it('opens an Open Climb with a link to sign up, and no Going, Edit or Remove', () => {
+    viewer.admin = true;
+    render(<ActivityCalendar events={[{ start: '2026-11-20', end: '2026-11-22', title: 'Mt. Pulag', kind: 'Open Climb', climbId: 'c1' }]} />);
+    fireEvent.click(screen.getByRole('button', { name: 'Details' }));
+    const dialog = screen.getByRole('dialog', { name: 'Mt. Pulag' });
+    expect(within(dialog).getByRole('link', { name: 'View climb and sign up' })).toHaveAttribute('href', '/climbs/c1');
+    expect(within(dialog).queryByRole('button', { name: 'Edit event' })).toBeNull();
+    expect(within(dialog).queryByRole('button', { name: 'Remove event' })).toBeNull();
+    expect(within(dialog).queryByRole('group', { name: /Your answer/ })).toBeNull();
+    viewer.admin = false;
+  });
 });

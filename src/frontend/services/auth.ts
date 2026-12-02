@@ -54,7 +54,7 @@ export function watchAccount(onChange: (account: Account | null) => void, onErro
     profileOf(user)
       .then(({ role, groups, profileName }) => {
         if (call !== latest) return;
-        setSignedInHint(true, role);
+        setSignedInHint(true, role, groups.length > 0);
         onChange({ uid: user.uid, email: user.email ?? '', role, emailVerified: user.emailVerified, name: user.displayName ?? '', groups, profileName });
       })
       .catch((e: Error) => { if (call === latest) onError(e); });

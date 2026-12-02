@@ -67,7 +67,7 @@ function Actions({ message, mine, canRemove, onEdit, onRemove, onReact, myUid }:
   );
 }
 
-// One message: bubble on the right for mine, left with avatar and name for others, then reactions and actions.
+// One message: mine on the right, others on the left, each with the sender's photo (or initials), then reactions and actions.
 export default function MessageItem({ item, myUid, isAdmin, onReact, onEdit, onRemove }: Props) {
   const { message: m, showHeader, dayLabel } = item;
   const [editing, setEditing] = useState(false);
@@ -77,7 +77,7 @@ export default function MessageItem({ item, myUid, isAdmin, onReact, onEdit, onR
     <li className={`chat-msg${mine ? ' is-mine' : ''}${showHeader ? ' has-header' : ''}`}>
       {dayLabel && <p className="chat-day"><span>{dayLabel}</span></p>}
       <div className="chat-row">
-        {!mine && avatar}
+        {avatar}
         <div className="chat-col">
           {showHeader && <p className="chat-meta">{mine ? 'You' : m.name} · <time dateTime={new Date(m.at).toISOString()}>{TIME.format(m.at)}</time></p>}
           {editing

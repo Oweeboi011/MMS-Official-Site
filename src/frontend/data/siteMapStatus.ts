@@ -60,7 +60,7 @@ function features(f: PageFacts): MapPage[] {
   const reg = f.registrationOpen ? live() : closed;
   return [
     { path: '/account/sign-in', label: 'Sign in', area: ACCOUNTS, ...live() },
-    { path: '/account/details', label: 'My details', area: ACCOUNTS, ...live() },
+    { path: '/account/details', label: 'Profile', area: ACCOUNTS, ...live() },
     { path: '/account/activities', label: 'My activities', area: ACCOUNTS, ...live() },
     { path: '/account/content', label: 'Page content', area: ACCOUNTS, ...live() },
     { path: '/account/tasks', label: 'Committee tasks', area: ACCOUNTS, ...live() },

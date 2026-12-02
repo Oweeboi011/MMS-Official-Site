@@ -6,13 +6,14 @@ import {
   applyProgramPage, committeesBlocks, committeesPath, currentExecom, glossaryBlocks, glossaryPath, leadershipBlocks, leadershipPath, pendingSettings, sampleSettings, storiesBlocks, storiesPath, toAnnouncement, toFaqs, toGallery, toGlossaryEntries, toSettings, toSurveys, toVideos,
   type SiteSettings,
 } from '../data/liveContent';
-import { splitSchedule, toClimb, type ScheduleClimb } from '../data/climbs';
+import { climbEvents, splitSchedule, toClimb, type ScheduleClimb } from '../data/climbs';
 import type { ProgramPageData } from '../data/pages';
 import type { ContentBlock } from '../data/subpages';
 import type { Doc } from '../lib/firestoreRest';
+import type { CalendarEvent } from '../lib/monthGrid';
 import { manilaYear } from '../lib/manila';
 import { climbLogBlocks, climbLogPath } from '../data/climbLog';
-import { entryBlocks, entryPageOf, withSampleEvents } from '../data/entryBlocks';
+import { entryBlocks, entryPageOf, withClimbEvents, withSampleEvents } from '../data/entryBlocks';
 import { announcementsLoader, climbsLoader, entriesLoader, loadClimbLog, loadCommittees, loadCurrentOfficers, loadProgramPages, loadFaqs, loadGlossary, loadMedia, loadOfficers, loadReviews, loadSettings, loadSurveys, publicReadsEnabled } from './publicData';
 
 // undefined = loading or failed (show nothing); null = nothing there (not configured, no doc). `load` must be module-level.
@@ -110,6 +111,12 @@ export function useClimbSchedule(year: number | null): ClimbSchedule {
   const climbs = (docs ?? []).flatMap((d) => toClimb(d, now) ?? []);
   const { upcoming, completed } = splitSchedule(climbs, year ?? thisYear);
   return { upcoming: year === null ? upcoming : [], completed, loading: false };
+}
+
+// The calendar's events plus this year's Open Climbs (live only; the sample climbs have no dates).
+export function useCalendarEvents(events: CalendarEvent[]): CalendarEvent[] {
+  const { upcoming, completed } = useClimbSchedule(null);
+  return withClimbEvents(events, climbEvents([...completed, ...upcoming]));
 }
 
 export interface TermIndex { names: Map<string, string>; pattern: RegExp }
