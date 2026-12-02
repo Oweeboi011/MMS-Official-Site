@@ -25,3 +25,12 @@ describe('RecordsInput grouped by day', () => {
     expect(rowsFromForm(onChange.mock.calls[1][0]).at(-1)?.day).toBe('Day 3');
   });
 });
+
+describe('RecordsInput long text', () => {
+  it('uses a growing text box for long columns such as announcements', () => {
+    const cols = [{ key: 'message', label: 'Announcement', max: 1000 }, { key: 'note', label: 'Note', max: 200 }];
+    render(<RecordsInput id="a" label="Announcements" columns={cols} value={rowsToForm([{ message: 'Line one\nLine two', note: 'x' }])} disabled={false} onChange={vi.fn()} />);
+    expect(screen.getByLabelText('Announcement, row 1').tagName).toBe('TEXTAREA');
+    expect(screen.getByLabelText('Note, row 1').tagName).toBe('INPUT');
+  });
+});
