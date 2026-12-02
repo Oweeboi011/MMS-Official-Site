@@ -1,19 +1,25 @@
 import { useEffect, useState } from 'react';
 import type { RecordRow } from '../data/records';
 import { loadContacts } from '../services/climbContacts';
+import { useAccount } from '../services/useAccount';
 
-// Admins on the climb page: this climb's guides, LGU, homestays, transport (read-only; edit under Registrants).
+// Admins and MMS members (account type Member) on the climb page: guides, LGU, homestays, transport. Read-only; edit under Registrants.
 export default function ClimbContacts({ id }: { id: string }) {
+  const state = useAccount();
+  const account = state.status === 'signedIn' ? state.account : null;
+  const admin = account?.role === 'admin';
+  const allowed = admin || account?.membership?.accountType === 'member';
   const [rows, setRows] = useState<RecordRow[] | null>(null);
   useEffect(() => {
+    if (!allowed) return undefined;
     let live = true;
     loadContacts(id).then((s) => { if (live) setRows(s.rows); }, () => { if (live) setRows([]); });
     return () => { live = false; };
-  }, [id]);
-  if (!rows) return null;
+  }, [id, allowed]);
+  if (!allowed || !rows) return null;
   return (
     <section className="aside-card" aria-labelledby="climb-contacts">
-      <h2 id="climb-contacts">Contacts (admins only)</h2>
+      <h2 id="climb-contacts">Contacts (members only)</h2>
       {rows.length ? (
         <dl className="fact-list">
           {rows.map((r, i) => (
@@ -23,7 +29,7 @@ export default function ClimbContacts({ id }: { id: string }) {
             </div>
           ))}
         </dl>
-      ) : <p className="climb-muted">None yet. Add them under Registrants → Contacts.</p>}
+      ) : <p className="climb-muted">{admin ? 'None yet. Add them under Registrants → Contacts.' : 'None posted yet.'}</p>}
     </section>
   );
 }

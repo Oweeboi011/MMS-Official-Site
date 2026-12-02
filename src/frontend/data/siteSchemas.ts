@@ -10,7 +10,7 @@ export interface Field {
   required?: boolean;
   max?: number;
   options?: readonly string[];
-  allow?: 'hash' | 'image'; // links: also accept '#' (no form yet) or a site image path
+  allow?: 'image'; // links: also accept a site image path
   keepEmpty?: boolean; // rules need the key even when blank
   range?: readonly [number, number]; // int bounds
   defaultOn?: boolean; // bool shown ticked on new docs
@@ -123,7 +123,7 @@ export const siteCollections: CollectionSpec[] = [
       { key: 'description', label: 'Description', kind: 'longText', max: 2000, keepEmpty: true },
       { key: 'audience', label: 'Audience', kind: 'select', required: true, options: ['Members', 'Guests', 'Everyone'] },
       { key: 'status', label: 'Status', kind: 'select', required: true, options: ['Open', 'Closed'] },
-      { key: 'formUrl', label: 'Form link (https://… or #)', kind: 'link', required: true, allow: 'hash' },
+      { key: 'formUrl', label: 'Form link (https://…; leave empty until the form exists)', kind: 'link' },
       { key: 'closes', label: 'Closes (e.g. Nov 7, 2026)', kind: 'text', max: 40 },
     ],
   },
@@ -265,6 +265,7 @@ export function toForm(spec: CollectionSpec, doc: Doc = {}): FormValues {
     if (f.kind === 'date') return [f.key, asDateInput(v)];
     const list = listKinds[f.kind];
     if (list) return [f.key, list.toForm(f, v)];
+    if (f.kind === 'link' && v === '#') return [f.key, '']; // older surveys stored '#' for "no form yet"
     return [f.key, v === undefined || v === null || typeof v === 'object' ? '' : String(v)];
   }));
 }
@@ -298,7 +299,7 @@ const lines = (raw: RawValue) => (typeof raw === 'string' ? raw.split('\n').map(
 
 const SITE_IMAGE = /^\/images\/[\w-]+\.(webp|jpg|jpeg|png|svg)$/;
 const linkOk = (f: Field, text: string) =>
-  /^https:\/\/\S+$/.test(text) || (f.allow === 'hash' && text === '#') || (f.allow === 'image' && SITE_IMAGE.test(text));
+  /^https:\/\/\S+$/.test(text) || (f.allow === 'image' && SITE_IMAGE.test(text));
 
 // First problem the rules would reject, so admins see why before saving.
 function formatProblem(f: Field, text: string): string | null {

@@ -1,4 +1,5 @@
-import { entryBlocks, entryPageOf } from '../../src/frontend/data/entryBlocks';
+import { entryBlocks, entryPageOf, withSampleEvents } from '../../src/frontend/data/entryBlocks';
+import { subpageContent } from '../../src/frontend/data/subpages';
 import { validateEntry } from '../../src/frontend/data/contentEntries';
 import { rightsFor } from '../../src/frontend/data/contentRights';
 
@@ -24,5 +25,22 @@ describe('About MMS entries (mission and history)', () => {
     expect(validateEntry('about', 'Creed', { section: 'mission' })).toBe('Text is required.');
     expect(rightsFor({ role: 'member', groups: ['execom'] }, 'about')).toEqual({ submit: true, publish: true });
     expect(rightsFor({ role: 'member', groups: ['tcom'] }, 'about')).toEqual({ submit: false, publish: false });
+  });
+
+  it('labels the first live block with the newest publish date, on Manila time', () => {
+    const doc = (title: string, iso: string) => ({ page: 'calendar', status: 'published', title, data: { date: '2026-12-20', kind: 'event' }, updatedAt: new Date(iso) });
+    const [first, ...rest] = entryBlocks('/activities/calendar', [doc('A', '2026-11-30T10:00:00Z'), doc('B', '2026-12-02T17:00:00Z')]);
+    expect(first.updated).toBe('Updated Dec 3, 2026'); // 01:00 Manila on Dec 3
+    expect(rest.every((b) => !b.updated)).toBe(true);
+    expect(withSampleEvents([first], subpageContent['/activities/calendar'])[0]).toMatchObject({ updated: 'Updated Dec 3, 2026' });
+  });
+
+  it('dates each page only from the entries it shows', () => {
+    const at = (iso: string) => new Date(iso);
+    const docs = [
+      { page: 'about', status: 'published', title: 'Mission', data: { section: 'mission', body: 'M' }, updatedAt: at('2026-11-01T02:00:00Z') },
+      { page: 'about', status: 'published', title: 'History', data: { section: 'history', body: 'H' }, updatedAt: at('2026-12-02T02:00:00Z') },
+    ];
+    expect(entryBlocks('/about/mission', docs)[0]?.updated).toBe('Updated Nov 1, 2026');
   });
 });

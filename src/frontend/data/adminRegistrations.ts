@@ -44,9 +44,11 @@ export function derivePaymentStatus(entries: { status: EntryStatus }[]): string 
 }
 
 // Reviews one payment; payments, amountPaid and paymentStatus always move together (old buildPaymentPatch).
-export function reviewPayment(reg: AdminReg, index: number, status: 'verified' | 'rejected', reviewer: { name: string; uid: string }, now: unknown) {
+// One payment, or several in one write (bulk verify): separate writes would each start from the same old list.
+export function reviewPayment(reg: AdminReg, index: number | number[], status: 'verified' | 'rejected', reviewer: { name: string; uid: string }, now: unknown) {
   const at = new Date().toISOString(); // serverTimestamp() isn't allowed inside arrays
-  const payments = reg.payments.map((e, i) => (i === index ? { ...e.raw, status, reviewedBy: reviewer.name || reviewer.uid, reviewedAt: at } : e.raw));
+  const picked = new Set([index].flat());
+  const payments = reg.payments.map((e, i) => (picked.has(i) ? { ...e.raw, status, reviewedBy: reviewer.name || reviewer.uid, reviewedAt: at } : e.raw));
   const rolled = rollUp(payments);
   const paymentStatus = rolled.paymentStatus;
   return {

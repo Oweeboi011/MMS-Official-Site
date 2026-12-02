@@ -5,7 +5,7 @@ const svc = vi.hoisted(() => ({ roles: [] as string[][] }));
 vi.mock('../../src/frontend/services/useAccount', () => ({ useAccount: () => ({ status: 'signedIn', account: { uid: 'a1', email: 'me@x.com', role: 'admin', emailVerified: true } }) }));
 vi.mock('../../src/frontend/services/users', () => ({
   listUsers: async () => [
-    { uid: 'a1', email: 'me@x.com', name: 'Me', role: 'admin', createdAt: Date.UTC(2026, 0, 5), addedBy: 'self', canEmailMembers: true, groups: ['bot'] },
+    { uid: 'a1', email: 'me@x.com', name: 'Me', role: 'admin', createdAt: Date.UTC(2026, 0, 5), addedBy: 'self', canEmailMembers: true, groups: ['bot'], membership: { accountType: 'member', stage: 'full', memberSince: 2015 } },
     { uid: 'u2', email: 'ben@x.com', name: 'Ben', role: 'member', createdAt: 0, addedBy: 'a1', canEmailMembers: false, groups: [] },
   ],
   updateProfile: async (uid: string, c: { name: string; email: string }) => { svc.roles.push(['profile', uid, c.name, c.email]); },
@@ -50,11 +50,14 @@ describe('admin: accounts and roles', () => {
     await vi.waitFor(() => expect(svc.roles).toContainEqual(['delete', 'u2']));
   });
 
-  it('shows who added each account and when they joined, and opens a detail panel to correct a profile', async () => {
+  it('lists stage and batch, and opens a detail panel (joined, added by) to correct a profile', async () => {
     svc.roles = [];
     renderAt('/admin/users');
-    expect(await screen.findByText('Signed up themselves', {}, { timeout: 5000 })).toBeInTheDocument();
-    expect(screen.getByText('Jan 5, 2026')).toBeInTheDocument();
+    const me = (await screen.findByText('me@x.com', {}, { timeout: 5000 })).closest('tr')!;
+    expect(within(me).getByText('Full-fledged member')).toBeInTheDocument();
+    expect(within(me).getByText('2015')).toBeInTheDocument();
+    expect(screen.getByRole('columnheader', { name: 'Batch' })).toBeInTheDocument();
+    expect(screen.queryByRole('columnheader', { name: 'Joined' })).not.toBeInTheDocument();
     fireEvent.click(screen.getAllByRole('button', { name: 'Details' })[1]);
     const dialog = await screen.findByRole('dialog', { name: 'Ben' });
     expect(dialog).toHaveTextContent('Added by');

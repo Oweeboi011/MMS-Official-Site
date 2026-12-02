@@ -6,9 +6,9 @@ import { AddAccount, DeleteAccount } from '../components/admin/AccountForms';
 import GroupBoxes from '../components/admin/GroupBoxes';
 import UserDetail from '../components/admin/UserDetail';
 import { useAdminList } from '../components/admin/useAdminList';
-import { addedByLabel, joinedLabel, type UserRow } from '../data/users';
+import { addedByLabel, type UserRow } from '../data/users';
 import Avatar from '../components/Avatar';
-import { membershipLabel, NO_MEMBERSHIP } from '../data/membership';
+import { batchLabel, NO_MEMBERSHIP, stageLabel } from '../data/membership';
 import type { Account } from '../services/auth';
 import { listUsers, setGroups, setRole } from '../services/users';
 
@@ -33,11 +33,11 @@ function Users({ admin }: { admin: Account }) {
       {message && <p role="status">{message}</p>}
       <div className="admin-table">
         <table>
-          <thead><tr><th scope="col">Account</th><th scope="col">Role</th><th scope="col">Groups and content rights</th><th scope="col">Added by</th><th scope="col">Joined</th><th scope="col"><span className="sr-only">Actions</span></th></tr></thead>
+          <thead><tr><th scope="col">Account</th><th scope="col">Role</th><th scope="col">Groups and content rights</th><th scope="col">Stage</th><th scope="col">Batch</th><th scope="col"><span className="sr-only">Actions</span></th></tr></thead>
           <tbody>
             {shown.map((u) => (
               <tr key={u.uid}>
-                <td><span className="user-photo"><Avatar uid={u.uid} name={u.name || u.email} /></span><span className="user-cell"><strong>{u.name || u.email || u.uid}</strong>{u.uid === admin.uid && <span className="you-tag">You</span>}<small>{u.email}</small><small>{membershipLabel(u.membership ?? NO_MEMBERSHIP)}</small></span></td>
+                <td><span className="user-photo"><Avatar uid={u.uid} name={u.name || u.email} /></span><span className="user-cell"><strong>{u.name || u.email || u.uid}</strong>{u.uid === admin.uid && <span className="you-tag">You</span>}<small>{u.email}</small></span></td>
                 <td>
                   <label className="sr-only" htmlFor={`role-${u.uid}`}>Role for {u.email}</label>
                   {/* Your own role is locked here so an admin can't lock themselves out. */}
@@ -48,8 +48,8 @@ function Users({ admin }: { admin: Account }) {
                   </select>
                 </td>
                 <td><GroupBoxes user={u} busy={busy} onChange={(groups) => void run(() => setGroups(u.uid, groups, u.email, u.name))} /></td>
-                <td>{addedByLabel(u, rows)}</td>
-                <td>{joinedLabel(u.createdAt)}</td>
+                <td>{stageLabel(u.membership ?? NO_MEMBERSHIP)}</td>
+                <td>{batchLabel(u.membership ?? NO_MEMBERSHIP)}</td>
                 <td><button type="button" className="chip" onClick={() => setOpenUid(u.uid)}>Details</button>{u.uid !== admin.uid && <> <DeleteAccount user={u} run={run} busy={busy} /></>}</td>
               </tr>
             ))}

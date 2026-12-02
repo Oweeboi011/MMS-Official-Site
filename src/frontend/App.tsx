@@ -3,6 +3,7 @@ import { Navigate, Route, Routes } from 'react-router-dom';
 import Footer from './components/Footer';
 import BottomNav from './components/BottomNav';
 import ChatDockHost from './components/ChatDockHost';
+import ReadRetry from './components/ReadRetry';
 import Nav from './components/Nav';
 import NotificationsHost from './components/NotificationsHost';
 import RouteErrorBoundary from './components/RouteErrorBoundary';
@@ -59,6 +60,7 @@ const AdminAuditPage = lazy(() => import('./pages/AdminAuditPage'));
 const AdminInsightsPage = lazy(() => import('./pages/AdminInsightsPage'));
 const AdminSitemapPage = lazy(() => import('./pages/AdminSitemapPage'));
 const AdminUsersPage = lazy(() => import('./pages/AdminUsersPage'));
+const AdminMembersPage = lazy(() => import('./pages/AdminMembersPage'));
 const AdminTreasurerPage = lazy(() => import('./pages/AdminTreasurerPage'));
 const AdminTasksPage = lazy(() => import('./pages/AdminTasksPage'));
 const AdminCommitteesPage = lazy(() => import('./pages/AdminCommitteesPage'));
@@ -117,6 +119,7 @@ export default function App() {
       <PageViews />
       {/* Rendered at the root so the fixed nav sits above every page section. */}
       <Nav />
+      <ReadRetry />
       <Routes>
         <Route path="/" element={<HomePage />} />
         {sitemap.map((section) => (
@@ -167,6 +170,7 @@ export default function App() {
         <Route path="/admin/sportfest" element={<RouteErrorBoundary key="admin-sportfest"><Suspense fallback={loading}><AdminSportfestPage /></Suspense></RouteErrorBoundary>} />
         <Route path="/admin/sitemap" element={<RouteErrorBoundary key="admin-sitemap"><Suspense fallback={loading}><AdminSitemapPage /></Suspense></RouteErrorBoundary>} />
         <Route path="/admin/audit" element={<RouteErrorBoundary key="admin-audit"><Suspense fallback={loading}><AdminAuditPage /></Suspense></RouteErrorBoundary>} />
+        <Route path="/admin/members" element={<RouteErrorBoundary key="admin-members"><Suspense fallback={loading}><AdminMembersPage /></Suspense></RouteErrorBoundary>} />
         <Route path="/admin/users" element={<RouteErrorBoundary key="admin-users"><Suspense fallback={loading}><AdminUsersPage /></Suspense></RouteErrorBoundary>} />
         <Route path="/admin/committees" element={<RouteErrorBoundary key="admin-committees"><Suspense fallback={loading}><AdminCommitteesPage /></Suspense></RouteErrorBoundary>} />
         <Route path="/admin/tasks" element={<RouteErrorBoundary key="admin-tasks"><Suspense fallback={loading}><AdminTasksPage /></Suspense></RouteErrorBoundary>} />
