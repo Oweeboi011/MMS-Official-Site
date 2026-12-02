@@ -8,6 +8,10 @@ updates:
     open-pull-requests-limit: 5
     groups:
       minor-and-patch: { update-types: [minor, patch] }
+    ignore:
+      # typescript-eslint 8 supports TypeScript < 7 only; @xyflow/react 13 puts /admin/sitemap over the 80 KB lazy budget.
+      - { dependency-name: typescript, update-types: [version-update:semver-major] }
+      - { dependency-name: "@xyflow/react", update-types: [version-update:semver-major] }
   - package-ecosystem: github-actions
     directory: /
     target-branch: development
