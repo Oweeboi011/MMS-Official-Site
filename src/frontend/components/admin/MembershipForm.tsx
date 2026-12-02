@@ -1,4 +1,5 @@
 import { useState, type FormEvent } from 'react';
+import { manilaYear } from '../../lib/manila';
 import { ACCOUNT_TYPES, FIRST_YEAR, STAGES, type AccountType, type Membership, type Stage } from '../../data/membership';
 
 type Run = (task: () => Promise<void>) => Promise<boolean>;
@@ -7,7 +8,7 @@ type Run = (task: () => Promise<void>) => Promise<boolean>;
 export default function MembershipForm({ value, busy, run, onSave }: { value: Membership; busy: boolean; run: Run; onSave: (m: Membership) => Promise<void> }) {
   const [m, setM] = useState(value);
   const guest = m.accountType === 'guest';
-  const thisYear = new Date().getFullYear();
+  const thisYear = manilaYear(new Date());
   const years = Array.from({ length: thisYear - FIRST_YEAR + 1 }, (_, i) => thisYear - i);
   const changed = JSON.stringify(m) !== JSON.stringify(value);
   const submit = (e: FormEvent) => { e.preventDefault(); void run(() => onSave(guest ? { accountType: 'guest', stage: '', memberSince: null } : m)); };

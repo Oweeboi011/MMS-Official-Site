@@ -1,4 +1,6 @@
 // MMS membership on users/{uid}: set by admins only (rules), shown on the Profile and in Admin → Accounts.
+import { manilaYear } from '../lib/manila';
+
 export const ACCOUNT_TYPES = [['member', 'Member'], ['guest', 'Guest']] as const;
 export const STAGES = [['trainee', 'Trainee'], ['probationary', 'Probationary'], ['full', 'Full-fledged member']] as const;
 export const FIRST_YEAR = 1994; // MMS founded
@@ -11,7 +13,7 @@ export const NO_MEMBERSHIP: Membership = { accountType: '', stage: '', memberSin
 const pick = <T extends string>(v: unknown, options: readonly (readonly [T, string])[]): T | '' =>
   (options.find(([k]) => k === v)?.[0] ?? '');
 const validYear = (y: unknown, now: Date): y is number =>
-  typeof y === 'number' && Number.isInteger(y) && y >= FIRST_YEAR && y <= now.getFullYear();
+  typeof y === 'number' && Number.isInteger(y) && y >= FIRST_YEAR && y <= manilaYear(now);
 
 export function toMembership(d: Record<string, unknown>, now: Date): Membership {
   const accountType = pick(d.accountType, ACCOUNT_TYPES);
