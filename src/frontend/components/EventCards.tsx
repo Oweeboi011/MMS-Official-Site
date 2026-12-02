@@ -6,8 +6,7 @@ import { downloadIcs } from '../lib/downloadIcs';
 import { eventKey, isPast, sortEvents, type CalendarEvent } from '../lib/monthGrid';
 import type { EventRsvps } from '../services/useEventRsvps';
 import { kindClass } from './CalendarGrid';
-import { asset } from '../lib/asset';
-import { samplePoster } from '../data/samplePoster';
+import { eventImage } from '../data/samplePoster';
 import EventShare from './EventShare';
 import RsvpButtons from './RsvpButtons';
 
@@ -28,8 +27,8 @@ export default function EventCards({ events, today, rsvps, onOpen }: { events: C
         {shown.map((e) => (
           <li key={eventKey(e)} className={`ev-card ${kindClass(e.kind)}`}>
             <div className="ev-cover has-poster">
-              <img src={e.poster || asset(samplePoster(e.kind, e.title))} alt="" loading="lazy" />
-              <span>{e.kind}{e.poster ? '' : ' · sample photo'}</span>
+              <img src={eventImage(e)} alt="" loading="lazy" />
+              <span>{e.kind}</span>
             </div>
             <div className="ev-body">
               <p className="ev-date" aria-hidden="true"><span>{MONTH.format(at(e.start))}</span><strong>{Number(e.start.slice(8, 10))}</strong></p>

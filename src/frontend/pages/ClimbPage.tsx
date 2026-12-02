@@ -41,7 +41,6 @@ function profile(climb: ClimbDetail): ContentBlock[] {
 }
 
 function prep(climb: ClimbDetail): ContentBlock[] {
-  if (!active(climb)) return [];
   return [
     { type: 'checklist', eyebrow: 'Pack', title: 'Things to bring.', items: climb.thingsToBring.length ? climb.thingsToBring : defaultPacking },
     { type: 'checklist', eyebrow: 'Leave No Trace', title: 'The 7 LNT principles.', items: leaveNoTrace },
@@ -58,12 +57,15 @@ function Missing({ loading }: { loading: boolean }) {
 }
 
 // Only for climbs still ahead: itinerary, forecast, water warning.
-function Upcoming({ climb }: { climb: ClimbDetail }) {
+function ClimbInfo({ climb }: { climb: ClimbDetail }) {
   return (
     <>
       <ClimbItinerary days={climb.itinerary} />
       <ClimbWeather climb={climb} />
-      {climb.waterNote && <p className="climb-notice" role="note"><strong>Water source:</strong> {climb.waterNote}</p>}
+      <section className="climb-block" aria-labelledby="climb-water">
+        <h2 id="climb-water">Water source information</h2>
+        <p className={climb.waterNote ? undefined : 'climb-muted'}>{climb.waterNote || 'Not posted yet. Ask the climb officers.'}</p>
+      </section>
     </>
   );
 }
@@ -91,7 +93,7 @@ export default function ClimbPage() {
               <div className="climb-profile"><ContentBlocks blocks={profile(climb)} /></div>
               <ClimbPhotos photos={climb.photos} title={climb.title} />
               {(registrationEnabled || signedIn) && !climb.cancelled && <Suspense fallback={null}><RegistrantArea climb={climb} /></Suspense>}
-              {active(climb) && <Upcoming climb={climb} />}
+              {!climb.cancelled && <ClimbInfo climb={climb} />}
               <TrailMaps maps={climb.trailMaps} title={climb.title} />
               <ContentBlocks blocks={prep(climb)} />
             </div>
