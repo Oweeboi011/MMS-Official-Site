@@ -162,7 +162,7 @@ export default function TaskWorkspace({ account, scope, firstMode, ownersFrom }:
           onAdd={(initial) => setEditing({ initial })} onQuickAdd={(input) => void run(() => saveTask(account, { ...blankTaskInput(), ...input }))} onClear={() => set({ committee: '', status: '', ownerUid: '' })}
           staleOwner={(t) => isStale(owners, t)}
           onStatus={(t, status) => change(t, { status })} onMove={(t, days) => change(t, shiftDates(t, days))} onResize={(t, edge, days) => change(t, resizeDates(t, edge, days))} />
-      {editing && <Modal title={panelLabel(editing)} onClose={() => setEditing(null)}>{form}</Modal>}
+      {editing && <Modal title={panelLabel(editing)} onClose={() => setEditing(null)} wide>{form}</Modal>}
     </div>
   );
 }

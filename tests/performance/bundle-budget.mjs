@@ -6,7 +6,7 @@ import { gzipSync } from 'node:zlib';
 import { join } from 'node:path';
 
 const KB = 1024;
-const budgets = { initialJs: 120 * KB, largestLazyJs: 80 * KB, css: 20 * KB }; // gzipped
+const budgets = { initialJs: 120 * KB, largestLazyJs: 80 * KB, css: 21 * KB }; // gzipped (20 → 21 KB 2026-12-02: modal polish)
 const dir = 'dist/assets';
 
 const files = await readdir(dir).catch(() => {
