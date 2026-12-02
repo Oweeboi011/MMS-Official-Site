@@ -1,4 +1,5 @@
 import { useState, type FormEvent } from 'react';
+import { manilaYear } from '../../lib/manila';
 import { ACCOUNT_TYPES, FIRST_YEAR, STAGES, type AccountType, type Membership, type Stage } from '../../data/membership';
 
 type Run = (task: () => Promise<void>) => Promise<boolean>;
@@ -7,7 +8,7 @@ type Run = (task: () => Promise<void>) => Promise<boolean>;
 export default function MembershipForm({ value, busy, run, onSave }: { value: Membership; busy: boolean; run: Run; onSave: (m: Membership) => Promise<void> }) {
   const [m, setM] = useState(value);
   const guest = m.accountType === 'guest';
-  const thisYear = new Date().getFullYear();
+  const thisYear = manilaYear(new Date());
   const years = Array.from({ length: thisYear - FIRST_YEAR + 1 }, (_, i) => thisYear - i);
   const changed = JSON.stringify(m) !== JSON.stringify(value);
   const submit = (e: FormEvent) => { e.preventDefault(); void run(() => onSave(guest ? { accountType: 'guest', stage: '', memberSince: null } : m)); };
@@ -22,7 +23,7 @@ export default function MembershipForm({ value, busy, run, onSave }: { value: Me
         <select id="ms-stage" value={guest ? '' : m.stage} disabled={guest} onChange={(e) => setM({ ...m, stage: e.target.value as Stage })}>
           <option value="">Not set</option>{STAGES.map(([k, n]) => <option key={k} value={k}>{n}</option>)}
         </select></div>
-      <div className="editor-field"><label htmlFor="ms-since">Member since</label>
+      <div className="editor-field"><label htmlFor="ms-since">Batch (year)</label>
         <select id="ms-since" value={guest || !m.memberSince ? '' : String(m.memberSince)} disabled={guest} onChange={(e) => setM({ ...m, memberSince: e.target.value ? Number(e.target.value) : null })}>
           <option value="">Not set</option>{years.map((y) => <option key={y}>{y}</option>)}
         </select></div>

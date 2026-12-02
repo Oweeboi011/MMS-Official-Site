@@ -1,0 +1,32 @@
+import { buildDirectory, directoryCsv, filterDirectory } from '../../src/frontend/data/memberDirectory';
+import { toMyClimb } from '../../src/frontend/data/myClimbs';
+import type { UserRow } from '../../src/frontend/data/users';
+
+const user = (uid: string, extra: Partial<UserRow> = {}): UserRow => ({ uid, email: `${uid}@x.com`, name: uid, role: 'member', createdAt: 0, addedBy: 'self', canEmailMembers: false, groups: [], ...extra });
+const reg = (userId: string, climbId: string, status: string, noShow = false) => ({ userId, climb: toMyClimb(`${userId}-${climbId}`, { climbId, climbTitle: climbId, status, noShow }) });
+
+describe('members directory', () => {
+  const rows = buildDirectory(
+    [user('ana', { groups: ['execom'], membership: { accountType: 'member', stage: 'full', memberSince: 2015 } }), user('ben')],
+    [reg('ana', 'c1', 'confirmed'), reg('ana', 'Apo', 'confirmed', true), reg('ana', 'Tarak', 'pending'), reg('ana', 'Future', 'confirmed'), reg('ben', 'c1', 'cancelled')],
+    [
+      { id: 'c1', title: 'Pulag', dateLabel: '', start: new Date('2026-01-10T00:00:00+08:00'), end: new Date('2026-01-11T00:00:00+08:00'), officers: [{ uid: 'ana', role: 'Team Leader' }, { uid: '', role: 'Sweeper' }] },
+      { id: 'Future', title: 'Future', dateLabel: 'Next year', start: new Date('2027-05-01T00:00:00+08:00'), officers: [] },
+    ],
+    new Date('2026-12-03T00:00:00Z'),
+  );
+
+  it('joins role, membership, climbs joined (confirmed, over, no-shows out) and climbs led', () => {
+    expect(rows[0]).toMatchObject({ name: 'ana', role: 'Standard · ExeCom', stage: 'Full-fledged member', batch: '2015', member: true });
+    expect(rows[0].joined.map((c) => c.climbId)).toEqual(['c1']); // not the no-show, the pending or the future climb
+    expect(rows[0].officerOn).toEqual([{ climbId: 'c1', title: 'Pulag', date: expect.stringMatching(/^Jan 10\s–\s11, 2026$/), role: 'Team Leader' }]); // Intl puts thin spaces round the dash
+    expect(rows[1]).toMatchObject({ name: 'ben', stage: 'Not set', batch: '—', joined: [], officerOn: [] });
+  });
+
+  it('filters members, officers and by name, and exports CSV', () => {
+    expect(filterDirectory(rows, { text: '', view: 'members' }).map((r) => r.uid)).toEqual(['ana']);
+    expect(filterDirectory(rows, { text: '', view: 'officers' }).map((r) => r.uid)).toEqual(['ana']);
+    expect(filterDirectory(rows, { text: 'BEN@', view: 'all' }).map((r) => r.uid)).toEqual(['ben']);
+    expect(directoryCsv(rows).split('\r\n')[1]).toBe('"ana","ana@x.com","Standard · ExeCom","Full-fledged member","2015","1","c1","1","Team Leader: Pulag"');
+  });
+});

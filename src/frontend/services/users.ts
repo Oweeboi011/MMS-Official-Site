@@ -5,6 +5,7 @@ import { collection, doc, getDocs, limit, query, serverTimestamp, updateDoc, whe
 import { toMyClimb, newestFirst, type MyClimb } from '../data/myClimbs';
 import { cleanGroups } from '../data/contentRights';
 import { membershipLabel, toMembership, type Membership } from '../data/membership';
+import type { DirectoryClimb } from '../data/memberDirectory';
 import type { UserRow } from '../data/users';
 import { logAudit } from './auditLog';
 import { firebase } from './firebase';
@@ -86,4 +87,30 @@ export async function updateProfile(uid: string, change: { name: string; email: 
 export async function userClimbs(uid: string): Promise<MyClimb[]> {
   const snap = await getDocs(query(collection(firebase().db, 'registrations'), where('userId', '==', uid), limit(100)));
   return newestFirst(snap.docs.map((d) => toMyClimb(d.id, d.data())));
+}
+
+const text = (v: unknown) => (typeof v === 'string' ? v.trim() : '');
+const asDate = (v: unknown) => (v && typeof v === 'object' && 'toDate' in v ? (v as { toDate: () => Date }).toDate() : undefined);
+const entry = (o: unknown): Record<string, unknown> => (o && typeof o === 'object' ? (o as Record<string, unknown>) : {});
+const REG_CAP = 5000;
+const CLIMB_CAP = 500;
+
+// The members directory's inputs: every registration with an account, each climb's dates and linked officers.
+// One read per doc (a few thousand per visit); `capped` says a limit was hit, so counts may be short.
+export async function memberActivity(): Promise<{ regs: { userId: string; climb: MyClimb }[]; climbs: DirectoryClimb[]; capped: boolean }> {
+  const db = firebase().db;
+  const [regSnap, climbSnap] = await Promise.all([
+    getDocs(query(collection(db, 'registrations'), limit(REG_CAP))),
+    getDocs(query(collection(db, 'climbs'), limit(CLIMB_CAP))),
+  ]);
+  const regs = regSnap.docs.flatMap((d) => (text(d.data().userId) ? [{ userId: text(d.data().userId), climb: toMyClimb(d.id, d.data()) }] : []));
+  const climbs = climbSnap.docs.map((d) => {
+    const v = d.data();
+    const officers = (Array.isArray(v.officers) ? v.officers : []).map((raw: unknown) => {
+      const o = entry(raw);
+      return { uid: text(o.uid) || text(o.userId), role: text(o.role) || 'Officer' };
+    });
+    return { id: d.id, title: text(v.title) || 'Untitled climb', dateLabel: text(v.dateLabel), start: asDate(v.startDate), end: asDate(v.endDate), officers };
+  });
+  return { regs, climbs, capped: regSnap.size >= REG_CAP || climbSnap.size >= CLIMB_CAP };
 }

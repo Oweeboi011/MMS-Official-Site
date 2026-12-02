@@ -1,3 +1,4 @@
+// @vitest-environment jsdom
 import { markSeen, noteBlocks, releaseNotesSpec, toReleaseNote, unseen } from '../../src/frontend/data/releaseNotes';
 import { validate, toForm } from '../../src/frontend/data/siteSchemas';
 

@@ -20,6 +20,7 @@ vi.mock('../../src/frontend/services/adminRegistrations', () => ({
   loadExpenses: async () => [{ label: 'Permit', amount: 300 }],
   splitPayment: async (payer: { id: string }, _index: number, shares: { reg: { id: string }; amount: number }[]) => { svc.notes.push(['split', payer.id, shares[0].reg.id, String(shares[0].amount)]); },
   saveExpenses: async (id: string, items: unknown[]) => { svc.notes.push(['expenses', id, JSON.stringify(items)]); },
+  applyBulk: async (steps: { reg: { id: string } }[], action: string) => { svc.statuses.push(...steps.map((st) => [st.reg.id, action])); },
 }));
 vi.mock('../../src/frontend/services/reviewsFromFeedback', () => ({
   climbFeedback: async () => [{ id: 'c1_u1', name: 'Ana', rating: 5, comments: 'Great climb', published: false }, { id: 'c1_u2', name: 'Ben', rating: 3, comments: '', published: false }],
@@ -115,5 +116,18 @@ describe('admin: registrations', () => {
     fireEvent.change(screen.getByLabelText('Split amount'), { target: { value: '400' } });
     fireEvent.click(screen.getByRole('button', { name: 'Move share' }));
     await vi.waitFor(() => expect(svc.notes).toContainEqual(['split', 'r1', 'r3', '400']));
+  });
+
+  it('applies one action to selected registrants after listing each change', async () => {
+    renderAt('/admin/registrations');
+    await screen.findByText('Ben Reyes', {}, wait);
+    fireEvent.click(screen.getByRole('checkbox', { name: 'Select all on this page' }));
+    expect(screen.getByRole('region', { name: 'Bulk actions' })).toHaveTextContent('2 selected');
+    fireEvent.click(screen.getByRole('button', { name: 'Review 2…' }));
+    const dialog = screen.getByRole('dialog');
+    expect(dialog).toHaveTextContent('Ana Cruz · Mt. Pulag: pending → confirmed');
+    expect(dialog).toHaveTextContent('Unchanged: Ben Reyes'); // already confirmed
+    fireEvent.click(screen.getByRole('button', { name: 'Confirm 1' }));
+    await vi.waitFor(() => expect(svc.statuses).toEqual([['r1', 'confirmed']]));
   });
 });

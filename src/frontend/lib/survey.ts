@@ -8,7 +8,7 @@ interface SurveyLike {
 }
 
 export function surveyState(s: SurveyLike, now: Date): SurveyState {
-  const closesAt = s.closes ? Date.parse(`${s.closes} 23:59:59`) : NaN;
+  const closesAt = s.closes ? Date.parse(`${s.closes} 23:59:59 GMT+0800`) : NaN; // end of that Manila day, any browser
   if (s.status === 'Closed' || closesAt < now.getTime()) return 'closed';
   return s.formUrl ? 'open' : 'soon';
 }

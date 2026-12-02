@@ -2,7 +2,7 @@ import { lazy, Suspense, useState, useSyncExternalStore } from 'react';
 import { Link } from 'react-router-dom';
 import { dueLabel, type ClimbDetail } from '../data/climbDetail';
 import type { MyClimb } from '../data/myClimbs';
-import { readAdminHint, subscribeSignedInHint } from '../lib/signedInHint';
+import { readAdminHint, readSignedInHint, subscribeSignedInHint } from '../lib/signedInHint';
 import { registrationEnabled } from '../services/firebaseEnv';
 import AddToCalendar from './AddToCalendar';
 import ClimbOfficers from './ClimbOfficers';
@@ -10,7 +10,7 @@ import FeeSchedule from './FeeSchedule';
 import ShareClimb from './ShareClimb';
 
 const ClimbEditModal = lazy(() => import('./ClimbEditModal')); // admin only: keeps the editor out of the climb page
-const ClimbContacts = lazy(() => import('./ClimbContacts')); // admin only: needs the Firebase SDK
+const ClimbContacts = lazy(() => import('./ClimbContacts')); // admins and members: needs the Firebase SDK
 
 const SCHEDULE = '/activities/open-climbs';
 
@@ -72,9 +72,10 @@ function AdminLinks({ id, title }: { id: string; title: string }) {
   );
 }
 
-function AdminContacts({ id }: { id: string }) {
-  const admin = useSyncExternalStore(subscribeSignedInHint, readAdminHint, () => false);
-  return admin ? <Suspense fallback={null}><ClimbContacts id={id} /></Suspense> : null;
+// Signed in only (hint): the card itself checks admin or MMS member before reading.
+function MemberContacts({ id }: { id: string }) {
+  const signedIn = useSyncExternalStore(subscribeSignedInHint, readSignedInHint, () => false);
+  return signedIn ? <Suspense fallback={null}><ClimbContacts id={id} /></Suspense> : null;
 }
 
 function Actions({ climb, id, registered }: { climb: ClimbDetail; id: string; registered: MyClimb | null }) {
@@ -140,7 +141,7 @@ export default function ClimbAside({ climb, id, registered }: { climb: ClimbDeta
       <Fees climb={climb} />
       <Requirements climb={climb} />
       <ClimbOfficers climb={climb} />
-      <AdminContacts id={id} />
+      <MemberContacts id={id} />
       {!climb.cancelled && <div className="aside-card"><ShareClimb climb={climb} /></div>}
     </aside>
   );
