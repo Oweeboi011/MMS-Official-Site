@@ -2,6 +2,7 @@ import { Suspense, lazy, useEffect, type ReactNode } from 'react';
 import { Navigate, Route, Routes } from 'react-router-dom';
 import Footer from './components/Footer';
 import BottomNav from './components/BottomNav';
+import ChatDockHost from './components/ChatDockHost';
 import Nav from './components/Nav';
 import NotificationsHost from './components/NotificationsHost';
 import RouteErrorBoundary from './components/RouteErrorBoundary';
@@ -171,6 +172,7 @@ export default function App() {
       </Routes>
       <Footer />
       <NotificationsHost />
+      <ChatDockHost />
       <BottomNav />
     </>
   );

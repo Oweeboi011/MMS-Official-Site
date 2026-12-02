@@ -21,7 +21,7 @@ function saveMarks(marks: Record<string, number>) {
 export interface RoomPreviews { last: Record<string, Message | undefined>; unread: (roomId: string, myUid: string) => boolean; markRead: (roomId: string, newest?: Message) => void }
 
 // Each room's newest message, every 30 s while visible: one read per room.
-export function useRoomPreviews(rooms: readonly Room[]): RoomPreviews {
+export function useRoomPreviews(rooms: readonly Room[], everyMs = PREVIEW_MS): RoomPreviews {
   const [last, setLast] = useState<Record<string, Message | undefined>>({});
   const [marks, setMarks] = useState(readMarks);
   const ids = rooms.map((r) => r.id).join('|');
@@ -35,9 +35,9 @@ export function useRoomPreviews(rooms: readonly Room[]): RoomPreviews {
         .then((pairs) => { if (live) setLast(Object.fromEntries(pairs)); });
     };
     load();
-    const timer = setInterval(load, PREVIEW_MS);
+    const timer = setInterval(load, everyMs);
     return () => { live = false; clearInterval(timer); };
-  }, [ids]);
+  }, [ids, everyMs]);
 
   const unread = useCallback((roomId: string, myUid: string) => {
     const m = last[roomId];
