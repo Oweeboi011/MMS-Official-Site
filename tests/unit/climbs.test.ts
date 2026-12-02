@@ -82,6 +82,12 @@ describe('Open Climbs on the calendar', () => {
     }]);
   });
 
+  it('carries an https poster to the calendar, never another scheme', () => {
+    const withPoster = toClimb({ id: 'c3', title: 'Batulao', status: 'open', startDate: '2026-11-28', poster: 'https://x.test/p.jpg' }, now)!;
+    const bad = toClimb({ id: 'c4', title: 'Bad', status: 'open', startDate: '2026-11-29', poster: 'javascript:alert(1)' }, now)!;
+    expect(climbEvents([withPoster, bad]).map((e) => e.poster)).toEqual(['https://x.test/p.jpg', undefined]);
+  });
+
   it('lets a climb take the place of a calendar event with its title or dates', () => {
     const events = [
       { start: '2026-11-20', end: '2026-11-22', title: 'Mt. Pulag via Tawangan', kind: 'Open Climb' },

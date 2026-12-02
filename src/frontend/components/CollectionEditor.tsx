@@ -2,6 +2,8 @@ import { useCallback, useRef, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { listColumns, lockedKeys, toForm, validate, type CollectionSpec, type Field, type FormValues } from '../data/siteSchemas';
 import { MAX_ROWS, removeRow, saveRow, type Row } from '../services/siteData';
+import { uploadMyPoster } from '../services/uploads';
+import PosterField from './admin/PosterField';
 import RecordsInput from './RecordsInput';
 import { useCollectionRows } from './useCollectionRows';
 
@@ -42,6 +44,9 @@ function Control({ field, value, disabled, onChange }: InputProps) {
 }
 
 function FieldInput({ field, value, readOnly, locked, onChange }: { field: Field; value: string | boolean; readOnly: boolean; locked: boolean; onChange: (v: string | boolean) => void }) {
+  if (field.upload === 'poster' && !readOnly && !locked) {
+    return <PosterField def={{ key: field.key, label: field.label, type: 'image', max: 500 }} value={String(value)} onChange={onChange} onUpload={uploadMyPoster} />;
+  }
   return (
     <div className={`editor-field editor-${field.kind}`}>
       <label htmlFor={`field-${field.key}`}>{field.label}{field.required ? ' *' : ''}</label>
