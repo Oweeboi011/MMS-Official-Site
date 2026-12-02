@@ -16,6 +16,10 @@ _Avoid_: joiner, non-member
 A sign-in on the site (Google or email), held by guests and members alike. Not membership.
 _Avoid_: user, member account
 
+**Batch**:
+The year a member joined MMS, set by an admin under Membership (stored as `memberSince`; shown as Batch on Accounts and Members). Not the member's own free-text **BMC batch** on their Profile details.
+_Avoid_: member since
+
 ## Climbs
 
 **Open climb**:

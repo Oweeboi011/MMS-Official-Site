@@ -10,7 +10,8 @@ vi.mock('../../src/frontend/services/users', () => ({
   ],
   memberActivity: async () => ({
     regs: [{ userId: 'u1', climb: toMyClimb('r1', { climbId: 'c1', climbTitle: 'Mt. Pulag', status: 'confirmed' }) }],
-    climbs: [{ id: 'c2', title: 'Mt. Apo', date: 'Jan 9', officers: [{ uid: 'u1', role: 'Team Leader' }] }],
+    climbs: [{ id: 'c2', title: 'Mt. Apo', dateLabel: 'Jan 9', officers: [{ uid: 'u1', role: 'Team Leader' }] }],
+    capped: false,
   }),
 }));
 

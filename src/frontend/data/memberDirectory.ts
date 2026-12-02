@@ -2,33 +2,48 @@
 // led as an officer. Plain data: the page loads users, registrations and climbs, this joins them.
 import { csvRows } from '../lib/csv';
 import { batchLabel, NO_MEMBERSHIP, stageLabel } from './membership';
-import { climbStats, roleLabel } from './memberRecord';
+import { roleLabel } from './memberRecord';
 import type { MyClimb } from './myClimbs';
 import type { UserRow } from './users';
 
 interface OfficerClimb { climbId: string; title: string; date: string; role: string }
-export interface ClimbOfficers { id: string; title: string; date: string; officers: { uid: string; role: string }[] }
+// One climb as the directory needs it: its date (label override, else start to end) and linked officers.
+export interface DirectoryClimb { id: string; title: string; dateLabel: string; start?: Date; end?: Date; officers: { uid: string; role: string }[] }
 export interface DirectoryRow {
   uid: string; name: string; email: string; role: string; stage: string; batch: string; member: boolean;
-  joined: MyClimb[]; open: number; officerOn: OfficerClimb[];
+  joined: MyClimb[]; officerOn: OfficerClimb[];
 }
 
-export function buildDirectory(users: UserRow[], regs: { userId: string; climb: MyClimb }[], climbs: ClimbOfficers[]): DirectoryRow[] {
+const dayFmt = new Intl.DateTimeFormat('en-US', { month: 'short', day: 'numeric', year: 'numeric', timeZone: 'Asia/Manila' });
+function dateOf(c: DirectoryClimb) {
+  if (c.dateLabel || !c.start) return c.dateLabel;
+  return dayFmt.formatRange(c.start, c.end && c.end > c.start ? c.end : c.start);
+}
+
+// Joined = confirmed, came (not a no-show) and the climb is over; a climb with no saved doc (old data) counts.
+export function buildDirectory(users: UserRow[], regs: { userId: string; climb: MyClimb }[], climbs: DirectoryClimb[], now = new Date()): DirectoryRow[] {
+  const byId = new Map(climbs.map((c) => [c.id, c]));
+  const over = (id: string) => {
+    const c = byId.get(id);
+    const last = c?.end ?? c?.start;
+    return !last || last < now;
+  };
   const regsOf = new Map<string, MyClimb[]>();
-  for (const r of regs) regsOf.set(r.userId, [...(regsOf.get(r.userId) ?? []), r.climb]);
+  for (const r of regs) {
+    if (r.climb.status === 'confirmed' && !r.climb.noShow && over(r.climb.climbId)) regsOf.set(r.userId, [...(regsOf.get(r.userId) ?? []), r.climb]);
+  }
   const ledBy = new Map<string, OfficerClimb[]>();
   for (const c of climbs) {
     for (const o of c.officers) {
-      if (o.uid) ledBy.set(o.uid, [...(ledBy.get(o.uid) ?? []), { climbId: c.id, title: c.title, date: c.date, role: o.role }]);
+      if (o.uid) ledBy.set(o.uid, [...(ledBy.get(o.uid) ?? []), { climbId: c.id, title: c.title, date: dateOf(c), role: o.role }]);
     }
   }
   return users.map((u) => {
-    const mine = regsOf.get(u.uid) ?? [];
     const m = u.membership ?? NO_MEMBERSHIP;
     return {
       uid: u.uid, name: u.name || u.email || u.uid, email: u.email, role: roleLabel(u.role, u.groups),
       stage: stageLabel(m), batch: batchLabel(m), member: m.accountType === 'member',
-      joined: mine.filter((r) => r.status === 'confirmed' && !r.noShow), open: climbStats(mine).open, officerOn: ledBy.get(u.uid) ?? [],
+      joined: regsOf.get(u.uid) ?? [], officerOn: ledBy.get(u.uid) ?? [],
     };
   }).sort((a, b) => a.name.localeCompare(b.name));
 }
