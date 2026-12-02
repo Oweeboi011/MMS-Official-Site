@@ -3,6 +3,7 @@ import { Link } from 'react-router-dom';
 import { missingDocs, type AdminReg } from '../../data/adminRegistrations';
 import type { Account } from '../../services/auth';
 import { useAccount } from '../../services/useAccount';
+import BulkBar from './BulkBar';
 import RegistrationRow from './RegistrationRow';
 
 interface Props { regs: AdminReg[]; admin: Account; run: (a: () => Promise<void>) => Promise<boolean>; busy: boolean; showClimb?: boolean; flags?: Map<string, { requires: Record<string, boolean> }> }
@@ -11,16 +12,28 @@ const PAGE = 25;
 
 export default function RegistrationTable({ regs, admin, run, busy, showClimb, flags }: Props) {
   const [page, setPage] = useState(0);
+  const [picked, setPicked] = useState<ReadonlySet<string>>(new Set());
   if (!regs.length) return <p>No registrations.</p>;
   const pages = Math.ceil(regs.length / PAGE);
   const at = Math.min(page, pages - 1);
   const shown = regs.slice(at * PAGE, (at + 1) * PAGE);
+  const selected = regs.filter((r) => picked.has(r.id)); // filtered-out rows drop out of the selection
+  const allShown = shown.every((r) => picked.has(r.id));
+  const toggle = (ids: string[], on: boolean) => setPicked((cur) => {
+    const next = new Set(cur);
+    for (const id of ids) if (on) next.add(id); else next.delete(id);
+    return next;
+  });
   return (
     <>
+    {selected.length > 0 && <BulkBar selected={selected} admin={admin} run={run} busy={busy} onDone={() => setPicked(new Set())} onClear={() => setPicked(new Set())} />}
     <div className="admin-table">
       <table>
-        <thead><tr><th scope="col">Registrant</th><th scope="col">Status</th><th scope="col">Payments</th><th scope="col">Documents · notes</th></tr></thead>
-        <tbody>{shown.map((r) => <RegistrationRow key={r.id} reg={r} admin={admin} run={(a) => void run(a)} busy={busy} showClimb={showClimb} others={showClimb ? undefined : regs} missing={missingDocs(r, flags?.get(r.climbId))} />)}</tbody>
+        <thead><tr>
+          <th scope="col"><input type="checkbox" aria-label="Select all on this page" checked={allShown} onChange={(e) => toggle(shown.map((r) => r.id), e.target.checked)} /></th>
+          <th scope="col">Registrant</th><th scope="col">Status</th><th scope="col">Payments</th><th scope="col">Documents · notes</th>
+        </tr></thead>
+        <tbody>{shown.map((r) => <RegistrationRow key={r.id} reg={r} admin={admin} run={(a) => void run(a)} busy={busy} showClimb={showClimb} others={showClimb ? undefined : regs} missing={missingDocs(r, flags?.get(r.climbId))} select={{ checked: picked.has(r.id), toggle: (on) => toggle([r.id], on) }} />)}</tbody>
       </table>
     </div>
     {pages > 1 && (

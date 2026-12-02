@@ -1,6 +1,7 @@
 // Admin side of `registrations` (rules: admins read and update any). Lazy: /admin/climbs/:id only.
 import { Timestamp, addDoc, collection, doc, getDoc, getDocs, limit, orderBy, query, serverTimestamp, setDoc, updateDoc, where, writeBatch } from 'firebase/firestore/lite';
 import { noShowPatch, refundPatch, reviewPayment, splitPatches, toAdminReg, walkInDoc, type AdminReg, type Expense, type WalkIn } from '../data/adminRegistrations';
+import type { BulkAction, BulkStep } from '../data/bulkRegs';
 import { logAudit } from './auditLog';
 import { firebase } from './firebase';
 import { readOnlyMessage, writesEnabled } from './firebaseEnv';
@@ -20,9 +21,18 @@ export async function setRegistrationStatus(id: string, status: string, label = 
   await logAudit({ action: 'registration status', targetType: 'registration', targetId: id, targetLabel: label, details: status });
 }
 
-export async function reviewRegistrationPayment(reg: AdminReg, index: number, status: 'verified' | 'rejected', reviewer: { name: string; uid: string }) {
+export async function reviewRegistrationPayment(reg: AdminReg, index: number | number[], status: 'verified' | 'rejected', reviewer: { name: string; uid: string }) {
   await patch(reg.id, reviewPayment(reg, index, status, reviewer, serverTimestamp()));
-  await logAudit({ action: `payment ${status}`, targetType: 'registration', targetId: reg.id, targetLabel: `${reg.name} · ${reg.title}`, details: `₱${reg.payments[index]?.amount ?? 0}` });
+  const amount = [index].flat().reduce((sum, i) => sum + (reg.payments[i]?.amount ?? 0), 0);
+  await logAudit({ action: `payment ${status}`, targetType: 'registration', targetId: reg.id, targetLabel: `${reg.name} · ${reg.title}`, details: `₱${amount}` });
+}
+
+// One write and one audit entry per registration, in order; stops at the first failure (the reload shows what saved).
+export async function applyBulk(steps: BulkStep[], action: BulkAction, reviewer: { name: string; uid: string }) {
+  for (const { reg, payments } of steps) {
+    if (action === 'paid') await reviewRegistrationPayment(reg, payments, 'verified', reviewer);
+    else await setRegistrationStatus(reg.id, action, `${reg.name} · ${reg.title}`);
+  }
 }
 
 export async function setAdminNotes(id: string, notes: string, label = '') {
