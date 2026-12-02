@@ -3,9 +3,11 @@ import { useEffect, useState, type FormEvent } from 'react';
 import { Link } from 'react-router-dom';
 import type { MyClimb } from '../../data/myClimbs';
 import { joinedLabel, type UserRow } from '../../data/users';
-import { updateProfile, userClimbs } from '../../services/users';
+import { setMembership, updateProfile, userClimbs } from '../../services/users';
 import MemberRecord from '../MemberRecord';
 import MemberDetailsPanel from './MemberDetailsPanel';
+import MembershipForm from './MembershipForm';
+import { NO_MEMBERSHIP } from '../../data/membership';
 import Modal from '../Modal';
 import ProfilePhoto from '../ProfilePhoto';
 
@@ -32,7 +34,7 @@ function Climbs({ user }: { user: UserRow }) {
   useEffect(() => { void userClimbs(user.uid).then(setRows, () => setRows([])); }, [user.uid]);
   return (
     <>
-      <MemberRecord role={user.role} groups={user.groups} rows={rows} />
+      <MemberRecord role={user.role} groups={user.groups} membership={user.membership} rows={rows} />
       <ClimbTable rows={rows} />
     </>
   );
@@ -60,6 +62,7 @@ export default function UserDetail({ user, self, addedBy, run, busy, onClose }: 
       </dl>
       {user.role === 'admin' && <p className="climb-muted">Emailing every member is granted by the owner outside the app (tools/admin/grant-email-members).</p>}
       <MemberDetailsPanel uid={user.uid} label={user.name || user.email} />
+      <MembershipForm key={user.uid + JSON.stringify(user.membership)} value={user.membership ?? NO_MEMBERSHIP} busy={busy} run={run} onSave={(m) => setMembership(user.uid, m, user.email)} />
       <EditProfile key={user.uid + user.email + user.name} user={user} run={run} busy={busy} />
       <h3 className="fee-group">Climbs and activity</h3>
       <Climbs user={user} />
