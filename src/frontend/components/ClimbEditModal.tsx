@@ -7,7 +7,7 @@ import Modal from './Modal';
 // climb page's side-card styles don't reach it.
 export default function ClimbEditModal({ id, title, onClose }: { id: string; title: string; onClose: () => void }) {
   return createPortal(
-    <Modal title={`Edit ${title}`} onClose={onClose}>
+    <Modal title={`Edit ${title}`} onClose={onClose} wide>
       <CollectionEditor spec={climbsSpec} initialId={id} only onSaved={() => window.location.reload()} />
     </Modal>,
     document.body,
