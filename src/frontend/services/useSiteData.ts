@@ -82,7 +82,7 @@ const LIVE_PAGES = new Map<string, LivePage>([
   [glossaryPath, { load: () => loadGlossary(), swap: glossaryBlocks }],
   [storiesPath, { load: () => loadReviews(), swap: storiesBlocks }],
   [climbLogPath, { load: () => loadClimbLog(), swap: (b, d) => climbLogBlocks(b, d, new Date()) }],
-  [mountainsPath, { load: () => loadMountainPage(), swap: (b, d) => mountainBlocks(b, d[0] as unknown as MountainPage, new Date()) }],
+  [mountainsPath, { load: () => loadMountainPage(), swap: (b, d) => mountainBlocks(b, d[0] as unknown as MountainPage | undefined, new Date()) }],
 ]);
 
 export function useLiveBlocks(path: string, blocks: ContentBlock[] | undefined): ContentBlock[] | undefined {
