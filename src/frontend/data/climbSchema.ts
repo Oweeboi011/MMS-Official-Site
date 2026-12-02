@@ -20,6 +20,7 @@ const OFFICER_ROLES = ['Senior Team Leader', 'Team Leader', 'Assistant Team Lead
 const officerColumns: Column[] = [
   { key: 'role', label: 'Role', kind: 'select', required: true, options: OFFICER_ROLES },
   { key: 'name', label: 'Name', required: true, max: 120 },
+  { key: 'uid', label: 'Account (for their photo)', kind: 'account' },
 ];
 const itineraryColumns: Column[] = [
   { key: 'day', label: 'Day', required: true, max: 40 },

@@ -658,6 +658,7 @@ abbr[title]:focus::after { content: " (" attr(title) ")"; font-weight: 400; } /*
 .officer-list { list-style: none; margin: 0; padding: 0; display: grid; gap: 10px; }
 .officer-list li { display: grid; }
 .officer-list strong { color: var(--navy-ink); }
+.officer-list button, .officer-card { display: flex; align-items: center; gap: 10px; text-align: left; }
 .officer-list span { color: var(--muted); font-size: .85rem; }
 .aside-card .share-climb { margin: 0; }
 .aside-card .share-label { display: block; margin-bottom: 10px; color: var(--muted); font-size: .74rem; font-weight: 850; letter-spacing: .12em; text-transform: uppercase; }
