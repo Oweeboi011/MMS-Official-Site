@@ -567,6 +567,15 @@ service cloud.firestore {
       allow write: if isAdmin();
     }
 
+    match /climbContacts/{climbId} {
+      // Guides, LGU, homestays, transport per climb, reused on later climbs to the same mountain.
+      // Third parties' numbers: admins only, never on the public climb doc.
+      allow read, delete: if isAdmin();
+      allow create, update: if isAdmin() && request.resource.data.keys().hasOnly(['title', 'contacts', 'updatedAt']) &&
+        request.resource.data.title is string && request.resource.data.title.size() <= 200 &&
+        request.resource.data.contacts is list && request.resource.data.contacts.size() <= 50;
+    }
+
     match /climbExpenses/{climbId} {
       // Cost line items (permits, guide fees, etc.) an admin logs against a
       // climb, tallied against verified collections for a net-funds figure.
