@@ -1192,7 +1192,7 @@ h1:focus { outline: none; }
 /* Calendar of Activities: Facebook-style event cards (cover in the activity's colour, date tile, actions). */
 .ev-cards { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 310px), 1fr)); gap: 16px; margin: 0 0 12px; padding: 0; list-style: none; }
 .ev-card { display: flex; flex-direction: column; overflow: hidden; border: 1px solid var(--line); border-radius: 16px; background: var(--surface); box-shadow: 0 6px 18px rgba(16, 26, 36, .06); }
-.ev-cover { display: flex; align-items: flex-start; justify-content: flex-end; height: 84px; padding: 10px 14px; background: linear-gradient(135deg, var(--k, var(--navy)), color-mix(in srgb, var(--k, var(--navy)) 55%, #000)); }
+.ev-cover { display: flex; align-items: flex-start; justify-content: flex-end; height: 56px; padding: 10px 14px; background: linear-gradient(135deg, var(--k, var(--navy)), color-mix(in srgb, var(--k, var(--navy)) 55%, #000)); }
 .ev-cover span { padding: 3px 10px; border-radius: 999px; background: rgba(255, 255, 255, .9); color: #171913; font-size: .7rem; font-weight: 850; letter-spacing: .06em; text-transform: uppercase; }
 .ev-body { display: grid; grid-template-columns: 52px 1fr; gap: 12px; padding: 14px 14px 6px; flex: 1; }
 .ev-date { display: grid; place-items: center; align-self: start; margin: -34px 0 0; padding: 6px 0; border-radius: 12px; background: var(--surface); box-shadow: 0 4px 12px rgba(16, 26, 36, .16); text-align: center; line-height: 1.05; }
