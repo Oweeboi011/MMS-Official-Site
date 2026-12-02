@@ -10,13 +10,14 @@ interface Props {
   blocks: ContentBlock[];
 }
 
-function Head({ eyebrow, title, intro }: { eyebrow?: string; title?: string; intro?: string }) {
-  if (!eyebrow && !title) return null;
+function Head({ eyebrow, title, intro, updated }: { eyebrow?: string; title?: string; intro?: string; updated?: string }) {
+  if (!eyebrow && !title) return updated ? <p className="climb-muted">{updated}</p> : null;
   return (
     <div className="section-head">
       <div>
         {eyebrow && <div className="eyebrow" style={{ color: 'var(--red-ink)' }}>{eyebrow}</div>}
         {title && <h2>{title}</h2>}
+        {updated && <small className="climb-muted">{updated}</small>}
       </div>
       {intro && <p>{intro}</p>}
     </div>
@@ -167,7 +168,7 @@ export default function ContentBlocks({ blocks }: Props) {
       {blocks.map((block, i) => (
         <section className="section page-section" key={i}>
           <div className="shell">
-            <Head eyebrow={block.eyebrow} title={block.title} intro={block.intro} />
+            <Head eyebrow={block.eyebrow} title={block.title} intro={block.intro} updated={block.updated} />
             <Block block={block} />
           </div>
         </section>

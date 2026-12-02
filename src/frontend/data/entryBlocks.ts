@@ -76,11 +76,22 @@ const SOURCES: Record<string, Source> = {
 export const entryPageOf = (path: string): ContentPage | null => SOURCES[path]?.page ?? null;
 
 // Blocks for one page from its published entries; empty when none apply (the page keeps its sample blocks).
+const updatedFmt = new Intl.DateTimeFormat('en-US', { month: 'short', day: 'numeric', year: 'numeric', timeZone: 'Asia/Manila' });
+
+// Newest publish (updatedAt) among the entries, so readers can tell fresh from stale (#455).
+function updatedLabel(docs: Doc[]) {
+  const latest = Math.max(0, ...docs.map((d) => (d.updatedAt instanceof Date ? d.updatedAt.getTime() : 0)));
+  return latest ? `Updated ${updatedFmt.format(latest)}` : undefined;
+}
+
 export function entryBlocks(path: string, docs: Doc[]): ContentBlock[] {
   const source = SOURCES[path];
   if (!source) return [];
   const items = docs.map(toItem).filter((i) => i.title && (source.keep?.(i) ?? true));
-  return items.length ? source.build(items) : [];
+  if (!items.length) return [];
+  const [first, ...rest] = source.build(items);
+  const updated = updatedLabel(docs);
+  return first ? [{ ...first, ...(updated && { updated }) }, ...rest] : [];
 }
 
 // "Edit event" on a sample event: a new calendar entry filled in from it. Only known fields, cut to their limits.
@@ -111,7 +122,7 @@ export function withSampleEvents(live: ContentBlock[], samples: ContentBlock[] |
   const shown = real.events.filter((e) => !e.removed);
   if (sample?.type !== 'calendar' || !samples) return live.map((b) => (b === real ? { ...real, events: shown } : b));
   const events = [...samplesLeft(sample.events, real.events), ...shown].sort((a, b) => a.start.localeCompare(b.start));
-  return samples.map((b) => (b === sample ? { ...sample, events } : b));
+  return samples.map((b) => (b === sample ? { ...sample, events, ...(real.updated && { updated: real.updated }) } : b));
 }
 
 // The calendar with the Open Climbs schedule: a climb takes the place of a calendar event with its title or dates.

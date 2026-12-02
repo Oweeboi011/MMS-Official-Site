@@ -7,6 +7,7 @@ interface BlockHead {
   eyebrow?: string;
   title?: string;
   intro?: string;
+  updated?: string; // "Updated Dec 3, 2026": live officer entries only
 }
 
 // href: external link (e.g. a Google Drive / Photos album), opened in a new tab.
