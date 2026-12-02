@@ -53,6 +53,7 @@ export interface ClimbDetail extends ScheduleClimb {
   notices: { message: string; pinned: boolean; date: string }[]; // per-climb announcements, pinned first
   requiredDocs: (DocType & { sampleUrl: string })[];
   officers: { role: string; name: string }[];
+  pickupPoints: string[]; // organized transport pickups (admin assigns riders)
   paymentDue: string; // YYYY-MM-DD (Manila): the officers' date, else 5 days before the start; '' when undated
 }
 
@@ -139,5 +140,6 @@ export function toClimbDetail(d: Doc, now: Date): ClimbDetail | null {
     })),
     officers: (Array.isArray(d.officers) ? d.officers.map(record) : []).map((o) => ({ role: str(o.role), name: str(o.name) })).filter((o) => o.name),
     paymentDue: paymentDueOf(d, climb.start),
+    pickupPoints: strings(d.pickupPoints),
   };
 }

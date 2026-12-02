@@ -127,6 +127,7 @@ function Card({ row, uid, onChange, readOnly }: { row: MyClimb; uid: string; onC
         {row.date && <span className="my-climb-date">{row.date}</span>}
         {row.statusLabel && <span className="my-climb-chip">{row.statusLabel}</span>}
         {row.paymentLabel && <span className="my-climb-chip is-payment">{row.paymentLabel}</span>}
+        {row.pickup && <span className="my-climb-chip">Pickup: {row.pickup}</span>}
       </p>
       <Money row={row} balance={balance} />
       <DueNote row={row} climb={climb} balance={balance} />
