@@ -813,7 +813,13 @@ abbr[title]:focus::after { content: " (" attr(title) ")"; font-weight: 400; } /*
 .modal-narrow { width: min(420px, calc(100vw - 32px)); }
 .modal-wide { width: min(1200px, calc(100vw - 32px)); max-height: 94vh; }
 .modal-wide .editor-form { max-width: none; grid-template-columns: repeat(auto-fill, minmax(min(100%, 260px), 1fr)); gap: 14px 20px; align-items: start; }
-.modal-wide .editor-form > :is(.editor-todo, .editor-actions, .editor-longText, .editor-lines, .editor-records, .poster-field) { grid-column: 1 / -1; }
+.modal-wide .editor-form > :is(.editor-todo, .editor-actions, .editor-longText, .editor-lines, .editor-records, .poster-field, .photos-field, .editor-section) { grid-column: 1 / -1; }
+.modal-wide .poster-field { order: -1; }
+.modal-wide .poster-preview { width: 100%; max-width: none; max-height: 320px; object-fit: cover; }
+.editor-section { margin: 14px 0 0; padding-top: 16px; border-top: 2px solid var(--line); font-size: 1.1rem; }
+.records-group input { width: calc(100% - 130px); margin: 10px 10px 0 0; font-weight: 700; }
+.photo-thumbs { display: flex; flex-wrap: wrap; gap: 10px; margin: 0; padding: 0; list-style: none; }
+.photo-thumbs img { display: block; width: 110px; height: 80px; border-radius: 8px; object-fit: cover; }
 .receipt { display: grid; gap: 14px; }
 .receipt-meta { display: flex; align-items: center; justify-content: space-between; gap: 10px; margin: 0; }
 .receipt-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(140px, 1fr)); gap: 10px; margin: 0; }
@@ -921,8 +927,6 @@ input[type="file"]::file-selector-button:hover { background: var(--ink-solid); }
 .admin-table .sf-name { font-weight: 700; }
 
 /* Committee task timeline (ADR 0012): bars on one shared scale; the text beside each bar says the same in words. */
-.tl-axis { position: relative; height: 1.4rem; margin: 10px 0 4px; border-bottom: 1px solid var(--line); font-size: .75rem; color: var(--muted); }
-.tl-axis span { position: absolute; top: 0; white-space: nowrap; }
 .tl-rows { display: grid; gap: 14px; margin: 0 0 18px; padding: 0; list-style: none; }
 .tl-meta { display: flex; flex-wrap: wrap; gap: 4px 10px; align-items: center; }
 .tl-title { font-weight: 800; }
@@ -1094,10 +1098,7 @@ h1:focus { outline: none; }
 /* Gantt timeline: names stay put on the left, bars and month grid scroll on the right. */
 .gantt { --name: 250px; }
 .gantt-head { display: grid; grid-template-columns: var(--name) minmax(0, 1fr); align-items: end; border-bottom: 1px solid var(--line-strong); }
-.gantt-head .tl-axis { margin: 6px 0 0; border-bottom: 0; }
 .gantt-corner { position: sticky; left: 0; z-index: 3; padding: 0 8px 4px; background: var(--paper); font-size: .72rem; font-weight: 850; letter-spacing: .08em; text-transform: uppercase; color: var(--muted); }
-.gantt-grid { position: absolute; top: 0; bottom: 0; left: var(--name); right: 0; pointer-events: none; }
-.gantt-grid span { position: absolute; top: 0; bottom: 0; border-left: 1px solid var(--line); }
 .gantt-lane { position: sticky; left: 0; margin: 14px 0 4px; padding-left: 8px; font-size: .95rem; }
 .gantt .tl-rows { gap: 0; margin: 0; }
 .gantt .tl-row { display: grid; grid-template-columns: var(--name) minmax(0, 1fr); align-items: center; border-bottom: 1px solid var(--line); }
@@ -1120,7 +1121,6 @@ h1:focus { outline: none; }
 .task-checklist-editor input[type="checkbox"] { width: 20px; min-height: 20px; height: 20px; margin: 0; }
 .tl .tl-bar.is-doing { background: #e8960f; }
 .tl .tl-bar.is-done { background: #00a35c; }
-.gantt-grid span.is-week { border-left-color: rgba(16, 26, 36, .06); }
 
 /* Quick add, summary fold, search. */
 .board-quick { display: grid; gap: 6px; padding: 8px; border: 1px solid var(--line-strong); border-radius: 10px; background: var(--surface); }

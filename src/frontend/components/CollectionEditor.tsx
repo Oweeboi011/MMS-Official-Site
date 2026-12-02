@@ -1,8 +1,9 @@
-import { useCallback, useRef, useState, type ReactNode } from 'react';
+import { Fragment, useCallback, useRef, useState, type ReactNode } from 'react';
 import { Link } from 'react-router-dom';
 import { listColumns, lockedKeys, toForm, validate, type CollectionSpec, type Field, type FormValues } from '../data/siteSchemas';
 import { MAX_ROWS, removeRow, saveRow, type Row } from '../services/siteData';
 import { uploadMyPoster } from '../services/uploads';
+import PhotosField from './admin/PhotosField';
 import PosterField from './admin/PosterField';
 import RecordsInput from './RecordsInput';
 import { useCollectionRows } from './useCollectionRows';
@@ -34,7 +35,7 @@ function Control({ field, value, disabled, onChange }: InputProps) {
         </select>
       );
     case 'records':
-      return <RecordsInput id={id} label={field.label} columns={field.columns ?? []} value={text} disabled={disabled} onChange={onChange} />;
+      return <RecordsInput id={id} label={field.label} columns={field.columns ?? []} groupBy={field.groupBy} value={text} disabled={disabled} onChange={onChange} />;
     case 'longText':
     case 'lines':
       return <textarea id={id} disabled={disabled} rows={field.kind === 'lines' ? 6 : 4} maxLength={field.max} value={text} onChange={onText} />;
@@ -44,8 +45,10 @@ function Control({ field, value, disabled, onChange }: InputProps) {
 }
 
 function FieldInput({ field, value, readOnly, locked, onChange }: { field: Field; value: string | boolean; readOnly: boolean; locked: boolean; onChange: (v: string | boolean) => void }) {
-  if (field.upload === 'poster' && !readOnly && !locked) {
-    return <PosterField def={{ key: field.key, label: field.label, type: 'image', max: 500 }} value={String(value)} onChange={onChange} onUpload={uploadMyPoster} />;
+  if (field.upload && !readOnly && !locked) {
+    return field.upload === 'photos'
+      ? <PhotosField id={`field-${field.key}`} label={field.label} hint={field.hint} value={String(value)} onChange={onChange} onUpload={uploadMyPoster} />
+      : <PosterField def={{ key: field.key, label: field.label, type: 'image', max: 500 }} value={String(value)} onChange={onChange} onUpload={uploadMyPoster} />;
   }
   return (
     <div className={`editor-field editor-${field.kind}`}>
@@ -118,8 +121,11 @@ function EditorForm({ spec, values, locked, busy, canDelete, confirmDelete, onCh
     <form className="editor-form" onSubmit={(e) => { e.preventDefault(); onSave(); }}>
       <Todo items={spec.todo?.(values) ?? []} />
       {spec.fields.map((f) => (
-        <FieldInput key={f.key} field={f} value={values[f.key]} readOnly={readOnly} locked={locked.includes(f.key)}
-          onChange={(v) => onChange({ ...values, [f.key]: v })} />
+        <Fragment key={f.key}>
+          {f.section && <h3 className="editor-section">{f.section}</h3>}
+          <FieldInput field={f} value={values[f.key]} readOnly={readOnly} locked={locked.includes(f.key)}
+            onChange={(v) => onChange({ ...values, [f.key]: v })} />
+        </Fragment>
       ))}
       <div className="editor-actions">
         {!readOnly && <button type="submit" className="btn btn-primary" disabled={busy}>Save</button>}
