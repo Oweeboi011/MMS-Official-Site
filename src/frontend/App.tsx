@@ -3,6 +3,7 @@ import { Navigate, Route, Routes } from 'react-router-dom';
 import Footer from './components/Footer';
 import BottomNav from './components/BottomNav';
 import ChatDockHost from './components/ChatDockHost';
+import ReadRetry from './components/ReadRetry';
 import Nav from './components/Nav';
 import NotificationsHost from './components/NotificationsHost';
 import RouteErrorBoundary from './components/RouteErrorBoundary';
@@ -117,6 +118,7 @@ export default function App() {
       <PageViews />
       {/* Rendered at the root so the fixed nav sits above every page section. */}
       <Nav />
+      <ReadRetry />
       <Routes>
         <Route path="/" element={<HomePage />} />
         {sitemap.map((section) => (

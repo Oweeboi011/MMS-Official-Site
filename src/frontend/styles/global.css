@@ -599,6 +599,8 @@ abbr[title]:focus::after { content: " (" attr(title) ")"; font-weight: 400; } /*
 
 /* Climb pages print for the trailhead: one column, black on white, title and URL on top (hero hidden). */
 .print-only { display: none; }
+.read-retry { position: fixed; z-index: 60; left: 50%; bottom: 88px; transform: translateX(-50%); display: flex; align-items: center; gap: 12px; width: max-content; max-width: calc(100% - 24px); padding: 10px 14px; border-radius: 14px; background: var(--surface); border: 1px solid var(--line-strong); box-shadow: var(--shadow); }
+.read-retry p { margin: 0; }
 /* Printable waiver: only the document. */
 @media print {
   .nav, .preview-banner, footer, .bottom-nav, .page-hero, .no-print { display: none !important; }

@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useState, useSyncExternalStore } from 'react';
 import { glossary } from '../data/glossary';
 import { termPattern } from '../lib/terms';
 import { announcements, faqs, gallery, officers, openClimbs, surveys, videos, type Announcement, type Faq, type Officer, type Photo, type Survey, type Video } from '../data/content';
@@ -10,6 +10,7 @@ import { climbEvents, splitSchedule, toClimb, type ScheduleClimb } from '../data
 import type { ProgramPageData } from '../data/pages';
 import type { ContentBlock } from '../data/subpages';
 import type { Doc } from '../lib/firestoreRest';
+import { readAttempt, subscribeReads } from './readStatus';
 import { mountainBlocks, mountainsPath, type MountainPage } from '../data/mountains';
 import type { CalendarEvent } from '../lib/monthGrid';
 import { manilaYear } from '../lib/manila';
@@ -20,12 +21,13 @@ import { announcementsLoader, climbsLoader, entriesLoader, loadClimbLog, loadCom
 // undefined = loading or failed (show nothing); null = nothing there (not configured, no doc). `load` must be module-level.
 export function useLoaded<T>(load: (() => Promise<T | null | undefined>) | null): T | null | undefined {
   const [value, setValue] = useState<T | null | undefined>(load && publicReadsEnabled ? undefined : null);
+  const attempt = useSyncExternalStore(subscribeReads, readAttempt, () => 0); // "Try again" runs the loader again
   useEffect(() => {
     if (!load || !publicReadsEnabled) return undefined;
     let live = true;
     void load().then((v) => { if (live) setValue(v); });
     return () => { live = false; };
-  }, [load]);
+  }, [load, attempt]);
   return value;
 }
 

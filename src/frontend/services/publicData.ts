@@ -2,6 +2,7 @@
 import { decodeFields, decodeQuery, runQueryBody, type Doc, type Filter, type QueryOptions } from '../lib/firestoreRest';
 import { asset } from '../lib/asset';
 import { manilaYearStart } from '../lib/manila';
+import { noteReadFailed } from './readStatus';
 
 import { DATABASE_ID, FIRESTORE_EMULATOR, firebaseConfig, firebaseConfigured, useEmulators } from './firebaseEnv';
 
@@ -27,14 +28,16 @@ async function request(path: string, init?: RequestInit): Promise<unknown> {
   }
 }
 
-// One read per collection per page load (free-tier reads). A failed read resolves undefined (treated as still
-// loading: nothing shown, never sample text over real data) and is retried by the next page.
+// One read per collection per page load (free-tier reads). A failed read resolves undefined (nothing shown, never
+// sample text over real data), is retried by the next page, and raises the "Try again" notice (readStatus).
 const cache = new Map<string, Promise<unknown>>();
 function once<T>(id: string, load: () => Promise<T | null>): Promise<T | null | undefined> {
   if (!cache.has(id)) {
     cache.set(id, load().catch(async () => {
       cache.delete(id);
-      return (await fromSnapshot(id)) as T | null | undefined; // R5c: last good deploy-time copy, else undefined
+      const copy = await fromSnapshot(id); // R5c: last good deploy-time copy, else undefined
+      if (copy === undefined) noteReadFailed();
+      return copy as T | null | undefined;
     }));
   }
   return cache.get(id) as Promise<T | null | undefined>;
