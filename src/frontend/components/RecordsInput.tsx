@@ -23,6 +23,8 @@ function Cell({ column, value, label, disabled, onChange }: { column: Column; va
       </select>
     );
   }
+  // Long text (announcements): a box that grows with what's written.
+  if (column.max && column.max > 300) return <textarea aria-label={label} maxLength={column.max} rows={2} value={String(value)} disabled={disabled} onChange={(e) => onChange(e.target.value)} />;
   return <input type="text" aria-label={label} maxLength={column.max} value={String(value)} disabled={disabled} onChange={(e) => onChange(e.target.value)} />;
 }
 
