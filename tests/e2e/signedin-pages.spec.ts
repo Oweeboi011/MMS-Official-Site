@@ -34,7 +34,7 @@ for (const [role, vp] of ['admin', 'member'].flatMap((r) => viewports.map((v) =>
     await page.getByLabel('Email').fill(email);
     await page.getByLabel('Password').fill(PASSWORD);
     await page.getByRole('button', { name: 'Sign in', exact: true }).click();
-    await expect(page.getByRole('link', { name: 'My account' })).toBeVisible();
+    await expect(page.getByRole('button', { name: 'My account' })).toBeVisible();
 
     const problems: string[] = [];
     for (const path of routes) {

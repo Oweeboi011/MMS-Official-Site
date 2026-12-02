@@ -719,6 +719,13 @@ abbr[title]:focus::after { content: " (" attr(title) ")"; font-weight: 400; } /*
 .event:hover .event-arrow { background: var(--gold); border-color: var(--gold); color: #171913; transform: translateX(3px); }
 /* Modal panel (notifications): a native <dialog>. */
 @media (max-width: 759px) { .nav-chat { display: none !important; } } /* phones: Chats is in the menu */
+.account-menu { position: relative; flex: none; }
+.account-menu > button { background: transparent; color: inherit; font-family: inherit; cursor: pointer; }
+.account-menu-list { position: absolute; right: 0; top: calc(100% + 8px); z-index: 60; min-width: 200px; margin: 0; padding: 6px; list-style: none; border: 1px solid var(--line); border-radius: 12px; background: var(--surface); box-shadow: 0 12px 30px rgba(16, 26, 36, .2); }
+.account-menu-list :is(a, button) { display: block; width: 100%; padding: 9px 12px; border: 0; border-radius: 8px; background: none; color: var(--ink); font: inherit; font-size: .9rem; font-weight: 700; text-align: left; cursor: pointer; }
+.account-menu-list :is(a, button):hover, .account-menu-list [aria-current] { background: var(--paper); }
+.account-menu-list .is-split { margin-top: 4px; padding-top: 4px; border-top: 1px solid var(--line); }
+.menu-signout { padding: 7px 12px; border: 0; border-radius: 999px; background: var(--paper); color: var(--red-ink); font: inherit; font-size: .82rem; font-weight: 700; cursor: pointer; }
 .nav-bell { display: inline-grid; place-items: center; width: 38px; height: 38px; padding: 0; background: transparent; color: inherit; cursor: pointer; }
 .modal { width: min(560px, calc(100vw - 32px)); max-height: min(78vh, 640px); padding: 0; border: 0; border-radius: 22px; background: var(--surface); color: var(--ink); box-shadow: 0 30px 80px rgba(16, 26, 36, .35); overflow: hidden; }
 .modal[open] { display: flex; flex-direction: column; }
