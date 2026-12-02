@@ -133,3 +133,23 @@ test('an ExeCom member chats in the committee room, reacts, and the chat passes 
   await page.reload();
   await expect(page.locator('.chat-bubble', { hasText: 'Briefing at 7 pm' })).toBeVisible({ timeout: 15_000 });
 });
+
+test('an admin opens a climb page and jumps to its registrants and its edit form', async ({ page }) => {
+  const email = await seedUser('climbadmin', []);
+  const users = (await (await fetch(`${DOCS}/users?pageSize=300`, { headers: { Authorization: 'Bearer owner' } })).json()) as { documents: { name: string; fields: { email: { stringValue: string } } }[] };
+  const userPath = users.documents.find((d) => d.fields.email.stringValue === email)!.name.split('/documents/')[1];
+  await fetch(`${DOCS}/${userPath}?updateMask.fieldPaths=role`, { method: 'PATCH', headers: { 'content-type': 'application/json', Authorization: 'Bearer owner' }, body: JSON.stringify({ fields: { role: str('admin') } }) });
+  const id = `e2e-climb-${stamp}`;
+  const title = `Mt. Test ${stamp}`;
+  await fetch(`${DOCS}/climbs/${id}`, {
+    method: 'PATCH', headers: { 'content-type': 'application/json', Authorization: 'Bearer owner' },
+    body: JSON.stringify({ fields: { title: str(title), status: str('open'), type: str('minor'), location: str('Rizal'), startDate: { timestampValue: `${manilaDay(30)}T00:00:00+08:00` } } }),
+  });
+  await signIn(page, email);
+  await expect(page.getByRole('button', { name: 'My account' })).toBeVisible();
+  await page.goto(`/climbs/${id}`);
+  await expect(page.getByRole('link', { name: 'Registrants' })).toHaveAttribute('href', `/admin/climbs/${id}`);
+  await page.getByRole('link', { name: 'Edit climb' }).click();
+  await expect(page).toHaveURL(new RegExp(`/admin[?]edit=${id}`));
+  await expect(page.getByLabel('Mountain / climb name')).toHaveValue(title);
+});

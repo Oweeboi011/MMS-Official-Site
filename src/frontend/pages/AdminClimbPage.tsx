@@ -32,6 +32,8 @@ function Registrations({ climbId, climb, admin }: { climbId: string; climb: Clim
       <p className="editor-actions">
         <button type="button" className="btn" disabled={!rows.length} onClick={() => downloadCsv(ref.title, toCsv(rows))}>Download CSV (LGU / jump-off)</button>
         <Link className="btn" to={`/admin/climbs/${climbId}/sheet`}>Climb-day sheet (print)</Link>
+        <Link className="btn" to={`/admin?edit=${encodeURIComponent(climbId)}`}>Edit climb</Link>
+        <Link className="btn" to={`/climbs/${climbId}`}>View page</Link>
       </p>
       <ClimbPayments climb={climb} regs={rows} />
       <DonationsPanel drive={climb?.drive} regs={rows} />

@@ -1,6 +1,8 @@
+import { useSyncExternalStore } from 'react';
 import { Link } from 'react-router-dom';
 import type { ClimbDetail } from '../data/climbDetail';
 import type { MyClimb } from '../data/myClimbs';
+import { readAdminHint, subscribeSignedInHint } from '../lib/signedInHint';
 import { registrationEnabled } from '../services/firebaseEnv';
 import AddToCalendar from './AddToCalendar';
 import FeeSchedule from './FeeSchedule';
@@ -52,12 +54,25 @@ function JoinButton({ climb, id }: { climb: ClimbDetail; id: string }) {
   return <Link className="btn btn-primary" to="/#join">Ask to join this climb <span aria-hidden="true">→</span></Link>;
 }
 
+// Admins (session hint; the pages check the real role): straight to this climb's registrants or its edit form.
+function AdminLinks({ id }: { id: string }) {
+  const admin = useSyncExternalStore(subscribeSignedInHint, readAdminHint, () => false);
+  if (!admin) return null;
+  return (
+    <>
+      <Link className="btn" to={`/admin/climbs/${id}`}>Registrants</Link>
+      <Link className="btn" to={`/admin?edit=${encodeURIComponent(id)}`}>Edit climb</Link>
+    </>
+  );
+}
+
 function Actions({ climb, id, registered }: { climb: ClimbDetail; id: string; registered: MyClimb | null }) {
   return (
     <div className="aside-actions">
       {registered ? <Registered row={registered} /> : <JoinButton climb={climb} id={id} />}
       {!climb.over && !climb.cancelled && <AddToCalendar climb={climb} />}
       <Link className="btn" to={SCHEDULE}>All open climbs</Link>
+      <AdminLinks id={id} />
     </div>
   );
 }
