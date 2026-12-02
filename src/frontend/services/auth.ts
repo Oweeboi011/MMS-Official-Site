@@ -54,10 +54,10 @@ export function watchAccount(onChange: (account: Account | null) => void, onErro
     setSignedInHint(Boolean(user));
     if (!user) return onChange(null);
     profileOf(user)
-      .then(({ role, groups, profileName }) => {
+      .then(({ role, groups, profileName, membership }) => {
         if (call !== latest) return;
         setSignedInHint(true, role, groups.length > 0);
-        onChange({ uid: user.uid, email: user.email ?? '', role, emailVerified: user.emailVerified, name: user.displayName ?? '', groups, profileName });
+        onChange({ uid: user.uid, email: user.email ?? '', role, emailVerified: user.emailVerified, name: user.displayName ?? '', groups, profileName, membership });
       })
       .catch((e: Error) => { if (call === latest) onError(e); });
   });
