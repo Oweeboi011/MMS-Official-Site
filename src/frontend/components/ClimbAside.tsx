@@ -1,6 +1,6 @@
 import { lazy, Suspense, useState, useSyncExternalStore } from 'react';
 import { Link } from 'react-router-dom';
-import type { ClimbDetail } from '../data/climbDetail';
+import { dueLabel, type ClimbDetail } from '../data/climbDetail';
 import type { MyClimb } from '../data/myClimbs';
 import { readAdminHint, subscribeSignedInHint } from '../lib/signedInHint';
 import { registrationEnabled } from '../services/firebaseEnv';
@@ -96,21 +96,21 @@ function Facts({ climb }: { climb: ClimbDetail }) {
 }
 
 function Fees({ climb }: { climb: ClimbDetail }) {
-  if (climb.over || climb.cancelled) return null;
   return (
     <section className="aside-card" aria-labelledby="fees-title">
-      <h2 id="fees-title">What it costs</h2>
+      <h2 id="fees-title">Fees</h2>
       {climb.feeItems.length ? <FeeSchedule items={climb.feeItems} /> : <p className="climb-muted">Fees will be posted soon.</p>}
+      <p className="fee-due"><strong>Payment due by:</strong> {climb.paymentDue ? dueLabel(climb.paymentDue) : 'to be announced'}</p>
       {climb.feeItems.length > 0 && <p className="fee-help">Not sure if you’re a member or a guest? <Link to="/activities/open-climbs/guide">Read the guide</Link>.</p>}
     </section>
   );
 }
 
 function Requirements({ climb }: { climb: ClimbDetail }) {
-  if (!climb.requiredDocs.length || climb.over || climb.cancelled) return null;
   return (
     <section className="aside-card" aria-labelledby="requirements-title">
-      <h2 id="requirements-title">Required before climb day</h2>
+      <h2 id="requirements-title">Requirements</h2>
+      {!climb.requiredDocs.length && <p className="climb-muted">No documents required.</p>}
       <ul className="requirement-list">
         {climb.requiredDocs.map((d) => (
           <li key={d.key}>{d.label}{d.sampleUrl && <> · <a href={d.sampleUrl} target="_blank" rel="noopener noreferrer">Download template</a></>}</li>
