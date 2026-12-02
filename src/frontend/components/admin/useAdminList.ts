@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 
 // Loads a list, and runs officer actions one at a time, reloading after each.
 export function useAdminList<T>(load: () => Promise<T[]>) {
@@ -21,5 +21,22 @@ export function useAdminList<T>(load: () => Promise<T[]>) {
       setBusy(false);
     }
   }, [reload]);
-  return { rows, message, busy, run, reload };
+  // Shows the change at once and doesn't lock the list; reloads when the last pending save ends (which also undoes a failed one).
+  const pending = useRef(0);
+  const quick = useCallback(async (apply: (rows: T[]) => T[], action: () => Promise<void>): Promise<void> => {
+    pending.current += 1;
+    setRows((r) => r && apply(r));
+    try {
+      await action();
+      setMessage('Saved.');
+    } catch (e) {
+      setMessage(`Not saved: ${(e as Error).message}`);
+    } finally {
+      pending.current -= 1;
+      if (pending.current === 0) await reload();
+    }
+  }, [reload]);
+  // The minute timer skips while saves are pending, so it can't overwrite an optimistic row with stale data.
+  const refresh = useCallback(() => (pending.current > 0 ? Promise.resolve() : reload()), [reload]);
+  return { rows, message, busy, run, reload, refresh, quick };
 }
