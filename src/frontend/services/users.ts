@@ -5,6 +5,7 @@ import { collection, doc, getDocs, limit, query, serverTimestamp, updateDoc, whe
 import { toMyClimb, newestFirst, type MyClimb } from '../data/myClimbs';
 import { cleanGroups } from '../data/contentRights';
 import { membershipLabel, toMembership, type Membership } from '../data/membership';
+import type { ClimbOfficers } from '../data/memberDirectory';
 import type { UserRow } from '../data/users';
 import { logAudit } from './auditLog';
 import { firebase } from './firebase';
@@ -86,4 +87,22 @@ export async function updateProfile(uid: string, change: { name: string; email: 
 export async function userClimbs(uid: string): Promise<MyClimb[]> {
   const snap = await getDocs(query(collection(firebase().db, 'registrations'), where('userId', '==', uid), limit(100)));
   return newestFirst(snap.docs.map((d) => toMyClimb(d.id, d.data())));
+}
+
+const text = (v: unknown) => (typeof v === 'string' ? v.trim() : '');
+
+// The members directory's inputs: every registration with an account, and each climb's linked officers.
+export async function memberActivity(): Promise<{ regs: { userId: string; climb: MyClimb }[]; climbs: ClimbOfficers[] }> {
+  const db = firebase().db;
+  const [regSnap, climbSnap] = await Promise.all([
+    getDocs(query(collection(db, 'registrations'), limit(5000))),
+    getDocs(query(collection(db, 'climbs'), limit(500))),
+  ]);
+  const regs = regSnap.docs.flatMap((d) => (text(d.data().userId) ? [{ userId: text(d.data().userId), climb: toMyClimb(d.id, d.data()) }] : []));
+  const climbs = climbSnap.docs.map((d) => {
+    const v = d.data();
+    const officers = (Array.isArray(v.officers) ? v.officers : []).map((o: Record<string, unknown>) => ({ uid: text(o.uid) || text(o.userId), role: text(o.role) || 'Officer' }));
+    return { id: d.id, title: text(v.title) || 'Untitled climb', date: text(v.dateLabel), officers };
+  });
+  return { regs, climbs };
 }
