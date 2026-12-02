@@ -22,6 +22,7 @@ export interface Field {
   section?: string; // editor heading (with a divider) before the first field of each section
   groupBy?: string; // records: rows grouped under this column (itinerary days)
   cards?: boolean; // records: each row as a card of labelled fields (many columns)
+  reuse?: (current: FormValues, others: FormValues[]) => { from: string; value: string }[]; // copy from other docs
 }
 
 export interface ListColumn { label: string; get: (doc: Doc) => string }

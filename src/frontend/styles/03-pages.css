@@ -184,6 +184,8 @@ abbr[title]:focus::after { content: " (" attr(title) ")"; font-weight: 400; } /*
 .editor-list th[scope="row"] { text-align: left; }
 .editor-form { display: grid; gap: 14px; max-width: 640px; }
 .editor-field { display: grid; gap: 6px; }
+.reuse-row { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin-top: 8px; }
+.reuse-row small { flex-basis: 100%; }
 .records { display: grid; gap: 8px; overflow-x: auto; }
 .records table { border-collapse: collapse; min-width: 100%; }
 .records th { text-align: left; font-size: .78rem; padding: 0 6px 4px 0; }

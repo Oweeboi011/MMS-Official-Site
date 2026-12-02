@@ -13,6 +13,9 @@ export function coreName(name: string): string {
   const cut = n.indexOf('(');
   return (cut < 0 ? n : n.slice(0, cut)).replace(/^(mt\.?|mount) /, '').split(/[^a-z0-9]+/).filter(Boolean).join(' ');
 }
+// "Mt. Pulag via Akiki" -> "pulag": climbs to the same mountain share it.
+export const mountainKey = (title: string) => coreName(title).split(' ')[0] ?? '';
+
 const dayFmt = new Intl.DateTimeFormat('en-PH', { day: 'numeric', month: 'short', year: 'numeric', timeZone: 'Asia/Manila' });
 const yearOf = (d: Date) => d.toLocaleDateString('en-CA', { timeZone: 'Asia/Manila' }).slice(0, 4);
 

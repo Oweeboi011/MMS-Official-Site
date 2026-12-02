@@ -1,5 +1,6 @@
 // Admin editor for `climbs` (old Open Climbs shape, read by data/climbs.ts). Rules: admins write, anyone reads.
 import { flatCodec, groupedCodec, type Column } from './records';
+import { fromSameMountain } from './climbReuse';
 import { setupGaps } from './climbSetup';
 import { REQUIRED_DOCS } from './requiredDocs';
 import { column, dayColumn, type CollectionSpec, type Field, type FormValues } from './siteSchemas';
@@ -86,7 +87,7 @@ export const climbsSpec: CollectionSpec = {
     { key: 'roundTripDistance', label: 'Round trip (e.g. 12 km)', kind: 'text', max: 160 },
     { key: 'elevationGain', label: 'Elevation gain (e.g. 900 m)', kind: 'text', max: 40 },
     { key: 'recommendedDays', label: 'Recommended (e.g. 2 days)', kind: 'text', max: 40 },
-    { key: 'itinerary', label: 'Days and activities', kind: 'records', columns: itineraryColumns, codec: groupedCodec('day', 'entries', itineraryColumns), groupBy: 'day', section: 'Itinerary', hint: 'Add a day, then its activities in order. Rename a day in its heading.' },
+    { key: 'itinerary', label: 'Days and activities', kind: 'records', columns: itineraryColumns, codec: groupedCodec('day', 'entries', itineraryColumns), groupBy: 'day', section: 'Itinerary', reuse: fromSameMountain('itinerary'), hint: 'Add a day, then its activities in order. Rename a day in its heading.' },
     { key: 'description', label: 'About the climb', kind: 'longText', max: 4000, section: 'About and photos' },
     { key: 'features', label: 'Features', kind: 'text', max: 600 },
     { key: 'trailImages', label: 'Photos', kind: 'lines', linesAreLinks: true, max: 1000, upload: 'photos', hint: 'Upload several at once, or paste https:// links, one per line.' },
