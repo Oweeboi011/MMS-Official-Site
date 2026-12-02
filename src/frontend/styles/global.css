@@ -407,6 +407,8 @@ footer { padding: 44px 0 95px; color: rgba(255,255,255,.72); background: #09121b
 .page-facts .stats { margin-top: 0; }
 .page-facts .stat strong { color: var(--accent-ink, var(--navy-ink)); }
 .page-section + .page-section { padding-top: 0; }
+@media (min-width: 1050px) { .page-section { padding-top: 56px; } }
+.register-shell:has(.chat) { max-width: 1100px; }
 .checklist { padding: 30px; border-radius: var(--radius); background: var(--surface); border: 1px solid var(--line); border-left: 8px solid var(--accent, var(--navy)); }
 .checklist h2 { margin: 0 0 16px; font-size: clamp(1.6rem, 5vw, 2.4rem); letter-spacing: -.03em; }
 .checklist ul { display: grid; gap: 10px; margin: 0; padding: 0; list-style: none; }
