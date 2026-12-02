@@ -1069,6 +1069,7 @@ h1:focus { outline: none; }
 .board-card.is-selected { outline: 2px solid var(--focus); }
 .board-title { justify-self: start; text-align: left; font-weight: 800; }
 .board-meta { display: inline-flex; flex-wrap: wrap; align-items: center; gap: 4px 6px; color: var(--muted); font-size: .84rem; }
+.board-avatar.has-photo { object-fit: cover; background: var(--paper); }
 .board-avatar { display: inline-grid; place-items: center; width: 24px; height: 24px; border-radius: 50%; background: hsl(var(--hue, 220) 50% 32%); color: #fff; font-size: .64rem; font-weight: 800; }
 .board-chips { display: flex; flex-wrap: wrap; gap: 4px; }
 .board-chip { padding: 2px 8px; border-radius: 999px; background: var(--paper); border: 1px solid var(--line); color: var(--ink); font-size: .74rem; font-weight: 700; }
