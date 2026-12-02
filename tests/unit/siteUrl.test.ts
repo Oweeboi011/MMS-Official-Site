@@ -1,3 +1,4 @@
+// @vitest-environment jsdom
 import { noIndexOffProduction } from '../../src/frontend/lib/siteUrl';
 
 afterEach(() => document.head.querySelectorAll('meta[name="robots"]').forEach((m) => m.remove()));

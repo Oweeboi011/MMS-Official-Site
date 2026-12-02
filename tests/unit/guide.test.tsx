@@ -1,3 +1,4 @@
+// @vitest-environment jsdom
 import { render } from '@testing-library/react';
 import RichText from '../../src/frontend/components/RichText';
 import { toClimb } from '../../src/frontend/data/climbs';

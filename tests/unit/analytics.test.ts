@@ -1,3 +1,4 @@
+// @vitest-environment jsdom
 const fetchMock = vi.fn(async () => new Response('[]'));
 
 describe('analytics', () => {
