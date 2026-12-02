@@ -27,6 +27,7 @@ export const adminHelpTopics: HelpTopic[] = [
       'Open each receipt and **Verify** or **Reject** the payment. Your email and the time are recorded; paid totals update by themselves.',
       'Add **notes**, **Add walk-in** for someone who joined offline (cash received is recorded as paid), and set **Pre-climb meetings and resources** (registrants see them).',
       '**All registrations** finds anyone across climbs by name, email, mobile or climb.',
+      'Many at once: tick registrants, pick an action (confirm, waitlist, cancel, verify submitted payments), press **Review**, check the list, then apply. Each change goes to the audit log.',
     ],
   },
   {
