@@ -915,7 +915,7 @@ input[type="file"]::file-selector-button { margin-right: 12px; padding: 8px 16px
 input[type="file"]::file-selector-button:hover { background: var(--ink-solid); }
 .admin-table td.num, .admin-table th.num { text-align: right; font-variant-numeric: tabular-nums; white-space: nowrap; }
 .admin-table .cell-note { display: block; margin-top: 2px; color: var(--muted); font-size: .78rem; font-weight: 500; text-transform: none; letter-spacing: 0; }
-.admin-table th[scope="row"] { color: inherit; background: none; font-size: .95rem; letter-spacing: 0; text-transform: none; font-weight: 700; border-top: 1px solid var(--line); }
+.admin-table th[scope="row"] { white-space: normal; color: inherit; background: none; font-size: .95rem; letter-spacing: 0; text-transform: none; font-weight: 700; border-top: 1px solid var(--line); }
 .admin-table tr.sf-tribe th[scope="row"] { border-left: 8px solid var(--tribe); }
 .admin-table .sf-name { font-weight: 700; }
 
