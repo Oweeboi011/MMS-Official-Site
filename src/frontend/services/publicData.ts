@@ -80,6 +80,11 @@ export const loadCurrentOfficers = () => once('officers:current', () => query('o
 export const loadOfficers = () => once('officers', () => query('officers', { orderBy: { field: 'current', desc: true }, limit: 300 }));
 // Every climb, newest first, for the Climb/Hike Log (the page keeps only the completed ones).
 export const loadClimbLog = () => once('climbs:log', () => query('climbs', { where: [{ field: 'startDate', op: 'GREATER_THAN_OR_EQUAL', value: manilaYearStart(1990) }], orderBy: { field: 'startDate', desc: true }, limit: 300 }));
+// /explore/mountains: the weekly-refreshed peaks plus every climb (for MMS's next and past climbs on each peak).
+export const loadMountainPage = () => once('mountains:page', async () => {
+  const [mountains, climbs] = await Promise.all([query('mountains', { orderBy: { field: 'elevationM', desc: true }, limit: 300 }), loadClimbLog()]);
+  return mountains?.length ? [{ mountains, climbs: climbs ?? [] }] : mountains;
+});
 // Climbs by start date (needs `startDate` as a Timestamp). Current view: this Manila year onward. Archive: one year.
 const climbsLoaders = new Map<string, () => Promise<Doc[] | null | undefined>>();
 export function climbsLoader(fromYear: number, onlyThatYear: boolean) { // stable per key, for useLoaded
