@@ -1,7 +1,9 @@
-import { useCallback, useRef, useState } from 'react';
+import { useCallback, useRef, useState, type ReactNode } from 'react';
 import { Link } from 'react-router-dom';
 import { listColumns, lockedKeys, toForm, validate, type CollectionSpec, type Field, type FormValues } from '../data/siteSchemas';
 import { MAX_ROWS, removeRow, saveRow, type Row } from '../services/siteData';
+import { uploadMyPoster } from '../services/uploads';
+import PosterField from './admin/PosterField';
 import RecordsInput from './RecordsInput';
 import { useCollectionRows } from './useCollectionRows';
 
@@ -42,6 +44,9 @@ function Control({ field, value, disabled, onChange }: InputProps) {
 }
 
 function FieldInput({ field, value, readOnly, locked, onChange }: { field: Field; value: string | boolean; readOnly: boolean; locked: boolean; onChange: (v: string | boolean) => void }) {
+  if (field.upload === 'poster' && !readOnly && !locked) {
+    return <PosterField def={{ key: field.key, label: field.label, type: 'image', max: 500 }} value={String(value)} onChange={onChange} onUpload={uploadMyPoster} />;
+  }
   return (
     <div className={`editor-field editor-${field.kind}`}>
       <label htmlFor={`field-${field.key}`}>{field.label}{field.required ? ' *' : ''}</label>
@@ -124,7 +129,9 @@ function EditorForm({ spec, values, locked, busy, canDelete, confirmDelete, onCh
   );
 }
 
-export default function CollectionEditor({ spec, onBusyChange }: { spec: CollectionSpec; onBusyChange?: (busy: boolean) => void }) {
+// `initialId` opens that row once the list loads (/admin?edit=<id>). `only`: that row alone, no list or delete
+// (Edit climb on the climb page); `onSaved` runs after a save.
+export default function CollectionEditor({ spec, onBusyChange, initialId, only = false, onSaved }: { spec: CollectionSpec; onBusyChange?: (busy: boolean) => void; initialId?: string; only?: boolean; onSaved?: () => void }) {
   const [selected, setSelected] = useState<string | null>(null);
   const [values, setValues] = useState<FormValues>(toForm(spec));
   const [locked, setLocked] = useState<string[]>([]);
@@ -146,6 +153,10 @@ export default function CollectionEditor({ spec, onBusyChange }: { spec: Collect
   // No form before data: a blank save would wipe siteSettings.
   const { rows, loaded, error, reload, clearError, live } = useCollectionRows(spec, (list) => {
     if (spec.singleton) open(spec.singleton, list);
+    else if (initialId && list.some((r) => r.id === initialId)) {
+      open(initialId, list);
+      requestAnimationFrame(() => document.getElementById(`editor-${spec.id}`)?.scrollIntoView());
+    }
   });
 
   const run = async (action: () => Promise<void>) => {
@@ -173,6 +184,7 @@ export default function CollectionEditor({ spec, onBusyChange }: { spec: Collect
       const shown = list.some((r) => r.id === id);
       if (current.current === id && shown) open(id, list); // admin may have moved on to another row
       setStatus(shown ? 'Saved.' : `Saved (beyond the first ${MAX_ROWS} shown).`);
+      onSaved?.();
     } catch (e) {
       setStatus(failure('saved', e));
     }
@@ -193,16 +205,19 @@ export default function CollectionEditor({ spec, onBusyChange }: { spec: Collect
   });
 
   const pick = (id: string | null) => { open(id, rows); setStatus(null); clearError(); };
-  const message = status ?? error;
+  const form = selected && <EditorForm spec={spec} values={values} locked={locked} busy={busy} confirmDelete={confirmDelete}
+    canDelete={selected !== NEW && !spec.singleton && !only} onChange={setValues} onSave={save} onDelete={remove} />;
+  return <Layout spec={spec} only={only} loaded={loaded} error={error} message={status ?? error} list={<RowList spec={spec} rows={rows} selected={selected} busy={busy} onPick={pick} />} link={<RowLink spec={spec} selected={selected} />} form={form || null} />;
+}
+
+// What shows when: the row list and its page link (not for singletons or a single-row editor), then the form.
+function Layout({ spec, only, loaded, error, message, list, link, form }: { spec: CollectionSpec; only: boolean; loaded: boolean; error: string | null; message: string | null; list: ReactNode; link: ReactNode; form: ReactNode }) {
+  const many = !spec.singleton && !only;
+  let body: ReactNode = error ? null : <p>Loading…</p>;
+  if (loaded) body = <>{many && list}{!only && link}{form ?? (only && <p role="status">This climb isn’t in the editor’s list. Edit it from Admin.</p>)}</>;
   return (
     <div className={spec.singleton ? 'editor is-single' : 'editor'}>
-      {!spec.singleton && loaded && <RowList spec={spec} rows={rows} selected={selected} busy={busy} onPick={pick} />}
-      {!loaded && !error && <p>Loading…</p>}
-      {loaded && <RowLink spec={spec} selected={selected} />}
-      {loaded && selected && (
-        <EditorForm spec={spec} values={values} locked={locked} busy={busy} confirmDelete={confirmDelete}
-          canDelete={selected !== NEW && !spec.singleton} onChange={setValues} onSave={save} onDelete={remove} />
-      )}
+      {body}
       {message && <p className="account-message" role="status">{message}</p>}
     </div>
   );

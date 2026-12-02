@@ -3,8 +3,13 @@ import { useEffect, useState, type FormEvent } from 'react';
 import { Link } from 'react-router-dom';
 import type { MyClimb } from '../../data/myClimbs';
 import { joinedLabel, type UserRow } from '../../data/users';
-import { updateProfile, userClimbs } from '../../services/users';
+import { setMembership, updateProfile, userClimbs } from '../../services/users';
+import MemberRecord from '../MemberRecord';
+import MemberDetailsPanel from './MemberDetailsPanel';
+import MembershipForm from './MembershipForm';
+import { NO_MEMBERSHIP } from '../../data/membership';
 import Modal from '../Modal';
+import ProfilePhoto from '../ProfilePhoto';
 
 type Run = (a: () => Promise<void>) => Promise<boolean>;
 
@@ -24,9 +29,18 @@ function EditProfile({ user, run, busy }: { user: UserRow; run: Run; busy: boole
   );
 }
 
-function Climbs({ uid }: { uid: string }) {
+function Climbs({ user }: { user: UserRow }) {
   const [rows, setRows] = useState<MyClimb[] | null>(null);
-  useEffect(() => { void userClimbs(uid).then(setRows, () => setRows([])); }, [uid]);
+  useEffect(() => { void userClimbs(user.uid).then(setRows, () => setRows([])); }, [user.uid]);
+  return (
+    <>
+      <MemberRecord role={user.role} groups={user.groups} membership={user.membership} rows={rows} />
+      <ClimbTable rows={rows} />
+    </>
+  );
+}
+
+function ClimbTable({ rows }: { rows: MyClimb[] | null }) {
   if (!rows) return <p role="status">Loading climbs…</p>;
   if (!rows.length) return <p className="climb-muted">No registrations yet.</p>;
   return (
@@ -40,16 +54,18 @@ export default function UserDetail({ user, self, addedBy, run, busy, onClose }: 
   return (
     <Modal title={user.name || user.email} onClose={onClose}>
       <p className="user-sub">{user.email}{self && <span className="you-tag">You</span>}</p>
+      <ProfilePhoto uid={user.uid} forMember />
       <dl className="receipt-grid">
-        <div><dt>Role</dt><dd>{user.role}</dd></div>
         <div><dt>Joined</dt><dd>{joinedLabel(user.createdAt)}</dd></div>
         <div><dt>Added by</dt><dd>{addedBy}</dd></div>
         {user.role === 'admin' && <div><dt>Can email members</dt><dd>{user.canEmailMembers ? 'Yes' : 'No'}</dd></div>}
       </dl>
       {user.role === 'admin' && <p className="climb-muted">Emailing every member is granted by the owner outside the app (tools/admin/grant-email-members).</p>}
+      <MemberDetailsPanel uid={user.uid} label={user.name || user.email} />
+      <MembershipForm key={user.uid + JSON.stringify(user.membership)} value={user.membership ?? NO_MEMBERSHIP} busy={busy} run={run} onSave={(m) => setMembership(user.uid, m, user.email)} />
       <EditProfile key={user.uid + user.email + user.name} user={user} run={run} busy={busy} />
       <h3 className="fee-group">Climbs and activity</h3>
-      <Climbs uid={user.uid} />
+      <Climbs user={user} />
     </Modal>
   );
 }

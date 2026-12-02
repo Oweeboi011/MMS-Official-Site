@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { Link } from 'react-router-dom';
+import { Link, useSearchParams } from 'react-router-dom';
 import CollectionEditor from '../components/CollectionEditor';
 import AdminTiles from '../components/admin/AdminTiles';
 import Dashboard from '../components/admin/Dashboard';
@@ -14,7 +14,7 @@ import { useAccount } from '../services/useAccount';
 type Spec = (typeof siteCollections)[number];
 
 // Tabs for one family of collections; switching mid-save would drop the result, so they lock while busy.
-function Editors({ specs, label }: { specs: Spec[]; label: string }) {
+function Editors({ specs, label, initialId }: { specs: Spec[]; label: string; initialId?: string }) {
   const [active, setActive] = useState(specs[0]);
   const [busy, setBusy] = useState(false);
   return (
@@ -24,13 +24,14 @@ function Editors({ specs, label }: { specs: Spec[]; label: string }) {
           <button key={c.id} type="button" className={`chip${c.id === active.id ? ' is-active' : ''}`} disabled={busy} onClick={() => setActive(c)}>{c.label}</button>
         ))}
       </nav>
-      <h3>{active.label}</h3>
-      <CollectionEditor key={active.id} spec={active} onBusyChange={setBusy} />
+      <h3 id={`editor-${active.id}`}>{active.label}</h3>
+      <CollectionEditor key={active.id} spec={active} onBusyChange={setBusy} initialId={active.id === specs[0].id ? initialId : undefined} />
     </>
   );
 }
 
 function Home() {
+  const [params] = useSearchParams();
   return (
     <>
       {!writesEnabled && <p className="preview-banner" role="note">{readOnlyMessage}</p>}
@@ -41,7 +42,7 @@ function Home() {
         <Dashboard />
         <AdminTiles tiles={climbTiles} />
         <h3 className="admin-subhead">Edit climbs and release notes</h3>
-        <Editors specs={[climbsSpec, releaseNotesSpec]} label="Open Climbs collections" />
+        <Editors specs={[climbsSpec, releaseNotesSpec]} label="Open Climbs collections" initialId={params.get('edit') ?? undefined} />
       </section>
       <section id="site-content">
         <h2>Site content</h2>

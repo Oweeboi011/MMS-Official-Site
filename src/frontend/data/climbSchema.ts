@@ -20,6 +20,7 @@ const OFFICER_ROLES = ['Senior Team Leader', 'Team Leader', 'Assistant Team Lead
 const officerColumns: Column[] = [
   { key: 'role', label: 'Role', kind: 'select', required: true, options: OFFICER_ROLES },
   { key: 'name', label: 'Name', required: true, max: 120 },
+  { key: 'uid', label: 'Account (for their photo)', kind: 'account' },
 ];
 const itineraryColumns: Column[] = [
   { key: 'day', label: 'Day', required: true, max: 40 },
@@ -65,6 +66,7 @@ export const climbsSpec: CollectionSpec = {
     { key: 'elevationGain', label: 'Elevation gain (e.g. 900 m)', kind: 'text', max: 40 },
     { key: 'recommendedDays', label: 'Recommended (e.g. 2 days)', kind: 'text', max: 40 },
     { key: 'maxParticipants', label: 'Slots', kind: 'int', range: [1, 500] },
+    { key: 'poster', label: 'Poster (climb page and calendar)', kind: 'link', upload: 'poster' },
     { key: 'description', label: 'About the climb', kind: 'longText', max: 4000 },
     { key: 'features', label: 'Features', kind: 'text', max: 300 },
     { key: 'waterSourceNote', label: 'Water source note', kind: 'longText', max: 500 },
@@ -83,6 +85,7 @@ export const climbsSpec: CollectionSpec = {
     { key: 'donationDrive.suggestedItems', label: 'Items needed (one per line)', kind: 'longText', max: 2000 },
     { key: 'announcements', label: 'Climb announcements (shown on the climb page)', kind: 'records', columns: noticeColumns, codec: flatCodec(noticeColumns), hint: 'Tick Pinned for reminders that stay on top. **bold** allowed.' },
     { key: 'fees', label: 'Fees', kind: 'records', columns: feeColumns, codec: flatCodec(feeColumns), hint: 'Amount in pesos, or TBA. Guest fee: charged to guests only, never members.' },
+    { key: 'pickupPoints', label: 'Transport pickup points (one per line, e.g. Cubao)', kind: 'lines', max: 80, hint: 'Only when a fee with "transport" in its name is sold. Assign riders under Registrations.' },
     { key: 'officers', label: 'Climb officers (shown on the climb page)', kind: 'records', columns: officerColumns, codec: flatCodec(officerColumns) },
     { key: 'itinerary', label: 'Itinerary', kind: 'records', columns: itineraryColumns, codec: groupedCodec('day', 'entries', itineraryColumns), hint: 'One row per activity; rows with the same day name in a row form that day.' },
     { key: 'trailMaps', label: 'Trail routes (maps)', kind: 'records', columns: routeColumns, codec: flatCodec(routeColumns), hint: 'One row per route; the first is shown first. Replaces the single links below.' },

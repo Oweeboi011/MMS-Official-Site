@@ -4,6 +4,7 @@ import { getFunctions, httpsCallable } from 'firebase/functions';
 import { collection, doc, getDocs, limit, query, serverTimestamp, updateDoc, where, writeBatch } from 'firebase/firestore/lite';
 import { toMyClimb, newestFirst, type MyClimb } from '../data/myClimbs';
 import { cleanGroups } from '../data/contentRights';
+import { membershipLabel, toMembership, type Membership } from '../data/membership';
 import type { UserRow } from '../data/users';
 import { logAudit } from './auditLog';
 import { firebase } from './firebase';
@@ -12,10 +13,11 @@ import { readOnlyMessage, writesEnabled } from './firebaseEnv';
 
 export async function listUsers(): Promise<UserRow[]> {
   const snap = await getDocs(query(collection(firebase().db, 'users'), limit(500)));
+  const now = new Date();
   return snap.docs.map((d) => {
     const v = d.data();
     const created = v.createdAt && typeof v.createdAt === 'object' && 'toMillis' in v.createdAt ? (v.createdAt as { toMillis: () => number }).toMillis() : 0;
-    return { uid: d.id, email: String(v.email ?? ''), name: String(v.name ?? v.displayName ?? ''), role: String(v.role ?? 'member'), createdAt: created, addedBy: String(v.addedBy ?? ''), canEmailMembers: v.canEmailMembers === true, groups: cleanGroups(v.groups) };
+    return { uid: d.id, email: String(v.email ?? ''), name: String(v.name ?? v.displayName ?? ''), role: String(v.role ?? 'member'), createdAt: created, addedBy: String(v.addedBy ?? ''), canEmailMembers: v.canEmailMembers === true, groups: cleanGroups(v.groups), membership: toMembership(v, now) };
   }).sort((a, b) => a.email.localeCompare(b.email));
 }
 
@@ -23,6 +25,13 @@ export async function setRole(uid: string, role: 'member' | 'admin', label = '')
   if (!writesEnabled) throw new Error(readOnlyMessage);
   await updateDoc(doc(firebase().db, 'users', uid), { role, updatedAt: serverTimestamp() });
   await logAudit({ action: 'role changed', targetType: 'user', targetId: uid, targetLabel: label, details: role });
+}
+
+// Admin only (rules): account type, stage, member-since. Guests carry no stage or year.
+export async function setMembership(uid: string, m: Membership, label = ''): Promise<void> {
+  if (!writesEnabled) throw new Error(readOnlyMessage);
+  await updateDoc(doc(firebase().db, 'users', uid), { accountType: m.accountType, membershipStage: m.stage, memberSince: m.memberSince, updatedAt: serverTimestamp() });
+  await logAudit({ action: 'membership changed', targetType: 'user', targetId: uid, targetLabel: label, details: membershipLabel(m) });
 }
 
 // Also keeps groupMembers (the task owner list) in step, in one batch (ADR 0012).
