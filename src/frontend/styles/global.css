@@ -360,6 +360,7 @@ footer { padding: 44px 0 95px; color: rgba(255,255,255,.72); background: #09121b
 .officer { padding: 20px; border-radius: 20px; background: var(--surface); border: 1px solid var(--line); }
 .officer span { display: block; color: var(--muted); font-size: .7rem; font-weight: 850; letter-spacing: .1em; text-transform: uppercase; }
 .officer strong { display: block; margin-top: 6px; color: var(--navy-ink); }
+.officer-photo { width: 72px; height: 72px; margin-bottom: 10px; border-radius: 50%; object-fit: cover; }
 
 /* How to join */
 .steps { display: grid; gap: 14px; margin: 0; padding: 0; list-style: none; }

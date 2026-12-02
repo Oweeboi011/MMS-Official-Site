@@ -41,11 +41,12 @@ export function toSurveys(docs: Doc[], now: Date): Survey[] {
 interface OfficerDoc extends Officer { body: string; current: boolean; term: string; order: number }
 
 function toOfficer(d: Doc): OfficerDoc {
-  return { body: str(d.body), role: str(d.role), name: str(d.name), current: d.current === true, term: str(d.term), order: Number(d.order) || 0 };
+  return { body: str(d.body), role: str(d.role), name: str(d.name), current: d.current === true, term: str(d.term), order: Number(d.order) || 0, photo: str(d.photo), batch: str(d.batch) };
 }
 
 const byOrder = (a: OfficerDoc, b: OfficerDoc) => a.order - b.order;
-const roleAndName = ({ role, name }: OfficerDoc): Officer => ({ role, name });
+// Photo and batch only when officers entered them.
+const roleAndName = ({ role, name, photo, batch }: OfficerDoc): Officer => ({ role, name, ...(photo && { photo }), ...(batch && { batch }) });
 
 function currentOf(docs: Doc[], body: string): Officer[] {
   return docs.map(toOfficer).filter((o) => o.current && o.body === body).sort(byOrder).map(roleAndName);
@@ -79,7 +80,7 @@ export function leadershipBlocks(blocks: ContentBlock[], docs: Doc[]): ContentBl
     }
     if (b.type === 'table' && b.eyebrow === 'Past presidents') {
       if (!past.length) return [];
-      return [{ ...b, eyebrow: 'Past officers', columns: ['Term', 'Body', 'Role', 'Name'], rows: past.map((o) => [o.term, bodyLabel[o.body] ?? o.body, o.role, o.name]) }];
+      return [{ ...b, eyebrow: 'Past officers', columns: ['Term', 'Body', 'Role', 'Name'], rows: past.map((o) => [o.term, bodyLabel[o.body] ?? o.body, o.role, [o.name, o.batch].filter(Boolean).join(' · ')]) }];
     }
     return [b];
   });
