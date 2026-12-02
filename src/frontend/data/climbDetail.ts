@@ -42,6 +42,7 @@ export interface ClimbDetail extends ScheduleClimb {
   thingsToBring: string[]; // empty → default packing list
   features: string;
   waterNote: string;
+  mountains: MountainRow[]; // per-summit stats (trilogies, circuits); [] for a single peak
   trailMaps: TrailMap[];
   photos: string[]; // https only
   coords: Coords | null;
@@ -111,12 +112,16 @@ const STAT_FIELDS: [string, string][] = [
 ];
 const text = (v: unknown) => (typeof v === 'number' ? String(v) : str(v));
 
+export const MOUNTAIN_STATS = [['elevation', 'Elevation'], ['difficulty', 'Difficulty'], ['trailClass', 'Trail class'], ['jumpOff', 'Jump-off'], ['toPeak', 'Jump-off to peak'], ['roundTrip', 'Round trip'], ['elevationGain', 'Elevation gain'], ['recommended', 'Recommended']] as const;
+export type MountainRow = { name: string } & Record<(typeof MOUNTAIN_STATS)[number][0], string>;
+const mountainsOf = (d: Doc): MountainRow[] => (Array.isArray(d.mountains) ? d.mountains.map(record) : [])
+  .filter((m) => str(m.name))
+  .map((m) => ({ name: str(m.name), ...Object.fromEntries(MOUNTAIN_STATS.map(([k]) => [k, str(m[k])])) }) as MountainRow);
+
 // Multi-peak climbs: "Trilogy · Traverse" and each summit with its elevation.
 function routeStats(d: Doc): Stat[] {
   const route = [str(d.peaksFormat), str(d.trailRoute)].filter(Boolean).join(' · ');
-  const peaks = (Array.isArray(d.mountains) ? d.mountains.map(record) : [])
-    .filter((m) => str(m.name))
-    .map((m) => (str(m.elevation) ? `${str(m.name)} (${str(m.elevation)} m)` : str(m.name)));
+  const peaks = mountainsOf(d).map((m) => m.name);
   return [...(route ? [{ value: route, label: 'Route' }] : []), ...(peaks.length ? [{ value: peaks.join(', '), label: 'Mountains' }] : [])];
 }
 
@@ -132,6 +137,7 @@ export function toClimbDetail(d: Doc, now: Date): ClimbDetail | null {
     cancellationReason: str(d.cancellationReason),
     description: str(d.description),
     stats: [...routeStats(d), ...(climb.elevation ? [{ value: climb.elevation, label: 'Elevation' }] : []), ...stats],
+    mountains: mountainsOf(d),
     thingsToBring: strings(d.thingsToBring),
     features: str(d.features),
     waterNote: str(d.waterSourceNote),

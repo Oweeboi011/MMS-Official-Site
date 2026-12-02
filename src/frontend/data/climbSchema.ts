@@ -37,9 +37,17 @@ const routeColumns: Column[] = [
 // Multi-peak climbs (trilogy, circuit) and how the trail runs.
 const PEAKS = ['Single peak', 'Twin peaks', 'Trilogy', 'Circuit (4+ peaks)'] as const;
 const ROUTES = ['Backtrail', 'Traverse', 'Loop'] as const;
+// Per-summit stats, same wording as the climb's own; free text so "7/9 (conservative)" or "3.5–6 hours" fit.
 const mountainColumns: Column[] = [
   { key: 'name', label: 'Mountain', required: true, max: 80 },
-  { key: 'elevation', label: 'Elevation (m)', max: 10 },
+  { key: 'elevation', label: 'Highest elevation (e.g. 1,943 MASL)', max: 40 },
+  { key: 'difficulty', label: 'Difficulty (e.g. 7/9)', max: 60 },
+  { key: 'trailClass', label: 'Trail class (e.g. 1–3)', max: 40 },
+  { key: 'jumpOff', label: 'Jump-off', max: 120 },
+  { key: 'toPeak', label: 'Jump-off to peak', max: 80 },
+  { key: 'roundTrip', label: 'Round trip', max: 80 },
+  { key: 'elevationGain', label: 'Elevation gain', max: 80 },
+  { key: 'recommended', label: 'Recommended (e.g. 1 day)', max: 40 },
 ];
 
 function check(v: FormValues): string | null {
@@ -68,7 +76,7 @@ export const climbsSpec: CollectionSpec = {
     { key: 'dateLabel', label: 'Date label override (e.g. "Nov 20–22")', kind: 'text', max: 60 },
     { key: 'peaksFormat', label: 'Peaks', kind: 'select', options: PEAKS, section: 'Mountains and route', hint: 'How many summits this climb covers.' },
     { key: 'trailRoute', label: 'Route', kind: 'select', options: ROUTES, hint: 'Backtrail: down the same trail. Traverse: down another side.' },
-    { key: 'mountains', label: 'Mountains on this climb', kind: 'records', columns: mountainColumns, codec: flatCodec(mountainColumns), hint: 'One row per summit, in climbing order. Leave empty for a single peak named in the title.' },
+    { key: 'mountains', label: 'Mountains on this climb', kind: 'records', columns: mountainColumns, codec: flatCodec(mountainColumns), cards: true, hint: 'One card per summit, in climbing order, with its own stats. Leave empty for a single peak named in the title; the fields below are for the whole climb.' },
     { key: 'elevation', label: 'Highest elevation (m)', kind: 'int', range: [0, 9000] },
     { key: 'difficulty', label: 'Difficulty (N/9)', kind: 'text', max: 4 },
     { key: 'trailClass', label: 'Trail class (1–6)', kind: 'int', range: [1, 6] },
