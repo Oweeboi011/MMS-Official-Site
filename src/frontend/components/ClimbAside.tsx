@@ -131,6 +131,7 @@ function Officers({ climb }: { climb: ClimbDetail }) {
 export default function ClimbAside({ climb, id, registered }: { climb: ClimbDetail; id: string; registered: MyClimb | null }) {
   return (
     <aside className="climb-aside" aria-label="Climb summary">
+      {climb.poster && <a href={climb.poster} target="_blank" rel="noopener noreferrer"><img className="poster-preview" src={climb.poster} alt={`Poster: ${climb.title} (opens in new tab)`} /></a>}
       <div className="aside-card is-primary">
         <Tags climb={climb} />
         <p className="aside-when"><strong>{climb.dates}</strong>{climb.location && <span>{climb.location}</span>}</p>
