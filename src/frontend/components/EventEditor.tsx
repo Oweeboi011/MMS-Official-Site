@@ -62,6 +62,8 @@ function Form({ account, event, entry, onDone }: { account: Account; event: Cale
   );
 }
 
+const heading = (e: CalendarEvent) => (e.title ? 'Edit event' : 'Add event');
+
 // "Edit event" inside the event's modal: only this event, never the whole Page content list.
 export default function EventEditor({ event, onDone }: { event: CalendarEvent; onDone: () => void }) {
   const state = useAccount();
@@ -77,9 +79,9 @@ export default function EventEditor({ event, onDone }: { event: CalendarEvent; o
   }
   return (
     <div className="event-sheet">
-      <h2 className="event-title">Edit event</h2>
+      <h2 className="event-title">{heading(event)}</h2>
       {body}
-      {!(signedIn && loaded.status === 'ready' && mayEdit(state.account, loaded.entry)) && <p><button type="button" className="btn" onClick={onDone}>Back to event</button></p>}
+      {!(signedIn && loaded.status === 'ready' && mayEdit(state.account, loaded.entry)) && <p><button type="button" className="btn" onClick={onDone}>Back</button></p>}
     </div>
   );
 }

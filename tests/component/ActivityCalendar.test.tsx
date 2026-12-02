@@ -154,7 +154,7 @@ describe('ActivityCalendar', () => {
     fireEvent.click(screen.getByRole('button', { name: 'Details' }));
     fireEvent.click(screen.getByRole('button', { name: 'Edit event' }));
     expect(await screen.findByText(/can’t edit this event/)).toBeInTheDocument();
-    fireEvent.click(screen.getByRole('button', { name: 'Back to event' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Back' }));
     expect(screen.getByRole('button', { name: 'Edit event' })).toBeInTheDocument();
   });
 
