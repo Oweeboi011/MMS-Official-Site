@@ -597,9 +597,17 @@ abbr[title]:focus::after { content: " (" attr(title) ")"; font-weight: 400; } /*
 .editor-actions { display: flex; gap: 12px; }
 @media (max-width: 720px) { .editor { grid-template-columns: 1fr; } }
 
+/* Climb pages print for the trailhead: one column, black on white, title and URL on top (hero hidden). */
+.print-only { display: none; }
 /* Printable waiver: only the document. */
 @media print {
   .nav, .preview-banner, footer, .bottom-nav, .page-hero, .no-print { display: none !important; }
+  .print-only { display: block; }
+  .climb-page :is(button, .btn, iframe) { display: none !important; }
+  .climb-page, .climb-page :is(.aside-card, .climb-block) { background: #fff !important; color: #000 !important; box-shadow: none !important; }
+  .climb-page { padding: 0; }
+  .climb-layout { display: block; }
+  .climb-aside { position: static; }
   .waiver-print { max-width: none; font-size: 11pt; }
   .day-sheet-page { max-width: none; }
   .day-sheet { font-size: 9pt; }

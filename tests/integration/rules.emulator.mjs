@@ -235,7 +235,8 @@ await no("member cannot add a committee", () => m1().collection("committees").ad
 await no("reject blank committee title", () => admin().collection("committees").add({ ...committee, title: " " }));
 const survey = { title: "Joiner survey", description: "D", audience: "Everyone", status: "Open", formUrl: "https://forms.gle/x" };
 await ok("admin adds a survey", () => admin().collection("surveys").add(survey));
-await ok("admin adds a survey without a form yet", () => admin().collection("surveys").add({ ...survey, formUrl: "#" }));
+await ok("admin adds a survey without a form yet", () => admin().collection("surveys").add({ title: "T", description: "D", audience: "Everyone", status: "Open" }));
+await no("reject the old '#' placeholder form link", () => admin().collection("surveys").add({ ...survey, formUrl: "#" }));
 await no("reject javascript: form link", () => admin().collection("surveys").add({ ...survey, formUrl: "javascript:alert(1)" }));
 // eslint-disable-next-line sonarjs/no-clear-text-protocols -- asserts the rule rejects http
 await no("reject plain http form link", () => admin().collection("surveys").add({ ...survey, formUrl: "http://forms.gle/x" }));

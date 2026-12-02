@@ -62,7 +62,8 @@ describe('site collection forms', () => {
     expect(validate(faq, { q: 'Q', a: 'A', order: '99999999999999999999' })).toMatch(/whole number/);
     expect(validate(spec('announcements'), { title: 'T', summary: 'S', category: 'Event', publishedAt: '2026-11-09' })).toMatch(/pick one/);
     expect(validate(faq, { q: 'x'.repeat(301), a: 'A', order: '1' })).toMatch(/at most 300/);
-    const survey = { title: 'T', audience: 'Everyone', status: 'Open', formUrl: '#' };
+    const survey = { title: 'T', audience: 'Everyone', status: 'Open', formUrl: '' };
+    expect(toForm(spec('surveys'), { ...survey, formUrl: '#' }).formUrl).toBe('');
     expect(validate(spec('surveys'), survey)).toBeNull();
     expect(validate(spec('surveys'), { ...survey, formUrl: 'javascript:alert(1)' })).toMatch(/https/);
     const media = { kind: 'photo', title: 'Summit', url: '/images/apo.webp', order: '1' };
