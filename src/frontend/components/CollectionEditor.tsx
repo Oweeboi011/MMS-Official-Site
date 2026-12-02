@@ -2,6 +2,8 @@ import { useCallback, useRef, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { listColumns, lockedKeys, toForm, validate, type CollectionSpec, type Field, type FormValues } from '../data/siteSchemas';
 import { MAX_ROWS, removeRow, saveRow, type Row } from '../services/siteData';
+import { uploadMyPoster } from '../services/uploads';
+import PosterField from './admin/PosterField';
 import RecordsInput from './RecordsInput';
 import { useCollectionRows } from './useCollectionRows';
 
@@ -42,6 +44,9 @@ function Control({ field, value, disabled, onChange }: InputProps) {
 }
 
 function FieldInput({ field, value, readOnly, locked, onChange }: { field: Field; value: string | boolean; readOnly: boolean; locked: boolean; onChange: (v: string | boolean) => void }) {
+  if (field.upload === 'poster' && !readOnly && !locked) {
+    return <PosterField def={{ key: field.key, label: field.label, type: 'image', max: 500 }} value={String(value)} onChange={onChange} onUpload={uploadMyPoster} />;
+  }
   return (
     <div className={`editor-field editor-${field.kind}`}>
       <label htmlFor={`field-${field.key}`}>{field.label}{field.required ? ' *' : ''}</label>
@@ -124,7 +129,8 @@ function EditorForm({ spec, values, locked, busy, canDelete, confirmDelete, onCh
   );
 }
 
-export default function CollectionEditor({ spec, onBusyChange }: { spec: CollectionSpec; onBusyChange?: (busy: boolean) => void }) {
+// `initialId` opens that row once the list loads (deep link from a climb page: /admin?edit=<id>).
+export default function CollectionEditor({ spec, onBusyChange, initialId }: { spec: CollectionSpec; onBusyChange?: (busy: boolean) => void; initialId?: string }) {
   const [selected, setSelected] = useState<string | null>(null);
   const [values, setValues] = useState<FormValues>(toForm(spec));
   const [locked, setLocked] = useState<string[]>([]);
@@ -146,6 +152,10 @@ export default function CollectionEditor({ spec, onBusyChange }: { spec: Collect
   // No form before data: a blank save would wipe siteSettings.
   const { rows, loaded, error, reload, clearError, live } = useCollectionRows(spec, (list) => {
     if (spec.singleton) open(spec.singleton, list);
+    else if (initialId && list.some((r) => r.id === initialId)) {
+      open(initialId, list);
+      requestAnimationFrame(() => document.getElementById(`editor-${spec.id}`)?.scrollIntoView());
+    }
   });
 
   const run = async (action: () => Promise<void>) => {
