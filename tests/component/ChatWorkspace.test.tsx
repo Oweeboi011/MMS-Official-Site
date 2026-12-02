@@ -39,6 +39,8 @@ describe('ChatWorkspace', () => {
     const thread = await screen.findByRole('region', { name: 'Pulag team chat' });
     expect(await within(thread).findByText('Bus leaves at 9')).toBeInTheDocument();
     expect(within(thread).getByRole('button', { name: '👍 1, yours: remove' })).toHaveAttribute('aria-pressed', 'true');
+    const mine = within(thread).getByText('See you there').closest('.chat-msg') as HTMLElement;
+    expect(mine.querySelector('.chat-row > .board-avatar')).toHaveTextContent('AC'); // my own picture (or initials) beside my message
     const box = within(thread).getByLabelText('Message Pulag team');
     fireEvent.change(box, { target: { value: 'On my way' } });
     await act(async () => { fireEvent.keyDown(box, { key: 'Enter' }); });
