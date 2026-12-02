@@ -17,7 +17,7 @@ A sign-in on the site (Google or email), held by guests and members alike. Not m
 _Avoid_: user, member account
 
 **Batch**:
-The year a member joined MMS, set by an admin under Membership (stored as `memberSince`; shown as Batch on Accounts and Members). Not the member's own free-text **BMC batch** on their Profile details.
+The year a member joined MMS, set by an admin under Membership (stored as `memberSince`; shown as Batch on Accounts and Members). Members no longer type their own batch (free-text "BMC batch" dropped 2026-12-03; old values kept, unshown).
 _Avoid_: member since
 
 ## Climbs

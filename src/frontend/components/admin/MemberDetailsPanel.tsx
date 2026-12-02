@@ -10,7 +10,7 @@ function rows(d: Details): [string, string][] {
     ['Full name', d.fullName], ['Nickname', d.nickname], ['Mobile', d.mobile], ['Date of birth', d.dateOfBirth], ['Address', d.address],
     ['Emergency contact', [d.ecName, d.ecRelationship && `(${d.ecRelationship})`, d.ecMobile].filter(Boolean).join(' ')],
     ['Climbing experience', labelOf(LEVELS, d.experienceLevel)], ['Medical conditions or allergies', d.medicalConditions],
-    ['BMC batch', d.batch], ['Sportsfest tribe', labelOf(TRIBES, d.tribe)],
+    ['Sportsfest tribe', labelOf(TRIBES, d.tribe)],
   ];
 }
 

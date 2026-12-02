@@ -1,4 +1,5 @@
 // #78 "My details" (memberDetails/{uid}: private to the member and admins). Limits mirror firestore.rules.
+// No free-text BMC batch any more: Batch (year) is set by admins under Membership. Old values stay, unshown.
 type Doc = Record<string, unknown>;
 
 export const LEVELS = [['beginner', 'Beginner'], ['intermediate', 'Intermediate'], ['experienced', 'Experienced']] as const;
@@ -7,11 +8,11 @@ export const TRIBES = [['aeta', 'Aeta'], ['badjao', 'Badjao'], ['mangyan', 'Mang
 
 export interface Details {
   fullName: string; nickname: string; mobile: string; dateOfBirth: string; address: string; experienceLevel: string; medicalConditions: string;
-  ecName: string; ecMobile: string; ecRelationship: string; batch: string; tribe: string;
+  ecName: string; ecMobile: string; ecRelationship: string; tribe: string;
 }
 
-export const MAX = { fullName: 120, nickname: 60, mobile: 40, dateOfBirth: 20, address: 300, medicalConditions: 2000, ecName: 120, ecMobile: 40, ecRelationship: 60, batch: 80 } as const;
-export const EMPTY: Details = { fullName: '', nickname: '', mobile: '', dateOfBirth: '', address: '', experienceLevel: '', medicalConditions: '', ecName: '', ecMobile: '', ecRelationship: '', batch: '', tribe: '' };
+export const MAX = { fullName: 120, nickname: 60, mobile: 40, dateOfBirth: 20, address: 300, medicalConditions: 2000, ecName: 120, ecMobile: 40, ecRelationship: 60 } as const;
+export const EMPTY: Details = { fullName: '', nickname: '', mobile: '', dateOfBirth: '', address: '', experienceLevel: '', medicalConditions: '', ecName: '', ecMobile: '', ecRelationship: '', tribe: '' };
 
 const str = (v: unknown) => (typeof v === 'string' ? v : '');
 const oneOf = (v: unknown, options: readonly (readonly [string, string])[]) => (options.some(([k]) => k === v) ? (v as string) : '');
@@ -20,7 +21,7 @@ export function toDetails(d: Doc | undefined): Details {
   if (!d) return EMPTY;
   return {
     fullName: str(d.fullName), nickname: str(d.nickname), mobile: str(d.mobile), dateOfBirth: str(d.dateOfBirth), address: str(d.address), medicalConditions: str(d.medicalConditions),
-    ecName: str(d.ecName), ecMobile: str(d.ecMobile), ecRelationship: str(d.ecRelationship), batch: str(d.batch),
+    ecName: str(d.ecName), ecMobile: str(d.ecMobile), ecRelationship: str(d.ecRelationship),
     experienceLevel: oneOf(d.experienceLevel, LEVELS), tribe: oneOf(d.tribe, TRIBES),
   };
 }
