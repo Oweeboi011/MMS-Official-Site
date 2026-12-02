@@ -16,7 +16,7 @@ What data exists and where. Today all site content is static TypeScript; live da
 | `content.ts` | home: officers, FAQs, climbs, announcements, surveys, videos, `previewNotice`, contact | by hand |
 | `glossary.ts` | MMS abbreviations (BMCM, AMC, LNT, SART…): tooltips + `/about/glossary` | by hand; officers confirm wording |
 | `credits.ts` | photo attributions | **generated** by `tools/fetch-images.mjs` |
-| `topMountains.ts` | Top 100 PH peaks | **generated**; trail classes need Climbs Committee review |
+| `topMountains.ts` | Top 100 PH peaks | fallback until `mountains` (Firestore) has peaks; its ratings show until a peak has its own ([ADR 0015](../adr/0015-MOUNTAINS-DATABASE.md)) |
 
 `ContentBlock` types: `text · stats · cards · steps · table · timeline · people · quotes · checklist`. New UI → new block type + render in `ContentBlocks.tsx`, not a one-off component.
 
@@ -66,7 +66,7 @@ Public read, admin write; replace the matching `content.ts` exports (kept as fal
 | `socials`, `contactName`, `contactPhone`, `membershipEmail`, `previewNotice`, `motto`, `heroMeta`, `tickerItems`, `journey`, `joinSteps`, `stats`, `photoAlbumsUrl` | `siteSettings/site` |
 | `passportStats` | derived per member from `registrations` (no collection) |
 | live counts | `siteStats/public` |
-| `mountains`, `topMountains`, `climbFinder`, `subpageContent`, program pages, `sitemap`, `legacyRedirects` | code (structured, reviewed; open item 24) |
+| `climbFinder`, `subpageContent`, program pages, `sitemap`, `legacyRedirects` | code (structured, reviewed; open item 24) |
 | `photoCredits`, `searchIndex` | generated from code |
 
 Personal data: [SECURITY](SECURITY.md#privacy-ra-10173).

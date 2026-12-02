@@ -785,6 +785,16 @@ service cloud.firestore {
       allow delete: if isAdmin();
     }
 
+    // Peaks for /explore/mountains: refreshMountains (Admin SDK) keeps Wikipedia's facts weekly; admins only add
+    // the Climbs Committee's type, trail class and note (never invented: blank until set).
+    match /mountains/{id} {
+      allow read: if true;
+      allow update: if isAdmin() && affected().hasOnly(['type', 'trailClass', 'note', 'updatedAt']) &&
+        shortText(request.resource.data, 'type', 20) && shortText(request.resource.data, 'trailClass', 60) &&
+        shortText(request.resource.data, 'note', 500);
+      allow create, delete: if false;
+    }
+
     // Written only by refreshSiteStats (Admin SDK).
     match /siteStats/{id} {
       allow read: if true;
