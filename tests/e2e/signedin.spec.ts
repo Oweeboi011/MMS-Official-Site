@@ -27,7 +27,7 @@ async function seedUser(label: string, groups: string[]): Promise<string> {
 
 // What the emulator actually holds, so a failed write cannot hide behind text left on the page.
 async function storedStatus(title: string): Promise<string> {
-  const res = await fetch(`${DOCS}/admin/tasks`, { headers: { Authorization: 'Bearer owner' } });
+  const res = await fetch(`${DOCS}/tasks`, { headers: { Authorization: 'Bearer owner' } });
   const { documents = [] } = (await res.json()) as { documents?: { fields: { title: { stringValue: string }; status: { stringValue: string } } }[] };
   return documents.find((d) => d.fields.title.stringValue === title)?.fields.status.stringValue ?? '(missing)';
 }
