@@ -26,12 +26,12 @@ export default function MyTasks({ account }: { account: Account }) {
         <ul className="plain-list">
           {tasks.map((t) => (
             <li key={t.id}>
-              <Link to={`/tasks?task=${t.id}`}>{t.title}</Link> <small>{statusLabel(t.status)}{isOverdue(t, today) ? ' · Overdue' : ''}</small><DueNote task={t} today={today} />
+              <Link to={`/admin/tasks?task=${t.id}`}>{t.title}</Link> <small>{statusLabel(t.status)}{isOverdue(t, today) ? ' · Overdue' : ''}</small><DueNote task={t} today={today} />
             </li>
           ))}
         </ul>
       )}
-      <p><Link to="/tasks">Open the Tasksboard</Link></p>
+      <p><Link to="/admin/tasks">Open the Tasksboard</Link></p>
     </section>
   );
 }
