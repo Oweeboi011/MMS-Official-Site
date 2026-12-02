@@ -149,7 +149,7 @@ describe('pages read site content from Firestore', () => {
       expect(screen.getByRole('link', { name: /Ask to join this climb/ })).toBeInTheDocument();
     });
 
-    it('shows weather, trail maps and photos with a keyboard lightbox', async () => {
+    it('shows weather, trail maps and photos with a lightbox (arrows browse, Close closes)', async () => {
       live.climb = { id: 'p', title: 'Mt. Pulag', status: 'open', startDate: soon, location: 'Kabayan, Benguet',
         trailMaps: [{ label: 'Akiki', allTrailsUrl: 'https://www.alltrails.com/trail/philippines/benguet/akiki', komootUrl: 'https://www.komoot.com/tour/123?share_token=abc' }, { label: 'Ambangeg', googleMapsUrl: 'https://www.google.com/maps/@16.58,120.89,13z' }],
         // eslint-disable-next-line sonarjs/no-clear-text-protocols -- the http photo must be dropped
@@ -172,7 +172,9 @@ describe('pages read site content from Firestore', () => {
       const box = screen.getByRole('dialog', { name: 'Mt. Pulag photo 1 of 2' });
       fireEvent.keyDown(box, { key: 'ArrowRight' });
       expect(screen.getByRole('dialog', { name: 'Mt. Pulag photo 2 of 2' })).toBeInTheDocument();
-      fireEvent.keyDown(box, { key: 'Escape' });
+      fireEvent.keyDown(box, { key: 'Escape' }); // only Close closes
+      expect(screen.getByRole('dialog')).toBeInTheDocument();
+      fireEvent.click(screen.getByRole('button', { name: 'Close' }));
       expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
     });
 

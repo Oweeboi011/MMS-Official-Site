@@ -44,6 +44,7 @@ describe('Nav', () => {
     expect(screen.queryByRole('link', { name: 'Admin' })).toBeNull();
     act(() => setSignedInHint(true, 'admin'));
     expect(screen.getByRole('link', { name: 'Admin' })).toHaveAttribute('href', '/admin');
+    expect(screen.getByRole('link', { name: 'User accounts' })).toHaveAttribute('href', '/admin/users');
     expect(screen.getByRole('link', { name: 'Page content' })).toBeInTheDocument();
     act(() => setSignedInHint(false));
   });
