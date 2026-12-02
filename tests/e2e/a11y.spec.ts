@@ -3,7 +3,7 @@ import { expect, test } from '@playwright/test';
 import { publicPaths } from '../../tools/sitemap-plugin';
 
 // WCAG 2.1 A/AA on every public page (the same route list as sitemap.xml), plus the signed-out gates of the account pages.
-const gates = ['/account/sign-in', '/account/content', '/account/tasks', '/account/activities', '/activities/sportfest'];
+const gates = ['/account/sign-in', '/content', '/tasks', '/account/activities', '/activities/sportfest'];
 const pages = [...publicPaths(), ...gates.filter((g) => !publicPaths().includes(g))];
 
 for (const path of pages) {

@@ -1,4 +1,3 @@
-import AccountTabs from '../components/AccountTabs';
 import PageHero from '../components/PageHero';
 import SignInForm from '../components/SignInForm';
 import TaskWorkspace from '../components/tasks/TaskWorkspace';
@@ -16,8 +15,8 @@ export default function TasksPage() {
   } else if (state.status !== 'loading') body = <><p>Sign in to see the committee tasks.</p><SignInForm /></>;
   return (
     <>
-      <PageHero compact eyebrow="Account" title="Committee tasks" intro="What ExeCom and TCom are working on, and when it is due." image="/images/page-open-climbs.webp" />
-      <main><section className="section page-section"><div className="shell register-shell"><AccountTabs />{body}</div></section></main>
+      <PageHero compact eyebrow="Officers" title="Tasksboard" intro="What ExeCom and TCom are working on, and when it is due." image="/images/page-open-climbs.webp" />
+      <main><section className="section page-section"><div className="shell register-shell">{body}</div></section></main>
     </>
   );
 }

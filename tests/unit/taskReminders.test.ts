@@ -42,6 +42,6 @@ describe('digest email', () => {
     expect(html).not.toContain('<script>');
     expect(html).not.toContain('<b>Ana');
     expect(html).toContain('&lt;script&gt;');
-    expect(html).toContain('https://x.test/account/tasks');
+    expect(html).toContain('https://x.test/tasks');
   });
 });

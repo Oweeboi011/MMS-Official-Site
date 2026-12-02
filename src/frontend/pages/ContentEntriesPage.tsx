@@ -1,5 +1,4 @@
 import { useCallback, useState } from 'react';
-import AccountTabs from '../components/AccountTabs';
 import ContentEntryForm from '../components/admin/ContentEntryForm';
 import DataTable from '../components/DataTable';
 import { useAdminList } from '../components/admin/useAdminList';
@@ -104,8 +103,8 @@ export default function ContentEntriesPage() {
   } else if (state.status !== 'loading') body = <><p>Sign in to submit page content.</p><SignInForm /></>;
   return (
     <>
-      <PageHero compact eyebrow="Account" title="Page content" intro="Submit and publish the data behind the public pages." image="/images/page-open-climbs.webp" />
-      <main><section className="section page-section"><div className="shell register-shell"><AccountTabs />{body}</div></section></main>
+      <PageHero compact eyebrow="Officers" title="Page content" intro="Submit and publish the data behind the public pages." image="/images/page-open-climbs.webp" />
+      <main><section className="section page-section"><div className="shell register-shell">{body}</div></section></main>
     </>
   );
 }

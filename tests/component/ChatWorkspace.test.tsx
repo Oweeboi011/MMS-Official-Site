@@ -26,7 +26,7 @@ beforeEach(() => {
 
 describe('ChatWorkspace', () => {
   it('lists my committee chat and my groups, with the last message', async () => {
-    renderAt('/account/chat');
+    renderAt('/chat');
     expect(await screen.findByText('Pulag team')).toBeInTheDocument();
     expect(screen.getByText('ExeCom')).toBeInTheDocument();
     expect(screen.queryByText('TCom')).toBeNull();
@@ -35,7 +35,7 @@ describe('ChatWorkspace', () => {
   }, 15_000);
 
   it('opens a chat, shows bubbles and reactions, and sends with Enter', async () => {
-    renderAt('/account/chat?room=g1');
+    renderAt('/chat?room=g1');
     const thread = await screen.findByRole('region', { name: 'Pulag team chat' });
     expect(await within(thread).findByText('Bus leaves at 9')).toBeInTheDocument();
     expect(within(thread).getByRole('button', { name: '👍 1, yours: remove' })).toHaveAttribute('aria-pressed', 'true');
@@ -49,7 +49,7 @@ describe('ChatWorkspace', () => {
   });
 
   it('takes my reaction off when I press it again', async () => {
-    renderAt('/account/chat?room=g1');
+    renderAt('/chat?room=g1');
     fireEvent.click(await screen.findByRole('button', { name: '👍 1, yours: remove' }));
     expect(chat.react).toHaveBeenCalledWith('g1', '1', 'me', null);
   });

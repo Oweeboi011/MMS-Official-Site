@@ -1,4 +1,3 @@
-import AccountTabs from '../components/AccountTabs';
 import ChatWorkspace from '../components/chat/ChatWorkspace';
 import PageHero from '../components/PageHero';
 import SignInForm from '../components/SignInForm';
@@ -12,8 +11,8 @@ export default function ChatPage() {
   else if (state.status !== 'loading') body = <><p>Sign in to see your chats.</p><SignInForm /></>;
   return (
     <>
-      <PageHero compact eyebrow="Account" title="Chats" intro="Talk with your committee and the groups you’re in." image="/images/page-open-climbs.webp" />
-      <main><section className="section page-section"><div className="shell register-shell"><AccountTabs />{body}</div></section></main>
+      <PageHero compact eyebrow="Community" title="Chats" intro="Talk with your committee and the groups you’re in." image="/images/page-open-climbs.webp" />
+      <main><section className="section page-section"><div className="shell register-shell">{body}</div></section></main>
     </>
   );
 }

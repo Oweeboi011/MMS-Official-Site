@@ -31,7 +31,7 @@ test('mountains table pages through the top 100', async ({ page }) => {
 });
 
 test('committee tasks asks signed-out visitors to sign in', async ({ page }) => {
-  await page.goto('/account/tasks');
+  await page.goto('/tasks');
   await expect(page.getByText('Sign in to see the committee tasks.')).toBeVisible();
 });
 

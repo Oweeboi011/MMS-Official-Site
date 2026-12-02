@@ -18,7 +18,7 @@ Committees coordinate in outside apps. The site already knows who holds each gro
 - **Messages** `chatRooms/{roomId}/messages/{id}`: `uid`, `name` (display name at send time), `text` (1–2000), `createdAt`, `updatedAt`, `expireAt`, `edited`, `removed`, `reactions` (uid → one emoji from a fixed six). Authors edit or remove their own; admins remove any; anyone in the room changes only their own reaction. Removal blanks the text and leaves "Message removed". Nobody deletes a message outright.
 - **Retention.** `expireAt` = sent + 365 days; a Firestore TTL policy on `messages.expireAt` deletes them (`firestore.indexes.json`).
 - **No live listener.** The full Firestore SDK would break the 80 KB lazy budget, so the page uses the lite SDK and polls: the open room every 4 s (15 s after two quiet minutes), the chat list every 30 s, nothing while the tab is hidden. Unread marks are kept on the device (`localStorage`), so reading writes nothing.
-- **Page** `/account/chat` ("Chats" tab for every signed-in person): list left, conversation right, one at a time on phones.
+- **Page** `/chat` ("Chats" tab for every signed-in person): list left, conversation right, one at a time on phones.
 
 ## Consequences
 

@@ -3,7 +3,7 @@ import { AdminGate } from '../components/admin/RegistrationTable';
 import TaskWorkspace from '../components/tasks/TaskWorkspace';
 
 // Admin task board: the committee task tracker as a board (columns by status, lanes by person or committee) with the
-// task opening in a panel beside it. The same tasks as /account/tasks, which stays for officers who are not admins.
+// task opening in a panel beside it. The same tasks as /tasks, which stays for officers who are not admins.
 export default function AdminTasksPage() {
   return (
     <>
