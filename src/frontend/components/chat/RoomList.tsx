@@ -15,7 +15,7 @@ export default function RoomList({ rooms, openId, myUid, previews, onOpen }: { r
         return (
           <li key={r.id}>
             <button type="button" className={`chat-room${r.id === openId ? ' is-open' : ''}${unread ? ' is-unread' : ''}`} aria-current={r.id === openId ? 'true' : undefined} onClick={() => onOpen(r.id)}>
-              <Avatar uid={r.id} name={r.name} size="large" />
+              <Avatar uid={r.id} name={r.name} size="large" photo={false} />
               <span className="chat-room-text">
                 <strong>{r.name}</strong>
                 <span>{previewText(r, last, myUid)}</span>
