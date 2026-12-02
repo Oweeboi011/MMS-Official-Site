@@ -2,6 +2,8 @@ import { useState } from 'react';
 import ActivityCalendar from './ActivityCalendar';
 import GlossaryText from './GlossaryText';
 import type { ContentBlock } from '../data/subpages';
+import type { CalendarEvent } from '../lib/monthGrid';
+import { useCalendarEvents } from '../services/useSiteData';
 
 interface Props {
   blocks: ContentBlock[];
@@ -59,10 +61,15 @@ function Table({ columns, rows, pageSize, label }: { columns: string[]; rows: st
   );
 }
 
+// Calendar events and the Open Climbs schedule together.
+function CalendarBlock({ events }: { events: CalendarEvent[] }) {
+  return <ActivityCalendar events={useCalendarEvents(events)} />;
+}
+
 function Block({ block }: { block: ContentBlock }) {
   switch (block.type) {
     case 'calendar':
-      return <ActivityCalendar events={block.events} />;
+      return <CalendarBlock events={block.events} />;
     case 'text':
       return (
         <div className="prose">

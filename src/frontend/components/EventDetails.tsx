@@ -1,4 +1,5 @@
 import { lazy, Suspense, useState, type ReactNode } from 'react';
+import { Link } from 'react-router-dom';
 import { membershipEmail as SAMPLE_EMAIL } from '../data/content';
 import { calendarFileName, eventCalendar } from '../data/calendar';
 import { dateLabel } from '../data/entryBlocks';
@@ -79,6 +80,7 @@ function EventView({ event, rsvps, canEdit, canRemove, setMode }: Omit<Props, 'o
         <div className="event-bar-actions">
           <button type="button" className="btn" onClick={() => downloadIcs(eventCalendar(event, new Date()), calendarFileName(event.title))}>Add to calendar</button>
           <EventShare event={event} />
+          {event.climbId && <Link className="btn btn-primary" to={`/climbs/${event.climbId}`}>View climb and sign up</Link>}
           {canEdit && <button type="button" className="btn" onClick={() => setMode('edit')}>Edit event</button>}
           {canRemove && <button type="button" className="btn" onClick={() => setMode('remove')}>Remove event</button>}
         </div>
