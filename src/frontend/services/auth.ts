@@ -13,6 +13,7 @@ import { doc, getDoc, serverTimestamp, setDoc } from 'firebase/firestore/lite';
 import { cleanGroups } from '../data/contentRights';
 import { firebase } from './firebase';
 import { setSignedInHint } from '../lib/signedInHint';
+import { toMembership, type Membership } from '../data/membership';
 
 export interface Account {
   uid: string;
@@ -22,13 +23,14 @@ export interface Account {
   name?: string; // the sign-in profile's display name, used to start a registration
   groups?: string[]; // BOT, ExeCom, TCom (users/{uid}.groups): what content they may submit
   profileName?: string; // users/{uid}.name: the sender name chat shows (the rules check it)
+  membership?: Membership; // set by admins: member or guest, stage, member since
 }
 
-const fromProfile = (d: Record<string, unknown>) => ({ role: String(d.role ?? 'member'), groups: cleanGroups(d.groups), profileName: typeof d.name === 'string' ? d.name : '' });
+const fromProfile = (d: Record<string, unknown>) => ({ role: String(d.role ?? 'member'), groups: cleanGroups(d.groups), profileName: typeof d.name === 'string' ? d.name : '', membership: toMembership(d, new Date()) });
 
 // First sign-in creates users/{uid}, role 'member' = any account (old-app value), not MMS membership.
 // Guests and members alike; registrations.memberType sets the fee. Admins are set in the console.
-async function profileOf(user: User): Promise<{ role: string; groups: string[]; profileName: string }> {
+async function profileOf(user: User): Promise<{ role: string; groups: string[]; profileName: string; membership?: Membership }> {
   const { db } = firebase();
   const ref = doc(db, 'users', user.uid);
   const snap = await getDoc(ref);

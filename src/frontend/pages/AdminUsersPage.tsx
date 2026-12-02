@@ -6,7 +6,9 @@ import { AddAccount, DeleteAccount } from '../components/admin/AccountForms';
 import GroupBoxes from '../components/admin/GroupBoxes';
 import UserDetail from '../components/admin/UserDetail';
 import { useAdminList } from '../components/admin/useAdminList';
-import { addedByLabel, initials, joinedLabel, type UserRow } from '../data/users';
+import { addedByLabel, joinedLabel, type UserRow } from '../data/users';
+import Avatar from '../components/Avatar';
+import { membershipLabel, NO_MEMBERSHIP } from '../data/membership';
 import type { Account } from '../services/auth';
 import { listUsers, setGroups, setRole } from '../services/users';
 
@@ -35,7 +37,7 @@ function Users({ admin }: { admin: Account }) {
           <tbody>
             {shown.map((u) => (
               <tr key={u.uid}>
-                <td><span className="avatar" aria-hidden="true">{initials(u)}</span><span className="user-cell"><strong>{u.name || u.email || u.uid}</strong>{u.uid === admin.uid && <span className="you-tag">You</span>}<small>{u.email}</small></span></td>
+                <td><span className="user-photo"><Avatar uid={u.uid} name={u.name || u.email} /></span><span className="user-cell"><strong>{u.name || u.email || u.uid}</strong>{u.uid === admin.uid && <span className="you-tag">You</span>}<small>{u.email}</small><small>{membershipLabel(u.membership ?? NO_MEMBERSHIP)}</small></span></td>
                 <td>
                   <label className="sr-only" htmlFor={`role-${u.uid}`}>Role for {u.email}</label>
                   {/* Your own role is locked here so an admin can't lock themselves out. */}

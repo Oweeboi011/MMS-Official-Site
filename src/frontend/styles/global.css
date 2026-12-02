@@ -851,7 +851,7 @@ abbr[title]:focus::after { content: " (" attr(title) ")"; font-weight: 400; } /*
 .status-chip.is-cancelled, .status-chip.is-rejected { background: rgba(169, 46, 42, .1); border-color: rgba(169, 46, 42, .25); color: var(--red-ink); }
 
 /* Accounts */
-.avatar { display: inline-grid; place-items: center; width: 34px; height: 34px; margin-right: 10px; border-radius: 50%; background: var(--navy); color: #fff; font-size: .78rem; font-weight: 850; vertical-align: middle; }
+.user-photo { display: inline-block; margin-right: 10px; vertical-align: middle; }
 .user-cell { display: inline-grid; vertical-align: middle; }
 .user-cell small { color: var(--muted); }
 .you-tag { display: inline-block; margin-left: 6px; padding: 1px 8px; border-radius: 999px; background: var(--gold); color: #171913; font-size: .66rem; font-weight: 850; letter-spacing: .08em; text-transform: uppercase; }
