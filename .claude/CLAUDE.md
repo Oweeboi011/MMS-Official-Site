@@ -31,7 +31,7 @@ New file → its folder above. Root only for files tools require there ([ADR 000
 - SOLID + clean architecture: small single-purpose units, data apart from UI, no god files.
 - Banned: `eval`, `innerHTML`, `dangerouslySetInnerHTML`, lodash/moment/axios. Secrets never in code/chat.
 - Comments: ≤ 2 lines, why not what. No commented-out code. Long comment → shorten or move to docs.
-- Generated, don't hand-edit: `src/frontend/data/credits.ts` (`tools/fetch-images.mjs`), `src/frontend/data/topMountains.ts`.
+- Generated, don't hand-edit: `src/frontend/data/credits.ts` (`tools/fetch-images.mjs`), `src/frontend/data/topMountains.ts` (fallback; live list in Firestore `mountains`, ADR 0015).
 - Cost cap **₱54–₱100/month**. Free plans only, except Firebase Blaze with billing hard stop (US$1.70/mo) ([ADR 0001](../docs/adr/0001-HOSTING.md), [0005](../docs/adr/0005-OPEN-CLIMBS-FIREBASE.md)). No Azure, Vercel, GitHub Pages.
 - New accounts: MMS Gmail = primary owner, Owee = second.
 - Don't invent facts (officers, fees, dates, trail classes). Mark unknown, ask.

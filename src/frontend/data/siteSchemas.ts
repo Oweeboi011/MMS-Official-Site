@@ -199,6 +199,16 @@ export const siteCollections: CollectionSpec[] = [
     ],
   },
   {
+    // Facts come from Wikipedia weekly (refreshMountains); admins only set the Climbs Committee's ratings.
+    id: 'mountains', label: 'Mountains', titleField: 'name', orderBy: { field: 'elevationM', desc: true },
+    columns: [column('Mountain', 'name'), column('Elevation (m)', 'elevationM'), column('Provinces', 'provinces'), column('Trail class', 'trailClass')],
+    fields: [
+      { key: 'type', label: 'Type', kind: 'select', options: ['Minor', 'Major'] },
+      { key: 'trailClass', label: 'Trail class (e.g. 3/9, or 3/9 (Ambangeg) · 7/9 (Akiki))', kind: 'text', max: 60 },
+      { key: 'note', label: 'Climbs Committee note', kind: 'longText', max: 500 },
+    ],
+  },
+  {
     id: 'inquiries', label: 'Inquiries', titleField: 'name', readOnly: true,
     columns: [column('Name', 'name'), column('Email', 'email'), column('Interest', 'interest')],
     fields: [
