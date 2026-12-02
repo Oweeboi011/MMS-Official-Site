@@ -175,7 +175,7 @@ export const climbFinder = {
 };
 
 // Site-wide notice while sample content is live. Set to '' once officers confirm the real data.
-export const previewNotice = 'Preview site: names, dates, fees and contact details are sample content, not official MMS information.';
+export const previewNotice = 'Preview: some pages still show sample text.';
 
 export const membershipEmail = 'membership@example.com';
 export const contactName = 'Admer Dablio';
