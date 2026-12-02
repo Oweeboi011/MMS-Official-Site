@@ -1258,7 +1258,7 @@ h1:focus { outline: none; }
 .event-contact-links { display: inline-flex; gap: 12px; margin-left: 10px; }
 .event-about { margin: 14px 0 0; white-space: pre-line; }
 
-/* Group chat (/account/chat): Messenger layout. List left, conversation right; one at a time on phones. */
+/* Group chat (/chat): Messenger layout. List left, conversation right; one at a time on phones. */
 .board-avatar.is-large { width: 40px; height: 40px; font-size: .85rem; }
 .officer-card .board-avatar { width: 96px; height: 96px; font-size: 1.6rem; }
 .chat { display: grid; grid-template-columns: 300px 1fr; height: min(72vh, 760px); min-height: 460px; overflow: hidden; border: 1px solid var(--line); border-radius: 20px; background: var(--surface); }

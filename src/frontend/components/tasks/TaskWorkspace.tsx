@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useMemo, useState } from 'react';
+import { useSearchParams } from 'react-router-dom';
 import { GROUPS, shownTasks, type GroupBy } from '../../data/taskBoard';
 import { resizeDates } from '../../data/taskGantt';
 import { climbChoices, reminderText, shiftDates, type ClimbChoice, type TaskMode } from '../../data/taskExtras';
@@ -116,7 +117,19 @@ const hidesOldDone = (mode: TaskMode, keep: boolean) => mode === 'board' && !kee
 // Someone who has left every group still owns their old tasks; say so on the card.
 const isStale = (owners: TaskOwner[] | null, t: Task) => owners !== null && Boolean(t.ownerUid) && !owners.some((o) => o.uid === t.ownerUid);
 
-// The tracker itself (ADR 0012): used by /account/tasks (table first, owners are group members) and /admin/tasks
+// ?task=<id> (from Profile's My tasks or the bell) opens that task once the list loads, then leaves the URL clean.
+function useOpenFromLink(rows: Task[] | null, open: (t: Task) => void) {
+  const [params, setParams] = useSearchParams();
+  const id = params.get('task');
+  useEffect(() => {
+    if (!id || !rows) return;
+    const task = rows.find((t) => t.id === id);
+    if (task) open(task);
+    setParams((p) => { p.delete('task'); return p; }, { replace: true });
+  }, [id, rows, open, setParams]);
+}
+
+// The tracker itself (ADR 0012): used by /tasks (table first, owners are group members) and /admin/tasks
 // (board first, owners are any account). A task opens in a modal.
 export default function TaskWorkspace({ account, scope, firstMode, ownersFrom }: { account: Account; scope: string; firstMode: TaskMode; ownersFrom: 'groups' | 'accounts' }) {
   const [max, setMax] = useState(TASK_LIMIT);
@@ -136,6 +149,7 @@ export default function TaskWorkspace({ account, scope, firstMode, ownersFrom }:
     n: () => setEditing({}), t: () => setStored((s) => ({ ...s, mode: 'table' })), b: () => setStored((s) => ({ ...s, mode: 'board' })), l: () => setStored((s) => ({ ...s, mode: 'timeline' })),
   }), [setStored]);
   useTaskShortcuts(!editing, shortcuts);
+  useOpenFromLink(rows, useCallback((t: Task) => setEditing({ task: t }), []));
   useAutoRefresh(refresh, Boolean(editing));
   if (!rows) return <p role="status">{message || 'Loading…'}</p>;
   const ownerList = owners ?? [];

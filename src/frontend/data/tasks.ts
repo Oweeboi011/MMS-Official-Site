@@ -52,6 +52,10 @@ export function searchTasks(tasks: Task[], q: string): Task[] {
 // A task finished a while ago: the board can hide it so Done does not grow forever (updatedAt 0 = unknown, never hidden).
 export const isStaleDone = (t: Task, nowMs: number, days = 14) => t.status === 'done' && t.updatedAt > 0 && nowMs - t.updatedAt > days * 86_400_000;
 
+// Profile's My tasks: what this person still has to do, soonest due first (undated last).
+export const myOpenTasks = (tasks: Task[], uid: string): Task[] =>
+  tasks.filter((t) => t.ownerUid === uid && t.status !== 'done').sort((a, b) => (a.dueDate || '9999').localeCompare(b.dueDate || '9999'));
+
 export const isOverdue = (t: Task, today: string) => Boolean(t.dueDate) && t.dueDate < today && t.status !== 'done';
 
 // Officers are in the Philippines; the same task is overdue for everyone on the same day.

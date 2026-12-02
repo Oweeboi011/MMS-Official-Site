@@ -33,7 +33,7 @@ async function storedStatus(title: string): Promise<string> {
 }
 
 async function signIn(page: Page, email: string) {
-  await page.goto('/account/tasks');
+  await page.goto('/tasks');
   await page.getByLabel('Email').fill(email);
   await page.getByLabel('Password').fill(PASSWORD);
   await page.getByRole('button', { name: 'Sign in', exact: true }).click();
@@ -119,7 +119,7 @@ test('an ExeCom member chats in the committee room, reacts, and the chat passes 
   const email = await seedUser('chat', ['execom']);
   await signIn(page, email);
   await expect(page.getByRole('button', { name: 'New task' })).toBeVisible({ timeout: 30_000 });
-  await page.goto('/account/chat');
+  await page.goto('/chat');
   await page.getByRole('button', { name: /ExeCom/ }).click();
   const box = page.getByLabel('Message ExeCom');
   await box.fill('Briefing at 7 pm');

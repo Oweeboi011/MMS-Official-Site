@@ -1,5 +1,6 @@
 import { useEffect, useState, type FormEvent } from 'react';
 import AccountTabs from '../components/AccountTabs';
+import MyTasks from '../components/tasks/MyTasks';
 import PageHero from '../components/PageHero';
 import MemberRecord from '../components/MemberRecord';
 import ProfilePhoto from '../components/ProfilePhoto';
@@ -103,7 +104,7 @@ function Form({ uid, email }: { uid: string; email: string }) {
 export default function MyDetailsPage() {
   const state = useAccount();
   let body = <p role="status">Checking your sign-in…</p>;
-  if (state.status === 'signedIn') body = <><Record account={state.account} /><Form uid={state.account.uid} email={state.account.email} /></>;
+  if (state.status === 'signedIn') body = <><Record account={state.account} /><MyTasks account={state.account} /><Form uid={state.account.uid} email={state.account.email} /></>;
   else if (state.status !== 'loading') body = <><p>Sign in to edit your details.</p><SignInForm /></>;
   return (
     <>
