@@ -65,6 +65,7 @@ export const officers: Officer[] = [
   { role: 'Vice President', name: 'Kenneth Esguerra' },
   { role: 'Secretary', name: 'Daniella Ruanes' },
   { role: 'Treasurer', name: 'Elizabeth Villacino' },
+  { role: 'PRO', name: 'Raven Arguelles' },
 ];
 
 export const joinSteps: JourneyStep[] = [

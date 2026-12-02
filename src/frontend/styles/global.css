@@ -389,7 +389,7 @@ footer { padding: 44px 0 95px; color: rgba(255,255,255,.72); background: #09121b
 
 @media (min-width: 760px) {
   .about-grid { grid-template-columns: 1fr 1fr; align-items: end; }
-  .officers { grid-template-columns: repeat(4, 1fr); }
+  .officers { grid-template-columns: repeat(auto-fit, minmax(170px, 1fr)); }
   .steps { grid-template-columns: repeat(2, 1fr); }
   .gallery { grid-template-columns: repeat(4, 1fr); }
   .gallery img:first-child { grid-column: span 2; grid-row: span 2; }
