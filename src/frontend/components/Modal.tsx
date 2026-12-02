@@ -10,6 +10,8 @@ export default function Modal({ title, onClose, children, narrow, wide, cover }:
     if (!dialog) return;
     if (typeof dialog.showModal === 'function') dialog.showModal();
     else dialog.setAttribute('open', '');
+    // Desktop: start in the first field, not on Close. Phones skip it so the keyboard doesn't cover the form.
+    if (window.matchMedia?.('(pointer: fine)').matches) dialog.querySelector<HTMLElement>('.modal-body :is(input:not([type="hidden"]), select, textarea)')?.focus();
   }, []);
   // Old browsers (and jsdom) lack dialog.close(): close through onClose directly.
   const shut = () => (typeof ref.current?.close === 'function' ? ref.current.close() : onClose());

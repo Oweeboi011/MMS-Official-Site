@@ -171,6 +171,6 @@ export const tasksToCsv = (tasks: Task[]): string =>
     ['Task', 'Committee', 'Status', 'Owner', 'Start', 'Due', 'Notes', 'Checklist', 'Repeat', 'Link', 'Last changed by'],
     ...tasks.map((t) => [
       t.title, label(COMMITTEES, t.committee), label(STATUSES, t.status), t.ownerName, t.startDate, t.dueDate, t.notes,
-      t.checklist.split('\n').filter(Boolean).join('; '), t.repeat && label(REPEATS, t.repeat), t.link, t.updatedByName,
+      t.checklist.split('\n').filter(Boolean).map((l) => l.replace('\t', ' — ')).join('; '), t.repeat && label(REPEATS, t.repeat), t.link, t.updatedByName,
     ]),
   ]);

@@ -43,8 +43,8 @@ export default function TaskForm({ task, initial, owners, climbs, busy, onSave, 
     if (!problem && (await onSave(v, task?.id))) onCancel();
   };
   return (
-    <form className="register-form" onSubmit={(e) => void submit(e)} noValidate>
-      <div className="editor-field"><label htmlFor="tk-title">Title *</label><input id="tk-title" maxLength={200} value={v.title} onChange={(e) => set({ title: e.target.value })} /></div>
+    <form className="register-form task-form" onSubmit={(e) => void submit(e)} noValidate>
+      <div className="editor-field task-full"><label htmlFor="tk-title">Title *</label><input id="tk-title" maxLength={200} value={v.title} onChange={(e) => set({ title: e.target.value })} /></div>
       <div className="editor-field">
         <label htmlFor="tk-committee">Committee *</label>
         <select id="tk-committee" value={v.committee} onChange={(e) => set({ committee: e.target.value as TaskInput['committee'] })}>
@@ -60,7 +60,7 @@ export default function TaskForm({ task, initial, owners, climbs, busy, onSave, 
       <OwnerField choices={choices} committee={v.committee} ownerUid={v.ownerUid} onPick={(o) => set({ ownerUid: o?.uid ?? '', ownerName: o?.name ?? '' })} />
       <div className="editor-field"><label htmlFor="tk-start">Start</label><input id="tk-start" type="date" value={v.startDate} onChange={(e) => set({ startDate: e.target.value })} /></div>
       <div className="editor-field"><label htmlFor="tk-due">Due</label><input id="tk-due" type="date" value={v.dueDate} onChange={(e) => set({ dueDate: e.target.value })} /></div>
-      <div className="editor-field"><label htmlFor="tk-notes">Notes</label><textarea id="tk-notes" maxLength={2000} value={v.notes} onChange={(e) => set({ notes: e.target.value })} /></div>
+      <div className="editor-field task-full"><label htmlFor="tk-notes">Notes</label><textarea id="tk-notes" maxLength={2000} value={v.notes} onChange={(e) => set({ notes: e.target.value })} /></div>
       <ChecklistEditor value={v.checklist} onChange={(checklist) => set({ checklist })} />
       <div className="editor-field">
         <label htmlFor="tk-repeat">Repeat</label>
@@ -77,7 +77,7 @@ export default function TaskForm({ task, initial, owners, climbs, busy, onSave, 
           </select>
         </div>
       )}
-      <div className="editor-field"><label htmlFor="tk-link">Related link</label><input id="tk-link" maxLength={300} placeholder="https://… or /activities/open-climbs" value={v.link} onChange={(e) => set({ link: e.target.value })} /></div>
+      <div className="editor-field task-full"><label htmlFor="tk-link">Related link</label><input id="tk-link" maxLength={300} placeholder="https://… or /activities/open-climbs" value={v.link} onChange={(e) => set({ link: e.target.value })} /></div>
       {task?.updatedByName && <p className="climb-muted">Last changed by {task.updatedByName}.</p>}
       {task && <TaskHistory key={task.id} taskId={task.id} />}
       {error && <p role="alert" className="field-error">{error}</p>}
