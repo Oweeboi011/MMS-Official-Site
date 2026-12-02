@@ -1295,6 +1295,13 @@ h1:focus { outline: none; }
 .chat-composer { display: flex; align-items: flex-end; gap: 8px; padding: 10px 12px; border-top: 1px solid var(--line); }
 .chat-composer textarea { flex: 1; min-height: 42px; max-height: 140px; padding: 10px 14px; border: 1px solid var(--line); border-radius: 21px; background: var(--paper); font: inherit; resize: none; field-sizing: content; }
 .chat-thread > .account-message { margin: 0 16px; }
+.chat-dock { position: fixed; right: 20px; bottom: 20px; z-index: 40; display: grid; justify-items: end; gap: 10px; }
+.chat-dock-btn { position: relative; display: grid; place-items: center; width: 56px; height: 56px; border: 0; border-radius: 50%; background: var(--navy); color: #fff; box-shadow: 0 6px 20px rgba(16, 26, 36, .3); cursor: pointer; }
+.chat-dock-badge { position: absolute; top: -2px; right: -2px; min-width: 20px; padding: 1px 6px; border-radius: 999px; background: var(--red); font-size: .72rem; font-weight: 800; }
+.chat-dock-panel { display: flex; flex-direction: column; width: 360px; height: min(520px, calc(100vh - 120px)); overflow: hidden; border: 1px solid var(--line); border-radius: 16px; background: var(--surface); box-shadow: 0 12px 36px rgba(16, 26, 36, .25); }
+.chat-dock-panel .chat-thread { flex: 1; }
+.chat-dock-panel .chat-back { display: inline-flex; }
+.chat-dock-panel .chat-col { max-width: 85%; }
 .chat-people ul { max-height: 260px; margin: 8px 0 0; padding: 0; overflow-y: auto; list-style: none; }
 .chat-people li label { display: flex; align-items: center; gap: 8px; padding: 6px 4px; }
 .chat-people input[type="search"] { width: 100%; }
