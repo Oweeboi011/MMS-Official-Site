@@ -814,7 +814,7 @@ abbr[title]:focus::after { content: " (" attr(title) ")"; font-weight: 400; } /*
 
 /* Receipt and GCash modals; the payments panel. */
 .modal-narrow { width: min(420px, calc(100vw - 32px)); }
-.modal-wide { width: min(960px, calc(100vw - 32px)); max-height: 90vh; }
+.modal-wide { width: min(1200px, calc(100vw - 32px)); max-height: 94vh; }
 .receipt { display: grid; gap: 14px; }
 .receipt-meta { display: flex; align-items: center; justify-content: space-between; gap: 10px; margin: 0; }
 .receipt-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(140px, 1fr)); gap: 10px; margin: 0; }
