@@ -150,6 +150,13 @@ await no("member cannot change their createdAt", () => m1().doc("users/m1").upda
 await no("admin cannot change a user's createdAt", () => admin().doc("users/m2").update({ createdAt: TS.now() }));
 await no("new user cannot create a profile with canEmailMembers", () => env.authenticatedContext("m9").firestore().doc("users/m9").set({ role: "member", canEmailMembers: true }));
 await ok("new user creates a plain profile", () => env.authenticatedContext("m8").firestore().doc("users/m8").set({ role: "member" }));
+await ok("admin sets a member's membership", () => admin().doc("users/m2").update({ accountType: "member", membershipStage: "probationary", memberSince: 2024 }));
+await ok("admin marks a guest (no stage, no year)", () => admin().doc("users/m2").update({ accountType: "guest", membershipStage: "", memberSince: null }));
+await no("a guest has no membership stage", () => admin().doc("users/m2").update({ accountType: "guest", membershipStage: "full", memberSince: null }));
+await no("membership stage must be a known one", () => admin().doc("users/m2").update({ accountType: "member", membershipStage: "honorary" }));
+await no("member since can't be before 1994", () => admin().doc("users/m2").update({ accountType: "member", memberSince: 1980 }));
+await no("member cannot set their own membership", () => m1().doc("users/m1").update({ membershipStage: "full" }));
+await no("new user cannot create a profile with a membership", () => env.authenticatedContext("m7").firestore().doc("users/m7").set({ role: "member", accountType: "member" }));
 await no("member cannot grant themselves canEmailMembers", () => m1().doc("users/m1").update({ canEmailMembers: true }));
 await no("admin cannot grant themselves canEmailMembers", () => admin().doc("users/admin").update({ canEmailMembers: true }));
 await no("admin cannot grant canEmailMembers to another admin either", () => admin().doc("users/admin2").update({ canEmailMembers: true }));
@@ -191,6 +198,7 @@ await env.withSecurityRulesDisabled(async (c) => {
   await db.doc("announcements/pub").set({ title: "T", summary: "S", category: "Club", publishedAt: ts, published: true });
   await db.doc("announcements/draft").set({ title: "T", summary: "S", category: "Club", publishedAt: ts, published: false });
   await db.doc("siteStats/public").set({ accounts: 1, climbers: 0, climbs: 0, climbsCompleted: 0 });
+  await db.doc("mountains/apo").set({ name: "Mt. Apo", elevationM: 2954, rank: 1, provinces: "Davao del Sur" });
 });
 const ann = { title: "BMC open", summary: "Lectures in November.", category: "Training", publishedAt: ts, published: true };
 await ok("guest reads a published announcement", () => anon().doc("announcements/pub").get());
@@ -240,6 +248,11 @@ await no("reject survey closes as map", () => admin().collection("surveys").add(
 await no("member cannot write site settings", () => m1().doc("siteSettings/site").set({ previewNotice: "" }));
 await ok("guest reads site stats", () => anon().doc("siteStats/public").get());
 await no("admin cannot forge site stats", () => admin().doc("siteStats/public").set({ accounts: 9999 }));
+await ok("guest reads mountains", () => anon().doc("mountains/apo").get());
+await ok("admin sets a trail class", () => admin().doc("mountains/apo").update({ trailClass: "7/9", type: "Major", updatedAt: new Date() }));
+await no("admin cannot change Wikipedia facts", () => admin().doc("mountains/apo").update({ elevationM: 3000 }));
+await no("admin cannot add a mountain", () => admin().doc("mountains/new").set({ name: "Mt. New" }));
+await no("member cannot rate a mountain", () => m1().doc("mountains/apo").update({ trailClass: "1/9" }));
 await no("admin cannot update site stats", () => admin().doc("siteStats/public").update({ accounts: 9999 }));
 await no("admin cannot delete site stats", () => admin().doc("siteStats/public").delete());
 

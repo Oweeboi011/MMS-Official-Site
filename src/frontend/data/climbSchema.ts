@@ -20,6 +20,7 @@ const OFFICER_ROLES = ['Senior Team Leader', 'Team Leader', 'Assistant Team Lead
 const officerColumns: Column[] = [
   { key: 'role', label: 'Role', kind: 'select', required: true, options: OFFICER_ROLES },
   { key: 'name', label: 'Name', required: true, max: 120 },
+  { key: 'uid', label: 'Account (for their photo)', kind: 'account' },
 ];
 const itineraryColumns: Column[] = [
   { key: 'day', label: 'Day', required: true, max: 40 },
@@ -65,6 +66,7 @@ export const climbsSpec: CollectionSpec = {
     { key: 'elevationGain', label: 'Elevation gain (e.g. 900 m)', kind: 'text', max: 40 },
     { key: 'recommendedDays', label: 'Recommended (e.g. 2 days)', kind: 'text', max: 40 },
     { key: 'maxParticipants', label: 'Slots', kind: 'int', range: [1, 500] },
+    { key: 'poster', label: 'Poster (climb page and calendar)', kind: 'link', upload: 'poster' },
     { key: 'description', label: 'About the climb', kind: 'longText', max: 4000 },
     { key: 'features', label: 'Features', kind: 'text', max: 300 },
     { key: 'waterSourceNote', label: 'Water source note', kind: 'longText', max: 500 },

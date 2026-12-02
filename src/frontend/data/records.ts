@@ -2,7 +2,7 @@
 export interface Column {
   key: string;
   label: string;
-  kind?: 'text' | 'bool' | 'link' | 'select';
+  kind?: 'text' | 'bool' | 'link' | 'select' | 'account'; // account: a site account's uid (admin picker)
   required?: boolean;
   max?: number;
   options?: readonly string[];

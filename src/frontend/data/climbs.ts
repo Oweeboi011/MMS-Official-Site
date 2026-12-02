@@ -11,6 +11,7 @@ export interface ScheduleClimb extends OpenClimb {
   over: boolean;
   postponed?: boolean;
   rating?: string; // Philippine scale, e.g. "4/9"
+  poster?: string; // https image: climb page and calendar
   slotsLeft?: number; // maxParticipants − registrationCount (old app ClimbCard); the server waitlists past it
 }
 
@@ -82,6 +83,7 @@ export function mapClimb(d: Doc, now: Date): ScheduleClimb {
     type: TYPES[str(d.type).toLowerCase()] ?? 'Minor',
     status: str(d.status) === 'closed' ? 'Closed' : 'Open',
     slotsLeft: slotsOf(d),
+    poster: str(d.poster).startsWith('https://') ? str(d.poster) : undefined,
   };
 }
 
@@ -100,6 +102,6 @@ export function climbEvents(climbs: ScheduleClimb[]): CalendarEvent[] {
   return climbs.filter((c) => c.id && c.start).map((c) => ({
     start: manilaDay(c.start as Date), end: c.end ? manilaDay(c.end) : undefined, title: c.title, kind: 'Open Climb',
     detail: c.location || undefined, details: [c.type, c.rating ? `${c.difficulty} (${c.rating})` : c.difficulty, c.postponed ? 'Postponed' : c.status].filter(Boolean).join(' \u00b7 '),
-    climbId: c.id,
+    climbId: c.id, poster: c.poster,
   }));
 }

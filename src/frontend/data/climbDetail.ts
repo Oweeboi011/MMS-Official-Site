@@ -52,7 +52,7 @@ export interface ClimbDetail extends ScheduleClimb {
   drive: Drive | null; // outreach donation drive
   notices: { message: string; pinned: boolean; date: string }[]; // per-climb announcements, pinned first
   requiredDocs: (DocType & { sampleUrl: string })[];
-  officers: { role: string; name: string }[];
+  officers: { role: string; name: string; uid: string }[]; // uid: linked account, for the photo ('' = none)
   pickupPoints: string[]; // organized transport pickups (admin assigns riders)
   paymentDue: string; // YYYY-MM-DD (Manila): the officers' date, else 5 days before the start; '' when undated
 }
@@ -138,7 +138,7 @@ export function toClimbDetail(d: Doc, now: Date): ClimbDetail | null {
     feeItems: (Array.isArray(d.fees) ? d.fees.map(record) : []).filter((f) => str(f.label)).map((f) => ({
       label: str(f.label), amount: text(f.amount) || 'TBA', note: str(f.note), optional: f.optional === true, isGuestFee: f.isGuestFee === true,
     })),
-    officers: (Array.isArray(d.officers) ? d.officers.map(record) : []).map((o) => ({ role: str(o.role), name: str(o.name) })).filter((o) => o.name),
+    officers: (Array.isArray(d.officers) ? d.officers.map(record) : []).map((o) => ({ role: str(o.role), name: str(o.name), uid: str(o.uid) })).filter((o) => o.name),
     paymentDue: paymentDueOf(d, climb.start),
     pickupPoints: strings(d.pickupPoints),
   };

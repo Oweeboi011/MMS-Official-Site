@@ -10,11 +10,12 @@ import { climbEvents, splitSchedule, toClimb, type ScheduleClimb } from '../data
 import type { ProgramPageData } from '../data/pages';
 import type { ContentBlock } from '../data/subpages';
 import type { Doc } from '../lib/firestoreRest';
+import { mountainBlocks, mountainsPath, type MountainPage } from '../data/mountains';
 import type { CalendarEvent } from '../lib/monthGrid';
 import { manilaYear } from '../lib/manila';
 import { climbLogBlocks, climbLogPath } from '../data/climbLog';
 import { entryBlocks, entryPageOf, withClimbEvents, withSampleEvents } from '../data/entryBlocks';
-import { announcementsLoader, climbsLoader, entriesLoader, loadClimbLog, loadCommittees, loadCurrentOfficers, loadProgramPages, loadFaqs, loadGlossary, loadMedia, loadOfficers, loadReviews, loadSettings, loadSurveys, publicReadsEnabled } from './publicData';
+import { announcementsLoader, climbsLoader, entriesLoader, loadClimbLog, loadCommittees, loadMountainPage, loadCurrentOfficers, loadProgramPages, loadFaqs, loadGlossary, loadMedia, loadOfficers, loadReviews, loadSettings, loadSurveys, publicReadsEnabled } from './publicData';
 
 // undefined = loading or failed (show nothing); null = nothing there (not configured, no doc). `load` must be module-level.
 export function useLoaded<T>(load: (() => Promise<T | null | undefined>) | null): T | null | undefined {
@@ -81,6 +82,7 @@ const LIVE_PAGES = new Map<string, LivePage>([
   [glossaryPath, { load: () => loadGlossary(), swap: glossaryBlocks }],
   [storiesPath, { load: () => loadReviews(), swap: storiesBlocks }],
   [climbLogPath, { load: () => loadClimbLog(), swap: (b, d) => climbLogBlocks(b, d, new Date()) }],
+  [mountainsPath, { load: () => loadMountainPage(), swap: (b, d) => mountainBlocks(b, d[0] as unknown as MountainPage | undefined, new Date()) }],
 ]);
 
 export function useLiveBlocks(path: string, blocks: ContentBlock[] | undefined): ContentBlock[] | undefined {

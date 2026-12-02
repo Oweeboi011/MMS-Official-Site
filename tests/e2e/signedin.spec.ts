@@ -134,7 +134,7 @@ test('an ExeCom member chats in the committee room, reacts, and the chat passes 
   await expect(page.locator('.chat-bubble', { hasText: 'Briefing at 7 pm' })).toBeVisible({ timeout: 15_000 });
 });
 
-test('an admin opens a climb page and jumps to its registrants and its edit form', async ({ page }) => {
+test('an admin opens a climb page, sees its registrants link and edits it in place', async ({ page }) => {
   const email = await seedUser('climbadmin', []);
   const users = (await (await fetch(`${DOCS}/users?pageSize=300`, { headers: { Authorization: 'Bearer owner' } })).json()) as { documents: { name: string; fields: { email: { stringValue: string } } }[] };
   const userPath = users.documents.find((d) => d.fields.email.stringValue === email)!.name.split('/documents/')[1];
@@ -149,7 +149,9 @@ test('an admin opens a climb page and jumps to its registrants and its edit form
   await expect(page.getByRole('button', { name: 'My account' })).toBeVisible();
   await page.goto(`/climbs/${id}`);
   await expect(page.getByRole('link', { name: 'Registrants' })).toHaveAttribute('href', `/admin/climbs/${id}`);
-  await page.getByRole('link', { name: 'Edit climb' }).click();
-  await expect(page).toHaveURL(new RegExp(`/admin[?]edit=${id}`));
-  await expect(page.getByLabel('Mountain / climb name')).toHaveValue(title);
+  await page.getByRole('button', { name: 'Edit climb' }).click();
+  const editor = page.getByRole('dialog', { name: `Edit ${title}` });
+  await expect(editor.getByLabel('Mountain / climb name *')).toHaveValue(title);
+  await expect(page).toHaveURL(new RegExp(`/climbs/${id}$`));
+  await expect(editor.getByRole('button', { name: 'Delete' })).toHaveCount(0);
 });
