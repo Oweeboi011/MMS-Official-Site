@@ -27,7 +27,7 @@ function toSurvey(d: Doc): Survey {
     description: str(d.description),
     audience: str(d.audience) as Survey['audience'],
     status: str(d.status) === 'Closed' ? 'Closed' : 'Open',
-    formUrl: str(d.formUrl) || '#',
+    formUrl: /^https:\/\//.test(str(d.formUrl)) ? str(d.formUrl) : undefined, // older docs stored '#' for no form
     closes: str(d.closes) || undefined,
   };
 }

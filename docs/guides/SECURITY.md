@@ -4,6 +4,11 @@
 > - **For:** Owner (accounts, billing) · Data privacy officer · Officers and leads · Developers
 > - **In short:** Keys and passwords never go into the code. Personal data follows the Data Privacy Act (RA 10173). Database rules, not the screens, decide who can see what.
 
+## Reporting a problem
+
+- Public contact: `/.well-known/security.txt` → GitHub private vulnerability reporting (enabled 2026-12-03). No public issues for security bugs.
+- `Expires` 2027-12-03: renew the date before then ([open items](../solution-plan/SOLUTION-PLAN.md#open-items)). Swap in the MMS mailbox once confirmed.
+
 ## Secrets
 
 - Never in code, docs, chat, or commits. Server keys → Firebase Secret Manager; Quality Gates → GitHub repo secrets.

@@ -1,0 +1,6 @@
+# Report security problems privately; please don't open a public issue.
+Contact: https://github.com/Oweeboi011/MMS-Official-Site/security/advisories/new
+Expires: 2027-12-03T00:00:00.000Z
+Preferred-Languages: en, fil
+Canonical: https://www.metropolitanms.org/.well-known/security.txt
+Policy: https://github.com/Oweeboi011/MMS-Official-Site/blob/main/docs/guides/SECURITY.md

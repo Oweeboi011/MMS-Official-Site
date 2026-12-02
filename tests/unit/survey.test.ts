@@ -13,7 +13,7 @@ describe('surveyState', () => {
     expect(surveyState({ status: 'Open', closes: 'Oct 15, 2026', formUrl: 'https://forms.gle/x' }, now)).toBe('closed');
   });
 
-  it("is 'soon' while the form link is a placeholder", () => {
-    expect(surveyState({ status: 'Open', formUrl: '#' }, now)).toBe('soon');
+  it("is 'soon' until a form link exists", () => {
+    expect(surveyState({ status: 'Open' }, now)).toBe('soon');
   });
 });

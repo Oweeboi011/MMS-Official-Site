@@ -19,7 +19,7 @@ export default function TrailMaps({ maps, title }: { maps: TrailMap[]; title: st
   const trail = maps[Math.min(active, maps.length - 1)];
   const allTrails = allTrailsEmbed(trail.allTrailsUrl);
   return (
-    <section className="climb-block" aria-labelledby="climb-maps">
+    <section className="climb-block no-print" aria-labelledby="climb-maps">
       <h2 id="climb-maps">Trail map</h2>
       {maps.length > 1 && (
         <div className="trail-tabs">

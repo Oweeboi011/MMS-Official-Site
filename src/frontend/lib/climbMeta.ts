@@ -1,4 +1,5 @@
 import type { Doc } from './firestoreRest';
+import { manilaDay } from './manila';
 
 // Per-climb link previews (old ogPrerender): crawlers don't run JS, so functions/climbs/[id].ts swaps the
 // <!--og--> block of index.html for these tags. Titles and descriptions are officer-typed text: always escaped.
@@ -33,6 +34,29 @@ function image(climb: Doc, origin: string) {
   return (first as string | undefined) ?? `${origin}${FALLBACK_IMAGE}`;
 }
 
+function day(v: unknown) {
+  if (v instanceof Date) return Number.isNaN(v.getTime()) ? '' : manilaDay(v);
+  return /^\d{4}-\d{2}-\d{2}$/.test(text(v)) ? text(v) : '';
+}
+const EVENT_STATUS: Record<string, string> = { cancelled: 'EventCancelled', postponed: 'EventPostponed' };
+
+// schema.org Event for search results, from the climb's own fields only (no invented prices). '' for drafts or undated climbs.
+// '<' is escaped so officer text can't close the script tag.
+export function climbEventJsonLd(climb: Doc, url: string, origin: string) {
+  const name = text(climb.title);
+  const start = day(climb.startDate);
+  if (!name || !start || text(climb.status) === 'draft') return '';
+  const status = EVENT_STATUS[text(climb.cancellationStatus)] ?? (text(climb.status) === 'cancelled' ? 'EventCancelled' : 'EventScheduled');
+  const event = {
+    '@context': 'https://schema.org', '@type': 'Event', name, url, startDate: start, endDate: day(climb.endDate) || start,
+    eventStatus: `https://schema.org/${status}`, eventAttendanceMode: 'https://schema.org/OfflineEventAttendanceMode',
+    location: { '@type': 'Place', name: text(climb.location) || name, address: text(climb.location) || 'Philippines' },
+    image: [image(climb, origin)], description: description(climb),
+    organizer: { '@type': 'Organization', name: 'Metropolitan Mountaineering Society', url: origin },
+  };
+  return `<script type="application/ld+json">${JSON.stringify(event).replaceAll('<', '\\u003c')}</script>`;
+}
+
 export function climbMetaBlock(climb: Doc, url: string, origin: string) {
   const name = text(climb.title);
   const date = text(climb.dateLabel);
@@ -54,7 +78,8 @@ export function climbMetaBlock(climb: Doc, url: string, origin: string) {
     `<meta name="twitter:title" content="${title}" />`,
     `<meta name="twitter:description" content="${desc}" />`,
     `<meta name="twitter:image" content="${img}" />`,
-  ].join('\n  ');
+    climbEventJsonLd(climb, url, origin),
+  ].filter(Boolean).join('\n  ');
 }
 
 // Unmarked shell (older build) → unchanged.

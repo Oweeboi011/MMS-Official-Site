@@ -12,7 +12,7 @@ export default function ClimbPhotos({ photos, title }: { photos: string[]; title
     else if (e.key === 'ArrowLeft') step(-1);
   };
   return (
-    <section className="climb-block" aria-labelledby="climb-photos">
+    <section className="climb-block no-print" aria-labelledby="climb-photos">
       <h2 id="climb-photos">Photos</h2>
       <div className="photo-grid">
         {photos.map((src, i) => (

@@ -56,7 +56,7 @@ describe('live content mapping', () => {
     const now = new Date('2026-11-09T12:00:00');
     const list = toSurveys([{ title: 'A', status: 'Closed' }, { title: 'B', status: 'Open', closes: 'Oct 1, 2026' }, { title: 'Q', audience: 'Everyone', status: 'Open' }], now);
     expect(list.map((s) => s.title)).toEqual(['Q', 'A', 'B']); // B is past its close date
-    expect(list[0]).toMatchObject({ formUrl: '#', closes: undefined, status: 'Open' });
+    expect(list[0]).toMatchObject({ formUrl: undefined, closes: undefined, status: 'Open' });
   });
 
   it('a saved settings doc wins, blanks included', () => {

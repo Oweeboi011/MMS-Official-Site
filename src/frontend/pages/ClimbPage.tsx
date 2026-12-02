@@ -1,3 +1,4 @@
+import { SITE_ORIGIN } from '../lib/siteUrl';
 import { Suspense, lazy, useState, useSyncExternalStore } from 'react';
 import { Link, useParams } from 'react-router-dom';
 import ClimbAside from '../components/ClimbAside';
@@ -90,6 +91,7 @@ export default function ClimbPage() {
             <ClimbAside climb={climb} id={id} registered={registered} />
             {signedIn && !climb.cancelled && !climb.over && <Suspense fallback={null}><RegistrationProbe climbId={id} onFound={setRegistered} /></Suspense>}
             <div className="climb-main">
+              <p className="print-only" aria-hidden="true"><strong>{climb.title}</strong><br />{[climb.dates, climb.location, `${SITE_ORIGIN}/climbs/${id}`].filter(Boolean).join(' · ')}</p>
               {note && <p className="climb-notice" role="note">{note}</p>}
               {climb.notices.length > 0 && <ul className="climb-notices" aria-label="Announcements">{climb.notices.map((n) => <li key={n.message} className={n.pinned ? 'is-pinned' : undefined}>{n.pinned && <strong>Reminder: </strong>}<RichText text={n.message} />{n.date && <small className="climb-muted"> · {n.date}</small>}</li>)}</ul>}
               <div className="climb-profile"><ContentBlocks blocks={profile(climb)} /></div>
