@@ -9,7 +9,7 @@ export default function ClimbWeather({ climb }: { climb: ClimbDetail }) {
   const windy = coords ? `https://www.windy.com/?${coords.lat},${coords.lng},10` : 'https://www.windy.com/';
   return (
     <section className="climb-block" aria-labelledby="climb-weather">
-      <h2 id="climb-weather">Weather</h2>
+      <h2 id="climb-weather">Weather &amp; forecast</h2>
       {days.length > 0 && (
         <ul className="forecast">
           {days.map((d) => (
