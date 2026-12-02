@@ -4,7 +4,7 @@ import type { ContentPage } from './contentRights';
 export type EntryStatus = 'draft' | 'pending' | 'published' | 'rejected';
 export const STATUS_LABEL: Record<EntryStatus, string> = { draft: 'Draft', pending: 'Waiting for review', published: 'Published', rejected: 'Rejected' };
 
-export interface FieldDef { key: string; label: string; type: 'text' | 'textarea' | 'date' | 'url' | 'select'; max: number; required?: boolean; options?: readonly (readonly [string, string])[] }
+export interface FieldDef { key: string; label: string; type: 'text' | 'textarea' | 'date' | 'url' | 'select' | 'image'; max: number; required?: boolean; options?: readonly (readonly [string, string])[] }
 
 const DETAILS: FieldDef = { key: 'details', label: 'Details', type: 'textarea', max: 2000 };
 const LINK: FieldDef = { key: 'url', label: 'Link', type: 'url', max: 500 };
@@ -15,9 +15,10 @@ export const FIELDS: Record<ContentPage, FieldDef[]> = {
     { key: 'date', label: 'Date', type: 'date', max: 10, required: true },
     { key: 'endDate', label: 'End date (if more than one day)', type: 'date', max: 10 },
     { key: 'place', label: 'Place', type: 'text', max: 200 },
-    { key: 'kind', label: 'Type', type: 'select', max: 20, options: [['climb', 'Climb or hike'], ['training', 'Training'], ['event', 'Club event'], ['outreach', 'Outreach']] },
+    { key: 'kind', label: 'Type', type: 'select', max: 20, options: [['climb', 'Open Climb'], ['training', 'Training'], ['event', 'Organization'], ['outreach', 'Outreach'], ['conservation', 'Conservation'], ['special', 'Special']] },
     DETAILS,
     LINK,
+    { key: 'poster', label: 'Poster', type: 'image', max: 500 },
   ],
   media: [
     { key: 'kind', label: 'Type', type: 'select', max: 20, required: true, options: [['album', 'Photo album'], ['video', 'Video'], ['publication', 'Publication']] },
@@ -78,10 +79,24 @@ export function validateEntry(page: ContentPage, title: string, data: Record<str
   if (title.trim().length > 200) return 'The title is too long (max 200 characters).';
   const clean = cleanData(page, data);
   for (const f of FIELDS[page]) {
-    if (f.required && !clean[f.key]) return `${f.label} is required.`;
-    if ((clean[f.key] ?? '').length > f.max) return `${f.label} is too long (max ${f.max} characters).`;
-    if (f.type === 'url' && clean[f.key] && !/^https:\/\//i.test(clean[f.key])) return `${f.label} must start with https://`;
+    const problem = fieldProblem(f, clean[f.key] ?? '');
+    if (problem) return problem;
   }
+  return '';
+}
+
+function fieldProblem(f: FieldDef, value: string): string {
+  if (!value) return f.required ? `${f.label} is required.` : '';
+  if (value.length > f.max) return `${f.label} is too long (max ${f.max} characters).`;
+  if ((f.type === 'url' || f.type === 'image') && !/^https:\/\//i.test(value)) return `${f.label} must start with https://`;
+  return f.type === 'image' ? posterLinkProblem(value) : '';
+}
+
+// Facebook links never make a lasting poster: page links aren't images, and image links (fbcdn) expire.
+export function posterLinkProblem(url: string): string {
+  const host = /^https?:\/\/([^/?#]+)/i.exec(url.trim())?.[1]?.toLowerCase() ?? '';
+  if (/(^|\.)fbcdn\.net$/.test(host)) return 'Facebook image links stop working after a few days. Save the image from Facebook, then press Upload poster.';
+  if (/(^|\.)(facebook\.com|fb\.com|fb\.me)$/.test(host)) return 'That is a Facebook page, not an image. Save the image from Facebook, then press Upload poster.';
   return '';
 }
 
@@ -100,4 +115,4 @@ export function entryActions(status: EntryStatus, who: { mine: boolean; canRevie
   };
 }
 
-export const entrySummary = (e: Entry) => Object.values(e.data).filter(Boolean).slice(0, 2).join(' · ');
+export const entrySummary = (e: Entry) => (e.data.removed === '1' ? 'Removed from the calendar' : Object.values(e.data).filter(Boolean).slice(0, 2).join(' · '));

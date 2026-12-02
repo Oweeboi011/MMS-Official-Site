@@ -127,6 +127,7 @@ function Card({ row, uid, onChange, readOnly }: { row: MyClimb; uid: string; onC
         {row.date && <span className="my-climb-date">{row.date}</span>}
         {row.statusLabel && <span className="my-climb-chip">{row.statusLabel}</span>}
         {row.paymentLabel && <span className="my-climb-chip is-payment">{row.paymentLabel}</span>}
+        {row.pickup && <span className="my-climb-chip">Pickup: {row.pickup}</span>}
       </p>
       <Money row={row} balance={balance} />
       <DueNote row={row} climb={climb} balance={balance} />
@@ -171,7 +172,7 @@ function Body() {
 export default function MyClimbsPage() {
   return (
     <>
-      <PageHero compact eyebrow="Account" title="My Climbs" intro="Your registrations, what you owe, and cancellations." image="/images/page-open-climbs.webp" />
+      <PageHero compact eyebrow="Account" title="My climbs" intro="Your registrations, what you owe, and cancellations." image="/images/page-open-climbs.webp" />
       <main><section className="section page-section"><div className="shell register-shell"><AccountTabs /><Body /></div></section></main>
     </>
   );

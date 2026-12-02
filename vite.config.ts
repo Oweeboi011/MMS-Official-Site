@@ -2,7 +2,7 @@ import { defineConfig } from 'vitest/config';
 import react from '@vitejs/plugin-react';
 import { fileURLToPath } from 'node:url';
 import type { Plugin } from 'vite';
-import { sitemapPlugin } from './tools/sitemap-plugin';
+import { sitemapPlugin } from './tools/sitemap-plugin.ts';
 
 // Backend packages live in src/backend/functions/node_modules; tests resolve them from there so vi.mock hits the copy the code loads.
 const functionsEntry = fileURLToPath(new URL('./src/backend/functions/src/index.js', import.meta.url));

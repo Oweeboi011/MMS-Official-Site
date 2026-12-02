@@ -22,7 +22,7 @@ const ownerLanes = (tasks: Task[]): Lane[] => {
   return [...lanes.values()].sort((a, b) => Number(a.key === UNASSIGNED) - Number(b.key === UNASSIGNED) || a.label.localeCompare(b.label));
 };
 
-const NO_PROJECT = '__no_project';
+export const NO_PROJECT = '__no_project';
 
 // A project is what a task is linked to (a climb or another page); names maps the link to its label.
 const projectLanes = (tasks: Task[], names: Record<string, string>): Lane[] => {

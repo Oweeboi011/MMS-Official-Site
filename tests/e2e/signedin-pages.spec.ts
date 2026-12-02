@@ -7,8 +7,9 @@ const AUTH = 'http://127.0.0.1:9099/identitytoolkit.googleapis.com/v1';
 const DOCS = 'http://127.0.0.1:8080/v1/projects/demo-mms/databases/openclimbs/documents';
 const PASSWORD = 'Test-pass-123';
 const routes = [
-  '/account/climbs', '/account/details', '/account/activities', '/account/content', '/account/tasks', '/account/whats-new',
+  '/account/climbs', '/account/details', '/account/activities', '/account/content', '/account/tasks', '/account/whats-new', '/account/chat',
   '/admin', '/admin/help', '/admin/insights', '/admin/sportfest', '/admin/sitemap', '/admin/audit', '/admin/users', '/admin/treasurer', '/admin/registrations',
+  '/admin/committees', '/admin/tasks', '/admin/climbs/sweep', '/admin/climbs/sweep/sheet',
   '/activities/sportfest',
 ];
 const viewports = [{ name: 'phone', width: 390, height: 844 }, { name: 'desktop', width: 1280, height: 800 }];
@@ -34,7 +35,7 @@ for (const [role, vp] of ['admin', 'member'].flatMap((r) => viewports.map((v) =>
     await page.getByLabel('Email').fill(email);
     await page.getByLabel('Password').fill(PASSWORD);
     await page.getByRole('button', { name: 'Sign in', exact: true }).click();
-    await expect(page.getByRole('link', { name: 'My account' })).toBeVisible();
+    await expect(page.getByRole('button', { name: 'My account' })).toBeVisible();
 
     const problems: string[] = [];
     for (const path of routes) {

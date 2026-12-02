@@ -41,3 +41,18 @@ export async function submitDocument(registrationId: string, climbId: string, ui
   const uploaded = await upload(prefix, climbId, uid, file);
   await updateDoc(doc(firebase().db, 'registrations', registrationId), { [field]: uploaded, updatedAt: serverTimestamp() });
 }
+
+// Calendar poster: shrunk in the browser, then public (storage.rules event-posters). Returns the image's https link.
+export async function uploadPoster(uid: string, original: File): Promise<string> {
+  if (!writesEnabled) throw new Error(readOnlyMessage);
+  const file = await compressImage(original);
+  const snap = await uploadBytes(ref(bucket(), `event-posters/${uid}/${Date.now()}_${safeName(file.name)}`), file, { contentType: file.type || undefined });
+  return getDownloadURL(snap.ref);
+}
+
+// A poster from the admin editors: same public folder, under whoever is signed in.
+export async function uploadMyPoster(original: File): Promise<string> {
+  const uid = firebase().auth.currentUser?.uid;
+  if (!uid) throw new Error('Sign in again to upload.');
+  return uploadPoster(uid, original);
+}

@@ -1,10 +1,15 @@
+import { lazy, Suspense, useState, useSyncExternalStore } from 'react';
 import { Link } from 'react-router-dom';
 import type { ClimbDetail } from '../data/climbDetail';
 import type { MyClimb } from '../data/myClimbs';
+import { readAdminHint, subscribeSignedInHint } from '../lib/signedInHint';
 import { registrationEnabled } from '../services/firebaseEnv';
 import AddToCalendar from './AddToCalendar';
+import ClimbOfficers from './ClimbOfficers';
 import FeeSchedule from './FeeSchedule';
 import ShareClimb from './ShareClimb';
+
+const ClimbEditModal = lazy(() => import('./ClimbEditModal')); // admin only: keeps the editor out of the climb page
 
 const SCHEDULE = '/activities/open-climbs';
 
@@ -52,12 +57,27 @@ function JoinButton({ climb, id }: { climb: ClimbDetail; id: string }) {
   return <Link className="btn btn-primary" to="/#join">Ask to join this climb <span aria-hidden="true">→</span></Link>;
 }
 
+// Admins (session hint; the pages check the real role): straight to this climb's registrants or its edit form.
+function AdminLinks({ id, title }: { id: string; title: string }) {
+  const admin = useSyncExternalStore(subscribeSignedInHint, readAdminHint, () => false);
+  const [editing, setEditing] = useState(false);
+  if (!admin) return null;
+  return (
+    <>
+      <Link className="btn" to={`/admin/climbs/${id}`}>Registrants</Link>
+      <button type="button" className="btn" aria-haspopup="dialog" onClick={() => setEditing(true)}>Edit climb</button>
+      {editing && <Suspense fallback={<p role="status">Opening the editor…</p>}><ClimbEditModal id={id} title={title} onClose={() => setEditing(false)} /></Suspense>}
+    </>
+  );
+}
+
 function Actions({ climb, id, registered }: { climb: ClimbDetail; id: string; registered: MyClimb | null }) {
   return (
     <div className="aside-actions">
       {registered ? <Registered row={registered} /> : <JoinButton climb={climb} id={id} />}
       {!climb.over && !climb.cancelled && <AddToCalendar climb={climb} />}
       <Link className="btn" to={SCHEDULE}>All open climbs</Link>
+      <AdminLinks id={id} title={climb.title} />
     </div>
   );
 }
@@ -100,22 +120,11 @@ function Requirements({ climb }: { climb: ClimbDetail }) {
   );
 }
 
-function Officers({ climb }: { climb: ClimbDetail }) {
-  if (!climb.officers.length) return null;
-  return (
-    <section className="aside-card" aria-labelledby="officers-title">
-      <h2 id="officers-title">Climb officers</h2>
-      <ul className="officer-list">
-        {climb.officers.map((o) => <li key={o.name + o.role}><strong>{o.name}</strong><span>{o.role}</span></li>)}
-      </ul>
-    </section>
-  );
-}
-
 // The climb's summary card column: what to do, the numbers that matter, the cost and who to ask.
 export default function ClimbAside({ climb, id, registered }: { climb: ClimbDetail; id: string; registered: MyClimb | null }) {
   return (
     <aside className="climb-aside" aria-label="Climb summary">
+      {climb.poster && <a href={climb.poster} target="_blank" rel="noopener noreferrer"><img className="poster-preview" src={climb.poster} alt={`Poster: ${climb.title} (opens in new tab)`} /></a>}
       <div className="aside-card is-primary">
         <Tags climb={climb} />
         <p className="aside-when"><strong>{climb.dates}</strong>{climb.location && <span>{climb.location}</span>}</p>
@@ -124,7 +133,7 @@ export default function ClimbAside({ climb, id, registered }: { climb: ClimbDeta
       <Facts climb={climb} />
       <Fees climb={climb} />
       <Requirements climb={climb} />
-      <Officers climb={climb} />
+      <ClimbOfficers climb={climb} />
       {!climb.cancelled && <div className="aside-card"><ShareClimb climb={climb} /></div>}
     </aside>
   );

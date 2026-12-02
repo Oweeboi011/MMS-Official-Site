@@ -1,9 +1,12 @@
-import { useCallback } from 'react';
+import { useCallback, useState } from 'react';
 import { Link, useParams } from 'react-router-dom';
 import AdminStats from '../components/admin/AdminStats';
+import ClimbEditModal from '../components/ClimbEditModal';
 import ClimbPayments from '../components/admin/ClimbPayments';
 import PageHero from '../components/PageHero';
 import RegistrationTable, { AdminGate } from '../components/admin/RegistrationTable';
+import TransportPanel from '../components/admin/TransportPanel';
+import ClimbContactsPanel from '../components/admin/ClimbContactsPanel';
 import DonationsPanel from '../components/admin/DonationsPanel';
 import FeedbackPanel from '../components/admin/FeedbackPanel';
 import ExpensesPanel from '../components/admin/ExpensesPanel';
@@ -19,6 +22,16 @@ import { useClimb } from '../services/useClimb';
 
 const peso = (n: number) => `₱${n.toLocaleString('en-PH')}`;
 
+function EditClimb({ id, title }: { id: string; title: string }) {
+  const [editing, setEditing] = useState(false);
+  return (
+    <>
+      <button type="button" className="btn" aria-haspopup="dialog" onClick={() => setEditing(true)}>Edit climb</button>
+      {editing && <ClimbEditModal id={id} title={title} onClose={() => setEditing(false)} />}
+    </>
+  );
+}
+
 function Registrations({ climbId, climb, admin }: { climbId: string; climb: ClimbDetail | null | undefined; admin: Account }) {
   const load = useCallback(() => climbRegistrations(climbId), [climbId]);
   const { rows, message, busy, run } = useAdminList(load);
@@ -28,12 +41,16 @@ function Registrations({ climbId, climb, admin }: { climbId: string; climb: Clim
   return (
     <>
       <AdminStats items={[['Confirmed', String(s.confirmed)], ['Pending', String(s.pending)], ['Waitlisted', String(s.waitlisted)], ['Cancelled', String(s.cancelled)], ['To review', String(s.toReview), s.toReview > 0], ['Recorded', peso(s.collected)]]} />
-      <p className="editor-actions">
+      <div className="editor-actions">
         <button type="button" className="btn" disabled={!rows.length} onClick={() => downloadCsv(ref.title, toCsv(rows))}>Download CSV (LGU / jump-off)</button>
         <Link className="btn" to={`/admin/climbs/${climbId}/sheet`}>Climb-day sheet (print)</Link>
-      </p>
+        <EditClimb id={climbId} title={ref.title} />
+        <Link className="btn" to={`/climbs/${climbId}`}>View page</Link>
+      </div>
       <ClimbPayments climb={climb} regs={rows} />
       <DonationsPanel drive={climb?.drive} regs={rows} />
+      <TransportPanel regs={rows} points={climb?.pickupPoints} run={run} busy={busy} />
+      <ClimbContactsPanel climbId={climbId} title={ref.title} run={run} busy={busy} />
       <FeedbackPanel climbId={climbId} climbTitle={ref.title} />
       <WalkInForm busy={busy} onAdd={(w) => run(() => addWalkIn(ref, w, admin.email))} />
       <MeetingsEditor climbId={climbId} run={run} busy={busy} />

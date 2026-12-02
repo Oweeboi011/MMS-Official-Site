@@ -149,7 +149,18 @@ await no("member cannot self-promote", () => m1().doc("users/m1").update({ role:
 await no("member cannot change their createdAt", () => m1().doc("users/m1").update({ createdAt: TS.now() }));
 await no("admin cannot change a user's createdAt", () => admin().doc("users/m2").update({ createdAt: TS.now() }));
 await no("new user cannot create a profile with canEmailMembers", () => env.authenticatedContext("m9").firestore().doc("users/m9").set({ role: "member", canEmailMembers: true }));
+await ok("admin saves a climb's contacts", () => admin().doc("climbContacts/c1").set({ title: "Mt. Apo", contacts: [{ role: "Guide", name: "Ka Ben", mobile: "0917", notes: "" }], updatedAt: TS.now() }));
+await no("member cannot read climb contacts", () => m1().doc("climbContacts/c1").get());
+await no("guests cannot read climb contacts", () => anon().doc("climbContacts/c1").get());
+await no("climb contacts take only known fields", () => admin().doc("climbContacts/c2").set({ title: "X", contacts: [], extra: 1 }));
 await ok("new user creates a plain profile", () => env.authenticatedContext("m8").firestore().doc("users/m8").set({ role: "member" }));
+await ok("admin sets a member's membership", () => admin().doc("users/m2").update({ accountType: "member", membershipStage: "probationary", memberSince: 2024 }));
+await ok("admin marks a guest (no stage, no year)", () => admin().doc("users/m2").update({ accountType: "guest", membershipStage: "", memberSince: null }));
+await no("a guest has no membership stage", () => admin().doc("users/m2").update({ accountType: "guest", membershipStage: "full", memberSince: null }));
+await no("membership stage must be a known one", () => admin().doc("users/m2").update({ accountType: "member", membershipStage: "honorary" }));
+await no("member since can't be before 1994", () => admin().doc("users/m2").update({ accountType: "member", memberSince: 1980 }));
+await no("member cannot set their own membership", () => m1().doc("users/m1").update({ membershipStage: "full" }));
+await no("new user cannot create a profile with a membership", () => env.authenticatedContext("m7").firestore().doc("users/m7").set({ role: "member", accountType: "member" }));
 await no("member cannot grant themselves canEmailMembers", () => m1().doc("users/m1").update({ canEmailMembers: true }));
 await no("admin cannot grant themselves canEmailMembers", () => admin().doc("users/admin").update({ canEmailMembers: true }));
 await no("admin cannot grant canEmailMembers to another admin either", () => admin().doc("users/admin2").update({ canEmailMembers: true }));
@@ -157,6 +168,8 @@ await ok("admin still edits their own profile", () => admin().doc("users/admin")
 const details = { mobile: "+63 917 000 0000", ecName: "Ana", ecMobile: "+63 918 000 0000", ecRelationship: "Sister", memberType: "joiner", experienceLevel: "beginner", medicalConditions: "None", updatedAt: FV.serverTimestamp() };
 await ok("member saves their own details", () => m1().doc("memberDetails/m1").set(details));
 await ok("member reads their own details", () => m1().doc("memberDetails/m1").get());
+await ok("member marks their photo shared", () => m1().doc("memberDetails/m1").set({ hasPhoto: true, photoShared: true }, { merge: true }));
+await no("photo shared flag is true or false", () => m1().doc("memberDetails/m1").set({ photoShared: "yes" }, { merge: true }));
 await no("member cannot read another's details", () => m2().doc("memberDetails/m1").get());
 await no("member cannot write another's details", () => m2().doc("memberDetails/m1").set(details));
 await no("guest cannot read details", () => anon().doc("memberDetails/m1").get());
@@ -189,6 +202,7 @@ await env.withSecurityRulesDisabled(async (c) => {
   await db.doc("announcements/pub").set({ title: "T", summary: "S", category: "Club", publishedAt: ts, published: true });
   await db.doc("announcements/draft").set({ title: "T", summary: "S", category: "Club", publishedAt: ts, published: false });
   await db.doc("siteStats/public").set({ accounts: 1, climbers: 0, climbs: 0, climbsCompleted: 0 });
+  await db.doc("mountains/apo").set({ name: "Mt. Apo", elevationM: 2954, rank: 1, provinces: "Davao del Sur" });
 });
 const ann = { title: "BMC open", summary: "Lectures in November.", category: "Training", publishedAt: ts, published: true };
 await ok("guest reads a published announcement", () => anon().doc("announcements/pub").get());
@@ -238,6 +252,11 @@ await no("reject survey closes as map", () => admin().collection("surveys").add(
 await no("member cannot write site settings", () => m1().doc("siteSettings/site").set({ previewNotice: "" }));
 await ok("guest reads site stats", () => anon().doc("siteStats/public").get());
 await no("admin cannot forge site stats", () => admin().doc("siteStats/public").set({ accounts: 9999 }));
+await ok("guest reads mountains", () => anon().doc("mountains/apo").get());
+await ok("admin sets a trail class", () => admin().doc("mountains/apo").update({ trailClass: "7/9", type: "Major", updatedAt: new Date() }));
+await no("admin cannot change Wikipedia facts", () => admin().doc("mountains/apo").update({ elevationM: 3000 }));
+await no("admin cannot add a mountain", () => admin().doc("mountains/new").set({ name: "Mt. New" }));
+await no("member cannot rate a mountain", () => m1().doc("mountains/apo").update({ trailClass: "1/9" }));
 await no("admin cannot update site stats", () => admin().doc("siteStats/public").update({ accounts: 9999 }));
 await no("admin cannot delete site stats", () => admin().doc("siteStats/public").delete());
 
@@ -314,6 +333,14 @@ await ok("docx medical cert allowed", () => sm1().ref("medical-cert-uploads/c1/m
 await no("html upload denied", () => sm1().ref("medical-cert-uploads/c1/m1/1_m.html").put(png, { contentType: "text/html" }));
 await no("member cannot replace GCash QR", () => sm1().ref("gcash-qr/c1/qr.png").put(png, { contentType: "image/png" }));
 await ok("admin sets GCash QR", () => sad().ref("gcash-qr/c1/qr.png").put(png, { contentType: "image/png" }));
+await ok("member uploads a poster to own folder", () => sm1().ref("event-posters/m1/1_p.jpg").put(png, { contentType: "image/jpeg" }));
+await ok("anyone reads a poster", () => env.unauthenticatedContext().storage().ref("event-posters/m1/1_p.jpg").getMetadata());
+await no("member cannot upload to someone else's poster folder", () => sm1().ref("event-posters/m2/1_p.jpg").put(png, { contentType: "image/jpeg" }));
+await no("poster must be an image", () => sm1().ref("event-posters/m1/2_p.pdf").put(png, { contentType: "application/pdf" }));
+await no("guest cannot upload a poster", () => env.unauthenticatedContext().storage().ref("event-posters/x/1_p.jpg").put(png, { contentType: "image/jpeg" }));
+await ok("member uploads own shared photo", () => sm1().ref("member-photos/m1/avatar").put(png, { contentType: "image/png" }));
+await no("member cannot set another member's photo", () => sm2().ref("member-photos/m1/avatar").put(png, { contentType: "image/png" }));
+await ok("admin sets a member's photo", () => sad().ref("member-photos/m1/avatar").put(png, { contentType: "image/png" }));
 await ok("public reads GCash QR", () => env.unauthenticatedContext().storage().ref("gcash-qr/c1/qr.png").getMetadata());
 await ok("admin uploads then deletes template", async () => { await sad().ref("permit-templates/c1/t.pdf").put(png, { contentType: "application/pdf" }); await sad().ref("permit-templates/c1/t.pdf").delete(); });
 
@@ -340,6 +367,12 @@ await no("plain member cannot submit", () => m2().collection("contentEntries").a
 await no("guest cannot submit", () => anon().collection("contentEntries").add(entry("x", "calendar")));
 await no("entry rejects a made-up page", () => admin().collection("contentEntries").add(entry("admin", "secrets")));
 await ok("entry accepts an https link", () => admin().collection("contentEntries").add(entry("admin", "calendar", { data: { date: "2026-12-05", url: "https://example.org/x" } })));
+await ok("calendar entry accepts an https poster", () => admin().collection("contentEntries").add(entry("admin", "calendar", { data: { date: "2026-12-05", poster: "https://firebasestorage.googleapis.com/v0/b/x/o/p.jpg" } })));
+await ok("calendar entry accepts an upper-case HTTPS poster", () => admin().collection("contentEntries").add(entry("admin", "calendar", { data: { date: "2026-12-05", poster: "HTTPS://x.org/p.jpg" } })));
+await no("calendar entry rejects a non-https poster", () => admin().collection("contentEntries").add(entry("admin", "calendar", { data: { date: "2026-12-05", poster: "http://example.org/p.jpg" } })));
+await ok("entry accepts an upper-case HTTPS link", () => admin().collection("contentEntries").add(entry("admin", "calendar", { data: { date: "2026-12-05", url: "HTTPS://example.org/x" } })));
+await ok("calendar entry can be marked removed", () => admin().collection("contentEntries").add(entry("admin", "calendar", { data: { date: "2026-12-05", removed: "1" } })));
+await no("removed mark is one character", () => admin().collection("contentEntries").add(entry("admin", "calendar", { data: { date: "2026-12-05", removed: "yes" } })));
 await no("entry rejects a javascript link", () => admin().collection("contentEntries").add(entry("admin", "calendar", { data: { date: "2026-12-05", url: "javascript:alert(1)" } })));
 await no("entry rejects an empty title", () => admin().collection("contentEntries").add(entry("admin", "calendar", { title: "" })));
 await no("entry rejects unknown fields", () => admin().collection("contentEntries").add(entry("admin", "calendar", { extra: 1 })));
@@ -388,6 +421,8 @@ for (const who of ["tcom1", "exec1", "bot1"]) {
   await ok(`${who} edits a task`, () => as(who).doc("tasks/t1").update({ status: "doing", updatedAt: FV.serverTimestamp() }));
 }
 const event = (uid, extra = {}) => ({ at: FV.serverTimestamp(), byUid: uid, byName: "Ana", summary: "Status To do → Done", ...extra });
+await ok("task records its editor", () => as("exec1").doc("tasks/t1").update({ status: "doing", updatedBy: "exec1", updatedAt: FV.serverTimestamp() }));
+await no("task cannot name someone else as editor", () => as("exec1").doc("tasks/t1").update({ status: "todo", updatedBy: "tcom1", updatedAt: FV.serverTimestamp() }));
 await ok("officer adds a task history entry", () => as("exec1").collection("tasks/t1/history").add(event("exec1")));
 await ok("officer reads task history", () => as("tcom1").collection("tasks/t1/history").get());
 await no("history entry cannot name another person", () => as("exec1").collection("tasks/t1/history").add(event("tcom1")));
@@ -435,6 +470,57 @@ await no("TCom cannot write an owner entry", () => as("tcom1").doc("groupMembers
 await no("owner entry rejects an unknown group", () => admin().doc("groupMembers/m2").set({ name: "Di", groups: ["king"], updatedAt: FV.serverTimestamp() }));
 await no("owner entry rejects empty groups", () => admin().doc("groupMembers/m2").set({ name: "Di", groups: [], updatedAt: FV.serverTimestamp() }));
 await ok("BOT removes an owner entry", () => as("bot1").doc("groupMembers/m1").delete());
+
+console.log("Firestore: event RSVPs (own answer only)");
+await seed();
+const rsvp = (uid, extra = {}) => ({ eventId: "2026-12-12-nasugbu-trilogy", uid, status: "going", updatedAt: FV.serverTimestamp(), ...extra });
+await ok("member says going", () => m1().doc("eventRsvps/2026-12-12-nasugbu-trilogy__m1").set(rsvp("m1")));
+await ok("member switches to interested", () => m1().doc("eventRsvps/2026-12-12-nasugbu-trilogy__m1").set(rsvp("m1", { status: "interested" })));
+await ok("another member reads the answers", () => m2().collection("eventRsvps").where("eventId", "==", "2026-12-12-nasugbu-trilogy").get());
+await no("guest cannot read answers", () => anon().collection("eventRsvps").get());
+await no("member cannot answer for someone else", () => m1().doc("eventRsvps/2026-12-12-nasugbu-trilogy__m2").set(rsvp("m2")));
+await no("answer must sit under its own id", () => m1().doc("eventRsvps/other__m1").set(rsvp("m1")));
+await no("answer rejects an unknown status", () => m1().doc("eventRsvps/2026-12-12-nasugbu-trilogy__m1").set(rsvp("m1", { status: "maybe" })));
+await no("answer rejects extra fields", () => m1().doc("eventRsvps/2026-12-12-nasugbu-trilogy__m1").set(rsvp("m1", { name: "Ana" })));
+await no("member cannot clear someone else's answer", () => m2().doc("eventRsvps/2026-12-12-nasugbu-trilogy__m1").delete());
+await ok("member clears own answer", () => m1().doc("eventRsvps/2026-12-12-nasugbu-trilogy__m1").delete());
+console.log("Firestore: group chat (committee rooms, admin-made groups)");
+await seed();
+const chatMsg = (uid, extra = {}) => ({ uid, name: uid, text: "hello", createdAt: FV.serverTimestamp(), updatedAt: FV.serverTimestamp(),
+  expireAt: TS.fromMillis(Date.now() + 365 * 86400000), edited: false, removed: false, reactions: {}, ...extra });
+const room = (extra = {}) => ({ name: "Pulag team", memberUids: ["m1", "exec1"], createdBy: "admin", updatedAt: FV.serverTimestamp(), ...extra });
+await ok("ExeCom member posts in the ExeCom room", () => as("exec1").doc("chatRooms/execom/messages/x1").set(chatMsg("exec1")));
+await ok("ExeCom member reads the ExeCom room", () => as("exec1").collection("chatRooms/execom/messages").get());
+await no("TCom member cannot read the ExeCom room", () => as("tcom1").collection("chatRooms/execom/messages").get());
+await no("plain member cannot post in a committee room", () => m1().doc("chatRooms/tcom/messages/x2").set(chatMsg("m1")));
+await ok("admin reads any committee room", () => admin().collection("chatRooms/execom/messages").get());
+await no("cannot post under someone else's name", () => as("exec1").doc("chatRooms/execom/messages/x7").set(chatMsg("exec1", { name: "MMS President" })));
+await no("cannot post as someone else", () => as("exec1").doc("chatRooms/execom/messages/x3").set(chatMsg("tcom1")));
+await no("message rejects a missing expiry", () => as("exec1").doc("chatRooms/execom/messages/x4").set({ ...chatMsg("exec1"), expireAt: null }));
+await no("message rejects preset reactions", () => as("exec1").doc("chatRooms/execom/messages/x5").set(chatMsg("exec1", { reactions: { exec1: "👍" } })));
+await no("message rejects empty text", () => as("exec1").doc("chatRooms/execom/messages/x6").set(chatMsg("exec1", { text: "  " })));
+await ok("admin makes a group", () => admin().doc("chatRooms/g1").set(room()));
+await no("member cannot make a group", () => m1().doc("chatRooms/g2").set(room({ createdBy: "m1" })));
+await no("admin cannot make a group named like a committee", () => admin().doc("chatRooms/tcom").set(room()));
+await no("group needs two people", () => admin().doc("chatRooms/g3").set(room({ memberUids: ["m1"] })));
+await ok("group member reads the group", () => m1().doc("chatRooms/g1").get());
+await ok("group member lists their groups", () => m1().collection("chatRooms").where("memberUids", "array-contains", "m1").get());
+await no("outsider cannot read the group", () => m2().doc("chatRooms/g1").get());
+await ok("plain member in a group posts there", () => m1().doc("chatRooms/g1/messages/y1").set(chatMsg("m1")));
+await no("outsider cannot read group messages", () => m2().collection("chatRooms/g1/messages").get());
+await no("outsider cannot post in the group", () => m2().doc("chatRooms/g1/messages/y2").set(chatMsg("m2")));
+const upd = (fields) => ({ ...fields, updatedAt: FV.serverTimestamp() });
+await ok("author edits own message", () => m1().doc("chatRooms/g1/messages/y1").update(upd({ text: "hello!", edited: true })));
+await no("someone else cannot edit it", () => as("exec1").doc("chatRooms/g1/messages/y1").update(upd({ text: "nope", edited: true })));
+await ok("another member reacts", () => as("exec1").doc("chatRooms/g1/messages/y1").update(upd({ "reactions.exec1": "👍" })));
+await no("cannot react for someone else", () => as("exec1").doc("chatRooms/g1/messages/y1").update(upd({ "reactions.m1": "👍" })));
+await no("reaction must be from the list", () => as("exec1").doc("chatRooms/g1/messages/y1").update(upd({ "reactions.exec1": "🍕" })));
+await ok("member takes their reaction back", () => as("exec1").doc("chatRooms/g1/messages/y1").update(upd({ "reactions.exec1": FV.delete() })));
+await no("member cannot remove someone else's message", () => as("exec1").doc("chatRooms/g1/messages/y1").update(upd({ text: "", removed: true })));
+await ok("admin removes a message", () => admin().doc("chatRooms/g1/messages/y1").update(upd({ text: "", removed: true })));
+await no("author cannot bring back a removed message", () => m1().doc("chatRooms/g1/messages/y1").update(upd({ text: "back", edited: true, removed: false })));
+await no("nobody deletes a message outright", () => admin().doc("chatRooms/g1/messages/y1").delete());
+await ok("admin deletes the group", () => admin().doc("chatRooms/g1").delete());
 
 console.log("Firestore: sportfest scoreboard (signed-in read, admin write)");
 await seed();

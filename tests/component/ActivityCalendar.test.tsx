@@ -1,10 +1,28 @@
-import { fireEvent, render, screen, within } from '@testing-library/react';
+import { fireEvent, render as rtlRender, screen, within } from '@testing-library/react';
+import type { ReactElement } from 'react';
+import { MemoryRouter } from 'react-router-dom';
 import ActivityCalendar from '../../src/frontend/components/ActivityCalendar';
 import type { CalendarEvent } from '../../src/frontend/lib/monthGrid';
 
+const render = (ui: ReactElement) => rtlRender(<MemoryRouter>{ui}</MemoryRouter>);
+const press = vi.fn();
+const viewer = vi.hoisted(() => ({ admin: false }));
+vi.mock('../../src/frontend/services/useEventRsvps', () => ({
+  useEventRsvps: () => ({ signedIn: true, admin: viewer.admin, error: '', press, tally: (id: string) => (id.startsWith('2026-11-14') ? { going: 3, interested: 1, mine: 'going' } : { going: 0, interested: 0, mine: null }) }),
+}));
 vi.mock('../../src/frontend/services/useSiteData', () => ({
   useSiteSettings: () => ({ contactName: 'Admer', contactPhone: '+63 945 683 1874', membershipEmail: 'join@example.org' }),
 }));
+
+const edits = vi.hoisted(() => ({ removed: [] as string[], saved: [] as unknown[], groups: ['tcom'] as string[] }));
+vi.mock('../../src/frontend/services/useAccount', () => ({ useAccount: () => ({ status: 'signedIn', account: { uid: 'u1', email: 'a@x.com', role: 'member', emailVerified: true, groups: edits.groups } }) }));
+vi.mock('../../src/frontend/services/contentEntries', () => ({
+  loadEntry: async (id: string) => ({ id, page: 'calendar', title: 'Poster night', data: { date: '2026-11-20', place: 'Hall' }, status: 'published', submittedBy: 'u9', submittedByName: 'Ben', reviewedBy: '', note: '', updatedAt: 1 }),
+  saveEntry: async (_a: unknown, input: unknown) => { edits.saved.push(input); },
+  removeCalendarEvent: async (_a: unknown, e: { title: string }, _d: unknown, planned: boolean) => { edits.removed.push(`${e.title}:${planned}`); },
+}));
+vi.mock('../../src/frontend/services/auth', () => ({ currentAccount: async () => ({ uid: 'a1', email: 'a@x.com', role: 'admin', emailVerified: true, name: 'Admin' }) }));
+vi.mock('../../src/frontend/services/uploads', () => ({ uploadPoster: async () => 'https://x.org/p.jpg' }));
 
 const events: CalendarEvent[] = [
   { start: '2026-10-10', end: '2026-10-11', title: 'Mt. Marami open climb', kind: 'Climb', detail: 'Members & guests', details: 'Bring a headlamp.', url: 'https://example.org/marami' },
@@ -40,6 +58,7 @@ describe('ActivityCalendar', () => {
   it('shows the timeline in date order, with finished ones marked and the next one flagged', () => {
     render(<ActivityCalendar events={events} />);
     const timeline = screen.getByRole('heading', { name: 'Timeline' }).nextElementSibling as HTMLElement;
+    expect(timeline).not.toHaveAttribute('open'); // one long list: opens on request
     const items = within(timeline).getAllByRole('listitem');
     expect(items.map((li) => li.querySelector('strong')?.textContent)).toEqual(['Mt. Marami open climb', 'Wilderness First Aid', 'Mt. Kinabalu']);
     expect(within(items[0]).getByText('Done')).toBeInTheDocument();
@@ -53,8 +72,8 @@ describe('ActivityCalendar', () => {
     fireEvent.click(screen.getAllByRole('button', { name: 'Mt. Marami open climb' })[0]);
     const dialog = screen.getByRole('dialog', { hidden: true });
     expect(within(dialog).getByText('Bring a headlamp.')).toBeInTheDocument();
-    expect(within(dialog).getByText(/Admer · \+63 945 683 1874 · join@example.org/)).toBeInTheDocument();
-    expect(within(dialog).getByRole('link', { name: 'More info' })).toHaveAttribute('href', 'https://example.org/marami');
+    expect(within(dialog).getByText(/Ask Admer · \+63 945 683 1874/)).toBeInTheDocument();
+    expect(within(dialog).getByRole('link', { name: 'More info (opens in new tab)' })).toHaveAttribute('href', 'https://example.org/marami');
     expect(within(dialog).getByRole('link', { name: 'Call' })).toHaveAttribute('href', 'tel:+639456831874');
     expect(within(dialog).getByRole('link', { name: 'Email us' }).getAttribute('href')).toContain('mailto:join@example.org?subject=');
     expect(within(dialog).getByRole('button', { name: 'Add to calendar' })).toBeInTheDocument();
@@ -65,5 +84,122 @@ describe('ActivityCalendar', () => {
     const timeline = screen.getByRole('heading', { name: 'Timeline' }).nextElementSibling as HTMLElement;
     fireEvent.click(within(timeline).getByRole('button', { name: 'Mt. Kinabalu' }));
     expect(screen.getByRole('dialog', { hidden: true })).toHaveAccessibleName('Mt. Kinabalu');
+  });
+
+  it('shows upcoming events as cards with date tile and actions, past ones left out', () => {
+    render(<ActivityCalendar events={events} />);
+    const cards = screen.getAllByRole('listitem').filter((li) => li.classList.contains('ev-card'));
+    expect(cards.map((c) => within(c).getByRole('heading', { level: 3 }).textContent)).toEqual(['Wilderness First Aid', 'Mt. Kinabalu']);
+    expect(within(cards[0]).getByText(/^Sat, /).textContent).toMatch(/14/);
+    expect(within(cards[1]).getByRole('button', { name: 'Share Mt. Kinabalu' })).toBeInTheDocument();
+    fireEvent.click(within(cards[1]).getByRole('button', { name: 'Details' }));
+    expect(screen.getByRole('dialog', { name: 'Mt. Kinabalu' })).toBeInTheDocument();
+  });
+
+  it('opens the event from a shared link', () => {
+    window.history.replaceState(null, '', '/activities/calendar?event=2026-11-14-Wilderness%20First%20Aid');
+    render(<ActivityCalendar events={events} />);
+    expect(screen.getByRole('dialog', { name: 'Wilderness First Aid' })).toBeInTheDocument();
+    fireEvent.click(screen.getByRole('button', { name: 'Close' }));
+    expect(screen.queryByRole('dialog')).toBeNull();
+    expect(window.location.search).toBe('');
+    window.history.replaceState(null, '', '/');
+  });
+
+  it('shows Going / Interested with counts, and my answer pressed', () => {
+    render(<ActivityCalendar events={events} />);
+    const answers = screen.getByRole('group', { name: 'Your answer for Wilderness First Aid' });
+    expect(within(answers).getByRole('button', { name: '✓ Going' })).toHaveAttribute('aria-pressed', 'true');
+    expect(screen.getByText('3 going · 1 interested')).toBeInTheDocument();
+    fireEvent.click(screen.getByRole('group', { name: 'Your answer for Mt. Kinabalu' }).querySelectorAll('button')[1]);
+    expect(press).toHaveBeenCalledWith('2026-11-29-mt-kinabalu', 'interested');
+  });
+
+  it('shows a poster on the card cover and at the top of Details', () => {
+    render(<ActivityCalendar events={[...events, { start: '2026-11-20', title: 'Poster night', kind: 'Organization', poster: 'https://x.org/p.jpg' }]} />);
+    const card = screen.getAllByRole('listitem').find((li) => li.textContent?.includes('Poster night')) as HTMLElement;
+    expect(card.querySelector('.ev-cover img')).toHaveAttribute('src', 'https://x.org/p.jpg');
+    fireEvent.click(within(card).getByRole('button', { name: 'Details' }));
+    const dialog = screen.getByRole('dialog', { name: 'Poster night' });
+    expect(within(dialog).getByRole('img', { name: 'Poster: Poster night' })).toHaveAttribute('src', 'https://x.org/p.jpg');
+  });
+
+  it('edits a sample event inside its modal: a filled-in Calendar entry', async () => {
+    edits.saved = [];
+    edits.groups = ['tcom'];
+    const reload = vi.fn();
+    vi.stubGlobal('location', { ...window.location, reload, search: '' });
+    render(<ActivityCalendar events={events} />);
+    fireEvent.click(within(screen.getAllByRole('listitem').find((li) => li.textContent?.includes('Mt. Kinabalu')) as HTMLElement).getByRole('button', { name: 'Details' }));
+    const dialog = screen.getByRole('dialog', { name: 'Mt. Kinabalu' });
+    fireEvent.click(within(dialog).getByRole('button', { name: 'Edit event' }));
+    expect(await within(dialog).findByDisplayValue('Mt. Kinabalu')).toBeInTheDocument();
+    expect(within(dialog).getByLabelText('Page')).toBeDisabled();
+    fireEvent.click(within(dialog).getByRole('button', { name: 'Send for review' }));
+    await vi.waitFor(() => expect(edits.saved).toEqual([{ id: undefined, page: 'calendar', title: 'Mt. Kinabalu', data: { date: '2026-11-29', endDate: '2026-12-02', kind: 'special' }, status: 'pending' }]));
+    expect(reload).toHaveBeenCalled();
+    vi.unstubAllGlobals();
+  });
+
+  it('opens a real event\'s entry, and says so when the account may not edit it', async () => {
+    edits.groups = ['execom'];
+    const poster = [{ start: '2026-11-20', title: 'Poster night', kind: 'Organization', entryId: 'e7' }];
+    const { unmount } = render(<ActivityCalendar events={poster} />);
+    fireEvent.click(screen.getByRole('button', { name: 'Details' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Edit event' }));
+    expect(await screen.findByLabelText('Place')).toHaveValue('Hall');
+    unmount();
+    edits.groups = ['tcom']; // TCom edits only what they sent
+    render(<ActivityCalendar events={poster} />);
+    fireEvent.click(screen.getByRole('button', { name: 'Details' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Edit event' }));
+    expect(await screen.findByText(/can’t edit this event/)).toBeInTheDocument();
+    fireEvent.click(screen.getByRole('button', { name: 'Back to event' }));
+    expect(screen.getByRole('button', { name: 'Edit event' })).toBeInTheDocument();
+  });
+
+  it('shows a small poster in the day list that opens the event', () => {
+    render(<ActivityCalendar events={[{ start: '2026-11-20', title: 'Poster night', kind: 'Organization', poster: 'https://x.org/p.jpg' }]} />);
+    expect(document.querySelector('.cal-chip img')).toHaveAttribute('src', 'https://x.org/p.jpg'); // month grid, wide screens
+    expect(document.querySelector('.cal-cell-poster')).toHaveAttribute('src', 'https://x.org/p.jpg'); // month grid, phones
+    const thumb = within(document.querySelector('.cal-day') as HTMLElement).getByRole('button', { name: 'Details: Poster night' });
+    expect(thumb.querySelector('img')).toHaveAttribute('src', 'https://x.org/p.jpg');
+    fireEvent.click(thumb);
+    expect(screen.getByRole('dialog', { name: 'Poster night' })).toBeInTheDocument();
+  });
+
+  it('lets only admins remove an event, after confirming in the modal', async () => {
+    const reload = vi.fn();
+    vi.stubGlobal('location', { ...window.location, reload, search: '' });
+    edits.removed = [];
+    viewer.admin = false;
+    const { unmount } = render(<ActivityCalendar events={[{ start: '2026-11-29', end: '2026-12-02', title: 'Mt. Kinabalu', kind: 'Special' }]} />);
+    fireEvent.click(screen.getByRole('button', { name: 'Details' }));
+    expect(screen.queryByRole('button', { name: 'Remove event' })).toBeNull();
+    unmount();
+    viewer.admin = true;
+    render(<ActivityCalendar events={[{ start: '2026-11-29', end: '2026-12-02', title: 'Mt. Kinabalu', kind: 'Special' }]} />);
+    fireEvent.click(screen.getByRole('button', { name: 'Details' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Remove event' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Keep it' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Remove event' }));
+    expect(screen.getByRole('heading', { name: 'Remove “Mt. Kinabalu”?' })).toBeInTheDocument();
+    fireEvent.click(screen.getByRole('button', { name: 'Remove event' }));
+    await vi.waitFor(() => expect(edits.removed).toEqual(['Mt. Kinabalu:true'])); // a planned event: kept as removed
+    expect(reload).toHaveBeenCalled();
+    vi.unstubAllGlobals();
+    viewer.admin = false;
+  });
+
+  it('opens an Open Climb with a link to sign up, and no Going, Edit or Remove', () => {
+    viewer.admin = true;
+    render(<ActivityCalendar events={[{ start: '2026-11-20', end: '2026-11-22', title: 'Mt. Pulag', kind: 'Open Climb', climbId: 'c1' }]} />);
+    fireEvent.click(screen.getByRole('button', { name: 'Details' }));
+    const dialog = screen.getByRole('dialog', { name: 'Mt. Pulag' });
+    expect(within(dialog).getByRole('link', { name: 'View climb and sign up' })).toHaveAttribute('href', '/climbs/c1');
+    expect(within(dialog).queryByRole('button', { name: 'Edit event' })).toBeNull();
+    expect(within(dialog).queryByRole('button', { name: 'Remove event' })).toBeNull();
+    expect(within(dialog).queryByRole('group', { name: /Your answer/ })).toBeNull();
+    viewer.admin = false;
   });
 });

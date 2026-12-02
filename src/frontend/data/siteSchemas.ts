@@ -18,6 +18,7 @@ export interface Field {
   columns?: Column[]; // records
   codec?: RecordsCodec; // records: stored shape <-> rows
   hint?: string;
+  upload?: 'poster'; // link: also an Upload button (public poster image)
 }
 
 export interface ListColumn { label: string; get: (doc: Doc) => string }
@@ -195,6 +196,16 @@ export const siteCollections: CollectionSpec[] = [
       { key: 'ctaTitle', label: 'Call to action: title', kind: 'text', max: 120 },
       { key: 'ctaText', label: 'Call to action: text', kind: 'longText', max: 400 },
       { key: 'ctaLabel', label: 'Call to action: button label', kind: 'text', max: 60 },
+    ],
+  },
+  {
+    // Facts come from Wikipedia weekly (refreshMountains); admins only set the Climbs Committee's ratings.
+    id: 'mountains', label: 'Mountains', titleField: 'name', orderBy: { field: 'elevationM', desc: true },
+    columns: [column('Mountain', 'name'), column('Elevation (m)', 'elevationM'), column('Provinces', 'provinces'), column('Trail class', 'trailClass')],
+    fields: [
+      { key: 'type', label: 'Type', kind: 'select', options: ['Minor', 'Major'] },
+      { key: 'trailClass', label: 'Trail class (e.g. 3/9, or 3/9 (Ambangeg) · 7/9 (Akiki))', kind: 'text', max: 60 },
+      { key: 'note', label: 'Climbs Committee note', kind: 'longText', max: 500 },
     ],
   },
   {

@@ -1,10 +1,14 @@
 import { useEffect, useState, type FormEvent } from 'react';
 import AccountTabs from '../components/AccountTabs';
 import PageHero from '../components/PageHero';
+import MemberRecord from '../components/MemberRecord';
 import ProfilePhoto from '../components/ProfilePhoto';
 import SignInForm from '../components/SignInForm';
 import { EMPTY, LEVELS, MAX, TRIBES, missingEmergency, validate, type Details } from '../data/memberDetails';
+import type { MyClimb } from '../data/myClimbs';
+import type { Account } from '../services/auth';
 import { myDetails, saveMyDetails } from '../services/memberDetails';
+import { myRegistrations } from '../services/registrations';
 import { useAccount } from '../services/useAccount';
 
 type Text = Exclude<keyof Details, 'experienceLevel' | 'tribe' | 'medicalConditions'>;
@@ -23,6 +27,12 @@ function Choice({ id, label, value, options, onChange }: { id: string; label: st
       </select>
     </div>
   );
+}
+
+function Record({ account }: { account: Account }) {
+  const [rows, setRows] = useState<MyClimb[] | null>(null);
+  useEffect(() => { myRegistrations(account.uid).then(setRows, () => setRows([])); }, [account.uid]);
+  return <section className="register-section" aria-label="Your MMS record"><MemberRecord role={account.role} groups={account.groups ?? []} membership={account.membership} rows={rows} /></section>;
 }
 
 function Form({ uid, email }: { uid: string; email: string }) {
@@ -93,11 +103,11 @@ function Form({ uid, email }: { uid: string; email: string }) {
 export default function MyDetailsPage() {
   const state = useAccount();
   let body = <p role="status">Checking your sign-in…</p>;
-  if (state.status === 'signedIn') body = <Form uid={state.account.uid} email={state.account.email} />;
+  if (state.status === 'signedIn') body = <><Record account={state.account} /><Form uid={state.account.uid} email={state.account.email} /></>;
   else if (state.status !== 'loading') body = <><p>Sign in to edit your details.</p><SignInForm /></>;
   return (
     <>
-      <PageHero compact eyebrow="Account" title="My details" intro="Contact, emergency and health details, and your MMS profile." image="/images/page-open-climbs.webp" />
+      <PageHero compact eyebrow="Account" title="Profile" intro="Your photo, contact, emergency and health details, and your MMS profile." image="/images/page-open-climbs.webp" />
       <main><section className="section page-section"><div className="shell register-shell"><AccountTabs />{body}</div></section></main>
     </>
   );

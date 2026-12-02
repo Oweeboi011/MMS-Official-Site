@@ -174,15 +174,8 @@ export const climbFinder = {
   ] satisfies ExperienceOption[],
 };
 
-export const passportStats: Stat[] = [
-  { value: '18', label: 'Climbs logged' },
-  { value: '12', label: 'Summits' },
-  { value: '05', label: 'Certificates' },
-  { value: '62', label: 'Volunteer hours' },
-];
-
 // Site-wide notice while sample content is live. Set to '' once officers confirm the real data.
-export const previewNotice = 'Preview site: names, dates, fees and contact details are sample content, not official MMS information.';
+export const previewNotice = 'Preview: some pages still show sample text.';
 
 export const membershipEmail = 'membership@example.com';
 export const contactName = 'Admer Dablio';

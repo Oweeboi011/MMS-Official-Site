@@ -2,6 +2,7 @@ import { Suspense, lazy, useEffect, type ReactNode } from 'react';
 import { Navigate, Route, Routes } from 'react-router-dom';
 import Footer from './components/Footer';
 import BottomNav from './components/BottomNav';
+import ChatDockHost from './components/ChatDockHost';
 import Nav from './components/Nav';
 import NotificationsHost from './components/NotificationsHost';
 import RouteErrorBoundary from './components/RouteErrorBoundary';
@@ -52,6 +53,7 @@ const SportfestBoard = lazy(() => import('./components/SportfestBoard'));
 const AdminSportfestPage = lazy(() => import('./pages/AdminSportfestPage'));
 const ContentEntriesPage = lazy(() => import('./pages/ContentEntriesPage'));
 const TasksPage = lazy(() => import('./pages/TasksPage'));
+const ChatPage = lazy(() => import('./pages/ChatPage'));
 const WhatsNewPage = lazy(() => import('./pages/WhatsNewPage'));
 const AdminRegistrationsPage = lazy(() => import('./pages/AdminRegistrationsPage'));
 const AdminAuditPage = lazy(() => import('./pages/AdminAuditPage'));
@@ -139,6 +141,7 @@ export default function App() {
         <Route path="/account/activities" element={<RouteErrorBoundary key="my-activities"><Suspense fallback={loading}><MyActivitiesPage /></Suspense></RouteErrorBoundary>} />
         <Route path="/account/content" element={<RouteErrorBoundary key="content"><Suspense fallback={loading}><ContentEntriesPage /></Suspense></RouteErrorBoundary>} />
         <Route path="/account/tasks" element={<RouteErrorBoundary key="tasks"><Suspense fallback={loading}><TasksPage /></Suspense></RouteErrorBoundary>} />
+        <Route path="/account/chat" element={<RouteErrorBoundary key="chat"><Suspense fallback={loading}><ChatPage /></Suspense></RouteErrorBoundary>} />
         <Route path="/account/whats-new" element={<RouteErrorBoundary key="whats-new"><Suspense fallback={loading}><WhatsNewPage /></Suspense></RouteErrorBoundary>} />
         <Route path="/help" element={<RouteErrorBoundary key="help"><Suspense fallback={loading}><HelpPage /></Suspense></RouteErrorBoundary>} />
         <Route path="/privacy" element={<RouteErrorBoundary key="privacy"><Suspense fallback={loading}><PrivacyPage /></Suspense></RouteErrorBoundary>} />
@@ -169,6 +172,7 @@ export default function App() {
       </Routes>
       <Footer />
       <NotificationsHost />
+      <ChatDockHost />
       <BottomNav />
     </>
   );
