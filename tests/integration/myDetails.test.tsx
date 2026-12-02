@@ -8,7 +8,7 @@ vi.mock('../../src/frontend/services/memberDetails', () => ({
   saveMyDetails: async (uid: string, d: unknown) => { saved.push([uid, d]); },
 }));
 
-vi.mock('../../src/frontend/services/profilePhoto', () => ({ myPhotoUrl: async () => '', savePhoto: async () => '', removePhoto: async () => undefined }));
+vi.mock('../../src/frontend/services/profilePhoto', () => ({ myPhoto: async () => ({ url: '', shared: false }), savePhoto: async () => ({ url: '', shared: true }), removePhoto: async () => undefined }));
 
 describe('my details', () => {
   it('loads saved details, nudges for an emergency contact, and saves batch and tribe', async () => {
