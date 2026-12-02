@@ -111,6 +111,15 @@ const STAT_FIELDS: [string, string][] = [
 ];
 const text = (v: unknown) => (typeof v === 'number' ? String(v) : str(v));
 
+// Multi-peak climbs: "Trilogy · Traverse" and each summit with its elevation.
+function routeStats(d: Doc): Stat[] {
+  const route = [str(d.peaksFormat), str(d.trailRoute)].filter(Boolean).join(' · ');
+  const peaks = (Array.isArray(d.mountains) ? d.mountains.map(record) : [])
+    .filter((m) => str(m.name))
+    .map((m) => (str(m.elevation) ? `${str(m.name)} (${str(m.elevation)} m)` : str(m.name)));
+  return [...(route ? [{ value: route, label: 'Route' }] : []), ...(peaks.length ? [{ value: peaks.join(', '), label: 'Mountains' }] : [])];
+}
+
 // One climb page (/climbs/:id). Drafts stay hidden; a cancelled climb still opens so shared links explain it.
 export function toClimbDetail(d: Doc, now: Date): ClimbDetail | null {
   if (str(d.status) === 'draft') return null;
@@ -122,7 +131,7 @@ export function toClimbDetail(d: Doc, now: Date): ClimbDetail | null {
     cancelled: !isPublic(d),
     cancellationReason: str(d.cancellationReason),
     description: str(d.description),
-    stats: climb.elevation ? [{ value: climb.elevation, label: 'Elevation' }, ...stats] : stats,
+    stats: [...routeStats(d), ...(climb.elevation ? [{ value: climb.elevation, label: 'Elevation' }] : []), ...stats],
     thingsToBring: strings(d.thingsToBring),
     features: str(d.features),
     waterNote: str(d.waterSourceNote),

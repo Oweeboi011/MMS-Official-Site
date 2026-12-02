@@ -18,7 +18,9 @@ export interface Field {
   columns?: Column[]; // records
   codec?: RecordsCodec; // records: stored shape <-> rows
   hint?: string;
-  upload?: 'poster'; // link: also an Upload button (public poster image)
+  upload?: 'poster' | 'photos'; // link: Upload button (public poster); lines: upload several photos
+  section?: string; // editor heading (with a divider) before the first field of each section
+  groupBy?: string; // records: rows grouped under this column (itinerary days)
 }
 
 export interface ListColumn { label: string; get: (doc: Doc) => string }
