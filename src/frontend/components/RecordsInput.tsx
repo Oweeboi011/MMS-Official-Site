@@ -7,6 +7,7 @@ interface Props {
   label: string;
   columns: Column[];
   groupBy?: string; // rows grouped under this column's value (itinerary days), renamed in the group heading
+  cards?: boolean; // each row a card of labelled fields (many columns, e.g. per-mountain stats)
   value: string; // rows as JSON (data/records.ts)
   disabled: boolean;
   onChange: (value: string) => void;
@@ -47,10 +48,37 @@ function GroupHead({ name, span, index, disabled, onRename, onAdd }: { name: str
   );
 }
 
+type CardsProps = Omit<Props, 'groupBy' | 'cards' | 'value' | 'onChange'> & { rows: RecordRow[]; set: (rows: RecordRow[]) => void };
+
+// One card per row, fields in the editor grid; the card is titled by its first column (e.g. the mountain's name).
+function Cards({ id, label, columns, rows, disabled, set }: CardsProps) {
+  const edit = (i: number, key: string, v: string | boolean) => set(rows.map((r, j) => (j === i ? { ...r, [key]: v } : r)));
+  return (
+    <div className="records" id={id} role="group" aria-label={label}>
+      {rows.map((row, i) => (
+        <fieldset key={i /* position is the identity */} className="editor-form">
+          <legend>{String(row[columns[0].key] || `Row ${i + 1}`)}</legend>
+          {columns.map((c) => (
+            <label key={c.key} className="editor-field">{c.label}{c.required ? ' *' : ''}
+              <Cell column={c} value={row[c.key] ?? ''} label={`${c.label}, row ${i + 1}`} disabled={disabled} onChange={(v) => edit(i, c.key, v)} />
+            </label>
+          ))}
+          <div className="records-actions">
+            {i > 0 && <button type="button" className="link-button" disabled={disabled} onClick={() => set([...rows.slice(0, i - 1), row, rows[i - 1], ...rows.slice(i + 1)])}>↑ Move up</button>}
+            <button type="button" className="link-button" disabled={disabled} onClick={() => set(rows.filter((_, j) => j !== i))}>Remove</button>
+          </div>
+        </fieldset>
+      ))}
+      <button type="button" className="chip" disabled={disabled} onClick={() => set([...rows, emptyRow(columns)])}>Add row</button>
+    </div>
+  );
+}
+
 // Rows of small inputs with add / remove / move up, for list fields (fees, routes, officers, itinerary).
-export default function RecordsInput({ id, label, columns, groupBy, value, disabled, onChange }: Props) {
+export default function RecordsInput({ id, label, columns, groupBy, cards, value, disabled, onChange }: Props) {
   const rows = rowsFromForm(value);
   const set = (next: RecordRow[]) => onChange(rowsToForm(next));
+  if (cards) return <Cards id={id} label={label} columns={columns} rows={rows} disabled={disabled} set={set} />;
   const edit = (i: number, key: string, v: string | boolean) => set(rows.map((r, j) => (j === i ? { ...r, [key]: v } : r)));
   const move = (i: number) => {
     const next = [...rows];

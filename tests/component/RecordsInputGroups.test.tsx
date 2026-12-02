@@ -34,3 +34,14 @@ describe('RecordsInput long text', () => {
     expect(screen.getByLabelText('Note, row 1').tagName).toBe('INPUT');
   });
 });
+
+describe('RecordsInput cards', () => {
+  it('shows each row as a card titled by its first column, with every field labelled', () => {
+    const cols = [{ key: 'name', label: 'Mountain' }, { key: 'difficulty', label: 'Difficulty' }];
+    const onChange = vi.fn();
+    render(<RecordsInput id="m" label="Mountains" columns={cols} cards value={rowsToForm([{ name: 'Mt. Tenglawan', difficulty: '7/9' }])} disabled={false} onChange={onChange} />);
+    expect(screen.getByRole('group', { name: 'Mt. Tenglawan' })).toBeInTheDocument();
+    fireEvent.change(screen.getByLabelText('Difficulty, row 1'), { target: { value: '6/9' } });
+    expect(rowsFromForm(onChange.mock.calls[0][0])[0].difficulty).toBe('6/9');
+  });
+});

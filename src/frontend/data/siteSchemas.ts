@@ -21,6 +21,7 @@ export interface Field {
   upload?: 'poster' | 'photos'; // link: Upload button (public poster); lines: upload several photos
   section?: string; // editor heading (with a divider) before the first field of each section
   groupBy?: string; // records: rows grouped under this column (itinerary days)
+  cards?: boolean; // records: each row as a card of labelled fields (many columns)
 }
 
 export interface ListColumn { label: string; get: (doc: Doc) => string }

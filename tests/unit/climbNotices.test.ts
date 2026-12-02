@@ -13,6 +13,7 @@ describe('per-climb announcements', () => {
 describe('route stats', () => {
   it('lists the route and each mountain first in At a glance', () => {
     const d = toClimbDetail({ title: 'Bakun Trilogy', status: 'open', peaksFormat: 'Trilogy', trailRoute: 'Traverse', mountains: [{ name: 'Mt. Tenglawan', elevation: '1,900' }, { name: 'Mt. Kabunian', elevation: '' }] }, new Date('2026-12-01'));
-    expect(d?.stats.slice(0, 2)).toEqual([{ value: 'Trilogy · Traverse', label: 'Route' }, { value: 'Mt. Tenglawan (1,900 m), Mt. Kabunian', label: 'Mountains' }]);
+    expect(d?.stats.slice(0, 2)).toEqual([{ value: 'Trilogy · Traverse', label: 'Route' }, { value: 'Mt. Tenglawan, Mt. Kabunian', label: 'Mountains' }]);
+    expect(d?.mountains[0]).toMatchObject({ name: 'Mt. Tenglawan', elevation: '1,900', difficulty: '' });
   });
 });
