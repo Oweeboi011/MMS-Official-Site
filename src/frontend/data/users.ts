@@ -10,4 +10,3 @@ export function addedByLabel(user: UserRow, all: UserRow[]): string {
   return who ? who.name || who.email : user.addedBy;
 }
 
-export const initials = (user: UserRow) => (user.name || user.email || '?').split(/[\s@.]+/).filter(Boolean).slice(0, 2).map((w) => w[0].toUpperCase()).join('');

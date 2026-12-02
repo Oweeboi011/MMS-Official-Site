@@ -5,6 +5,7 @@ import type { MyClimb } from '../../data/myClimbs';
 import { joinedLabel, type UserRow } from '../../data/users';
 import { updateProfile, userClimbs } from '../../services/users';
 import MemberRecord from '../MemberRecord';
+import MemberDetailsPanel from './MemberDetailsPanel';
 import Modal from '../Modal';
 import ProfilePhoto from '../ProfilePhoto';
 
@@ -58,6 +59,7 @@ export default function UserDetail({ user, self, addedBy, run, busy, onClose }: 
         {user.role === 'admin' && <div><dt>Can email members</dt><dd>{user.canEmailMembers ? 'Yes' : 'No'}</dd></div>}
       </dl>
       {user.role === 'admin' && <p className="climb-muted">Emailing every member is granted by the owner outside the app (tools/admin/grant-email-members).</p>}
+      <MemberDetailsPanel uid={user.uid} label={user.name || user.email} />
       <EditProfile key={user.uid + user.email + user.name} user={user} run={run} busy={busy} />
       <h3 className="fee-group">Climbs and activity</h3>
       <Climbs user={user} />
