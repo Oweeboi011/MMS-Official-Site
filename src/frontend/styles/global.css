@@ -815,6 +815,8 @@ abbr[title]:focus::after { content: " (" attr(title) ")"; font-weight: 400; } /*
 /* Receipt and GCash modals; the payments panel. */
 .modal-narrow { width: min(420px, calc(100vw - 32px)); }
 .modal-wide { width: min(1200px, calc(100vw - 32px)); max-height: 94vh; }
+.modal-wide .editor-form { max-width: none; grid-template-columns: repeat(auto-fill, minmax(min(100%, 260px), 1fr)); gap: 14px 20px; align-items: start; }
+.modal-wide .editor-form > :is(.editor-todo, .editor-actions, .editor-longText, .editor-lines, .editor-records, .poster-field) { grid-column: 1 / -1; }
 .receipt { display: grid; gap: 14px; }
 .receipt-meta { display: flex; align-items: center; justify-content: space-between; gap: 10px; margin: 0; }
 .receipt-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(140px, 1fr)); gap: 10px; margin: 0; }
@@ -909,7 +911,7 @@ a[target='_blank']:not([class])::after { content: ' ↗'; font-size: .85em; }
 .year-picker label, .admin-filterbar label, .finder label, .records label { font-weight: 800; }
 
 .year-picker { align-items: flex-end; }
-.year-picker select { color: var(--ink); }
+.year-picker select { min-width: 120px; color: var(--ink); }
 .more-climbs summary { margin-top: 12px; font-weight: 800; cursor: pointer; }
 
 input[type="file"] { padding: 8px 10px; }
@@ -1237,6 +1239,7 @@ h1:focus { outline: none; }
 .event-cover { display: block; height: 150px; background: linear-gradient(135deg, var(--k, var(--navy)), color-mix(in srgb, var(--k, var(--navy)) 55%, #000)); }
 .event-cover.has-poster { height: auto; background: #10161c; }
 .event-cover img { display: block; width: 100%; max-height: 62vh; object-fit: contain; }
+.event-cover.is-sample img { height: 150px; object-fit: cover; }
 .event-sheet { padding: 16px 22px 24px; }
 .event-when { margin: 0; color: var(--red); font-size: .82rem; font-weight: 850; letter-spacing: .03em; text-transform: uppercase; }
 .event-title { margin: 4px 0 2px; font-size: clamp(1.4rem, 4vw, 1.9rem); line-height: 1.15; overflow-wrap: anywhere; }
