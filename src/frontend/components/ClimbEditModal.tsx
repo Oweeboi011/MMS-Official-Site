@@ -1,12 +1,15 @@
+import { createPortal } from 'react-dom';
 import { climbsSpec } from '../data/climbSchema';
 import CollectionEditor from './CollectionEditor';
 import Modal from './Modal';
 
-// Admin "Edit climb" on the climb page: this climb's form only, in a modal. Saved → reload to show the changes.
+// Admin "Edit climb": this climb's form only, in a modal. Saved → reload to show the changes. Portalled so the
+// climb page's side-card styles don't reach it.
 export default function ClimbEditModal({ id, title, onClose }: { id: string; title: string; onClose: () => void }) {
-  return (
+  return createPortal(
     <Modal title={`Edit ${title}`} onClose={onClose}>
       <CollectionEditor spec={climbsSpec} initialId={id} only onSaved={() => window.location.reload()} />
-    </Modal>
+    </Modal>,
+    document.body,
   );
 }

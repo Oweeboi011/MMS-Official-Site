@@ -1,4 +1,5 @@
 import { emptyRow, rowsFromForm, rowsToForm, type Column, type RecordRow } from '../data/records';
+import AccountSelect from './admin/AccountSelect';
 
 interface Props {
   id: string;
@@ -11,6 +12,7 @@ interface Props {
 
 function Cell({ column, value, label, disabled, onChange }: { column: Column; value: string | boolean; label: string; disabled: boolean; onChange: (v: string | boolean) => void }) {
   if (column.kind === 'bool') return <input type="checkbox" aria-label={label} checked={value === true} disabled={disabled} onChange={(e) => onChange(e.target.checked)} />;
+  if (column.kind === 'account') return <AccountSelect label={label} value={String(value)} disabled={disabled} onChange={onChange} />;
   if (column.kind === 'select') {
     return (
       <select aria-label={label} value={String(value)} disabled={disabled} onChange={(e) => onChange(e.target.value)}>
