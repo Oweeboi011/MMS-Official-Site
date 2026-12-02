@@ -720,6 +720,7 @@ abbr[title]:focus::after { content: " (" attr(title) ")"; font-weight: 400; } /*
 /* Modal panel (notifications): a native <dialog>. */
 @media (max-width: 759px) { .nav-chat { display: none !important; } } /* phones: Chats is in the menu */
 .account-menu { position: relative; flex: none; }
+.account-menu > button { background: transparent; color: inherit; font-family: inherit; cursor: pointer; }
 .account-menu-list { position: absolute; right: 0; top: calc(100% + 8px); z-index: 60; min-width: 200px; margin: 0; padding: 6px; list-style: none; border: 1px solid var(--line); border-radius: 12px; background: var(--surface); box-shadow: 0 12px 30px rgba(16, 26, 36, .2); }
 .account-menu-list :is(a, button) { display: block; width: 100%; padding: 9px 12px; border: 0; border-radius: 8px; background: none; color: var(--ink); font: inherit; font-size: .9rem; font-weight: 700; text-align: left; cursor: pointer; }
 .account-menu-list :is(a, button):hover, .account-menu-list [aria-current] { background: var(--paper); }
