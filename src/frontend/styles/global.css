@@ -258,7 +258,6 @@ ul.climb-links { margin: 0 0 18px; padding: 0; list-style: none; }
 .admin-payments { list-style: none; margin: 6px 0 0; padding: 0; display: grid; gap: 4px; font-size: .85rem; }
 .admin-notes { display: grid; gap: 4px; margin-top: 6px; }
 .admin-notes textarea { width: 100%; min-width: 160px; }
-.admin-filters { display: flex; flex-wrap: wrap; gap: 8px 12px; align-items: center; margin-bottom: 12px; }
 .editor-todo { padding: 12px 16px; border-radius: 12px; background: rgba(214, 160, 40, .14); }
 .editor-todo ul { margin: 6px 0 0; padding-left: 18px; }
 .legal-page h2 { margin: 28px 0 8px; font-size: 1.2rem; }
@@ -653,11 +652,6 @@ abbr[title]:focus::after { content: " (" attr(title) ")"; font-weight: 400; } /*
 .fact-list div:first-child { border-top: 0; padding-top: 0; }
 .fact-list dt { flex: none; color: var(--muted); font-size: .86rem; font-weight: 700; white-space: nowrap; }
 .fact-list dd { margin: 0; color: var(--navy-ink); font-weight: 800; text-align: right; overflow-wrap: anywhere; }
-.fee-table { width: 100%; border-collapse: collapse; font-size: .88rem; }
-.fee-table th { padding: 0 0 6px; color: var(--muted); font-size: .72rem; font-weight: 800; letter-spacing: .06em; text-align: left; text-transform: uppercase; }
-.fee-table td { padding: 6px 8px 6px 0; border-top: 1px solid var(--line); vertical-align: top; }
-.fee-table td:nth-child(2) { font-weight: 800; color: var(--navy-ink); white-space: nowrap; }
-.fee-table td:nth-child(3) { color: var(--muted); font-size: .8rem; }
 .officer-list { list-style: none; margin: 0; padding: 0; display: grid; gap: 10px; }
 .officer-list li { display: grid; }
 .officer-list strong { color: var(--navy-ink); }
@@ -1260,6 +1254,7 @@ h1:focus { outline: none; }
 
 /* Group chat (/account/chat): Messenger layout. List left, conversation right; one at a time on phones. */
 .board-avatar.is-large { width: 40px; height: 40px; font-size: .85rem; }
+.officer-card .board-avatar { width: 96px; height: 96px; font-size: 1.6rem; }
 .chat { display: grid; grid-template-columns: 300px 1fr; height: min(72vh, 760px); min-height: 460px; overflow: hidden; border: 1px solid var(--line); border-radius: 20px; background: var(--surface); }
 .chat-side { display: flex; flex-direction: column; min-height: 0; border-right: 1px solid var(--line); }
 .chat-side-head { display: flex; align-items: center; justify-content: space-between; gap: 8px; padding: 14px 16px; }
