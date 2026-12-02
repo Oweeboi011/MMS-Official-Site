@@ -56,7 +56,11 @@ export default function ActivityCalendar({ events }: { events: CalendarEvent[] }
         ) : <p>Select a day to see its activities.</p>}
       </div>
       <h3 className="cal-heading">Timeline</h3>
-      <ActivityTimeline events={events} today={today} onOpen={setOpen} />
+      {/* Repeats the calendar as one long list (~5,000 px on a phone), so it opens on request. */}
+      <details className="cal-timeline">
+        <summary>Show all {events.length} activities</summary>
+        <ActivityTimeline events={events} today={today} onOpen={setOpen} />
+      </details>
       {open && <EventDetails event={open} rsvps={isPast(open, today) || open.climbId ? null : rsvps} canEdit={rsvps.signedIn && !open.climbId /* the editor checks the real rights */} canRemove={rsvps.admin && !open.climbId} onClose={close} />}
     </>
   );

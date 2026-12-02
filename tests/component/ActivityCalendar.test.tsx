@@ -58,6 +58,7 @@ describe('ActivityCalendar', () => {
   it('shows the timeline in date order, with finished ones marked and the next one flagged', () => {
     render(<ActivityCalendar events={events} />);
     const timeline = screen.getByRole('heading', { name: 'Timeline' }).nextElementSibling as HTMLElement;
+    expect(timeline).not.toHaveAttribute('open'); // one long list: opens on request
     const items = within(timeline).getAllByRole('listitem');
     expect(items.map((li) => li.querySelector('strong')?.textContent)).toEqual(['Mt. Marami open climb', 'Wilderness First Aid', 'Mt. Kinabalu']);
     expect(within(items[0]).getByText('Done')).toBeInTheDocument();

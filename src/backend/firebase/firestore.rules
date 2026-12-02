@@ -26,6 +26,13 @@ service cloud.firestore {
     function groupsAreValid(d) {
       return !('groups' in d) || (d.groups is list && d.groups.hasOnly(['bot', 'execom', 'tcom']));
     }
+    // MMS membership (admins only): guests carry no stage or year.
+    function membershipIsValid(d) {
+      return d.get('accountType', '') in ['', 'member', 'guest'] &&
+        d.get('membershipStage', '') in ['', 'trainee', 'probationary', 'full'] &&
+        (d.get('memberSince', null) == null || (d.memberSince is int && d.memberSince >= 1994 && d.memberSince <= request.time.year())) &&
+        (d.get('accountType', '') != 'guest' || (d.get('membershipStage', '') == '' && d.get('memberSince', null) == null));
+    }
     // ADR 0010: admins, BOT and ExeCom review every page; TCom handles its own pages.
     function isContentReviewer() {
       return isAdmin() || hasGroup('bot') || hasGroup('execom');
@@ -85,7 +92,7 @@ service cloud.firestore {
     match /users/{userId} {
       allow read: if isAdmin() || isOwner(userId);
       allow create: if isOwner(userId) && request.resource.data.role == 'member' &&
-        !('canEmailMembers' in request.resource.data) && !('groups' in request.resource.data);
+        !request.resource.data.keys().hasAny(['canEmailMembers', 'groups', 'accountType', 'membershipStage', 'memberSince']);
       // Owners may maintain their own profile but never their own role —
       // `create` pins it to 'member', and without this an update could hand
       // the whole admin surface to anyone with a browser console.
@@ -94,9 +101,9 @@ service cloud.firestore {
       // The project owner sets it: tools/admin/grant-email-members.mjs.
       // createdAt is fixed for life: it orders the all-member email send.
       // Groups: admins and BOT set them; BOT may touch nothing else.
-      allow update: if (isAdmin() && !affected().hasAny(['canEmailMembers', 'createdAt']) && groupsAreValid(request.resource.data)) ||
+      allow update: if (isAdmin() && !affected().hasAny(['canEmailMembers', 'createdAt']) && groupsAreValid(request.resource.data) && membershipIsValid(request.resource.data)) ||
         (hasGroup('bot') && affected().hasOnly(['groups', 'updatedAt']) && groupsAreValid(request.resource.data)) ||
-        (isOwner(userId) && !affected().hasAny(['role', 'groups', 'canEmailMembers', 'createdAt']));
+        (isOwner(userId) && !affected().hasAny(['role', 'groups', 'canEmailMembers', 'createdAt', 'accountType', 'membershipStage', 'memberSince']));
       allow delete: if isAdmin();
     }
 
@@ -565,6 +572,15 @@ service cloud.firestore {
       // this data must live in its own doc rather than on the climb itself).
       allow read: if isAdmin() || isRegisteredFor(climbId);
       allow write: if isAdmin();
+    }
+
+    match /climbContacts/{climbId} {
+      // Guides, LGU, homestays, transport per climb, reused on later climbs to the same mountain.
+      // Third parties' numbers: admins only, never on the public climb doc.
+      allow read, delete: if isAdmin();
+      allow create, update: if isAdmin() && request.resource.data.keys().hasOnly(['title', 'contacts', 'updatedAt']) &&
+        request.resource.data.title is string && request.resource.data.title.size() <= 200 &&
+        request.resource.data.contacts is list && request.resource.data.contacts.size() <= 50;
     }
 
     match /climbExpenses/{climbId} {

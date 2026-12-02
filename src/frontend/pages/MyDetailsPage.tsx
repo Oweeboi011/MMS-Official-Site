@@ -32,7 +32,7 @@ function Choice({ id, label, value, options, onChange }: { id: string; label: st
 function Record({ account }: { account: Account }) {
   const [rows, setRows] = useState<MyClimb[] | null>(null);
   useEffect(() => { myRegistrations(account.uid).then(setRows, () => setRows([])); }, [account.uid]);
-  return <section className="register-section" aria-label="Your MMS record"><MemberRecord role={account.role} groups={account.groups ?? []} rows={rows} /></section>;
+  return <section className="register-section" aria-label="Your MMS record"><MemberRecord role={account.role} groups={account.groups ?? []} membership={account.membership} rows={rows} /></section>;
 }
 
 function Form({ uid, email }: { uid: string; email: string }) {

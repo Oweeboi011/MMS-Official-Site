@@ -35,6 +35,7 @@ describe('mountains page', () => {
   it('keeps the static table when the database has no peaks yet', () => {
     const blocks = [{ type: 'table' as const, columns: ['#', 'Mountain'], rows: [['1', 'x']] }];
     expect(mountainBlocks(blocks, { mountains: [], climbs: [] }, now)).toBe(blocks);
+    expect(mountainBlocks(blocks, undefined, now)).toBe(blocks); // empty collection: the loader returns []
     expect(mountainBlocks(blocks, { mountains: [{ name: 'Mt. Apo', rank: 1, elevationM: 2954 }], climbs: [] }, now)[0]).toMatchObject({ eyebrow: 'Top 1' });
   });
 });
