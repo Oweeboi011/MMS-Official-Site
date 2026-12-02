@@ -663,7 +663,7 @@ abbr[title]:focus::after { content: " (" attr(title) ")"; font-weight: 400; } /*
 .officer-list button, .officer-card { display: flex; align-items: center; gap: 10px; text-align: left; }
 .officer-list span { color: var(--muted); font-size: .85rem; }
 .aside-card .share-climb { margin: 0; }
-.aside-card .share-label { display: block; margin-bottom: 10px; color: var(--muted); font-size: .74rem; font-weight: 850; letter-spacing: .12em; text-transform: uppercase; }
+.aside-card .share-label { flex-basis: 100%; margin: 0; color: var(--muted); font-size: .74rem; font-weight: 850; letter-spacing: .12em; text-transform: uppercase; }
 
 /* Admin home */
 .admin-jump { margin: 0 0 24px; font-weight: 700; }
