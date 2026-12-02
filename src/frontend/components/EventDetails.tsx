@@ -8,7 +8,8 @@ import { downloadIcs } from '../lib/downloadIcs';
 import type { CalendarEvent } from '../lib/monthGrid';
 import type { EventRsvps } from '../services/useEventRsvps';
 import { useSiteSettings } from '../services/useSiteData';
-import { kindClass } from './CalendarGrid';
+import { asset } from '../lib/asset';
+import { samplePoster } from '../data/samplePoster';
 import EventShare from './EventShare';
 import Modal from './Modal';
 import EventRemove from './EventRemove';
@@ -37,7 +38,7 @@ function Row({ icon, children }: { icon: keyof typeof ICONS; children: ReactNode
 }
 
 function Cover({ event }: { event: CalendarEvent }) {
-  if (!event.poster) return <div className={`event-cover ${kindClass(event.kind)}`} aria-hidden="true" />;
+  if (!event.poster) return <div className="event-cover is-sample" aria-hidden="true"><img src={asset(samplePoster(event.kind, event.title))} alt="" /></div>;
   return (
     <a className="event-cover has-poster" href={event.poster} target="_blank" rel="noopener noreferrer" aria-label={`Open the poster for ${event.title} (opens in new tab)`}>
       <img src={event.poster} alt={`Poster: ${event.title}`} />
