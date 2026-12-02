@@ -1,5 +1,5 @@
 import type { Plugin } from 'vite';
-import { programPages } from '../src/frontend/data/pages.ts';
+import { programPages } from '../src/frontend/data/programPages.ts';
 import { sectionPath, sitemap, subpagePath } from '../src/frontend/data/sitemap.ts';
 import { SITE_ORIGIN } from '../src/frontend/lib/siteUrl.ts';
 

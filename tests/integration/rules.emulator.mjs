@@ -300,6 +300,7 @@ await no("member cannot add a faq", () => m1().collection("faqs").add({ q: "Q", 
 await ok("guest reads program pages", () => anon().collection("programPages").get());
 await ok("admin adds a program page", () => admin().collection("programPages").add({ slug: "bmcm", intro: "New intro", facts: [{ value: "6", label: "Months" }] }));
 await no("member cannot add a program page", () => m1().collection("programPages").add({ slug: "bmcm" }));
+await ok("admin edits a training program page", () => admin().collection("programPages").add({ slug: "first-aid", intro: "Updated" }));
 await no("reject unknown program slug", () => admin().collection("programPages").add({ slug: "nope" }));
 await no("reject an extra field on a program page", () => admin().collection("programPages").add({ slug: "sart", secret: "x" }));
 await no("reject faq without order", () => admin().collection("faqs").add({ q: "Q", a: "A" }));
@@ -359,6 +360,8 @@ await no("ExeCom cannot change groups", () => as("exec1").doc("users/m2").update
 await seed();
 await ok("TCom submits a trails entry", () => as("tcom1").collection("contentEntries").add(entry("tcom1", "trails")));
 await ok("TCom publishes its own calendar entry", () => as("tcom1").collection("contentEntries").add(entry("tcom1", "calendar", { status: "published" })));
+await ok("TCom tags a calendar event with a training course", () => as("tcom1").collection("contentEntries").add(entry("tcom1", "calendar", { data: { date: "2026-12-06", kind: "training", course: "first-aid" } })));
+await no("reject an over-long training course", () => as("tcom1").collection("contentEntries").add(entry("tcom1", "calendar", { data: { date: "2026-12-06", course: "x".repeat(21) } })));
 await no("TCom cannot submit membership", () => as("tcom1").collection("contentEntries").add(entry("tcom1", "membership")));
 await no("TCom cannot submit as someone else", () => as("tcom1").collection("contentEntries").add(entry("bot1", "calendar")));
 await ok("ExeCom submits membership", () => as("exec1").collection("contentEntries").add(entry("exec1", "membership")));

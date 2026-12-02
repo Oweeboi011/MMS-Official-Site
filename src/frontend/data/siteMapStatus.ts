@@ -1,4 +1,4 @@
-import { programPages } from './pages';
+import { programPages } from './programPages';
 import { sitemap, subpagePath } from './sitemap';
 
 // Admin site map: every page, whether it shows real content, and what an officer still has to supply.

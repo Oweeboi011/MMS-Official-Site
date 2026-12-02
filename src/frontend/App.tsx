@@ -29,7 +29,7 @@ import ProgramPage from './pages/ProgramPage';
 import AnnouncementsPage from './pages/AnnouncementsPage';
 import SurveysPage from './pages/SurveysPage';
 import SectionPage from './pages/SectionPage';
-import { programPages } from './data/pages';
+import { bmcPage, openClimbsPage, outreachPage, sartPage } from './data/pages';
 import ParamRedirect from './components/ParamRedirect';
 import { legacyRedirects, sectionPath, sitemap, subpagePath } from './data/sitemap';
 
@@ -69,13 +69,16 @@ const SubPage = lazyPage(() => import('./pages/SubPage'));
 const SearchPage = lazyPage(() => import('./pages/SearchPage'));
 const CreditsPage = lazyPage(() => import('./pages/CreditsPage'));
 const NotFoundPage = lazyPage(() => import('./pages/NotFoundPage'));
+const TrainingPage = lazyPage(() => import('./pages/TrainingPage'));
+const TrainingSessions = lazyPage(() => import('./components/TrainingSessions'));
 
 // Subpages with their own full page layout.
 const programExtras: Record<string, ReactNode> = {
   '/activities/open-climbs': <><ClimbFinder /><OpenClimbs /></>,
+  '/training/bmcm': <Suspense fallback={null}><TrainingSessions course="bmcm" /></Suspense>,
 };
 const fullPages: Record<string, ReactNode> = {
-  ...Object.fromEntries(programPages.map((p) => [p.path, <ProgramPage key={p.path} page={p}>{programExtras[p.path]}</ProgramPage>])),
+  ...Object.fromEntries([bmcPage, openClimbsPage, outreachPage, sartPage].map((p) => [p.path, <ProgramPage key={p.path} page={p}>{programExtras[p.path]}</ProgramPage>])),
   '/media/news': <AnnouncementsPage />,
 };
 
@@ -123,8 +126,9 @@ export default function App() {
         {sitemap.flatMap((section) =>
           section.pages.map((page) => {
             const path = subpagePath(section, page);
-            const element = fullPages[path]
-              ? <>{fullPages[path]}<RelatedPages section={section} page={page} /></>
+            const body = fullPages[path] ?? (section.slug === 'training' && <Suspense fallback={loading}><TrainingPage path={path} /></Suspense>);
+            const element = body
+              ? <>{body}<RelatedPages section={section} page={page} /></>
               : <Suspense fallback={loading}><SubPage section={section} page={page}>{pageBodies[path]}</SubPage></Suspense>;
             return <Route key={path} path={path} element={element} />;
           }),

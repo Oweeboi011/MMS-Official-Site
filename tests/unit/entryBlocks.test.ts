@@ -50,6 +50,12 @@ describe('entryBlocks', () => {
     expect(events.find((e) => e.title === 'Q')?.poster).toBeUndefined();
   });
 
+  it('carries the training course onto the event and into a new entry made from a sample', () => {
+    const [block] = entryBlocks('/activities/calendar', [{ title: 'BLS', data: { date: '2026-12-06', kind: 'training', course: 'first-aid' } }]);
+    expect((block as { events: { course?: string }[] }).events[0].course).toBe('first-aid');
+    expect(eventDraft({ start: '2026-12-06', title: 'BLS', kind: 'Training', course: 'first-aid' }).data).toEqual({ date: '2026-12-06', kind: 'training', course: 'first-aid' });
+  });
+
   it('fills a new calendar entry from a sample event, known fields only', () => {
     expect(eventDraft({ start: '2026-12-12', end: '2026-12-13', title: 'Nasugbu Trilogy', detail: 'Members' }))
       .toEqual({ page: 'calendar', title: 'Nasugbu Trilogy', data: { date: '2026-12-12', endDate: '2026-12-13', place: 'Members' } });
