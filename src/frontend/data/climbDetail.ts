@@ -38,6 +38,8 @@ export interface ClimbDetail extends ScheduleClimb {
   cancelled: boolean;
   cancellationReason: string;
   description: string;
+  courseDetails: string; // training climbs: what trainees will do
+  expectations: string; // training climbs: what is expected of them
   stats: Stat[];
   thingsToBring: string[]; // empty → default packing list
   features: string;
@@ -136,6 +138,8 @@ export function toClimbDetail(d: Doc, now: Date): ClimbDetail | null {
     cancelled: !isPublic(d),
     cancellationReason: str(d.cancellationReason),
     description: str(d.description),
+    courseDetails: str(d.courseDetails),
+    expectations: str(d.traineeExpectations),
     stats: [...routeStats(d), ...(climb.elevation ? [{ value: climb.elevation, label: 'Elevation' }] : []), ...stats],
     mountains: mountainsOf(d),
     thingsToBring: strings(d.thingsToBring),

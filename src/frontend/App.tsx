@@ -72,11 +72,13 @@ const CreditsPage = lazyPage(() => import('./pages/CreditsPage'));
 const NotFoundPage = lazyPage(() => import('./pages/NotFoundPage'));
 const TrainingPage = lazyPage(() => import('./pages/TrainingPage'));
 const TrainingSessions = lazyPage(() => import('./components/TrainingSessions'));
+const TrainingClimbs = lazyPage(() => import('./components/TrainingClimbs'));
+const TrainingSessionPage = lazyPage(() => import('./pages/TrainingSessionPage'));
 
 // Subpages with their own full page layout.
 const programExtras: Record<string, ReactNode> = {
   '/activities/open-climbs': <><ClimbFinder /><OpenClimbs /></>,
-  '/training/bmcm': <Suspense fallback={null}><TrainingSessions course="bmcm" /></Suspense>,
+  '/training/bmcm': <Suspense fallback={null}><TrainingSessions course="bmcm" /><TrainingClimbs /></Suspense>,
 };
 const fullPages: Record<string, ReactNode> = {
   ...Object.fromEntries([bmcPage, openClimbsPage, outreachPage, sartPage].map((p) => [p.path, <ProgramPage key={p.path} page={p}>{programExtras[p.path]}</ProgramPage>])),
@@ -163,6 +165,7 @@ export default function App() {
         <Route path="/waiver/:regId" element={<ParamRedirect to="/account/climbs/:regId/waiver" />} />
         <Route path="/account/sign-in" element={<RouteErrorBoundary key="sign-in"><Suspense fallback={loading}><SignInPage /></Suspense></RouteErrorBoundary>} />
         <Route path="/climbs/:id/register" element={<RouteErrorBoundary key="register"><Suspense fallback={loading}><RegisterPage /></Suspense></RouteErrorBoundary>} />
+        <Route path="/training/sessions/:id" element={<RouteErrorBoundary key="session"><Suspense fallback={loading}><TrainingSessionPage /></Suspense></RouteErrorBoundary>} />
         <Route path="/climbs/:id" element={<RouteErrorBoundary key="climb"><Suspense fallback={loading}><ClimbPage /></Suspense></RouteErrorBoundary>} />
         <Route path="/account/climbs/:regId/waiver" element={<RouteErrorBoundary key="waiver"><Suspense fallback={loading}><WaiverPrintPage /></Suspense></RouteErrorBoundary>} />
         <Route path="/account/climbs" element={<RouteErrorBoundary key="my-climbs"><Suspense fallback={loading}><MyClimbsPage /></Suspense></RouteErrorBoundary>} />

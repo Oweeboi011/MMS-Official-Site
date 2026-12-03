@@ -1,5 +1,5 @@
 import type { Doc } from '../lib/firestoreRest';
-import { toClimb, type ScheduleClimb } from './climbs';
+import { isTraining, toClimb, type ScheduleClimb } from './climbs';
 import type { ContentBlock } from './subpages';
 
 // /explore/mountains from the `mountains` collection (refreshMountains, weekly from Wikipedia) plus MMS's own climbs.
@@ -35,7 +35,7 @@ type Ratings = Map<string, { type: string; trailClass: string }>;
 export const ratingsFrom = (rows: string[][]): Ratings => new Map(rows.map((r) => [coreName(r[1] ?? ''), { type: r[4] ?? '', trailClass: r[5] ?? '' }]));
 
 export function mountainRows(page: MountainPage, now: Date, known: Ratings = new Map()): string[][] {
-  const climbs = page.climbs.map((d) => toClimb(d, now)).filter((c): c is ScheduleClimb => c !== null);
+  const climbs = page.climbs.map((d) => toClimb(d, now)).filter((c): c is ScheduleClimb => c !== null && !isTraining(c)); // guests can't join training
   return page.mountains
     .filter((m) => typeof m.rank === 'number' && str(m.name))
     .sort((a, b) => (a.rank as number) - (b.rank as number))

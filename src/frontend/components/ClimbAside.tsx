@@ -1,3 +1,4 @@
+import { isTraining } from '../data/climbs';
 import { lazy, Suspense, useState, useSyncExternalStore } from 'react';
 import { Link } from 'react-router-dom';
 import { dueLabel, type ClimbDetail } from '../data/climbDetail';
@@ -108,7 +109,7 @@ function Fees({ climb }: { climb: ClimbDetail }) {
       <h2 id="fees-title">Fees</h2>
       {climb.feeItems.length ? <FeeSchedule items={climb.feeItems} /> : <p className="climb-muted">Fees will be posted soon.</p>}
       <p className="fee-due"><strong>Payment due by:</strong> {climb.paymentDue ? dueLabel(climb.paymentDue) : 'to be announced'}</p>
-      {climb.feeItems.length > 0 && <p className="fee-help">Not sure if you’re a member or a guest? <Link to="/activities/open-climbs/guide">Read the guide</Link>.</p>}
+      {climb.feeItems.length > 0 && !isTraining(climb) && <p className="fee-help">Not sure if you’re a member or a guest? <Link to="/activities/open-climbs/guide">Read the guide</Link>.</p>}
     </section>
   );
 }

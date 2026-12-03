@@ -6,7 +6,7 @@ import {
   applyProgramPage, committeesBlocks, committeesPath, currentExecom, glossaryBlocks, glossaryPath, leadershipBlocks, leadershipPath, pendingSettings, sampleSettings, storiesBlocks, storiesPath, toAnnouncement, toFaqs, toGallery, toGlossaryEntries, toSettings, toSurveys, toVideos,
   type SiteSettings,
 } from '../data/liveContent';
-import { climbEvents, splitSchedule, toClimb, type ScheduleClimb } from '../data/climbs';
+import { climbEvents, isTraining, splitSchedule, toClimb, type ScheduleClimb } from '../data/climbs';
 import type { ProgramPageData } from '../data/pages';
 import type { ContentBlock } from '../data/subpages';
 import type { Doc } from '../lib/firestoreRest';
@@ -105,21 +105,24 @@ export interface ClimbSchedule {
 
 const sampleSchedule: ClimbSchedule = { upcoming: openClimbs.map((c) => ({ ...c, over: false })), completed: [], loading: false };
 
-// year = null: this year's schedule (sample until climbs exist). A past year: its completed climbs, never sample.
-export function useClimbSchedule(year: number | null): ClimbSchedule {
+const KINDS = { open: (c: ScheduleClimb) => !isTraining(c), training: isTraining, all: () => true };
+
+// year = null: this year (sample until climbs exist); a past year: its completed climbs. `kind`: Open Climbs leave
+// training (BMCM) climbs out, the BMCM page lists only those, calendar and search show all.
+export function useClimbSchedule(year: number | null, kind: keyof typeof KINDS = 'open'): ClimbSchedule {
   const now = new Date();
   const thisYear = manilaYear(now);
   const docs = useLoaded(climbsLoader(year ?? thisYear, year !== null));
   if (docs === undefined) return { upcoming: [], completed: [], loading: true };
-  if (!docs?.length && year === null) return sampleSchedule;
-  const climbs = (docs ?? []).flatMap((d) => toClimb(d, now) ?? []);
+  if (!docs?.length && year === null) return kind === 'training' ? { upcoming: [], completed: [], loading: false } : sampleSchedule;
+  const climbs = (docs ?? []).flatMap((d) => toClimb(d, now) ?? []).filter(KINDS[kind]);
   const { upcoming, completed } = splitSchedule(climbs, year ?? thisYear);
   return { upcoming: year === null ? upcoming : [], completed, loading: false };
 }
 
 // The calendar's events plus this year's Open Climbs (live only; the sample climbs have no dates).
 export function useCalendarEvents(events: CalendarEvent[]): CalendarEvent[] {
-  const { upcoming, completed } = useClimbSchedule(null);
+  const { upcoming, completed } = useClimbSchedule(null, 'all');
   return withClimbEvents(events, climbEvents([...completed, ...upcoming]));
 }
 

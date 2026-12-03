@@ -57,6 +57,18 @@ describe('pages read site content from Firestore', () => {
     expect(screen.getAllByText('Mt. Kinabalu').length).toBeGreaterThan(0); // other planned events stay
   });
 
+  it('links a published training session to its own page with course details', async () => {
+    const day = new Date(Date.now() + 5 * 86400_000).toISOString().slice(0, 10);
+    live.entries = [{ id: 'e1', title: 'Rope work', data: { date: day, kind: 'training', course: 'bmcm', place: 'Marikina wall', activities: 'Knots and belay', expectations: 'Be on time', needs: 'Harness\nGloves' } }];
+    renderAt('/training/bmcm');
+    expect(await screen.findByRole('link', { name: 'Rope work' })).toHaveAttribute('href', '/training/sessions/e1');
+    renderAt('/training/sessions/e1');
+    expect(await screen.findByRole('heading', { level: 1, name: 'Rope work' })).toBeInTheDocument();
+    expect(screen.getByText('Knots and belay')).toBeInTheDocument();
+    expect(screen.getByText('Gloves')).toBeInTheDocument();
+    expect(screen.getByRole('link', { name: 'All BMCM sessions' })).toHaveAttribute('href', '/training/bmcm');
+  });
+
   it('shows published video entries on a page that has no sample content', async () => {
     live.entries = [{ title: 'Pulag highlights', data: { kind: 'video', url: 'https://youtu.be/x' } }];
     renderAt('/media/videos');
@@ -115,6 +127,20 @@ describe('pages read site content from Firestore', () => {
       expect(screen.getByRole('heading', { name: 'Live Done' })).toBeInTheDocument();
       expect(screen.queryByText('Live Draft')).not.toBeInTheDocument();
       expect(screen.queryByText('Live Cancelled')).not.toBeInTheDocument();
+    });
+
+    it('lists training (BMCM) climbs on the BMCM page, not on Open Climbs', async () => {
+      live.climbs = [
+        { id: 'a', title: 'Live Open', status: 'open', type: 'minor', startDate: at(10) },
+        { id: 't', title: 'Live Training', status: 'open', type: 'training', startDate: at(12) },
+      ];
+      renderAt('/activities/open-climbs');
+      expect(await screen.findByRole('heading', { name: 'Live Open' })).toBeInTheDocument();
+      expect(screen.queryByText('Live Training')).not.toBeInTheDocument();
+      renderAt('/training/bmcm');
+      const list = (await screen.findByRole('heading', { name: 'Training climbs.' })).closest('section')!;
+      expect(await within(list).findByRole('heading', { name: 'Live Training' })).toBeInTheDocument();
+      expect(within(list).queryByText('Live Open')).not.toBeInTheDocument();
     });
 
     it('shows a past year without sample climbs', async () => {
