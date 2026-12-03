@@ -7,8 +7,14 @@ export interface RsvpTally { going: number; interested: number; mine: RsvpStatus
 
 const slug = (s: string) => s.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '').slice(0, 80) || 'event';
 
+// BMCM activities and training climbs take MMS members only; the id carries 'm--' so the rules can tell.
+type EventLike = Pick<CalendarEvent, 'start' | 'title'> & Partial<Pick<CalendarEvent, 'course' | 'kind' | 'climbId'>>;
+const MEMBERS = 'm--'; // a slug never holds '--', so no title can fake it
+export const membersOnly = (e: Partial<Pick<CalendarEvent, 'course' | 'kind' | 'climbId'>>) => e.course === 'bmcm' || (Boolean(e.climbId) && e.kind === 'Training');
+export const isMembersOnlyId = (id: string) => id.slice(11).startsWith(MEMBERS);
+
 // Stable while the date and title stay the same; the rules check this exact shape.
-export const eventId = (e: Pick<CalendarEvent, 'start' | 'title'>) => `${e.start}-${slug(e.title)}`;
+export const eventId = (e: EventLike) => `${e.start}-${membersOnly(e) ? MEMBERS : ''}${slug(e.title)}`;
 export const rsvpDocId = (id: string, uid: string) => `${id}__${uid}`;
 
 export const isRsvpStatus = (v: unknown): v is RsvpStatus => v === 'going' || v === 'interested';

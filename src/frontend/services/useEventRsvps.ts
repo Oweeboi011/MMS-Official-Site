@@ -6,30 +6,33 @@ import { firebaseConfigured } from './firebaseEnv';
 export interface EventRsvps {
   signedIn: boolean;
   admin: boolean;
+  member?: boolean; // account type Member: may answer members-only activities
   error: string;
   tally: (eventId: string) => RsvpTally;
   press: (eventId: string, status: RsvpStatus) => void;
 }
 
+const NOBODY = { uid: null, admin: false, member: false };
+
 // The calendar is a public page: the Firebase SDK loads only for people the header already thinks are signed in.
-function useSignedIn(): { uid: string | null; admin: boolean } {
+function useSignedIn(): { uid: string | null; admin: boolean; member: boolean } {
   const hinted = useSyncExternalStore(subscribeSignedInHint, readSignedInHint, () => false);
-  const [who, setWho] = useState<{ uid: string | null; admin: boolean }>({ uid: null, admin: false });
+  const [who, setWho] = useState<{ uid: string | null; admin: boolean; member: boolean }>(NOBODY);
   useEffect(() => {
     if (!hinted || !firebaseConfigured) return undefined;
     let live = true;
     let stop: (() => void) | undefined;
     void import('./auth').then(({ watchAccount }) => {
-      if (live) stop = watchAccount((a) => setWho({ uid: a?.uid ?? null, admin: a?.role === 'admin' }), () => setWho({ uid: null, admin: false }));
+      if (live) stop = watchAccount((a) => setWho({ uid: a?.uid ?? null, admin: a?.role === 'admin', member: a?.membership?.accountType === 'member' }), () => setWho(NOBODY));
     });
     return () => { live = false; stop?.(); };
   }, [hinted]);
-  return hinted ? who : { uid: null, admin: false };
+  return hinted ? who : NOBODY;
 }
 
 // Signed-in members see counts and can answer; everyone else gets a sign-in prompt (the rules need an account).
 export function useEventRsvps(eventIds: readonly string[]): EventRsvps {
-  const { uid, admin } = useSignedIn();
+  const { uid, admin, member } = useSignedIn();
   const [rsvps, setRsvps] = useState<Rsvp[]>([]);
   const [error, setError] = useState('');
   const key = eventIds.join('|');
@@ -53,5 +56,5 @@ export function useEventRsvps(eventIds: readonly string[]): EventRsvps {
     import('./eventRsvps').then((m) => m.saveRsvp(uid, id, next)).catch(() => { put(was); setError('Could not save. Try again.'); });
   }, [rsvps, uid]);
 
-  return { signedIn: Boolean(uid), admin: Boolean(uid) && admin, error, tally, press };
+  return { signedIn: Boolean(uid), admin: Boolean(uid) && admin, member: Boolean(uid) && member, error, tally, press };
 }

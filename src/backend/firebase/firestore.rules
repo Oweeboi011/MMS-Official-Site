@@ -229,7 +229,9 @@ service cloud.firestore {
       allow read: if isSignedIn();
       allow create, update: if isSignedIn() && request.resource.data.keys().hasOnly(['eventId', 'uid', 'status', 'updatedAt']) &&
         request.resource.data.uid == request.auth.uid && request.resource.data.status in ['going', 'interested'] &&
-        request.resource.data.eventId is string && request.resource.data.eventId.matches('^[0-9]{4}-[0-9]{2}-[0-9]{2}-[a-z0-9-]{1,80}$') &&
+        request.resource.data.eventId is string && request.resource.data.eventId.matches('^[0-9]{4}-[0-9]{2}-[0-9]{2}-(m--)?[a-z0-9-]{1,80}$') &&
+        // BMCM activities and training climbs ('m--' ids): MMS members only.
+        (!request.resource.data.eventId.matches('^[0-9]{4}-[0-9]{2}-[0-9]{2}-m--.*') || isMemberAccount() || isAdmin()) &&
         rsvpId == request.resource.data.eventId + '__' + request.auth.uid && request.resource.data.updatedAt == request.time;
       allow delete: if isSignedIn() && (resource.data.uid == request.auth.uid || isAdmin());
     }
