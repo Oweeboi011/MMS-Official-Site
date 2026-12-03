@@ -1,6 +1,6 @@
 import { lazy, Suspense, useState, type ReactNode } from 'react';
 import { Link } from 'react-router-dom';
-import { eventPath } from '../data/trainingSessions';
+import { eventPath } from '../data/eventPaths';
 import { membershipEmail as SAMPLE_EMAIL } from '../data/content';
 import { calendarFileName, eventCalendar } from '../data/calendar';
 import { dateLabel } from '../data/entryBlocks';
@@ -70,6 +70,7 @@ interface Props { event: CalendarEvent; rsvps: EventRsvps | null; canEdit?: bool
 
 // Every event has a page: a climb's, a training session's or any other event's.
 function PageLink({ event }: { event: CalendarEvent }) {
+  if (event.removed) return null;
   let label = 'View event page';
   if (event.climbId) label = 'View climb and sign up';
   else if (event.course) label = 'View training page';

@@ -7,10 +7,11 @@ import ContentBlocks from './ContentBlocks';
 const CALENDAR = '/activities/calendar';
 
 // The course's next sessions (and, with `season`, its whole season) from the live calendar, each linking to its page.
-export default function TrainingSessions({ course, season = false }: { course: string; season?: boolean }) {
+// season: the course's name for the season table (BMC); omit for the next sessions only.
+export default function TrainingSessions({ course, season }: { course: string; season?: string }) {
   const blocks = useLiveBlocks(CALENDAR, subpageContent[CALENDAR]);
   if (!blocks) return null;
   const events = blocks.flatMap((b) => (b.type === 'calendar' ? b.events : []));
   const today = manilaDay(new Date());
-  return <ContentBlocks blocks={[...sessionsBlocks(upcomingSessions(events, course, today)), ...(season ? seasonBlock(seasonSessions(events, course, today)) : [])]} />;
+  return <ContentBlocks blocks={[...sessionsBlocks(upcomingSessions(events, course, today)), ...(season ? seasonBlock(seasonSessions(events, course, today), season) : [])]} />;
 }

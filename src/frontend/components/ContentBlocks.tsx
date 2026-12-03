@@ -1,11 +1,13 @@
 import { Link } from 'react-router-dom';
-import { useState } from 'react';
+import { Suspense, lazy, useState } from 'react';
 import ActivityCalendar from './ActivityCalendar';
 import GlossaryText from './GlossaryText';
 import { imageSrc } from '../lib/asset';
 import type { ContentBlock } from '../data/subpages';
 import type { CalendarEvent } from '../lib/monthGrid';
 import { useCalendarEvents } from '../services/useSiteData';
+
+const RichDoc = lazy(() => import('./RichDoc')); // only pages with officer rich text load it
 
 interface Props {
   blocks: ContentBlock[];
@@ -154,6 +156,8 @@ function Block({ block }: { block: ContentBlock }) {
           ))}
         </div>
       );
+    case 'rich':
+      return <Suspense fallback={<p>{block.text}</p>}><RichDoc text={block.text} /></Suspense>;
     case 'checklist':
       return (
         <div className="checklist">

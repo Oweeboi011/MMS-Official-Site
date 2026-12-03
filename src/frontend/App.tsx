@@ -78,7 +78,7 @@ const EventPage = lazyPage(() => import('./pages/EventPage'));
 // Subpages with their own full page layout.
 const programExtras: Record<string, ReactNode> = {
   '/activities/open-climbs': <><ClimbFinder /><OpenClimbs /></>,
-  '/training/bmcm': <Suspense fallback={null}><TrainingSessions course="bmcm" season /><TrainingClimbs /></Suspense>,
+  '/training/bmcm': <Suspense fallback={null}><TrainingSessions course="bmcm" season="BMC" /><TrainingClimbs /></Suspense>,
 };
 const fullPages: Record<string, ReactNode> = {
   ...Object.fromEntries([bmcPage, openClimbsPage, outreachPage, sartPage].map((p) => [p.path, <ProgramPage key={p.path} page={p}>{programExtras[p.path]}</ProgramPage>])),

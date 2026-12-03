@@ -1,6 +1,6 @@
 // Training pages list their course's sessions from the Calendar of Activities, so a date is entered once.
 import type { CalendarEvent } from '../lib/monthGrid';
-import { eventId } from './eventRsvp';
+import { eventPath } from './eventPaths';
 import { dateLabel } from './entryBlocks';
 import type { ContentBlock } from './subpages';
 
@@ -12,18 +12,29 @@ export function upcomingSessions(events: CalendarEvent[], course: string, today:
   return events.filter((e) => live(e, course) && (e.end || e.start) >= today).sort(byDate);
 }
 
-// The season = the calendar year of the next session (else this year), past sessions of it included.
+const GAP_DAYS = 120; // a longer break between sessions starts a new season (batch)
+const daysBetween = (a: string, b: string) => (Date.parse(b) - Date.parse(a)) / 86_400_000;
+
+// The season (batch) holding the next session, else the last one: sessions with no break over GAP_DAYS, plus the
+// club's Organization events in between (anniversary, sportsfest...). It can run across a new year.
 export function seasonSessions(events: CalendarEvent[], course: string, today: string): CalendarEvent[] {
-  const year = (upcomingSessions(events, course, today)[0]?.start ?? today).slice(0, 4);
-  return events.filter((e) => live(e, course) && e.start.startsWith(year)).sort(byDate);
+  const all = events.filter((e) => live(e, course)).sort(byDate);
+  const seasons: CalendarEvent[][] = [];
+  for (const e of all) {
+    const last = seasons.at(-1)?.at(-1);
+    if (last && daysBetween(last.end ?? last.start, e.start) <= GAP_DAYS) seasons.at(-1)!.push(e);
+    else seasons.push([e]);
+  }
+  const season = seasons.find((s) => (s.at(-1)!.end ?? s.at(-1)!.start) >= today) ?? seasons.at(-1) ?? [];
+  if (!season.length) return [];
+  const [from, to] = [season[0].start, season.at(-1)!.end ?? season.at(-1)!.start];
+  const club = events.filter((e) => e.kind === 'Organization' && !e.removed && !e.course && e.start >= from && e.start <= to);
+  return [...season, ...club].sort(byDate);
 }
 
 const when = (e: CalendarEvent) => `${dateLabel(e.start, e.end)}, ${e.start.slice(0, 4)}`;
 export const eventWhen = (e: CalendarEvent) => [when(e), e.detail].filter(Boolean).join(' · ');
 
-// Every calendar event but a climb has its own page: published ones by entry id, planned samples by event id.
-export const eventKey = (e: CalendarEvent) => e.entryId ?? eventId(e);
-export const eventPath = (e: CalendarEvent) => (e.climbId ? `/climbs/${e.climbId}` : `/events/${eventKey(e)}`);
 
 export function sessionsBlocks(sessions: CalendarEvent[]): ContentBlock[] {
   const head = { eyebrow: 'Schedule', title: 'Upcoming sessions.' };
@@ -34,10 +45,10 @@ export function sessionsBlocks(sessions: CalendarEvent[]): ContentBlock[] {
   }];
 }
 
-export function seasonBlock(sessions: CalendarEvent[]): ContentBlock[] {
+export function seasonBlock(sessions: CalendarEvent[], course: string): ContentBlock[] {
   if (!sessions.length) return [];
   return [{
-    type: 'table', eyebrow: 'Season calendar', title: 'A BMC season, week by week.', intro: 'From the Calendar of Activities. Click an activity for its page.',
+    type: 'table', eyebrow: 'Season calendar', title: `A ${course} season, week by week.`, intro: 'From the Calendar of Activities. Click an activity for its page.',
     columns: ['Date', 'Activity', 'Venue'], rows: sessions.map((e) => [when(e), e.title, e.detail ?? '']), links: sessions.map(eventPath),
   }];
 }

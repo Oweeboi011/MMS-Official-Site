@@ -23,6 +23,7 @@ export type ContentBlock = BlockHead & (
   | { type: 'people'; items: { role: string; name: string; note?: string; photo?: string; batch?: string }[] }
   | { type: 'quotes'; items: { quote: string; name: string; meta: string }[] }
   | { type: 'checklist'; items: string[] }
+  | { type: 'rich'; text: string } // officer text: **bold**, *italic*, - lists, https links (RichDoc)
   | { type: 'calendar'; events: CalendarEvent[] }
 );
 

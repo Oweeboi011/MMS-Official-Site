@@ -19,7 +19,7 @@ export const SAMPLE_SESSION_DETAILS: Record<string, Detail> = {
   },
   'Basic Life Support (BLS) and First Aid Response': {
     activities: 'CPR and BLS drills, wound care, splinting and improvised carries, run by first aid trainers.',
-    expectations: `${PUNCTUAL} Expect a short practical check at the end.`,
+    expectations: PUNCTUAL,
     needs: 'Comfortable clothes\nWater and snacks\nPen and notebook',
   },
   'First Minor Training Hike, Map Reading, Orienteering, and Team Building': {
@@ -39,17 +39,17 @@ export const SAMPLE_SESSION_DETAILS: Record<string, Detail> = {
   },
   'Indoor Wall Climb': {
     activities: 'Harness fitting, knots, belay practice and top-rope climbs at an indoor wall.',
-    expectations: `${PUNCTUAL} Climb only when a facilitator checks your knot and belay.`,
-    needs: 'Comfortable clothes\nWater\nWall fee (to be announced)',
+    expectations: `${PUNCTUAL} Climb only when a facilitator has checked your knot and belay.`,
+    needs: 'Comfortable clothes\nWater',
   },
   'First Major Training Hike': {
     activities: 'A longer climb that puts the minor hikes together: pacing, packing, camp and leave-no-trace practice.',
-    expectations: `${PUNCTUAL} Finish the minor hikes first.`,
+    expectations: PUNCTUAL,
     needs: OVERNIGHT.replace(/, /g, '\n'),
   },
   'Outdoor Rappelling and Rock Climb': {
     activities: 'Rappelling and top-rope rock climbing outdoors under the training team.',
-    expectations: `${PUNCTUAL} Pass the indoor wall session first.`,
+    expectations: PUNCTUAL,
     needs: `${DAY_HIKE}, gloves`.replace(/, /g, '\n'),
   },
   'Second Major Training Hike': {
