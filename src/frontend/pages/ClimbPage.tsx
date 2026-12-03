@@ -11,6 +11,7 @@ import PageHero from '../components/PageHero';
 import RichText from '../components/RichText';
 import TrailMaps from '../components/TrailMaps';
 import { defaultPacking, type ClimbDetail } from '../data/climbDetail';
+import { isTraining } from '../data/climbs';
 import type { MyClimb } from '../data/myClimbs';
 import { leaveNoTrace } from '../data/leaveNoTrace';
 import type { ContentBlock } from '../data/subpages';
@@ -35,10 +36,24 @@ function notice(climb: ClimbDetail): string {
   return climb.slotsLeft === 0 ? 'This climb is full. New registrations join the waitlist and move up if a slot opens.' : '';
 }
 
+const eyebrow = (climb: ClimbDetail) => (isTraining(climb) ? 'Training climb · BMCM · MMS members only' : `${climb.type} climb · Guests welcome`);
+const paras = (text: string) => text.split(/\n{2,}/);
+
+// Training climbs: course details and what's expected, shown even before officers fill them in.
+function training(climb: ClimbDetail): ContentBlock[] {
+  if (!isTraining(climb)) return [];
+  const soon = ['Posted soon by the training officers.'];
+  return [
+    { type: 'text', eyebrow: 'Training (BMCM)', title: 'What trainees will do.', paragraphs: climb.courseDetails ? paras(climb.courseDetails) : soon },
+    { type: 'text', eyebrow: 'Training (BMCM)', title: 'What is expected of trainees.', paragraphs: climb.expectations ? paras(climb.expectations) : soon },
+  ];
+}
+
 function profile(climb: ClimbDetail): ContentBlock[] {
   const about = [climb.description, climb.features && `Features: ${climb.features}`].filter(Boolean).join('\n\n');
   return [
-    ...(about ? [{ type: 'text' as const, eyebrow: 'About the climb', paragraphs: about.split(/\n{2,}/) }] : []),
+    ...training(climb),
+    ...(about ? [{ type: 'text' as const, eyebrow: 'About the climb', paragraphs: paras(about) }] : []),
     ...(climb.drive && active(climb) ? [{ type: 'text' as const, eyebrow: 'Outreach', title: climb.drive.beneficiary ? `Donation drive for ${climb.drive.beneficiary}.` : 'Donation drive.', paragraphs: [climb.drive.description || 'This climb collects donations for a community on the trail. Registrants can pledge cash or items on My Climbs.', ...(climb.drive.items.length ? [`Needed: ${climb.drive.items.join(', ')}.`] : [])] }] : []),
   ];
 }
@@ -84,7 +99,7 @@ export default function ClimbPage() {
   const note = notice(climb);
   return (
     <>
-      <PageHero eyebrow={`${climb.type} climb · Guests welcome`} title={climb.title} intro={[climb.dates, climb.location].filter(Boolean).join(' · ')} image={HERO_IMAGE} />
+      <PageHero eyebrow={eyebrow(climb)} title={climb.title} intro={[climb.dates, climb.location].filter(Boolean).join(' · ')} image={HERO_IMAGE} />
       <main>
         <section className="section page-section climb-page">
           <div className="shell climb-layout">

@@ -117,6 +117,20 @@ describe('pages read site content from Firestore', () => {
       expect(screen.queryByText('Live Cancelled')).not.toBeInTheDocument();
     });
 
+    it('lists training (BMCM) climbs on the BMCM page, not on Open Climbs', async () => {
+      live.climbs = [
+        { id: 'a', title: 'Live Open', status: 'open', type: 'minor', startDate: at(10) },
+        { id: 't', title: 'Live Training', status: 'open', type: 'training', startDate: at(12) },
+      ];
+      renderAt('/activities/open-climbs');
+      expect(await screen.findByRole('heading', { name: 'Live Open' })).toBeInTheDocument();
+      expect(screen.queryByText('Live Training')).not.toBeInTheDocument();
+      renderAt('/training/bmcm');
+      const list = (await screen.findByRole('heading', { name: 'Training climbs.' })).closest('section')!;
+      expect(await within(list).findByRole('heading', { name: 'Live Training' })).toBeInTheDocument();
+      expect(within(list).queryByText('Live Open')).not.toBeInTheDocument();
+    });
+
     it('shows a past year without sample climbs', async () => {
       renderAt(`/activities/open-climbs?year=${year - 1}`);
       expect(await screen.findByText(`No climbs recorded for ${year - 1} yet.`)).toBeInTheDocument();

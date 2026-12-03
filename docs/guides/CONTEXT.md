@@ -22,6 +22,10 @@ _Avoid_: member since
 
 ## Climbs
 
+**Training climb**:
+A climb that is part of the BMCM (climb Type `training`). Registers MMS members only (account type Member); listed on the BMCM page, not Open Climbs. Carries what trainees will do and what is expected of them.
+_Avoid_: trainee climb, BMCM open climb
+
 **Open climb**:
 An MMS climb open to guests and members, listed on `/activities/open-climbs`. Code: a `climbs` document.
 _Avoid_: event

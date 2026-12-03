@@ -8,6 +8,7 @@ import RegisterFields from '../components/register/RegisterFields';
 import WaiverConsent from '../components/register/WaiverConsent';
 import type { ClimbDetail } from '../data/climbDetail';
 import { initialForm, prefillForm, validateRegistration, type FormErrors, type RegistrationForm } from '../data/registration';
+import { isTraining } from '../data/climbs';
 import type { Account } from '../services/auth';
 import { registrationEnabled } from '../services/firebaseEnv';
 import { savedForRegistration } from '../services/memberDetails';
@@ -60,6 +61,7 @@ function Form({ climb, account }: { climb: ClimbDetail; account: Account }) {
     setForm((f) => ({ ...f, [key]: value }));
     setErrors((e) => ({ ...e, [key]: undefined }));
   };
+  const membersOnly = isTraining(climb);
   const submit = async (e: FormEvent) => {
     e.preventDefault();
     const found = validateRegistration(form);
@@ -67,7 +69,7 @@ function Form({ climb, account }: { climb: ClimbDetail; account: Account }) {
     if (Object.keys(found).length) return setMessage(`Please fix ${Object.keys(found).length} item(s) below.`);
     setStatus('saving');
     try {
-      await register({ id: climb.id ?? '', title: climb.title, dateLabel: climb.dates, location: climb.location }, account, form, climb.feeItems);
+      await register({ id: climb.id ?? '', title: climb.title, dateLabel: climb.dates, location: climb.location }, account, membersOnly ? { ...form, memberType: 'member' } : form, climb.feeItems);
       setStatus('done');
     } catch (err) {
       setStatus('error');
@@ -83,14 +85,14 @@ function Form({ climb, account }: { climb: ClimbDetail; account: Account }) {
       </div>
     );
   }
-  const props = { form, errors, set };
+  const props = { form: membersOnly ? { ...form, memberType: 'member' as const } : form, errors, set };
   return (
     <form className="register-form" onSubmit={(e) => void submit(e)} noValidate>
       {message && <p className="climb-notice" role="alert">{message}</p>}
       <p className="climb-muted">Signed in as {account.email}. Fields marked * are required.</p>
       {filled && <p className="form-hint" role="note">We filled in your details from your last registration. Check they’re still right.</p>}
       {climb.slotsLeft === 0 && <p className="climb-notice" role="note">This climb is full: you’ll join the waitlist and move up if a slot opens.</p>}
-      <RegisterFields {...props} />
+      <RegisterFields {...props} membersOnly={membersOnly} />
       <FeeBreakdown {...props} fees={climb.feeItems} />
       <WaiverConsent {...props} activity={[climb.title, climb.dates, climb.location].filter(Boolean).join(' · ')} />
       <button type="submit" className="btn btn-primary" disabled={status === 'saving'}>{status === 'saving' ? 'Registering…' : 'Register'}</button>
@@ -105,13 +107,25 @@ function Signed({ climb, account }: { climb: ClimbDetail; account: Account }) {
   return <Form climb={climb} account={account} />;
 }
 
+// Training climbs (BMCM) take MMS member accounts and admins; everyone else is told why (rules enforce it too).
+function SignedGate({ climb, account }: { climb: ClimbDetail; account: Account }) {
+  if (isTraining(climb) && account.role !== 'admin' && account.membership?.accountType !== 'member') {
+    return <><p>This is a training climb (BMCM) for MMS members only. Your account isn’t marked as an MMS member yet: ask an admin to set it under Membership. Just set? Sign out and back in.</p>{climbLink(climb.id ?? '')}</>;
+  }
+  return <><VerifyEmailBanner account={account} /><Signed climb={climb} account={account} /></>;
+}
+
+const signInText = (climb: ClimbDetail) => (isTraining(climb)
+  ? 'Sign in to register. Training climbs are for MMS members only.'
+  : 'Sign in or create a free account to register. Guests welcome: no MMS membership needed.');
+
 function Gate({ climb }: { climb: ClimbDetail }) {
   const state = useAccount();
   if (climb.cancelled || climb.over || climb.status !== 'Open') return <><p>Registration for this climb is closed.</p>{climbLink(climb.id ?? '')}</>;
   if (state.status === 'loading') return <p role="status">Checking your sign-in…</p>;
-  if (state.status === 'signedIn') return <><VerifyEmailBanner account={state.account} /><Signed climb={climb} account={state.account} /></>;
+  if (state.status === 'signedIn') return <SignedGate climb={climb} account={state.account} />;
   if (state.status === 'error') return <p role="alert">Couldn’t check your sign-in: {state.error}</p>;
-  return <><p>Sign in or create a free account to register. Guests welcome: no MMS membership needed.</p><SignInForm /></>;
+  return <><p>{signInText(climb)}</p><SignInForm /></>;
 }
 
 export default function RegisterPage() {

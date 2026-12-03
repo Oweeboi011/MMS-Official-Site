@@ -49,6 +49,10 @@ service cloud.firestore {
     function climbIsOpen(climbId) {
       return get(/databases/$(database)/documents/climbs/$(climbId)).data.status == 'open';
     }
+    // Training climbs (BMCM) take MMS members only: account type Member, set by admins.
+    function climbTakesMe(climbId) {
+      return get(/databases/$(database)/documents/climbs/$(climbId)).data.get('type', '') != 'training' || isMemberAccount();
+    }
     // The roster lives in admin-only climbInternal/, not on the public climb
     // doc: a public list of uids let anyone enumerate every registrant.
     //
@@ -450,6 +454,7 @@ service cloud.firestore {
         (isSignedIn() &&
           isOwner(request.resource.data.userId) &&
           climbIsOpen(request.resource.data.climbId) &&
+          climbTakesMe(request.resource.data.climbId) &&
           memberRegistrationIsHonest());
       // Members do three things to their own registration: submit a payment,
       // upload the documents a climb requires, and sign the waiver once.

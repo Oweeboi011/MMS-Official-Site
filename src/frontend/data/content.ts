@@ -33,7 +33,7 @@ export interface OpenClimb {
   difficulty: Difficulty;
   elevation?: string;
   distance?: string; // round trip, e.g. "12 km"
-  type: 'Major' | 'Minor' | 'Special';
+  type: 'Major' | 'Minor' | 'Special' | 'Training'; // Training: BMCM, MMS members only, listed on /training/bmcm
   status: 'Open' | 'Closed';
 }
 

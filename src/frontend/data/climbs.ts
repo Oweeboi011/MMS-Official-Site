@@ -16,7 +16,11 @@ export interface ScheduleClimb extends OpenClimb {
 }
 
 const str = (v: unknown) => (typeof v === 'string' ? v : '');
-const TYPES: Record<string, OpenClimb['type']> = { minor: 'Minor', major: 'Major', special: 'Special' };
+const TYPES: Record<string, OpenClimb['type']> = { minor: 'Minor', major: 'Major', special: 'Special', training: 'Training' };
+// Training climbs (BMCM) take MMS members only and list on the BMCM page, not Open Climbs.
+export const isTraining = (c: { type?: string }) => c.type === 'Training';
+// How a climb is described when shared or exported: training climbs never say guests are welcome.
+export const climbAudience = (c: { type?: string }) => (isTraining(c) ? 'MMS training climb (BMCM), members only' : 'MMS open climb, guests welcome');
 const monthFmt = new Intl.DateTimeFormat('en-US', { month: 'short', timeZone: 'Asia/Manila' });
 
 function toDate(v: unknown): Date | undefined {
@@ -97,10 +101,10 @@ export function splitSchedule(climbs: ScheduleClimb[], year: number) {
   };
 }
 
-// Open Climbs on the calendar: each dated climb is an event that links to its page (details and sign-up).
+// Open and training climbs on the calendar: each dated climb is an event that links to its page (details and sign-up).
 export function climbEvents(climbs: ScheduleClimb[]): CalendarEvent[] {
   return climbs.filter((c) => c.id && c.start).map((c) => ({
-    start: manilaDay(c.start as Date), end: c.end ? manilaDay(c.end) : undefined, title: c.title, kind: 'Open Climb',
+    start: manilaDay(c.start as Date), end: c.end ? manilaDay(c.end) : undefined, title: c.title, kind: isTraining(c) ? 'Training' : 'Open Climb',
     detail: c.location || undefined, details: [c.type, c.rating ? `${c.difficulty} (${c.rating})` : c.difficulty, c.postponed ? 'Postponed' : c.status].filter(Boolean).join(' \u00b7 '),
     climbId: c.id, poster: c.poster,
   }));

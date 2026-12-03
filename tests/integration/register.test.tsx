@@ -1,17 +1,17 @@
 import { fireEvent, screen } from '@testing-library/react';
 import { renderAt } from '../helpers';
 
-const reg = vi.hoisted(() => ({ calls: [] as unknown[][], already: false, saved: {} as Record<string, unknown> }));
+const reg = vi.hoisted(() => ({ calls: [] as unknown[][], already: false, saved: {} as Record<string, unknown>, type: 'minor', membership: undefined as { accountType: string } | undefined }));
 vi.mock('../../src/frontend/services/memberDetails', () => ({ savedForRegistration: async () => reg.saved }));
 vi.mock('../../src/frontend/services/firebaseEnv', async (original) => ({ ...(await original<object>()), registrationEnabled: true }));
-vi.mock('../../src/frontend/services/useAccount', () => ({ useAccount: () => ({ status: 'signedIn', account: { uid: 'u1', email: 'ana@x.com', role: 'member' } }) }));
+vi.mock('../../src/frontend/services/useAccount', () => ({ useAccount: () => ({ status: 'signedIn', account: { uid: 'u1', email: 'ana@x.com', role: 'member', membership: reg.membership } }) }));
 vi.mock('../../src/frontend/services/registrations', () => ({
   hasRegistered: async () => reg.already,
   register: async (...args: unknown[]) => { reg.calls.push(args); return 'r1'; },
 }));
 vi.mock('../../src/frontend/services/publicData', () => ({
   publicReadsEnabled: true,
-  climbLoader: async () => ({ id: 'c1', title: 'Mt. Pulag', status: 'open', location: 'Benguet', startDate: new Date(Date.now() + 864e6),
+  climbLoader: async () => ({ id: 'c1', title: 'Mt. Pulag', status: 'open', type: reg.type, location: 'Benguet', startDate: new Date(Date.now() + 864e6),
     fees: [{ label: 'Guide Fee', amount: '1500' }, { label: 'Guest Fee', amount: '450', optional: true, isGuestFee: true }] }),
   climbsLoader: () => async () => null, announcementsLoader: () => async () => null, loadSettings: async () => null,
   loadSurveys: async () => null, loadOfficers: async () => null, loadCurrentOfficers: async () => null,
@@ -20,7 +20,7 @@ vi.mock('../../src/frontend/services/publicData', () => ({
 const type = (id: string, value: string) => fireEvent.change(document.getElementById(id)!, { target: { value } });
 
 describe('climb registration (switch on)', () => {
-  beforeEach(() => { reg.calls = []; reg.already = false; reg.saved = {}; });
+  beforeEach(() => { reg.calls = []; reg.already = false; reg.saved = {}; reg.type = 'minor'; reg.membership = undefined; });
 
   it('blocks an incomplete form, then registers a guest with the guest fee', async () => {
     renderAt('/climbs/c1/register');
@@ -62,5 +62,21 @@ describe('climb registration (switch on)', () => {
     expect(document.getElementById('reg-ecRelationship')).toHaveValue('Brother');
     expect(document.getElementById('reg-experience')).toHaveValue('experienced');
     expect(screen.getByLabelText('MMS member')).toBeChecked();
+  });
+
+  it('training climb: turns away accounts not marked MMS member', async () => {
+    reg.type = 'training';
+    renderAt('/climbs/c1/register');
+    expect(await screen.findByText(/training climb \(BMCM\) for MMS members only/)).toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: 'Register' })).not.toBeInTheDocument();
+  });
+
+  it('training climb: an MMS member registers as a member, with no guest choice', async () => {
+    reg.type = 'training';
+    reg.membership = { accountType: 'member' };
+    renderAt('/climbs/c1/register');
+    await screen.findByRole('button', { name: 'Register' });
+    expect(screen.queryByLabelText(/Guest \(not an MMS member\)/)).not.toBeInTheDocument();
+    expect(screen.getByText('Total: ₱1,500')).toBeInTheDocument(); // guest fee never applies
   });
 });
