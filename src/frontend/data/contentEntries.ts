@@ -21,7 +21,7 @@ export const FIELDS: Record<ContentPage, FieldDef[]> = {
     { key: 'activities', label: 'What trainees will do', type: 'textarea', max: 2000 },
     { key: 'expectations', label: 'What is expected of trainees', type: 'textarea', max: 2000 },
     { key: 'needs', label: 'What trainees need (one per line)', type: 'textarea', max: 2000 },
-    DETAILS,
+    { ...DETAILS, label: 'Details (**bold**, *italic*, - list, [text](https://…))' },
     LINK,
     { key: 'poster', label: 'Poster', type: 'image', max: 500 },
   ],

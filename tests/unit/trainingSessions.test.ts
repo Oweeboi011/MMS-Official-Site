@@ -1,6 +1,8 @@
 import { describe, expect, it } from 'vitest';
 import { eventPageBlocks } from '../../src/frontend/data/eventPage';
-import { eventPath, seasonBlock, seasonSessions, sessionsBlocks, upcomingSessions } from '../../src/frontend/data/trainingSessions';
+import { SAMPLE_SESSION_DETAILS } from '../../src/frontend/data/sampleSessionDetails';
+import { eventPath } from '../../src/frontend/data/eventPaths';
+import { seasonBlock, seasonSessions, sessionsBlocks, upcomingSessions } from '../../src/frontend/data/trainingSessions';
 import { trainingPages } from '../../src/frontend/data/trainingPages';
 import { PLANNED_EVENTS } from '../../src/frontend/data/plannedEvents';
 import { TRAINING_COURSES } from '../../src/frontend/data/trainingCourses';
@@ -21,12 +23,19 @@ describe('training sessions from the calendar', () => {
     expect(sessionsBlocks([])).toMatchObject([{ type: 'text' }]);
   });
 
-  it('builds the season from the year of the next session, past ones included', () => {
-    const events = [ev('Old', '2026-03-01', { course: 'bmcm' }), ev('Orientation', '2027-01-03', { course: 'bmcm' }), ev('Done', '2027-01-02', { course: 'bmcm' }), ev('AMC', '2027-01-05', { course: 'amc' })];
-    const season = seasonSessions(events, 'bmcm', '2027-01-03');
-    expect(season.map((e) => e.title)).toEqual(['Done', 'Orientation']);
-    expect(seasonBlock(season)).toMatchObject([{ title: 'A BMC season, week by week.', links: ['/events/2027-01-02-m--done', '/events/2027-01-03-m--orientation'] }]);
-    expect(seasonBlock([])).toEqual([]);
+  it('builds the season (batch) of the next session across a new year, with club events in between', () => {
+    const events = [ev('Old batch', '2026-03-01', { course: 'bmcm' }), ev('Orientation', '2026-10-17', { course: 'bmcm' }), ev('Proper', '2027-01-16', { course: 'bmcm' }),
+      ev('Sportsfest', '2027-01-20', { kind: 'Organization' }), ev('Graduation', '2027-02-06', { course: 'bmcm' }), ev('Party', '2027-12-01', { kind: 'Organization' }), ev('AMC', '2027-01-05', { course: 'amc' })];
+    const season = seasonSessions(events, 'bmcm', '2026-10-01');
+    expect(season.map((e) => e.title)).toEqual(['Orientation', 'Proper', 'Sportsfest', 'Graduation']);
+    expect(seasonBlock(season.slice(0, 1), 'BMC')).toMatchObject([{ title: 'A BMC season, week by week.', links: ['/events/2026-10-17-m--orientation'] }]);
+    expect(seasonBlock([], 'BMC')).toEqual([]);
+    expect(seasonSessions(events, 'bmcm', '2028-01-01').map((e) => e.title)).toEqual(['Orientation', 'Proper', 'Sportsfest', 'Graduation']); // none ahead: the last
+  });
+
+  it('has sample details for every planned BMCM session still ahead', () => {
+    const ahead = PLANNED_EVENTS.filter((e) => e.course === 'bmcm' && e.start >= '2027-01-01');
+    expect(ahead.filter((e) => !SAMPLE_SESSION_DETAILS[e.title]).map((e) => e.title)).toEqual([]);
   });
 
   it('gives every event a page: climbs theirs, published by entry id, planned samples by event id', () => {
@@ -35,7 +44,7 @@ describe('training sessions from the calendar', () => {
     expect(eventPath(ev('Pulag', '2026-12-06', { climbId: 'c1' }))).toBe('/climbs/c1');
     const blocks = eventPageBlocks(ev('Rope work', '2026-12-06', { course: 'amc', details: 'Intro', activities: 'Knots', needs: 'Harness\n\nGloves ' }));
     expect(blocks.map((b) => b.title)).toEqual(['Course details.', 'What trainees will do.', 'What is expected of trainees.', 'What trainees need.']);
-    expect(blocks[2]).toMatchObject({ paragraphs: ['Posted soon by the organizers.'] });
+    expect(blocks[2]).toMatchObject({ type: 'rich', text: 'Posted soon by the organizers.' });
     expect(blocks[3]).toMatchObject({ type: 'checklist', items: ['Harness', 'Gloves'] });
     expect(eventPageBlocks(ev('Sportsfest', '2026-12-06', { kind: 'Organization' })).map((b) => b.title)).toEqual(['Details.']);
   });

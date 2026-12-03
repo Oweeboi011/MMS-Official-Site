@@ -7,7 +7,8 @@ import { eventId } from '../data/eventRsvp';
 import { SAMPLE_SESSION_DETAILS } from '../data/sampleSessionDetails';
 import { subpageContent } from '../data/subpages';
 import { TRAINING_COURSES } from '../data/trainingCourses';
-import { eventKey, eventWhen } from '../data/trainingSessions';
+import { eventKey } from '../data/eventPaths';
+import { eventWhen } from '../data/trainingSessions';
 import type { CalendarEvent } from '../lib/monthGrid';
 import { useEventRsvps } from '../services/useEventRsvps';
 import { useLiveBlocks } from '../services/useSiteData';
@@ -47,7 +48,7 @@ function Event({ event: given }: { event: CalendarEvent }) {
 export default function EventPage() {
   const { id = '' } = useParams();
   const blocks = useLiveBlocks(CALENDAR, subpageContent[CALENDAR]);
-  const event = blocks?.flatMap((b) => (b.type === 'calendar' ? b.events : [])).find((e) => !e.climbId && !e.removed && eventKey(e) === id);
+  const event = blocks?.flatMap((b) => (b.type === 'calendar' ? b.events : [])).find((e) => !e.climbId && !e.removed && (eventKey(e) === id || eventId(e) === id)); // old sample links keep working
   if (event) return <Event event={event} />;
   const loading = blocks === undefined;
   return (
