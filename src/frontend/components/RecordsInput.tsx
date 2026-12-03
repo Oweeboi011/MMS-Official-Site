@@ -13,9 +13,11 @@ interface Props {
   onChange: (value: string) => void;
 }
 
-function Cell({ column, value, label, disabled, onChange }: { column: Column; value: string | boolean; label: string; disabled: boolean; onChange: (v: string | boolean) => void }) {
+type Fill = Record<string, string>; // other columns a cell sets with its own (an account's name)
+
+function Cell({ column, value, label, disabled, onChange }: { column: Column; value: string | boolean; label: string; disabled: boolean; onChange: (v: string | boolean, fill?: Fill) => void }) {
   if (column.kind === 'bool') return <input type="checkbox" aria-label={label} checked={value === true} disabled={disabled} onChange={(e) => onChange(e.target.checked)} />;
-  if (column.kind === 'account') return <AccountSelect label={label} value={String(value)} disabled={disabled} onChange={onChange} />;
+  if (column.kind === 'account') return <AccountSelect label={label} value={String(value)} disabled={disabled} onChange={(uid, name) => onChange(uid, column.fills && name ? { [column.fills]: name } : undefined)} />;
   if (column.kind === 'select') {
     return (
       <select aria-label={label} value={String(value)} disabled={disabled} onChange={(e) => onChange(e.target.value)}>
@@ -52,7 +54,7 @@ type CardsProps = Omit<Props, 'groupBy' | 'cards' | 'value' | 'onChange'> & { ro
 
 // One card per row, fields in the editor grid; the card is titled by its first column (e.g. the mountain's name).
 function Cards({ id, label, columns, rows, disabled, set }: CardsProps) {
-  const edit = (i: number, key: string, v: string | boolean) => set(rows.map((r, j) => (j === i ? { ...r, [key]: v } : r)));
+  const edit = (i: number, key: string, v: string | boolean, fill?: Fill) => set(rows.map((r, j) => (j === i ? { ...r, ...fill, [key]: v } : r)));
   return (
     <div className="records" id={id} role="group" aria-label={label}>
       {rows.map((row, i) => (
@@ -60,7 +62,7 @@ function Cards({ id, label, columns, rows, disabled, set }: CardsProps) {
           <legend>{String(row[columns[0].key] || `Row ${i + 1}`)}</legend>
           {columns.map((c) => (
             <label key={c.key} className="editor-field">{c.label}{c.required ? ' *' : ''}
-              <Cell column={c} value={row[c.key] ?? ''} label={`${c.label}, row ${i + 1}`} disabled={disabled} onChange={(v) => edit(i, c.key, v)} />
+              <Cell column={c} value={row[c.key] ?? ''} label={`${c.label}, row ${i + 1}`} disabled={disabled} onChange={(v, fill) => edit(i, c.key, v, fill)} />
             </label>
           ))}
           <div className="records-actions">
@@ -79,7 +81,7 @@ export default function RecordsInput({ id, label, columns, groupBy, cards, value
   const rows = rowsFromForm(value);
   const set = (next: RecordRow[]) => onChange(rowsToForm(next));
   if (cards) return <Cards id={id} label={label} columns={columns} rows={rows} disabled={disabled} set={set} />;
-  const edit = (i: number, key: string, v: string | boolean) => set(rows.map((r, j) => (j === i ? { ...r, [key]: v } : r)));
+  const edit = (i: number, key: string, v: string | boolean, fill?: Fill) => set(rows.map((r, j) => (j === i ? { ...r, ...fill, [key]: v } : r)));
   const move = (i: number) => {
     const next = [...rows];
     [next[i - 1], next[i]] = [next[i], next[i - 1]];
@@ -100,7 +102,7 @@ export default function RecordsInput({ id, label, columns, groupBy, cards, value
               {startsGroup(i) && <GroupHead name={String(row[groupBy!])} span={shown.length + 1} index={rows.slice(0, i + 1).filter((_, j) => startsGroup(j)).length} disabled={disabled} onRename={(v) => rename(i, v)} onAdd={() => addTo(i)} />}
               <tr>
                 {shown.map((c) => (
-                  <td key={c.key}><Cell column={c} value={row[c.key] ?? ''} label={`${c.label}, row ${i + 1}`} disabled={disabled} onChange={(v) => edit(i, c.key, v)} /></td>
+                  <td key={c.key}><Cell column={c} value={row[c.key] ?? ''} label={`${c.label}, row ${i + 1}`} disabled={disabled} onChange={(v, fill) => edit(i, c.key, v, fill)} /></td>
                 ))}
                 <td className="records-actions">
                   {i > 0 && <button type="button" className="link-button" disabled={disabled} onClick={() => move(i)} aria-label={`Move row ${i + 1} up`}>↑</button>}
