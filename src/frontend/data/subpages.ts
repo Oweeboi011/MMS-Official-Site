@@ -18,11 +18,12 @@ export type ContentBlock = BlockHead & (
   | { type: 'stats'; items: Stat[] }
   | { type: 'cards'; items: CardItem[] }
   | { type: 'steps'; items: { title: string; description: string }[] }
-  | { type: 'table'; columns: string[]; rows: string[][]; pageSize?: number }
+  | { type: 'table'; columns: string[]; rows: string[][]; pageSize?: number; links?: string[] } // links: per row, on column 2
   | { type: 'timeline'; items: { year: string; title: string; description: string }[] }
   | { type: 'people'; items: { role: string; name: string; note?: string; photo?: string; batch?: string }[] }
   | { type: 'quotes'; items: { quote: string; name: string; meta: string }[] }
   | { type: 'checklist'; items: string[] }
+  | { type: 'rich'; text: string } // officer text: **bold**, *italic*, - lists, https links (RichDoc)
   | { type: 'calendar'; events: CalendarEvent[] }
 );
 

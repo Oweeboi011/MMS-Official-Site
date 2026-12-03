@@ -20,8 +20,8 @@ const noticeColumns: Column[] = [
 const OFFICER_ROLES = ['Senior Team Leader', 'Team Leader', 'Assistant Team Leader', 'Scribe', 'Off-Site Monitoring'] as const;
 const officerColumns: Column[] = [
   { key: 'role', label: 'Role', kind: 'select', required: true, options: OFFICER_ROLES },
+  { key: 'uid', label: 'Account (fills the name, shows their photo)', kind: 'account', fills: 'name' },
   { key: 'name', label: 'Name', required: true, max: 120 },
-  { key: 'uid', label: 'Account (for their photo)', kind: 'account' },
 ];
 const itineraryColumns: Column[] = [
   { key: 'day', label: 'Day', required: true, max: 120 },

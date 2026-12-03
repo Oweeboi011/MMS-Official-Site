@@ -1,10 +1,13 @@
-import { useState } from 'react';
+import { Link } from 'react-router-dom';
+import { Suspense, lazy, useState } from 'react';
 import ActivityCalendar from './ActivityCalendar';
 import GlossaryText from './GlossaryText';
 import { imageSrc } from '../lib/asset';
 import type { ContentBlock } from '../data/subpages';
 import type { CalendarEvent } from '../lib/monthGrid';
 import { useCalendarEvents } from '../services/useSiteData';
+
+const RichDoc = lazy(() => import('./RichDoc')); // only pages with officer rich text load it
 
 interface Props {
   blocks: ContentBlock[];
@@ -26,7 +29,7 @@ function Head({ eyebrow, title, intro, updated }: { eyebrow?: string; title?: st
 
 const headLabel = ({ title, eyebrow }: { title?: string; eyebrow?: string }) => title ?? eyebrow ?? 'Table';
 
-function Table({ columns, rows, pageSize, label }: { columns: string[]; rows: string[][]; pageSize?: number; label: string }) {
+function Table({ columns, rows, pageSize, links, label }: { columns: string[]; rows: string[][]; pageSize?: number; links?: string[]; label: string }) {
   // Page is tied to the rows it was picked for, so a new table (e.g. after navigating) starts at page 1.
   const [state, setState] = useState({ rows, page: 0 });
   const page = state.rows === rows ? state.page : 0;
@@ -41,9 +44,10 @@ function Table({ columns, rows, pageSize, label }: { columns: string[]; rows: st
         <table className="data-table">
           <thead><tr>{columns.map((c) => <th key={c} scope="col">{c}</th>)}</tr></thead>
           <tbody>
-            {shown.map((row) => (
-              <tr key={row.join('|')}>{row.map((cell, i) => <td key={i}><GlossaryText text={cell} /></td>)}</tr>
-            ))}
+            {shown.map((row, r) => {
+              const to = links?.[page * size + r];
+              return <tr key={row.join('|')}>{row.map((cell, i) => <td key={i}>{to && i === 1 ? <Link to={to}>{cell}</Link> : <GlossaryText text={cell} />}</td>)}</tr>;
+            })}
           </tbody>
         </table>
       </div>
@@ -115,7 +119,7 @@ function Block({ block }: { block: ContentBlock }) {
         </ol>
       );
     case 'table':
-      return <Table columns={block.columns} rows={block.rows} pageSize={block.pageSize} label={headLabel(block)} />;
+      return <Table columns={block.columns} rows={block.rows} pageSize={block.pageSize} links={block.links} label={headLabel(block)} />;
     case 'timeline':
       return (
         <ol className="timeline">
@@ -152,6 +156,8 @@ function Block({ block }: { block: ContentBlock }) {
           ))}
         </div>
       );
+    case 'rich':
+      return <Suspense fallback={<p>{block.text}</p>}><RichDoc text={block.text} /></Suspense>;
     case 'checklist':
       return (
         <div className="checklist">
