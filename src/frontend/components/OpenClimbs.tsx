@@ -45,7 +45,7 @@ function SampleNote({ climbs }: { climbs: ScheduleClimb[] }) {
   return <p className="event-empty">These are sample entries. Real climbs appear here, with their own pages, once officers post them.</p>;
 }
 
-function ClimbList({ climbs, empty }: { climbs: ScheduleClimb[]; empty: string }) {
+export function ClimbList({ climbs, empty }: { climbs: ScheduleClimb[]; empty: string }) {
   if (!climbs.length) return <p className="event-empty">{empty}</p>;
   return <div className="event-list">{climbs.map((c) => <ClimbRow key={c.id ?? c.title + c.dates} climb={c} />)}</div>;
 }

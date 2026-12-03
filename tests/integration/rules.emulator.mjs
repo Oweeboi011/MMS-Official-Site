@@ -37,6 +37,7 @@ async function seed() {
     await db.doc("users/exec1").set({ role: "member", groups: ["execom"] });
     await db.doc("users/tcom1").set({ role: "member", groups: ["tcom"] });
     await db.doc("climbs/c1").set({ status: "open", title: "Pulag" });
+    await db.doc("climbs/train1").set({ status: "open", title: "BMCM training climb", type: "training" });
     await db.doc("climbInternal/c1").set({ registeredUserIds: ["m1"], officerEmails: [{ email: "o@x.com" }] });
     await db.doc("climbPrivate/c1").set({ resources: [] });
     // c2: not yet migrated — roster still only on the climb doc.
@@ -63,6 +64,10 @@ const no = (name, fn) => t(name, () => assertFails(fn()));
 console.log("Firestore: registration create");
 await seed();
 await ok("member creates unpaid registration", () => m1().collection("registrations").add(baseReg));
+await no("an account with no membership type cannot register for a training climb", () => m1().collection("registrations").add({ ...baseReg, climbId: "train1" }));
+await ok("admin marks m1 an MMS member", () => admin().doc("users/m1").update({ accountType: "member", membershipStage: "trainee", memberSince: 2026 }));
+await ok("an MMS member registers for a training climb", () => m1().collection("registrations").add({ ...baseReg, climbId: "train1", memberType: "member" }));
+await ok("admin adds anyone to a training climb", () => admin().collection("registrations").add({ ...baseReg, userId: "m2", climbId: "train1" }));
 await ok("member creates with one submitted payment", () => m1().collection("registrations").add({ ...baseReg, paymentStatus: "submitted", amountPaid: 800, payments: [newPay(800)] }));
 // Full doc the new site's form writes (src/frontend/data/registration.ts buildRegistrationDoc).
 await ok("site form registration", () => m1().collection("registrations").add({

@@ -3,7 +3,7 @@ import { manilaDay } from './manila';
 
 // Per-climb link previews (old ogPrerender): crawlers don't run JS, so functions/climbs/[id].ts swaps the
 // <!--og--> block of index.html for these tags. Titles and descriptions are officer-typed text: always escaped.
-const TYPE_LABEL: Record<string, string> = { minor: 'Minor climb', major: 'Major climb', special: 'Special climb' };
+const TYPE_LABEL: Record<string, string> = { minor: 'Minor climb', major: 'Major climb', special: 'Special climb', training: 'Training climb (BMCM)' };
 const MAX_DESCRIPTION = 200;
 const FALLBACK_IMAGE = '/images/hero-pulag-sunrise.webp';
 

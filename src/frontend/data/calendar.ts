@@ -1,8 +1,9 @@
+import { climbAudience } from './climbs';
 import { eventId } from './eventRsvp';
 import { manilaDay } from '../lib/manila';
 
 // "Add to calendar" (.ics, RFC 5545): one all-day event per climb. Only facts the site already shows; no times invented.
-interface CalendarClimb { id?: string; title: string; location: string; dates: string; start?: Date; end?: Date }
+interface CalendarClimb { id?: string; title: string; location: string; dates: string; start?: Date; end?: Date; type?: string }
 
 const DAY_MS = 86400000;
 const compact = (day: string) => day.replaceAll('-', '');
@@ -37,7 +38,7 @@ export function climbCalendar(climb: CalendarClimb, origin: string, stamp: Date)
     `DTEND;VALUE=DATE:${compact(manilaDay(new Date(last.getTime() + DAY_MS)))}`, // end date is exclusive
     `SUMMARY:${escapeText(climb.title)}`,
     ...(climb.location ? [`LOCATION:${escapeText(climb.location)}`] : []),
-    `DESCRIPTION:${escapeText('MMS open climb, guests welcome. Details and updates: ' + url)}`,
+    `DESCRIPTION:${escapeText(climbAudience(climb) + '. Details and updates: ' + url)}`,
     `URL:${url}`,
     'END:VEVENT',
     'END:VCALENDAR',

@@ -17,7 +17,7 @@ export default function SearchPage() {
   const [params, setParams] = useSearchParams();
   const query = params.get('q') ?? '';
   const announcements = useAnnouncements();
-  const { upcoming, completed } = useClimbSchedule(null);
+  const { upcoming, completed } = useClimbSchedule(null, 'all');
   const index = useMemo(() => prepare([...searchIndex, ...liveSearchDocs(announcements, [...upcoming, ...completed], searchIndex)]), [announcements, upcoming, completed]);
   const { hits, total } = useMemo(() => searchDocs(index, query), [index, query]);
 

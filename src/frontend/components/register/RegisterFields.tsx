@@ -20,7 +20,8 @@ function Text({ k, label, type = 'text', required, auto, form, errors, set }: Se
 }
 
 // You, your emergency contact, health and experience.
-export default function RegisterFields(props: SectionProps) {
+// membersOnly (training climbs): no Guest / Member choice; they register as MMS members.
+export default function RegisterFields({ membersOnly = false, ...props }: SectionProps & { membersOnly?: boolean }) {
   const { form, set } = props;
   return (
     <>
@@ -30,7 +31,7 @@ export default function RegisterFields(props: SectionProps) {
         <Text {...props} k="mobile" label="Mobile number" type="tel" required auto="tel" />
         <Text {...props} k="dateOfBirth" label="Date of birth" type="date" auto="bday" />
         <Text {...props} k="address" label="Address" auto="street-address" />
-        <div className="editor-field">
+        {!membersOnly && <div className="editor-field">
           <span id="reg-membertype">Joining as *</span>
           <div className="finder-options" role="radiogroup" aria-labelledby="reg-membertype">
             {([['joiner', 'Guest (not an MMS member)'], ['member', 'MMS member']] as const).map(([value, label]) => (
@@ -39,7 +40,7 @@ export default function RegisterFields(props: SectionProps) {
               </label>
             ))}
           </div>
-        </div>
+        </div>}
         <div className="editor-field">
           <label htmlFor="reg-experience">Climbing experience</label>
           <select id="reg-experience" value={form.experienceLevel} onChange={(e) => set('experienceLevel', e.target.value)}>
