@@ -4,7 +4,7 @@ import { beforeEach, describe, expect, it, vi } from 'vitest';
 const logAudit = vi.fn(async () => undefined);
 vi.mock('../../src/frontend/services/auditLog', () => ({ logAudit }));
 vi.mock('../../src/frontend/services/memberDetails', () => ({
-  myDetails: async () => ({ fullName: 'Ana Cruz', nickname: '', mobile: '0917', dateOfBirth: '1990-01-01', address: '', experienceLevel: 'intermediate', medicalConditions: 'Asthma', ecName: 'Ben Cruz', ecMobile: '0918', ecRelationship: 'Brother', batch: '', tribe: '' }),
+  myDetails: async () => ({ fullName: 'Ana Cruz', nickname: '', mobile: '0917', dateOfBirth: '1990-01-01', address: '', experienceLevel: 'intermediate', medicalConditions: 'Asthma', ecName: 'Ben Cruz', ecMobile: '0918', ecRelationship: 'Brother', tribe: '' }),
 }));
 const { default: MemberDetailsPanel } = await import('../../src/frontend/components/admin/MemberDetailsPanel');
 

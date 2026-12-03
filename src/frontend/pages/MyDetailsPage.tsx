@@ -88,10 +88,6 @@ function Form({ uid, email }: { uid: string; email: string }) {
         </div>
       </fieldset>
       <fieldset className="register-section"><legend>MMS profile (optional)</legend>
-        <div className="editor-field">
-          <label htmlFor="d-batch">BMC batch</label>
-          <input id="d-batch" maxLength={MAX.batch} value={d.batch} onChange={(e) => set('batch')(e.target.value)} />
-        </div>
         <Choice id="d-tribe" label="Sportsfest tribe" value={d.tribe} options={TRIBES} onChange={set('tribe')} />
       </fieldset>
       {state.message && <p role={state.ok ? 'status' : 'alert'} className={state.ok ? 'form-saved' : 'field-error'}>{state.message}</p>}
