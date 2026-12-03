@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
-import { sessionsBlocks, upcomingSessions } from '../../src/frontend/data/trainingSessions';
+import { sessionPageBlocks } from '../../src/frontend/data/trainingSessionPage';
+import { sessionPath, sessionsBlocks, upcomingSessions } from '../../src/frontend/data/trainingSessions';
 import { trainingPages } from '../../src/frontend/data/trainingPages';
 import { PLANNED_EVENTS } from '../../src/frontend/data/plannedEvents';
 import { TRAINING_COURSES } from '../../src/frontend/data/trainingCourses';
@@ -19,13 +20,13 @@ describe('training sessions from the calendar', () => {
     expect(sessionsBlocks([])).toMatchObject([{ type: 'text' }]);
   });
 
-  it('adds what trainees will do and what is expected, per session that has them', () => {
-    const blocks = sessionsBlocks([
-      ev('Rope work', '2026-12-06', { detail: 'Wall, Marikina', activities: 'Knots, belay', expectations: 'Bring harness' }),
-      ev('Lecture', '2026-12-13'),
-    ]);
-    expect(blocks).toHaveLength(2);
-    expect(blocks[1]).toMatchObject({ type: 'text', eyebrow: 'Dec 6, 2026 · Wall, Marikina', title: 'Rope work.', paragraphs: ['What trainees will do: Knots, belay', 'What is expected: Bring harness'] });
+  it('gives published sessions a page with course details; samples get none', () => {
+    expect(sessionPath(ev('Rope work', '2026-12-06', { entryId: 'e1' }))).toBe('/training/sessions/e1');
+    expect(sessionPath(ev('Sample', '2026-12-06'))).toBe('');
+    const blocks = sessionPageBlocks(ev('Rope work', '2026-12-06', { details: 'Intro', activities: 'Knots', needs: 'Harness\n\nGloves ' }));
+    expect(blocks.map((b) => b.title)).toEqual(['Course details.', 'What trainees will do.', 'What is expected of trainees.', 'What trainees need.']);
+    expect(blocks[2]).toMatchObject({ paragraphs: ['Posted soon by the training officers.'] });
+    expect(blocks[3]).toMatchObject({ type: 'checklist', items: ['Harness', 'Gloves'] });
   });
 
   it('has a program page for every training subpage but BMCM, and a calendar course for every training page', () => {

@@ -9,13 +9,10 @@ export function upcomingSessions(events: CalendarEvent[], course: string, today:
 }
 
 const when = (e: CalendarEvent) => `${dateLabel(e.start, e.end)}, ${e.start.slice(0, 4)}`;
+export const sessionWhen = (e: CalendarEvent) => [when(e), e.detail].filter(Boolean).join(' · ');
 
-// One block per session that says what trainees will do there and what is expected of them.
-function sessionDetail(e: CalendarEvent): ContentBlock[] {
-  if (!e.activities && !e.expectations) return [];
-  const paragraphs = [e.activities && `What trainees will do: ${e.activities}`, e.expectations && `What is expected: ${e.expectations}`].filter((p): p is string => !!p);
-  return [{ type: 'text', eyebrow: [when(e), e.detail].filter(Boolean).join(' · '), title: `${e.title}.`, paragraphs }];
-}
+// A published session's own page (course details); samples have no entry, so no page.
+export const sessionPath = (e: CalendarEvent) => (e.entryId ? `/training/sessions/${e.entryId}` : '');
 
 export function sessionsBlocks(sessions: CalendarEvent[]): ContentBlock[] {
   const head = { eyebrow: 'Schedule', title: 'Upcoming sessions.' };
@@ -23,5 +20,5 @@ export function sessionsBlocks(sessions: CalendarEvent[]): ContentBlock[] {
   return [{
     ...head, type: 'table', intro: 'From the Calendar of Activities.', columns: ['Date', 'Session', 'Venue', 'Details'],
     rows: sessions.map((e) => [when(e), e.title, e.detail ?? '', e.details ?? '']),
-  }, ...sessions.flatMap(sessionDetail)];
+  }];
 }

@@ -1,5 +1,6 @@
 import { lazy, Suspense, useState, type ReactNode } from 'react';
 import { Link } from 'react-router-dom';
+import { sessionPath } from '../data/trainingSessions';
 import { membershipEmail as SAMPLE_EMAIL } from '../data/content';
 import { calendarFileName, eventCalendar } from '../data/calendar';
 import { dateLabel } from '../data/entryBlocks';
@@ -67,6 +68,12 @@ const countLine = (going: number, interested: number) =>
 type Mode = 'view' | 'edit' | 'remove';
 interface Props { event: CalendarEvent; rsvps: EventRsvps | null; canEdit?: boolean; canRemove?: boolean; onClose: () => void }
 
+// A climb's page, or a training session's own page (course details).
+function PageLink({ event }: { event: CalendarEvent }) {
+  if (event.climbId) return <Link className="btn btn-primary" to={`/climbs/${event.climbId}`}>View climb and sign up</Link>;
+  return event.course && sessionPath(event) ? <Link className="btn btn-primary" to={sessionPath(event)}>Course details</Link> : null;
+}
+
 function EventView({ event, rsvps, canEdit, canRemove, setMode }: Omit<Props, 'onClose'> & { setMode: (m: Mode) => void }) {
   const id = eventId(event);
   const tally = rsvps?.signedIn ? rsvps.tally(id) : null;
@@ -80,7 +87,7 @@ function EventView({ event, rsvps, canEdit, canRemove, setMode }: Omit<Props, 'o
         <div className="event-bar-actions">
           <button type="button" className="btn" onClick={() => downloadIcs(eventCalendar(event, new Date()), calendarFileName(event.title))}>Add to calendar</button>
           <EventShare event={event} />
-          {event.climbId && <Link className="btn btn-primary" to={`/climbs/${event.climbId}`}>View climb and sign up</Link>}
+          <PageLink event={event} />
           {canEdit && <button type="button" className="btn" onClick={() => setMode('edit')}>Edit event</button>}
           {canRemove && <button type="button" className="btn" onClick={() => setMode('remove')}>Remove event</button>}
         </div>

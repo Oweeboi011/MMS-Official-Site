@@ -371,7 +371,7 @@ await seed();
 await ok("TCom submits a trails entry", () => as("tcom1").collection("contentEntries").add(entry("tcom1", "trails")));
 await ok("TCom publishes its own calendar entry", () => as("tcom1").collection("contentEntries").add(entry("tcom1", "calendar", { status: "published" })));
 await ok("TCom tags a calendar event with a training course", () => as("tcom1").collection("contentEntries").add(entry("tcom1", "calendar", { data: { date: "2026-12-06", kind: "training", course: "first-aid" } })));
-await ok("TCom adds what trainees will do and what is expected", () => as("tcom1").collection("contentEntries").add(entry("tcom1", "calendar", { data: { date: "2026-12-06", kind: "training", course: "bmcm", activities: "Rope work", expectations: "Bring harness" } })));
+await ok("TCom adds what trainees will do and what is expected", () => as("tcom1").collection("contentEntries").add(entry("tcom1", "calendar", { data: { date: "2026-12-06", kind: "training", course: "bmcm", activities: "Rope work", expectations: "Be on time", needs: "Harness" } })));
 await no("reject over-long trainee expectations", () => as("tcom1").collection("contentEntries").add(entry("tcom1", "calendar", { data: { date: "2026-12-06", expectations: "x".repeat(2001) } })));
 await no("reject an over-long training course", () => as("tcom1").collection("contentEntries").add(entry("tcom1", "calendar", { data: { date: "2026-12-06", course: "x".repeat(21) } })));
 await no("TCom cannot submit membership", () => as("tcom1").collection("contentEntries").add(entry("tcom1", "membership")));
