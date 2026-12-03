@@ -32,13 +32,20 @@ export function dateLabel(start: string, end = ''): string {
   return sameMonth ? `${day.format(from)}–${dayOnly.format(to)}` : `${day.format(from)} – ${day.format(to)}`;
 }
 
+const given = (v: string | undefined) => v || undefined;
+const https = (v: string | undefined) => (/^https:\/\//i.test(v ?? '') ? v : undefined);
+const toEvent = (i: Item): CalendarEvent => {
+  const d = i.data;
+  return {
+    start: d.date ?? '', end: given(d.endDate), title: i.title, kind: optionLabel('calendar', 'kind', d.kind ?? ''), detail: given(d.place),
+    details: given(d.details), url: https(d.url), poster: https(d.poster), course: given(d.course), activities: given(d.activities),
+    expectations: given(d.expectations), entryId: i.id, removed: d.removed === '1' || undefined,
+  };
+};
+
 const calendarBlocks = (items: Item[]): ContentBlock[] => [{
   type: 'calendar', eyebrow: 'Calendar', title: 'Calendar of activities.',
-  events: items.filter((i) => i.data.date).map((i) => ({
-    start: i.data.date ?? '', end: i.data.endDate || undefined, title: i.title,
-    kind: optionLabel('calendar', 'kind', i.data.kind ?? ''), detail: i.data.place || undefined, details: i.data.details || undefined, url: /^https:\/\//i.test(i.data.url ?? '') ? i.data.url : undefined,
-    poster: /^https:\/\//i.test(i.data.poster ?? '') ? i.data.poster : undefined, course: i.data.course || undefined, entryId: i.id, removed: i.data.removed === '1' || undefined,
-  })),
+  events: items.filter((i) => i.data.date).map(toEvent),
 }];
 
 const mediaCards = (eyebrow: string, title: string) => (items: Item[]): ContentBlock[] => [{
@@ -95,11 +102,11 @@ export function entryBlocks(path: string, docs: Doc[]): ContentBlock[] {
 }
 
 // "Edit event" on a sample event: a new calendar entry filled in from it. Only known fields, cut to their limits.
-export type EventLike = { start: string; end?: string; title: string; kind?: string; detail?: string; details?: string; url?: string; poster?: string; course?: string };
+export type EventLike = { start: string; end?: string; title: string; kind?: string; detail?: string; details?: string; url?: string; poster?: string; course?: string; activities?: string; expectations?: string };
 const KIND_KEY: Record<string, string> = { climb: 'climb', 'open climb': 'climb', training: 'training', organization: 'event', outreach: 'outreach', conservation: 'conservation', special: 'special' };
 
 export function eventDraft(e: EventLike): { page: 'calendar'; title: string; data: Record<string, string> } {
-  const given: Record<string, string | undefined> = { date: e.start, endDate: e.end, place: e.detail, kind: KIND_KEY[(e.kind ?? '').toLowerCase()], details: e.details, url: e.url, poster: e.poster, course: e.course };
+  const given: Record<string, string | undefined> = { date: e.start, endDate: e.end, place: e.detail, kind: KIND_KEY[(e.kind ?? '').toLowerCase()], details: e.details, url: e.url, poster: e.poster, course: e.course, activities: e.activities, expectations: e.expectations };
   const data: Record<string, string> = {};
   for (const f of FIELDS.calendar) {
     const v = given[f.key];

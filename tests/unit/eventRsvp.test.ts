@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { eventId, nextRsvp, rsvpDocId, tallyOf, type Rsvp } from '../../src/frontend/data/eventRsvp';
+import { eventId, isMembersOnlyId, nextRsvp, rsvpDocId, tallyOf, type Rsvp } from '../../src/frontend/data/eventRsvp';
 
 describe('event RSVPs', () => {
   it('builds the id shape the rules expect', () => {
@@ -9,6 +9,14 @@ describe('event RSVPs', () => {
     expect(eventId({ start: '2026-12-12', title: '¡¿' })).toBe('2026-12-12-event');
     expect(eventId({ start: '2026-12-12', title: 'x'.repeat(200) })).toHaveLength(91);
     expect(rsvpDocId(id, 'u1')).toBe(`${id}__u1`);
+  });
+  it('marks BMCM activities and training climbs members-only, and nothing else', () => {
+    const bmcm = eventId({ start: '2026-12-12', title: 'Rope work', course: 'bmcm' });
+    expect(bmcm).toBe('2026-12-12-m--rope-work');
+    expect(isMembersOnlyId(bmcm)).toBe(true);
+    expect(isMembersOnlyId(eventId({ start: '2026-12-12', title: 'Pulag', kind: 'Training', climbId: 'c1' }))).toBe(true);
+    expect(isMembersOnlyId(eventId({ start: '2026-12-12', title: 'M -- trail', course: 'amc' }))).toBe(false);
+    expect(isMembersOnlyId(eventId({ start: '2026-12-12', title: 'Pulag', kind: 'Open Climb', climbId: 'c1' }))).toBe(false);
   });
   it('counts going and interested, and knows my answer', () => {
     const rows: Rsvp[] = [

@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { sessionsBlock, upcomingSessions } from '../../src/frontend/data/trainingSessions';
+import { sessionsBlocks, upcomingSessions } from '../../src/frontend/data/trainingSessions';
 import { trainingPages } from '../../src/frontend/data/trainingPages';
 import { PLANNED_EVENTS } from '../../src/frontend/data/plannedEvents';
 import { TRAINING_COURSES } from '../../src/frontend/data/trainingCourses';
@@ -15,8 +15,17 @@ describe('training sessions from the calendar', () => {
   });
 
   it('lists sessions as a table, or says none are on the calendar yet', () => {
-    expect(sessionsBlock([ev('BLS', '2026-12-06', { detail: 'Members', details: 'Bring ID' })])).toMatchObject({ type: 'table', rows: [['Dec 6, 2026', 'BLS', 'Members', 'Bring ID']] });
-    expect(sessionsBlock([])).toMatchObject({ type: 'text' });
+    expect(sessionsBlocks([ev('BLS', '2026-12-06', { detail: 'Members', details: 'Bring ID' })])).toMatchObject([{ type: 'table', rows: [['Dec 6, 2026', 'BLS', 'Members', 'Bring ID']] }]);
+    expect(sessionsBlocks([])).toMatchObject([{ type: 'text' }]);
+  });
+
+  it('adds what trainees will do and what is expected, per session that has them', () => {
+    const blocks = sessionsBlocks([
+      ev('Rope work', '2026-12-06', { detail: 'Wall, Marikina', activities: 'Knots, belay', expectations: 'Bring harness' }),
+      ev('Lecture', '2026-12-13'),
+    ]);
+    expect(blocks).toHaveLength(2);
+    expect(blocks[1]).toMatchObject({ type: 'text', eyebrow: 'Dec 6, 2026 · Wall, Marikina', title: 'Rope work.', paragraphs: ['What trainees will do: Knots, belay', 'What is expected: Bring harness'] });
   });
 
   it('has a program page for every training subpage but BMCM, and a calendar course for every training page', () => {
