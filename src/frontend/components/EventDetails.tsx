@@ -1,6 +1,6 @@
 import { lazy, Suspense, useState, type ReactNode } from 'react';
 import { Link } from 'react-router-dom';
-import { sessionPath } from '../data/trainingSessions';
+import { eventPath } from '../data/trainingSessions';
 import { membershipEmail as SAMPLE_EMAIL } from '../data/content';
 import { calendarFileName, eventCalendar } from '../data/calendar';
 import { dateLabel } from '../data/entryBlocks';
@@ -68,10 +68,12 @@ const countLine = (going: number, interested: number) =>
 type Mode = 'view' | 'edit' | 'remove';
 interface Props { event: CalendarEvent; rsvps: EventRsvps | null; canEdit?: boolean; canRemove?: boolean; onClose: () => void }
 
-// A climb's page, or a training session's own page (course details).
+// Every event has a page: a climb's, a training session's or any other event's.
 function PageLink({ event }: { event: CalendarEvent }) {
-  if (event.climbId) return <Link className="btn btn-primary" to={`/climbs/${event.climbId}`}>View climb and sign up</Link>;
-  return event.course && sessionPath(event) ? <Link className="btn btn-primary" to={sessionPath(event)}>Course details</Link> : null;
+  let label = 'View event page';
+  if (event.climbId) label = 'View climb and sign up';
+  else if (event.course) label = 'View training page';
+  return <Link className="btn btn-primary" to={eventPath(event)}>{label}</Link>;
 }
 
 function EventView({ event, rsvps, canEdit, canRemove, setMode }: Omit<Props, 'onClose'> & { setMode: (m: Mode) => void }) {

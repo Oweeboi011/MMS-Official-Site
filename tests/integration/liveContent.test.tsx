@@ -61,12 +61,25 @@ describe('pages read site content from Firestore', () => {
     const day = new Date(Date.now() + 5 * 86400_000).toISOString().slice(0, 10);
     live.entries = [{ id: 'e1', title: 'Rope work', data: { date: day, kind: 'training', course: 'bmcm', place: 'Marikina wall', activities: 'Knots and belay', expectations: 'Be on time', needs: 'Harness\nGloves' } }];
     renderAt('/training/bmcm');
-    expect(await screen.findByRole('link', { name: 'Rope work' })).toHaveAttribute('href', '/training/sessions/e1');
-    renderAt('/training/sessions/e1');
+    expect((await screen.findAllByRole('link', { name: 'Rope work' }))[0]).toHaveAttribute('href', '/events/e1');
+    renderAt('/events/e1');
     expect(await screen.findByRole('heading', { level: 1, name: 'Rope work' })).toBeInTheDocument();
     expect(screen.getByText('Knots and belay')).toBeInTheDocument();
     expect(screen.getByText('Gloves')).toBeInTheDocument();
     expect(screen.getByRole('link', { name: 'All BMCM sessions' })).toHaveAttribute('href', '/training/bmcm');
+  });
+
+  it('gives a planned BMCM session its own page with sample details, marked as sample', async () => {
+    renderAt('/events/2027-03-20-m--indoor-wall-climb');
+    expect(await screen.findByRole('heading', { level: 1, name: 'Indoor Wall Climb' })).toBeInTheDocument();
+    expect(screen.getByText(/Sample event/)).toBeInTheDocument();
+    expect(screen.getByText(/belay practice/)).toBeInTheDocument();
+  });
+
+  it('gives organization events their own page', async () => {
+    renderAt('/events/2027-05-08-panagbangi-mms-2027-sportsfest');
+    expect(await screen.findByRole('heading', { level: 1, name: 'Panagbangi MMS 2027 Sportsfest' })).toBeInTheDocument();
+    expect(screen.getByRole('link', { name: 'Calendar of activities' })).toHaveAttribute('href', '/activities/calendar');
   });
 
   it('shows published video entries on a page that has no sample content', async () => {
