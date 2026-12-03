@@ -12,7 +12,7 @@ describe('RsvpButtons', () => {
   it('BMCM activities: non-members see members only, members get the buttons', () => {
     const rsvps = { signedIn: true, admin: false, member: false, error: '', press: vi.fn(), tally: () => ({ going: 0, interested: 0, mine: null }) };
     const { rerender } = render(<MemoryRouter><RsvpButtons id="2026-12-12-m--rope-work" title="Rope work" rsvps={rsvps} /></MemoryRouter>);
-    expect(screen.getByText('BMCM · MMS members only')).toBeInTheDocument();
+    expect(screen.getByText('MMS members only')).toBeInTheDocument();
     expect(screen.queryByRole('button')).toBeNull();
     rerender(<MemoryRouter><RsvpButtons id="2026-12-12-m--rope-work" title="Rope work" rsvps={{ ...rsvps, member: true }} /></MemoryRouter>);
     expect(screen.getByRole('button', { name: 'Going' })).toBeInTheDocument();
