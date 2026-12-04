@@ -222,5 +222,4 @@
 .participant-list { columns: 2 260px; margin: 12px 0; padding-left: 1.4em; }
 .participant-list li { break-inside: avoid; margin-bottom: 4px; }
 .participant-list .link-button { margin-left: 8px; }
-.event-tools { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 12px; }
 .participant-add { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; margin-top: 12px; }

@@ -144,8 +144,8 @@ function EditorForm({ spec, values, others, locked, busy, canDelete, confirmDele
 }
 
 // `initialId` opens that row once the list loads (/admin?edit=<id>). `only`: that row alone, no list or delete
-// (Edit climb on the climb page); `onSaved` runs after a save.
-export default function CollectionEditor({ spec, onBusyChange, initialId, only = false, onSaved }: { spec: CollectionSpec; onBusyChange?: (busy: boolean) => void; initialId?: string; only?: boolean; onSaved?: () => void }) {
+// (Edit climb on the climb page); `onSaved` runs after a save. `preset`: start a new row with these values.
+export default function CollectionEditor({ spec, onBusyChange, initialId, only = false, onSaved, preset }: { spec: CollectionSpec; onBusyChange?: (busy: boolean) => void; initialId?: string; only?: boolean; onSaved?: () => void; preset?: FormValues }) {
   const [selected, setSelected] = useState<string | null>(null);
   const [values, setValues] = useState<FormValues>(toForm(spec));
   const [locked, setLocked] = useState<string[]>([]);
@@ -167,7 +167,10 @@ export default function CollectionEditor({ spec, onBusyChange, initialId, only =
   // No form before data: a blank save would wipe siteSettings.
   const { rows, loaded, error, reload, clearError, live } = useCollectionRows(spec, (list) => {
     if (spec.singleton) open(spec.singleton, list);
-    else if (initialId && list.some((r) => r.id === initialId)) {
+    else if (preset) {
+      open(null, list);
+      setValues((v) => ({ ...v, ...preset }));
+    } else if (initialId && list.some((r) => r.id === initialId)) {
       open(initialId, list);
       requestAnimationFrame(() => document.getElementById(`editor-${spec.id}`)?.scrollIntoView());
     }

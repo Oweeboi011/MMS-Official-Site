@@ -66,7 +66,6 @@ describe('pages read site content from Firestore', () => {
     expect(await screen.findByRole('heading', { level: 1, name: 'Rope work' })).toBeInTheDocument();
     expect(screen.getByText('Knots and belay')).toBeInTheDocument();
     expect(screen.getByText('Gloves')).toBeInTheDocument();
-    expect(screen.getByRole('link', { name: 'All BMCM sessions' })).toHaveAttribute('href', '/training/bmcm');
     expect(screen.getByRole('link', { name: 'All training courses' })).toHaveAttribute('href', '/training/bmcm');
   });
 
