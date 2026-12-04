@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { lazy, Suspense, useState } from 'react';
 import { dateLabel } from '../data/entryBlocks';
 import { manilaDay } from '../lib/manila';
 import { eventId } from '../data/eventRsvp';
@@ -7,9 +7,10 @@ import { eventKey, eventsOnDay, firstEventDay, initialMonth, isPast, shiftMonth,
 import { useEventRsvps } from '../services/useEventRsvps';
 import ActivityTimeline from './ActivityTimeline';
 import CalendarGrid, { dayTitle, kindClass } from './CalendarGrid';
-import AddEvent from './AddEvent';
 import EventCards from './EventCards';
 import EventDetails from './EventDetails';
+
+const AddEvent = lazy(() => import('./AddEvent')); // signed-in only: keeps the editor buttons off the public bundle
 
 // A shared link (?event=…) opens that event's details.
 const linkedEvent = () => new URLSearchParams(window.location.search).get('event');
@@ -37,7 +38,7 @@ export default function ActivityCalendar({ events }: { events: CalendarEvent[] }
   const rsvps = useEventRsvps(events.filter((e) => !isPast(e, today) && !e.climbId).map(eventId)); // climbs: sign up on the climb page
   return (
     <>
-      {rsvps.signedIn && <AddEvent day={selected ?? today} />}
+      {rsvps.signedIn && <Suspense fallback={null}><AddEvent day={selected ?? today} /></Suspense>}
       <h3 className="cal-heading">Upcoming events</h3>
       <EventCards events={events} today={today} rsvps={rsvps} onOpen={setOpen} />
       <h3 className="cal-heading">Calendar</h3>

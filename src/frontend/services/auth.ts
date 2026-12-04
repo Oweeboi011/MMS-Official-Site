@@ -51,8 +51,8 @@ export function watchAccount(onChange: (account: Account | null) => void, onErro
   let latest = 0; // a slow role lookup must not overwrite a later sign-out or account switch
   return onAuthStateChanged(firebase().auth, (user) => {
     const call = ++latest;
-    setSignedInHint(Boolean(user));
-    if (!user) return onChange(null);
+    // Signed in: the hint waits for the role, so an admin's hint never flips to member (that unmounts admin pop-ups).
+    if (!user) { setSignedInHint(false); return onChange(null); }
     profileOf(user)
       .then(({ role, groups, profileName, membership }) => {
         if (call !== latest) return;

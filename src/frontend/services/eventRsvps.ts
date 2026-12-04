@@ -1,5 +1,5 @@
 // eventRsvps: who is going to / interested in a calendar activity (rules: firestore.rules, ADR 0013).
-import { collection, doc, getDocs, query, serverTimestamp, where, writeBatch } from 'firebase/firestore/lite';
+import { collection, deleteDoc, doc, getDocs, query, serverTimestamp, where, writeBatch } from 'firebase/firestore/lite';
 import { isRsvpStatus, rsvpDocId, type Rsvp, type RsvpStatus } from '../data/eventRsvp';
 import { firebase } from './firebase';
 
@@ -22,8 +22,9 @@ export async function saveRsvp(uid: string, eventId: string, status: RsvpStatus 
   else batch.delete(ref);
   if (name !== null) {
     const mine = doc(db, 'eventParticipants', rsvpDocId(eventId, uid));
-    if (status === 'going') batch.set(mine, { eventId, uid, name: name.trim().slice(0, 120) || 'Member', addedBy: uid, updatedAt: serverTimestamp() });
-    else batch.delete(mine);
+    if (status === 'going') batch.set(mine, { eventId, uid, name: name.trim().slice(0, 120) || 'Member', addedBy: uid, updatedAt: serverTimestamp() }, { merge: true }); // keeps TCom's attendance tick
   }
   await batch.commit();
+  // Off the list after the answer saves; the rules keep an entry TCom ticked as attended (that one stays).
+  if (name !== null && status !== 'going') await deleteDoc(doc(db, 'eventParticipants', rsvpDocId(eventId, uid))).catch(() => undefined);
 }

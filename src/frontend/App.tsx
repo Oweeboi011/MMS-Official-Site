@@ -74,6 +74,7 @@ const TrainingPage = lazyPage(() => import('./pages/TrainingPage'));
 const TrainingSessions = lazyPage(() => import('./components/TrainingSessions'));
 const TrainingClimbs = lazyPage(() => import('./components/TrainingClimbs'));
 const EventPage = lazyPage(() => import('./pages/EventPage'));
+const TraineeTrackerPage = lazyPage(() => import('./pages/TraineeTrackerPage'));
 
 // Subpages with their own full page layout.
 const programExtras: Record<string, ReactNode> = {
@@ -165,6 +166,7 @@ export default function App() {
         <Route path="/waiver/:regId" element={<ParamRedirect to="/account/climbs/:regId/waiver" />} />
         <Route path="/account/sign-in" element={<RouteErrorBoundary key="sign-in"><Suspense fallback={loading}><SignInPage /></Suspense></RouteErrorBoundary>} />
         <Route path="/climbs/:id/register" element={<RouteErrorBoundary key="register"><Suspense fallback={loading}><RegisterPage /></Suspense></RouteErrorBoundary>} />
+        <Route path="/training/trainees" element={<RouteErrorBoundary key="trainees"><Suspense fallback={loading}><TraineeTrackerPage /></Suspense></RouteErrorBoundary>} />
         <Route path="/events/:id" element={<RouteErrorBoundary key="event"><Suspense fallback={loading}><EventPage /></Suspense></RouteErrorBoundary>} />
         <Route path="/training/sessions/:id" element={<ParamRedirect to="/events/:id" />} />
         <Route path="/climbs/:id" element={<RouteErrorBoundary key="climb"><Suspense fallback={loading}><ClimbPage /></Suspense></RouteErrorBoundary>} />
