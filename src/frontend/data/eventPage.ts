@@ -14,8 +14,8 @@ function trainingBlocks(e: CalendarEvent): ContentBlock[] {
   return [
     { ...rich('Training', 'What trainees will do.', e.activities), collapse: true },
     { ...rich('Training', 'What is expected of trainees.', e.expectations), collapse: true },
-    // Plain lines: a checklist; written with lists or bold (headed groups, notes): rich text as typed.
-    needs.length && !needs.some((l) => BULLET.test(l) || l.includes('**'))
+    // Plain lines: a checklist; any formatting (lists, bold, italic, links): rich text as typed.
+    needs.length && !needs.some((l) => BULLET.test(l) || l.includes('*') || l.includes(']('))
       ? { type: 'checklist', eyebrow: 'Prepare', title: 'What trainees need.', items: needs }
       : rich('Prepare', 'What trainees need.', e.needs),
   ];

@@ -1,37 +1,27 @@
 // One-off (owner 2026-12-05): training events typed before the rich text toolbar, reformatted for it, words unchanged.
 // Bold item names and headings, one list per section. Dry run by default. Usage: node tools/admin/format-training-text.mjs [--project <id>] [--apply] [field ...]
-import { args, connect, main } from './firebaseAdmin.mjs';
+import { FieldValue, args, connect, main } from './firebaseAdmin.mjs';
+import { format } from './trainingText.mjs';
 
 const FIELDS = ['activities', 'expectations', 'needs'];
-const ITEM = /^(- )?(\*\*)?([^*–]{2,60}?)(\*\*)? – (.+)$/; // "Name – what it is", listed or not
-const heading = (s, next) => s && !s.startsWith('- ') && !s.startsWith('**') && s.length <= 40 && !/[.:!?]$/.test(s) && next;
+const MAX = 2000; // the calendar fields' max (contentEntries.ts)
 
-export function format(text) {
-  const lines = [];
-  for (const raw of text.replace(/\r/g, '').split('\n').map((l) => l.trim())) {
-    if (raw.startsWith('– ') && lines.length) lines[lines.length - 1] += ` ${raw}`; // "Item" / "– what it is" on two lines
-    else lines.push(raw);
-  }
-  const out = [];
-  lines.forEach((s, i) => {
-    const next = lines.slice(i + 1).find(Boolean) ?? '';
-    const item = ITEM.exec(s);
-    if (s.startsWith('## ')) s = `**${s.slice(3).trim()}**`;
-    else if (item && !/[.:]$/.test(item[3])) {
-      s = `- **${item[3].trim()}** – ${item[5]}`;
-      if (out.at(-1) === '' && out.at(-2)?.startsWith('- ')) out.pop(); // keep the items one list
-    } else if (heading(s, next)) {
-      s = `**${s}**`;
-      if (out.length && out.at(-1) !== '') out.push('');
-    }
-    out.push(s);
-  });
-  return out.join('\n').replace(/\n{3,}/g, '\n\n').trim();
+// The fields of one entry that change, and those skipped as too long once formatted.
+function plan(data, fields) {
+  const changes = fields.filter((k) => typeof data[k] === 'string' && format(data[k]) !== data[k]);
+  const long = changes.filter((k) => format(data[k]).length > MAX);
+  return { long, update: Object.fromEntries(changes.filter((k) => !long.includes(k)).map((k) => [`data.${k}`, format(data[k])])) };
+}
+
+function fieldsFrom(positional) {
+  const unknown = positional.filter((k) => !FIELDS.includes(k));
+  if (unknown.length) throw new Error(`Unknown field ${unknown.join(', ')}: use ${FIELDS.join(', ')}.`);
+  return positional.length ? positional : FIELDS;
 }
 
 await main(async () => {
   const { project, flags, positional } = args();
-  const fields = positional.length ? FIELDS.filter((k) => positional.includes(k)) : FIELDS;
+  const fields = fieldsFrom(positional);
   const apply = flags.includes('--apply');
   const { db } = connect(project);
   const snap = await db.collection('contentEntries').where('page', '==', 'calendar').get();
@@ -39,12 +29,16 @@ await main(async () => {
   for (const d of snap.docs) {
     const data = d.data().data ?? {};
     if (!data.course) continue;
-    const update = Object.fromEntries(fields.filter((k) => typeof data[k] === 'string' && format(data[k]) !== data[k]).map((k) => [`data.${k}`, format(data[k])]));
+    const { long, update } = plan(data, fields);
+    if (long.length) console.log(`  skipped ${d.id} ${long.join(', ')}: over ${MAX} characters once formatted`);
     if (!Object.keys(update).length) continue;
     changed += 1;
     console.log(`\n=== ${d.id} ${data.title ?? ''}: ${Object.keys(update).join(', ')}`);
     for (const [k, v] of Object.entries(update)) console.log(`--- ${k}\n${v}`);
-    if (apply) await d.ref.update(update);
+    if (!apply) continue;
+    await d.ref.update({ ...update, updatedAt: FieldValue.serverTimestamp() });
+    await db.collection('auditLog').add({ actorUid: null, actorName: 'format-training-text (admin tool)', action: 'content edited (published)', targetType: 'content',
+      targetId: d.id, targetLabel: String(data.title ?? '').slice(0, 200), details: `calendar: formatted ${Object.keys(update).join(', ')}`, createdAt: FieldValue.serverTimestamp() });
   }
   console.log(`\n${project}: ${apply ? 'reformatted' : 'would reformat'} ${changed} training events`);
   if (!apply) console.log('Dry run. Add --apply to write.');
