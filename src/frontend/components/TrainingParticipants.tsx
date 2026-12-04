@@ -17,7 +17,7 @@ function Roster({ account, eventId, version }: { account: Account; eventId: stri
   const run = (job: Promise<unknown>) => { setError(''); job.then(reload, () => setError('Could not save. Try again.')); };
   const add = (name: string, uid: string) => {
     setError('');
-    addParticipant(eventId, name, account.uid, uid).then(reload, () => setError('Could not save. Try again.'));
+    return addParticipant(eventId, name, account.uid, uid).then(() => { void reload(); return true; }, () => { setError('Could not save. Try again.'); return false; });
   };
   return (
     <section className="section page-section" id="trainees"><div className="shell">
@@ -35,7 +35,7 @@ function Roster({ account, eventId, version }: { account: Account; eventId: stri
           ))}
         </ol>
       )}
-      {editor && list && <TraineeSearch taken={list.map((p) => p.uid).filter(Boolean)} onAdd={add} />}
+      {editor && <TraineeSearch taken={(list ?? []).map((p) => p.uid).filter(Boolean)} onAdd={add} />}
       {error && <p role="alert">{error}</p>}
     </div></section>
   );

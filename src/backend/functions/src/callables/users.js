@@ -248,8 +248,8 @@ export const deleteUserAccount = onCall(async (request) => {
 
 export { requireAdmin };
 
-// ── Callable: account names for calendar editors (owner 2026-12-05: adding trainees searches existing accounts) ──
-// Admins, BOT, ExeCom and TCom may not read users/ directly; this hands them names and membership only, never emails.
+// Trainee search: calendar editors can't read users/, so this hands them names and membership only, never emails.
+// One read per account per call; the page caches it (a few hundred accounts, well inside the free reads).
 const EDITOR_GROUPS = ["bot", "execom", "tcom"];
 export const listAccountNames = onCall(async (request) => {
   const uid = request.auth?.uid;

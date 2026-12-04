@@ -1,6 +1,6 @@
 // eventParticipants: a training session's trainees (rules: firestore.rules). Members join with Going on BMCM
 // sessions (eventRsvps.saveRsvp); calendar editors add anyone by name, with or without an account.
-import { collection, doc, getDocs, query, serverTimestamp, setDoc, where, writeBatch } from 'firebase/firestore/lite';
+import { collection, doc, getDoc, getDocs, query, serverTimestamp, setDoc, where, writeBatch } from 'firebase/firestore/lite';
 import { firebase } from './firebase';
 
 export interface Participant { id: string; uid: string; name: string }
@@ -16,13 +16,14 @@ const suffix = () => Array.from(crypto.getRandomValues(new Uint8Array(4)), (b) =
 
 // Added by an organizer: an account (same id as the member's own Going entry, so no doubles) or just a name.
 export async function addParticipant(eventId: string, name: string, by: string, uid = ''): Promise<void> {
-  const id = uid ? `${eventId}__${uid}` : `${eventId}__o-${suffix()}`;
-  await setDoc(doc(firebase().db, 'eventParticipants', id), { eventId, uid, name: name.trim(), addedBy: by, updatedAt: serverTimestamp() });
+  const ref = doc(firebase().db, 'eventParticipants', uid ? `${eventId}__${uid}` : `${eventId}__o-${suffix()}`);
+  if (uid && (await getDoc(ref)).exists()) return; // already listed (e.g. pressed Going meanwhile): nothing to add
+  await setDoc(ref, { eventId, uid, name: name.trim(), addedBy: by, updatedAt: serverTimestamp() });
 }
 
 export interface AccountName { uid: string; name: string; member: boolean; stage: string }
 
-// Names of site accounts for calendar editors (listAccountNames function: no emails). Loaded once per page.
+// Names of site accounts for calendar editors (listAccountNames function: no emails). Cached until a page reload.
 let names: Promise<AccountName[]> | null = null;
 export function accountNames(): Promise<AccountName[]> {
   names ??= import('firebase/functions').then(({ getFunctions, httpsCallable }) =>
