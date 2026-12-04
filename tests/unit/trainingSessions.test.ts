@@ -46,6 +46,8 @@ describe('training sessions from the calendar', () => {
     expect(blocks.map((b) => b.title)).toEqual(['Course details.', 'What trainees will do.', 'What is expected of trainees.', 'What trainees need.']);
     expect(blocks[2]).toMatchObject({ type: 'rich', text: 'Posted soon by the organizers.' });
     expect(blocks[3]).toMatchObject({ type: 'checklist', items: ['Harness', 'Gloves'] });
+    const listed = ['**Gear**', '- Harness', '', 'Some may be lent.'].join(String.fromCharCode(10));
+    expect(eventPageBlocks(ev('Rope work', '2026-12-06', { course: 'amc', needs: listed })).at(-1)).toMatchObject({ type: 'rich', text: listed });
     expect(eventPageBlocks(ev('Sportsfest', '2026-12-06', { kind: 'Organization' })).map((b) => b.title)).toEqual(['Details.']);
   });
 
