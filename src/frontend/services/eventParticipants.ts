@@ -14,9 +14,21 @@ export async function loadParticipants(eventId: string): Promise<Participant[]> 
 
 const suffix = () => Array.from(crypto.getRandomValues(new Uint8Array(4)), (b) => b.toString(16).padStart(2, '0')).join('');
 
-// Added by an organizer: no account link, its own id.
-export async function addParticipant(eventId: string, name: string, by: string): Promise<void> {
-  await setDoc(doc(firebase().db, 'eventParticipants', `${eventId}__o-${suffix()}`), { eventId, uid: '', name: name.trim(), addedBy: by, updatedAt: serverTimestamp() });
+// Added by an organizer: an account (same id as the member's own Going entry, so no doubles) or just a name.
+export async function addParticipant(eventId: string, name: string, by: string, uid = ''): Promise<void> {
+  const id = uid ? `${eventId}__${uid}` : `${eventId}__o-${suffix()}`;
+  await setDoc(doc(firebase().db, 'eventParticipants', id), { eventId, uid, name: name.trim(), addedBy: by, updatedAt: serverTimestamp() });
+}
+
+export interface AccountName { uid: string; name: string; member: boolean; stage: string }
+
+// Names of site accounts for calendar editors (listAccountNames function: no emails). Loaded once per page.
+let names: Promise<AccountName[]> | null = null;
+export function accountNames(): Promise<AccountName[]> {
+  names ??= import('firebase/functions').then(({ getFunctions, httpsCallable }) =>
+    httpsCallable<void, { accounts: AccountName[] }>(getFunctions(firebase().app, 'asia-southeast1'), 'listAccountNames')())
+    .then((r) => r.data.accounts, (e: unknown) => { names = null; throw e; });
+  return names;
 }
 
 // A member's row goes with their Going answer, so the list and the count agree.
