@@ -528,6 +528,21 @@ await no("an editor can't move a member's entry to another account", () => as("t
 await ok("member answers Going on the session", () => m2().doc(`eventRsvps/${EV}__m2`).set(rsvp("m2", { eventId: EV })));
 await ok("TCom takes a trainee's Going answer off a BMCM session", () => as("tcom1").doc(`eventRsvps/${EV}__m2`).delete());
 await no("TCom can't clear answers on other events", () => as("tcom1").doc("eventRsvps/2026-12-12-nasugbu-trilogy__m1").delete());
+await ok("TCom adds a trainee to tick", () => as("tcom1").doc(`eventParticipants/${EV}__o-5`).set(part("", "tcom1", { name: "Cara" })));
+await no("a new entry can't start as attended", () => as("tcom1").doc(`eventParticipants/${EV}__o-6`).set(part("", "tcom1", { attended: true })));
+await ok("TCom ticks attendance", () => as("tcom1").doc(`eventParticipants/${EV}__o-5`).update({ attended: true, updatedAt: FV.serverTimestamp() }));
+await no("TCom can't rename while ticking", () => as("tcom1").doc(`eventParticipants/${EV}__o-5`).update({ attended: true, name: "X", updatedAt: FV.serverTimestamp() }));
+await ok("member joins again", () => m2().doc(`eventParticipants/${EV}__m2`).set(part("m2", "m2")));
+await ok("TCom ticks the member", () => as("tcom1").doc(`eventParticipants/${EV}__m2`).update({ attended: true, updatedAt: FV.serverTimestamp() }));
+await no("a member can't tick their own attendance", () => m2().doc(`eventParticipants/${EV}__m2`).update({ attended: true, updatedAt: FV.serverTimestamp() }));
+await ok("pressing Going again keeps the tick", () => m2().doc(`eventParticipants/${EV}__m2`).set({ eventId: EV, uid: "m2", name: "Ana", addedBy: "m2", updatedAt: FV.serverTimestamp() }, { merge: true }));
+await no("a member can't untick by rewriting", () => m2().doc(`eventParticipants/${EV}__m2`).set(part("m2", "m2", { attended: false })));
+const rec = (extra = {}) => ({ year: "2027", key: "m2", name: "Ana", ready: true, oathEventId: "2027-06-05-oath-taking", updatedBy: "tcom1", updatedAt: FV.serverTimestamp(), ...extra });
+await ok("TCom marks a trainee ready and schedules the oath", () => as("tcom1").doc("traineeRecords/2027__m2").set(rec()));
+await no("record sits under year and key", () => as("tcom1").doc("traineeRecords/2027__m1").set(rec()));
+await no("a member can't write a record", () => m2().doc("traineeRecords/2027__m2").set(rec({ updatedBy: "m2" })));
+await no("a member can't read the records", () => m2().collection("traineeRecords").get());
+await ok("ExeCom reads the records", () => as("exec1").collection("traineeRecords").where("year", "==", "2027").get());
 await ok("a calendar entry takes an agenda and speakers", () => admin().doc("contentEntries/ag1").set({ page: "calendar", title: "Rope work", status: "draft", submittedBy: "admin",
   data: { date: "2026-12-12", agenda: "[]", speakers: "[]" }, createdAt: FV.serverTimestamp(), updatedAt: FV.serverTimestamp() }));
 console.log("Firestore: group chat (committee rooms, admin-made groups)");

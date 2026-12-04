@@ -19,6 +19,7 @@ export const FIELDS: Record<ContentPage, FieldDef[]> = {
     { key: 'place', label: 'Place', type: 'text', max: 200 },
     { key: 'kind', label: 'Type', type: 'select', max: 20, options: [['climb', 'Open Climb'], ['training', 'Training'], ['event', 'Organization'], ['outreach', 'Outreach'], ['conservation', 'Conservation'], ['special', 'Special']] },
     { key: 'course', label: 'Training course (shows the event on that training page)', type: 'select', max: 20, options: TRAINING_COURSES },
+    { key: 'required', label: 'Required to graduate (BMCM)', type: 'select', max: 1, options: [['1', 'Yes']] },
     { key: 'activities', label: 'What trainees will do', type: 'rich', max: 2000 },
     { key: 'expectations', label: 'What is expected of trainees', type: 'rich', max: 2000 },
     { key: 'needs', label: 'What trainees need (one per line)', type: 'textarea', max: 2000 },

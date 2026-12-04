@@ -22,7 +22,7 @@ export async function saveRsvp(uid: string, eventId: string, status: RsvpStatus 
   else batch.delete(ref);
   if (name !== null) {
     const mine = doc(db, 'eventParticipants', rsvpDocId(eventId, uid));
-    if (status === 'going') batch.set(mine, { eventId, uid, name: name.trim().slice(0, 120) || 'Member', addedBy: uid, updatedAt: serverTimestamp() });
+    if (status === 'going') batch.set(mine, { eventId, uid, name: name.trim().slice(0, 120) || 'Member', addedBy: uid, updatedAt: serverTimestamp() }, { merge: true }); // keeps TCom's attendance tick
     else batch.delete(mine);
   }
   await batch.commit();

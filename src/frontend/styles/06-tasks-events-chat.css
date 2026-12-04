@@ -223,3 +223,6 @@
 .participant-list li { break-inside: avoid; margin-bottom: 4px; }
 .participant-list .link-button { margin-left: 8px; }
 .participant-add { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; margin-top: 12px; }
+.tracker td { text-align: center; }
+.tracker th small { font-weight: 400; }
+.tracker-override { display: block; margin-top: 4px; font-size: .8rem; white-space: nowrap; }
