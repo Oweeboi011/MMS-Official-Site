@@ -20,7 +20,7 @@ export interface Contributions { posts: string[]; experience: string; trained: E
 
 const BODY: Record<string, string> = { execom: 'ExeCom', tcomm: 'TCom', bot: 'BOT' };
 const LEVEL = new Map<string, string>(LEVELS);
-export const nameKey = (s: string) => s.trim().toLowerCase().replace(/\s+/g, ' ');
+const nameKey = (s: string) => s.trim().toLowerCase().replace(/\s+/g, ' ');
 const push = <T>(m: Map<string, T[]>, k: string, v: T) => m.set(k, [...(m.get(k) ?? []), v]);
 function postLabel(p: Post): string {
   const post = `${BODY[p.body] ?? p.body} ${p.role}`;

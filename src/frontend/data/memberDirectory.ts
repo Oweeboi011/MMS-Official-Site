@@ -11,7 +11,7 @@ import type { UserRow } from './users';
 interface OfficerClimb { climbId: string; title: string; date: string; role: string }
 // One climb as the directory needs it: its date (label override, else start to end) and linked officers.
 export interface DirectoryClimb { id: string; title: string; dateLabel: string; start?: Date; end?: Date; officers: { uid: string; role: string }[] }
-export interface DirectoryRow {
+interface DirectoryRow {
   uid: string; name: string; email: string; role: string; committee: string; stage: string; batch: string; member: boolean;
   joined: MyClimb[]; officerOn: OfficerClimb[];
 }
