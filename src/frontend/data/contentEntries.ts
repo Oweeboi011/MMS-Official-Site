@@ -1,12 +1,25 @@
 // Page data that officers submit and publish (ADR 0010; collection contentEntries). Plain data: no Firebase here.
 import type { ContentPage } from './contentRights';
 import { TRAINING_COURSES } from './trainingCourses';
+import type { Column } from './records';
 
 export type EntryStatus = 'draft' | 'pending' | 'published' | 'rejected';
 export const STATUS_LABEL: Record<EntryStatus, string> = { draft: 'Draft', pending: 'Waiting for review', published: 'Published', rejected: 'Rejected' };
 
-export interface FieldDef { key: string; label: string; type: 'text' | 'textarea' | 'rich' | 'date' | 'url' | 'select' | 'image'; max: number; required?: boolean; options?: readonly (readonly [string, string])[] }
+export interface FieldDef { key: string; label: string; type: 'text' | 'textarea' | 'rich' | 'records' | 'date' | 'url' | 'select' | 'image'; max: number; required?: boolean; options?: readonly (readonly [string, string])[]; columns?: Column[] }
 
+// Training sessions: who speaks on what (MMS member or outside speaker), and the session's run of show.
+const SPEAKER_COLUMNS: Column[] = [
+  { key: 'uid', label: 'MMS account (admins; fills the name)', kind: 'account', fills: 'name' },
+  { key: 'name', label: 'Speaker', required: true, max: 120 },
+  { key: 'topic', label: 'Topic', max: 200 },
+  { key: 'org', label: 'From (outside speakers: their organization)', max: 120 },
+];
+const AGENDA_COLUMNS: Column[] = [
+  { key: 'time', label: 'Time', max: 40 },
+  { key: 'activity', label: 'Activity', required: true, max: 200 },
+  { key: 'lead', label: 'Led by', max: 120 },
+];
 const DETAILS: FieldDef = { key: 'details', label: 'Details', type: 'textarea', max: 2000 };
 const LINK: FieldDef = { key: 'url', label: 'Link', type: 'url', max: 500 };
 
@@ -21,6 +34,8 @@ export const FIELDS: Record<ContentPage, FieldDef[]> = {
     { key: 'activities', label: 'What trainees will do', type: 'rich', max: 2000 },
     { key: 'expectations', label: 'What is expected of trainees', type: 'rich', max: 2000 },
     { key: 'needs', label: 'What trainees need (one per line)', type: 'textarea', max: 2000 },
+    { key: 'agenda', label: 'Agenda (event flow)', type: 'records', max: 4000, columns: AGENDA_COLUMNS },
+    { key: 'speakers', label: 'Speakers and topics', type: 'records', max: 4000, columns: SPEAKER_COLUMNS },
     { ...DETAILS, type: 'rich' },
     LINK,
     { key: 'poster', label: 'Poster', type: 'image', max: 500 },

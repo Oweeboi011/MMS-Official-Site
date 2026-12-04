@@ -12,18 +12,19 @@ export interface EventRsvps {
   press: (eventId: string, status: RsvpStatus) => void;
 }
 
-const NOBODY = { uid: null, admin: false, member: false };
+const NOBODY = { uid: null, admin: false, member: false, name: '' };
 
 // The calendar is a public page: the Firebase SDK loads only for people the header already thinks are signed in.
-function useSignedIn(): { uid: string | null; admin: boolean; member: boolean } {
+type Who = { uid: string | null; admin: boolean; member: boolean; name: string };
+function useSignedIn(): Who {
   const hinted = useSyncExternalStore(subscribeSignedInHint, readSignedInHint, () => false);
-  const [who, setWho] = useState<{ uid: string | null; admin: boolean; member: boolean }>(NOBODY);
+  const [who, setWho] = useState<Who>(NOBODY);
   useEffect(() => {
     if (!hinted || !firebaseConfigured) return undefined;
     let live = true;
     let stop: (() => void) | undefined;
     void import('./auth').then(({ watchAccount }) => {
-      if (live) stop = watchAccount((a) => setWho({ uid: a?.uid ?? null, admin: a?.role === 'admin', member: a?.membership?.accountType === 'member' }), () => setWho(NOBODY));
+      if (live) stop = watchAccount((a) => setWho({ uid: a?.uid ?? null, admin: a?.role === 'admin', member: a?.membership?.accountType === 'member', name: a?.profileName || a?.name || '' }), () => setWho(NOBODY));
     });
     return () => { live = false; stop?.(); };
   }, [hinted]);
@@ -32,7 +33,7 @@ function useSignedIn(): { uid: string | null; admin: boolean; member: boolean } 
 
 // Signed-in members see counts and can answer; everyone else gets a sign-in prompt (the rules need an account).
 export function useEventRsvps(eventIds: readonly string[]): EventRsvps {
-  const { uid, admin, member } = useSignedIn();
+  const { uid, admin, member, name } = useSignedIn();
   const [rsvps, setRsvps] = useState<Rsvp[]>([]);
   const [error, setError] = useState('');
   const key = eventIds.join('|');
@@ -53,8 +54,8 @@ export function useEventRsvps(eventIds: readonly string[]): EventRsvps {
     const put = (row: Rsvp | undefined) => setRsvps((list) => [...list.filter((r) => !(r.eventId === id && r.uid === uid)), ...(row ? [row] : [])]);
     put(next ? { eventId: id, uid, status: next } : undefined); // show it at once; undo just this answer if the save fails
     setError('');
-    import('./eventRsvps').then((m) => m.saveRsvp(uid, id, next)).catch(() => { put(was); setError('Could not save. Try again.'); });
-  }, [rsvps, uid]);
+    import('./eventRsvps').then((m) => m.saveRsvp(uid, id, next, name)).catch(() => { put(was); setError('Could not save. Try again.'); });
+  }, [rsvps, uid, name]);
 
   return { signedIn: Boolean(uid), admin: Boolean(uid) && admin, member: Boolean(uid) && member, error, tally, press };
 }
