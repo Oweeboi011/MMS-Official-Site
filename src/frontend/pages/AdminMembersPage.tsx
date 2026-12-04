@@ -32,11 +32,12 @@ function Table({ rows }: { rows: FullRow[] }) {
     <div className="admin-table">
       <table>
         <caption className="sr-only">Members with their committee, batch, climbs, training and talks</caption>
-        <thead><tr>{['Name', 'Committee', 'Stage', 'Batch', 'Experience', 'Climbs joined', 'Climbs led', 'Training', 'Talks'].map((h) => <th key={h} scope="col">{h}</th>)}</tr></thead>
+        <thead><tr>{['Name', 'Site role', 'Committee', 'Stage', 'Batch', 'Experience', 'Climbs joined', 'Climbs led', 'Training', 'Talks'].map((h) => <th key={h} scope="col">{h}</th>)}</tr></thead>
         <tbody>
           {rows.map((r) => (
             <tr key={r.uid}>
               <th scope="row"><Link to={profilePath(r.uid)}>{r.name}</Link><br /><small>{r.email}</small></th>
+              <td>{r.role}</td>
               <td>{r.committee}{r.posts.length > 0 && <><br /><small>{r.posts.join('; ')}</small></>}</td>
               <td>{r.stage}</td><td>{r.batch}</td><td>{r.experience}</td>
               <td>{r.joined.length}</td><td>{r.officerOn.length}</td><td>{r.trained.length}</td><td>{r.speaker.length}</td>
@@ -49,7 +50,7 @@ function Table({ rows }: { rows: FullRow[] }) {
 }
 
 function Directory() {
-  const { rows, capped, error } = useMemberDirectory();
+  const { rows, capped, error } = useMemberDirectory(true);
   const [text, setText] = useState('');
   const [view, setView] = useState<DirectoryView>('all');
   if (error) return <p role="alert">Couldn’t load: {error}</p>;
@@ -61,14 +62,14 @@ function Directory() {
       <AdminStats items={[['Accounts', String(rows.length)], ['MMS members', String(rows.filter((r) => r.member).length)], ['Led a climb', String(rows.filter((r) => r.officerOn.length).length)], ['Gave a talk', String(rows.filter((r) => r.speaker.length).length)]]} />
       <Leaderboards rows={rows} />
       <div className="admin-filterbar">
-        <div className="editor-field filter-wide"><label htmlFor="dir-search">Search name, email or batch</label><input id="dir-search" type="search" value={text} onChange={(e) => setText(e.target.value)} /></div>
+        <div className="editor-field filter-wide"><label htmlFor="dir-search">Search name, email, batch or post</label><input id="dir-search" type="search" value={text} onChange={(e) => setText(e.target.value)} /></div>
         <div className="editor-field"><label htmlFor="dir-view">Show</label>
           <select id="dir-view" value={view} onChange={(e) => setView(e.target.value as DirectoryView)}>{VIEWS.map(([v, l]) => <option key={v} value={v}>{l}</option>)}</select>
         </div>
         <div className="filter-actions"><button type="button" className="btn" disabled={!shown.length} onClick={() => downloadCsv('members', directoryCsv(shown))}>Download CSV ({shown.length})</button></div>
       </div>
       <Table rows={shown} />
-      <p className="climb-muted">Click a name for their profile. Climbs joined = confirmed climbs that are over, no-shows left out. Climbs led = climbs listing them as an officer with their account linked. Training = BMCM sessions TCom ticked as attended. Talks = events listing them as a speaker by account. Club posts come from the Leadership page, matched by name. Experience is what they chose on My details.</p>
+      <p className="climb-muted">Click a name for their profile. Climbs joined = confirmed climbs that are over, no-shows left out. Climbs led = climbs listing them as an officer with their account linked. Training = BMCM sessions TCom ticked as attended. Talks = events listing them as a speaker by account. Club posts come from the Leadership page, matched by name (left off when two accounts share the name). Experience is what they chose on My details.</p>
     </>
   );
 }

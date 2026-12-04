@@ -264,3 +264,13 @@ export const listAccountNames = onCall(async (request) => {
   }).filter((a) => a.name);
   return { accounts: accounts.sort((a, b) => a.name.localeCompare(b.name)) };
 });
+
+// Members directory: each member's experience level only. Admins may read memberDetails, but it holds health and
+// contact details: a bulk read in the browser would ship all of them, so the server sends just the level.
+export const listExperienceLevels = onCall(async (request) => {
+  const uid = request.auth?.uid;
+  if (!uid) throw new HttpsError("unauthenticated", "You must be signed in.");
+  if ((await db.doc(`users/${uid}`).get()).data()?.role !== "admin") throw new HttpsError("permission-denied", "Admins only.");
+  const snap = await db.collection("memberDetails").select("experienceLevel").get();
+  return { levels: Object.fromEntries(snap.docs.flatMap((d) => (typeof d.get("experienceLevel") === "string" ? [[d.id, d.get("experienceLevel")]] : []))) };
+});

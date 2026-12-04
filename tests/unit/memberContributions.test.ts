@@ -25,6 +25,8 @@ describe('member contributions and leaderboards', () => {
     expect(more.get('ana')).toMatchObject({ posts: ['ExeCom President (current)', 'BOT Trustee, 2020–2022'], experience: 'Experienced', trained: [], going: [] });
     expect(more.get('ana')?.speaker).toEqual([expect.objectContaining({ title: 'BMC Proper', note: 'Knots', to: expect.stringMatching(/^\/events\//) })]);
     expect(more.get('ben')).toMatchObject({ posts: [], experience: '—', speaker: [] });
+    const twins = contributions([user('a', 'Juan Cruz'), user('b', 'juan cruz')], { events: [], participants: [], going: [], experience: new Map(), posts: [{ name: 'Juan Cruz', role: 'President', body: 'execom', term: '', current: true }] });
+    expect([twins.get('a')?.posts, twins.get('b')?.posts]).toEqual([[], []]); // a shared name: not guessed
     expect(more.get('ben')?.trained.map((e) => e.title)).toEqual(['BMC Proper']);
     expect(more.get('ben')?.going.map((e) => e.title)).toEqual(['Christmas party']); // not the removed event
   });

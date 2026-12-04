@@ -56,8 +56,11 @@ export function contributions(users: { uid: string; name: string }[], s: Contrib
   const { trained, speaker, going } = byEvent(s);
   const posts = new Map<string, string[]>();
   for (const p of s.posts) push(posts, nameKey(p.name), postLabel(p));
+  const named = new Map<string, number>();
+  for (const u of users) named.set(nameKey(u.name), (named.get(nameKey(u.name)) ?? 0) + 1);
+  const postsOf = (name: string) => (name && named.get(nameKey(name)) === 1 ? posts.get(nameKey(name)) ?? [] : []); // a shared name: nobody's
   return new Map(users.map((u) => [u.uid, {
-    posts: (u.name && posts.get(nameKey(u.name))) || [], experience: LEVEL.get(s.experience.get(u.uid) ?? '') ?? '—',
+    posts: postsOf(u.name), experience: LEVEL.get(s.experience.get(u.uid) ?? '') ?? '—',
     trained: trained.get(u.uid) ?? [], speaker: speaker.get(u.uid) ?? [], going: going.get(u.uid) ?? [],
   }]));
 }

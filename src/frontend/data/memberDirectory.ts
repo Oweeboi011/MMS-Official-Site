@@ -63,7 +63,7 @@ const IN_VIEW: Record<DirectoryView, (r: FullRow) => boolean> = {
 
 export function filterDirectory(rows: FullRow[], f: DirectoryFilter): FullRow[] {
   const q = f.text.trim().toLowerCase();
-  return rows.filter((r) => IN_VIEW[f.view](r) && (!q || `${r.name} ${r.email} ${r.batch}`.toLowerCase().includes(q)));
+  return rows.filter((r) => IN_VIEW[f.view](r) && (!q || [r.name, r.email, r.member ? r.batch : '', r.committee, ...r.posts].join(' ').toLowerCase().includes(q)));
 }
 
 const titles = (items: { title: string }[]) => items.map((c) => c.title).join('; ');

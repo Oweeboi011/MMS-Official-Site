@@ -10,29 +10,37 @@ import { listUsers, memberActivity } from './users';
 const CAP = 5000;
 const text = (v: unknown) => (typeof v === 'string' ? v.trim() : '');
 
+// Levels only (listExperienceLevels function): the rest of memberDetails is health and contact data.
+async function experienceLevels(): Promise<Record<string, string>> {
+  const { getFunctions, httpsCallable } = await import('firebase/functions');
+  const call = httpsCallable<void, { levels: Record<string, string> }>(getFunctions(firebase().app, 'asia-southeast1'), 'listExperienceLevels');
+  return (await call()).data.levels;
+}
+
 async function sources() {
   const db = firebase().db;
-  const [parts, going, details, officers] = await Promise.all([
+  const [parts, going, levels, officers] = await Promise.all([
     getDocs(query(collection(db, 'eventParticipants'), where('attended', '==', true), limit(CAP))),
     getDocs(query(collection(db, 'eventRsvps'), where('status', '==', 'going'), limit(CAP))),
-    getDocs(query(collection(db, 'memberDetails'), limit(CAP))),
+    experienceLevels(),
     loadOfficers(),
   ]);
   return {
     participants: parts.docs.map((d) => ({ eventId: text(d.data().eventId), uid: text(d.data().uid), attended: true })),
     going: going.docs.map((d) => ({ eventId: text(d.data().eventId), uid: text(d.data().uid) })),
-    experience: new Map(details.docs.map((d) => [d.id, text(d.data().experienceLevel)])), // only the level leaves this function
+    experience: new Map(Object.entries(levels)),
     posts: (officers ?? []).map((o): Post => ({ name: text(o.name), role: text(o.role), body: text(o.body), term: text(o.term), current: o.current !== false })),
-    capped: [parts, going, details].some((s) => s.size >= CAP),
+    capped: [parts, going].some((s) => s.size >= CAP),
   };
 }
 
 type Raw = [Awaited<ReturnType<typeof listUsers>>, Awaited<ReturnType<typeof memberActivity>>, Awaited<ReturnType<typeof sources>>];
 let cached: Promise<Raw> | null = null;
 
-// Everyone, with every count. Reads are cached for the visit (directory and profiles share them); the calendar
-// is joined on each call, since its live events can land after the first render.
-export async function loadDirectory(events: CalendarEvent[]): Promise<{ rows: FullRow[]; capped: boolean }> {
+// Everyone, with every count. `fresh` re-reads (the directory, on open); a profile reuses the last read.
+// The calendar is joined on each call: its live events can land after the first render.
+export async function loadDirectory(events: CalendarEvent[], fresh = false): Promise<{ rows: FullRow[]; capped: boolean }> {
+  if (fresh) cached = null;
   cached ??= Promise.all([listUsers(), memberActivity(), sources()]);
   cached.catch(() => { cached = null; });
   const [users, a, s] = await cached;
