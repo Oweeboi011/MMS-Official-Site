@@ -36,7 +36,7 @@ export default function EventCards({ events, today, rsvps, onOpen }: { events: C
                 <p className="ev-when">{WEEKDAY.format(at(e.start))}, {dateLabel(e.start, e.end)}{e.start <= today ? ' · Happening now' : ''}</p>
                 <h3><button type="button" className="ev-title" onClick={() => onOpen(e)}>{e.title}</button></h3>
                 {e.detail && <p className="ev-where">{e.detail}</p>}
-                <RsvpButtons id={eventId(e)} title={e.title} rsvps={rsvps} />
+                <RsvpButtons id={eventId(e)} title={e.title} rsvps={rsvps} roster={e.course === 'bmcm' && !e.climbId} />
               </div>
             </div>
             <div className="ev-actions">

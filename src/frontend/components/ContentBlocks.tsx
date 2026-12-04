@@ -175,7 +175,7 @@ export default function ContentBlocks({ blocks }: Props) {
         <section className="section page-section" key={i}>
           <div className="shell">
             {block.collapse
-              ? <details className="block-collapse"><summary><span className="eyebrow">{block.eyebrow}</span><h2>{block.title}</h2></summary><Block block={block} /></details>
+              ? <details className="block-collapse"><summary>{block.eyebrow && <span className="eyebrow">{block.eyebrow}</span>}<h2>{block.title}</h2></summary><Head intro={block.intro} updated={block.updated} /><Block block={block} /></details>
               : <><Head eyebrow={block.eyebrow} title={block.title} intro={block.intro} updated={block.updated} /><Block block={block} /></>}
           </div>
         </section>

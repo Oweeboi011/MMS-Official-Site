@@ -13,14 +13,14 @@ export async function loadRsvps(eventIds: readonly string[]): Promise<Rsvp[]> {
     typeof d.eventId === 'string' && typeof d.uid === 'string' && isRsvpStatus(d.status) ? [{ eventId: d.eventId, uid: d.uid, status: d.status }] : []);
 }
 
-// Going on a BMCM session ('m--' id) also puts the person on its participants list; any other answer takes them off.
-export async function saveRsvp(uid: string, eventId: string, status: RsvpStatus | null, name = ''): Promise<void> {
+// roster (name given: BMCM sessions): Going also puts the person on the trainee list; any other answer takes them off.
+export async function saveRsvp(uid: string, eventId: string, status: RsvpStatus | null, name: string | null = null): Promise<void> {
   const { db } = firebase();
   const batch = writeBatch(db);
   const ref = doc(db, 'eventRsvps', rsvpDocId(eventId, uid));
   if (status) batch.set(ref, { eventId, uid, status, updatedAt: serverTimestamp() });
   else batch.delete(ref);
-  if (eventId.includes('-m--')) {
+  if (name !== null) {
     const mine = doc(db, 'eventParticipants', rsvpDocId(eventId, uid));
     if (status === 'going') batch.set(mine, { eventId, uid, name: name.trim().slice(0, 120) || 'Member', addedBy: uid, updatedAt: serverTimestamp() });
     else batch.delete(mine);

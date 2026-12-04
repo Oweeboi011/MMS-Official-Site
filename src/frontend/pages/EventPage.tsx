@@ -12,7 +12,7 @@ import { TRAINING_COURSES } from '../data/trainingCourses';
 import { eventKey } from '../data/eventPaths';
 import { eventWhen } from '../data/trainingSessions';
 import type { CalendarEvent } from '../lib/monthGrid';
-import { useEventRsvps } from '../services/useEventRsvps';
+import { useEventRsvps, type EventRsvps } from '../services/useEventRsvps';
 import { useLiveBlocks } from '../services/useSiteData';
 
 const EventEditor = lazy(() => import('../components/EventEditor'));
@@ -26,12 +26,12 @@ const courseName = (key?: string) => TRAINING_COURSES.find(([k]) => k === key)?.
 const withSample = (e: CalendarEvent): CalendarEvent => (e.entryId ? e : { ...SAMPLE_SESSION_DETAILS[e.title], ...e });
 
 // Training sessions: back to the courses, jump to the trainees, edit in place (the editor checks the real rights).
-function Tools({ course, signedIn, onEdit }: { course?: string; signedIn: boolean; onEdit: () => void }) {
+function Tools({ course, rsvps, onEdit }: { course?: string; rsvps: EventRsvps; onEdit: () => void }) {
   return (
     <p className="event-tools">
       {course && <Link className="btn" to={`/training/${course}`}>All training courses</Link>}
-      {course && signedIn && <a className="btn" href="#trainees">Trainees</a>}
-      {signedIn && <button type="button" className="btn" onClick={onEdit}>{course ? 'Edit course' : 'Edit event'}</button>}
+      {course === 'bmcm' && (rsvps.member || rsvps.admin) && <a className="btn" href="#trainees">Trainees</a>}
+      {rsvps.editor && <button type="button" className="btn" onClick={onEdit}>{course ? 'Edit course' : 'Edit event'}</button>}
     </p>
   );
 }
@@ -48,12 +48,12 @@ function Event({ event: given }: { event: CalendarEvent }) {
       <main>
         <section className="section page-section"><div className="shell">
           {!event.entryId && <p className="event-empty">Sample event: the organizers will post the real details.</p>}
-          <RsvpButtons id={id} title={event.title} rsvps={rsvps} />
+          <RsvpButtons id={id} title={event.title} rsvps={rsvps} roster={event.course === 'bmcm'} />
           {rsvps.error && <p role="alert">{rsvps.error}</p>}
-          <Tools course={event.course} signedIn={rsvps.signedIn} onEdit={() => setEditing(true)} />
+          <Tools course={event.course} rsvps={rsvps} onEdit={() => setEditing(true)} />
         </div></section>
         <ContentBlocks blocks={eventPageBlocks(event)} />
-        {event.course && <Suspense fallback={null}><TrainingParticipants eventId={id} /></Suspense>}
+        {event.course === 'bmcm' && <Suspense fallback={null}><TrainingParticipants eventId={id} version={rsvps.tally(id).mine ?? ''} /></Suspense>}
         {editing && (
           <Modal title={`Edit ${event.title}`} onClose={() => setEditing(false)} wide>
             <Suspense fallback={<p role="status">Opening…</p>}><EventEditor event={given} onDone={() => setEditing(false)} /></Suspense>

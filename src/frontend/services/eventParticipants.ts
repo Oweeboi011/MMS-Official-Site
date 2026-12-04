@@ -1,6 +1,6 @@
 // eventParticipants: a training session's trainees (rules: firestore.rules). Members join with Going on BMCM
 // sessions (eventRsvps.saveRsvp); calendar editors add anyone by name, with or without an account.
-import { collection, deleteDoc, doc, getDocs, query, serverTimestamp, setDoc, where } from 'firebase/firestore/lite';
+import { collection, doc, getDocs, query, serverTimestamp, setDoc, where, writeBatch } from 'firebase/firestore/lite';
 import { firebase } from './firebase';
 
 export interface Participant { id: string; uid: string; name: string }
@@ -19,4 +19,11 @@ export async function addParticipant(eventId: string, name: string, by: string):
   await setDoc(doc(firebase().db, 'eventParticipants', `${eventId}__o-${suffix()}`), { eventId, uid: '', name: name.trim(), addedBy: by, updatedAt: serverTimestamp() });
 }
 
-export const removeParticipant = (id: string) => deleteDoc(doc(firebase().db, 'eventParticipants', id));
+// A member's row goes with their Going answer, so the list and the count agree.
+export async function removeParticipant(p: Participant): Promise<void> {
+  const { db } = firebase();
+  const batch = writeBatch(db);
+  batch.delete(doc(db, 'eventParticipants', p.id));
+  if (p.uid) batch.delete(doc(db, 'eventRsvps', p.id));
+  await batch.commit();
+}

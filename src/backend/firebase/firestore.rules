@@ -234,7 +234,8 @@ service cloud.firestore {
         // BMCM activities and training climbs ('m--' ids): MMS members only.
         (!request.resource.data.eventId.matches('^[0-9]{4}-[0-9]{2}-[0-9]{2}-m--.*') || isMemberAccount() || isAdmin()) &&
         rsvpId == request.resource.data.eventId + '__' + request.auth.uid && request.resource.data.updatedAt == request.time;
-      allow delete: if isSignedIn() && (resource.data.uid == request.auth.uid || isAdmin());
+      allow delete: if isSignedIn() && (resource.data.uid == request.auth.uid || isAdmin() ||
+        (isCalendarEditor() && rsvpId.matches('^[0-9]{4}-[0-9]{2}-[0-9]{2}-m--.*'))); // editors take trainees off a BMCM session
     }
     // Training participants (owner 2026-12-04): members join a BMCM session with Going; calendar editors (admins,
     // BOT, ExeCom, TCom) keep the roster, people without accounts too. Names: MMS members and admins only.
@@ -248,8 +249,10 @@ service cloud.firestore {
     }
     match /eventParticipants/{id} {
       allow read: if isMemberAccount() || isAdmin();
-      allow create, update: if participantIsValid(request.resource.data) && (isCalendarEditor() ||
-        ((isMemberAccount() || isAdmin()) && request.resource.data.uid == request.auth.uid && id == request.resource.data.eventId + '__' + request.auth.uid));
+      allow create, update: if participantIsValid(request.resource.data) && id.split('__')[0] == request.resource.data.eventId &&
+        (resource == null || request.resource.data.uid == resource.data.uid) && (isCalendarEditor() ||
+        ((isMemberAccount() || isAdmin()) && request.resource.data.eventId.matches('^[0-9]{4}-[0-9]{2}-[0-9]{2}-m--.*') &&
+          request.resource.data.uid == request.auth.uid && id == request.resource.data.eventId + '__' + request.auth.uid));
       // By id, so leaving works even when no entry exists yet.
       allow delete: if isCalendarEditor() || (isSignedIn() && id.split('__').size() == 2 && id.split('__')[1] == request.auth.uid);
     }

@@ -112,7 +112,7 @@ describe('ActivityCalendar', () => {
     expect(within(answers).getByRole('button', { name: '✓ Going' })).toHaveAttribute('aria-pressed', 'true');
     expect(screen.getByText('3 going · 1 interested')).toBeInTheDocument();
     fireEvent.click(screen.getByRole('group', { name: 'Your answer for Mt. Kinabalu' }).querySelectorAll('button')[1]);
-    expect(press).toHaveBeenCalledWith('2026-11-29-mt-kinabalu', 'interested');
+    expect(press).toHaveBeenCalledWith('2026-11-29-mt-kinabalu', 'interested', false); // not a BMCM session: no trainee list
   });
 
   it('shows a poster on the card cover and at the top of Details', () => {

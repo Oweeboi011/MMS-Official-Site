@@ -110,7 +110,7 @@ export function eventDraft(e: EventLike): { page: 'calendar'; title: string; dat
   const data: Record<string, string> = {};
   for (const f of FIELDS.calendar) {
     const v = given[f.key];
-    if (v) data[f.key] = v.slice(0, f.max);
+    if (v && (f.type !== 'records' || v.length <= f.max)) data[f.key] = v.slice(0, f.max); // cut JSON is no JSON
   }
   return { page: 'calendar', title: e.title.slice(0, 200), data };
 }
