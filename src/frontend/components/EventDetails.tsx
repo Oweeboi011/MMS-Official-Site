@@ -88,7 +88,7 @@ function EventView({ event, rsvps, canEdit, canRemove, setMode }: Omit<Props, 'o
       <h2 className="event-title">{event.title}</h2>
       {event.detail && <p className="event-where">{event.detail}</p>}
       <div className="event-bar">
-        {rsvps && <RsvpButtons id={id} title={event.title} rsvps={rsvps} />}
+        {rsvps && <RsvpButtons id={id} title={event.title} rsvps={rsvps} roster={event.course === 'bmcm' && !event.climbId} />}
         <div className="event-bar-actions">
           <button type="button" className="btn" onClick={() => downloadIcs(eventCalendar(event, new Date()), calendarFileName(event.title))}>Add to calendar</button>
           <EventShare event={event} />

@@ -49,6 +49,16 @@ describe('training sessions from the calendar', () => {
     expect(eventPageBlocks(ev('Sportsfest', '2026-12-06', { kind: 'Organization' })).map((b) => b.title)).toEqual(['Details.']);
   });
 
+  it('shows the agenda and speakers when filled in, and folds the training sections', () => {
+    const agenda = JSON.stringify([{ time: '08:00', activity: 'Knots', lead: 'Ana' }, { time: '', activity: '' }]);
+    const speakers = JSON.stringify([{ uid: 'u1', name: 'Ana Cruz', topic: 'Knots', org: '' }, { uid: '', name: 'Ben', topic: '', org: 'Red Cross' }]);
+    const blocks = eventPageBlocks(ev('Rope work', '2026-12-06', { course: 'bmcm', agenda, speakers }));
+    expect(blocks.find((b) => b.title === 'Event flow.')).toMatchObject({ type: 'table', rows: [['08:00', 'Knots', 'Ana']] });
+    expect(blocks.find((b) => b.type === 'people')).toMatchObject({ items: [{ role: 'Knots', name: 'Ana Cruz', note: 'MMS member' }, { role: 'Speaker', name: 'Ben', note: 'Red Cross' }] });
+    expect(blocks.filter((b) => b.collapse).map((b) => b.title)).toEqual(['What trainees will do.', 'What is expected of trainees.']);
+    expect(eventPageBlocks(ev('Sportsfest', '2026-12-06', { kind: 'Organization' })).map((b) => b.title)).toEqual(['Details.']);
+  });
+
   it('has a program page for every training subpage but BMCM, and a calendar course for every training page', () => {
     const training = sitemap.find((s) => s.slug === 'training')!.pages.map((p) => p.slug);
     expect(trainingPages.map((p) => p.path.split('/').pop())).toEqual(training.filter((s) => s !== 'bmcm'));

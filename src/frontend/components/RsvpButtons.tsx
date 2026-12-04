@@ -5,8 +5,9 @@ import type { EventRsvps } from '../services/useEventRsvps';
 const LABEL: Record<RsvpStatus, string> = { going: 'Going', interested: 'Interested' };
 const count = (n: number, word: string) => (n ? `${n} ${word}` : '');
 
-// Facebook-style Going / Interested for one activity, with the counts under it.
-export default function RsvpButtons({ id, title, rsvps }: { id: string; title: string; rsvps: EventRsvps }) {
+// Facebook-style Going / Interested for one activity, with the counts under it. roster: Going also lists the
+// member as a trainee (BMCM sessions).
+export default function RsvpButtons({ id, title, rsvps, roster }: { id: string; title: string; rsvps: EventRsvps; roster?: boolean }) {
   if (!rsvps.signedIn) return <Link className="ev-signin" to="/account/sign-in">Sign in to say you’re going</Link>;
   if (isMembersOnlyId(id) && !rsvps.member && !rsvps.admin) return <p className="ev-rsvp-count">MMS members only</p>;
   const t = rsvps.tally(id);
@@ -15,7 +16,7 @@ export default function RsvpButtons({ id, title, rsvps }: { id: string; title: s
     <div className="ev-rsvp">
       <div className="ev-rsvp-buttons" role="group" aria-label={`Your answer for ${title}`}>
         {(['going', 'interested'] as const).map((s) => (
-          <button key={s} type="button" className={`chip${t.mine === s ? ' is-on' : ''}`} aria-pressed={t.mine === s} onClick={() => rsvps.press(id, s)}>
+          <button key={s} type="button" className={`chip${t.mine === s ? ' is-on' : ''}`} aria-pressed={t.mine === s} onClick={() => rsvps.press(id, s, roster)}>
             {t.mine === s ? '✓ ' : ''}{LABEL[s]}
           </button>
         ))}

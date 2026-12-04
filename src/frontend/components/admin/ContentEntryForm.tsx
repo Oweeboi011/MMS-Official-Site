@@ -4,6 +4,8 @@ import { CONTENT_PAGES, rightsFor, type ContentPage } from '../../data/contentRi
 import type { EntryInput } from '../../services/contentEntries';
 import PosterField from './PosterField';
 import RichTextArea from './RichTextArea';
+import RecordsInput from '../RecordsInput';
+import { RECORD_COLUMNS } from '../../data/recordColumns';
 
 interface Person { role: string; groups: readonly string[] }
 
@@ -12,6 +14,7 @@ function Field({ def, value, onChange }: { def: FieldDef; value: string; onChang
   let input = <input id={id} type={def.type === 'text' ? 'text' : def.type} maxLength={def.max} value={value} onChange={(e) => onChange(e.target.value)} />;
   if (def.type === 'textarea') input = <textarea id={id} maxLength={def.max} value={value} onChange={(e) => onChange(e.target.value)} />;
   if (def.type === 'rich') input = <RichTextArea id={id} max={def.max} value={value} onChange={onChange} />;
+  if (def.type === 'records') input = <RecordsInput id={id} label={def.label} columns={def.records ? RECORD_COLUMNS[def.records] : []} value={value} disabled={false} onChange={onChange} />;
   if (def.type === 'select') {
     input = (
       <select id={id} value={value} onChange={(e) => onChange(e.target.value)}>
@@ -20,7 +23,7 @@ function Field({ def, value, onChange }: { def: FieldDef; value: string; onChang
       </select>
     );
   }
-  const wide = def.type === 'textarea' || def.type === 'rich';
+  const wide = def.type === 'textarea' || def.type === 'rich' || def.type === 'records';
   return <div className={wide ? 'editor-field editor-span' : 'editor-field'}><label htmlFor={id}>{def.label}{def.required ? ' *' : ''}</label>{input}</div>;
 }
 

@@ -1,5 +1,5 @@
 // eventRsvps: who is going to / interested in a calendar activity (rules: firestore.rules, ADR 0013).
-import { collection, deleteDoc, doc, getDocs, query, serverTimestamp, setDoc, where } from 'firebase/firestore/lite';
+import { collection, doc, getDocs, query, serverTimestamp, where, writeBatch } from 'firebase/firestore/lite';
 import { isRsvpStatus, rsvpDocId, type Rsvp, type RsvpStatus } from '../data/eventRsvp';
 import { firebase } from './firebase';
 
@@ -13,8 +13,17 @@ export async function loadRsvps(eventIds: readonly string[]): Promise<Rsvp[]> {
     typeof d.eventId === 'string' && typeof d.uid === 'string' && isRsvpStatus(d.status) ? [{ eventId: d.eventId, uid: d.uid, status: d.status }] : []);
 }
 
-export async function saveRsvp(uid: string, eventId: string, status: RsvpStatus | null): Promise<void> {
-  const ref = doc(firebase().db, 'eventRsvps', rsvpDocId(eventId, uid));
-  if (status) await setDoc(ref, { eventId, uid, status, updatedAt: serverTimestamp() });
-  else await deleteDoc(ref);
+// roster (name given: BMCM sessions): Going also puts the person on the trainee list; any other answer takes them off.
+export async function saveRsvp(uid: string, eventId: string, status: RsvpStatus | null, name: string | null = null): Promise<void> {
+  const { db } = firebase();
+  const batch = writeBatch(db);
+  const ref = doc(db, 'eventRsvps', rsvpDocId(eventId, uid));
+  if (status) batch.set(ref, { eventId, uid, status, updatedAt: serverTimestamp() });
+  else batch.delete(ref);
+  if (name !== null) {
+    const mine = doc(db, 'eventParticipants', rsvpDocId(eventId, uid));
+    if (status === 'going') batch.set(mine, { eventId, uid, name: name.trim().slice(0, 120) || 'Member', addedBy: uid, updatedAt: serverTimestamp() });
+    else batch.delete(mine);
+  }
+  await batch.commit();
 }

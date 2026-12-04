@@ -504,6 +504,32 @@ await no("answer rejects an unknown status", () => m1().doc("eventRsvps/2026-12-
 await no("answer rejects extra fields", () => m1().doc("eventRsvps/2026-12-12-nasugbu-trilogy__m1").set(rsvp("m1", { name: "Ana" })));
 await no("member cannot clear someone else's answer", () => m2().doc("eventRsvps/2026-12-12-nasugbu-trilogy__m1").delete());
 await ok("member clears own answer", () => m1().doc("eventRsvps/2026-12-12-nasugbu-trilogy__m1").delete());
+console.log("Firestore: training participants (members join; calendar editors keep the roster)");
+await seed();
+await env.withSecurityRulesDisabled((c) => c.firestore().doc("users/m2").update({ accountType: "member" }));
+const EV = "2026-12-12-m--rope-work";
+const part = (uid, by, extra = {}) => ({ eventId: EV, uid, name: "Ana", addedBy: by, updatedAt: FV.serverTimestamp(), ...extra });
+await ok("an MMS member joins under their own id", () => m2().doc(`eventParticipants/${EV}__m2`).set(part("m2", "m2")));
+await no("an account that isn't an MMS member can't join", () => m1().doc(`eventParticipants/${EV}__m1`).set(part("m1", "m1")));
+await no("a member can't add someone else", () => m2().doc(`eventParticipants/${EV}__o-1`).set(part("", "m2")));
+await ok("TCom adds a walk-in without an account", () => as("tcom1").doc(`eventParticipants/${EV}__o-1`).set(part("", "tcom1", { name: "Walk In" })));
+await ok("ExeCom adds a participant", () => as("exec1").doc(`eventParticipants/${EV}__o-2`).set(part("", "exec1")));
+await no("participant needs a name", () => as("tcom1").doc(`eventParticipants/${EV}__o-3`).set(part("", "tcom1", { name: " " })));
+await no("participant rejects extra fields", () => as("tcom1").doc(`eventParticipants/${EV}__o-3`).set(part("", "tcom1", { email: "x@x.com" })));
+await ok("an MMS member reads the names", () => m2().collection("eventParticipants").where("eventId", "==", EV).get());
+await no("an account that isn't an MMS member can't read the names", () => m1().collection("eventParticipants").where("eventId", "==", EV).get());
+await no("signed-out visitors can't read the names", () => anon().collection("eventParticipants").get());
+await ok("a member leaves even with no entry", () => m1().doc(`eventParticipants/${EV}__m1`).delete());
+await no("a member can't remove someone else", () => m2().doc(`eventParticipants/${EV}__o-1`).delete());
+await ok("TCom removes a participant", () => as("tcom1").doc(`eventParticipants/${EV}__o-1`).delete());
+await no("a member can't self-join an event that isn't BMCM", () => m2().doc("eventParticipants/2026-12-12-sportsfest__m2").set(part("m2", "m2", { eventId: "2026-12-12-sportsfest" })));
+await no("an entry sits under its own event's id", () => as("tcom1").doc("eventParticipants/2026-12-13-m--other__o-9").set(part("", "tcom1")));
+await no("an editor can't move a member's entry to another account", () => as("tcom1").doc(`eventParticipants/${EV}__m2`).set(part("m1", "tcom1")));
+await ok("member answers Going on the session", () => m2().doc(`eventRsvps/${EV}__m2`).set(rsvp("m2", { eventId: EV })));
+await ok("TCom takes a trainee's Going answer off a BMCM session", () => as("tcom1").doc(`eventRsvps/${EV}__m2`).delete());
+await no("TCom can't clear answers on other events", () => as("tcom1").doc("eventRsvps/2026-12-12-nasugbu-trilogy__m1").delete());
+await ok("a calendar entry takes an agenda and speakers", () => admin().doc("contentEntries/ag1").set({ page: "calendar", title: "Rope work", status: "draft", submittedBy: "admin",
+  data: { date: "2026-12-12", agenda: "[]", speakers: "[]" }, createdAt: FV.serverTimestamp(), updatedAt: FV.serverTimestamp() }));
 console.log("Firestore: group chat (committee rooms, admin-made groups)");
 await seed();
 const chatMsg = (uid, extra = {}) => ({ uid, name: uid, text: "hello", createdAt: FV.serverTimestamp(), updatedAt: FV.serverTimestamp(),
