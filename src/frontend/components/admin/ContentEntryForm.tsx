@@ -3,6 +3,7 @@ import { FIELDS, validateEntry, type Entry, type EntryStatus, type FieldDef } fr
 import { CONTENT_PAGES, rightsFor, type ContentPage } from '../../data/contentRights';
 import type { EntryInput } from '../../services/contentEntries';
 import PosterField from './PosterField';
+import RichTextArea from './RichTextArea';
 
 interface Person { role: string; groups: readonly string[] }
 
@@ -10,6 +11,7 @@ function Field({ def, value, onChange }: { def: FieldDef; value: string; onChang
   const id = `ce-${def.key}`;
   let input = <input id={id} type={def.type === 'text' ? 'text' : def.type} maxLength={def.max} value={value} onChange={(e) => onChange(e.target.value)} />;
   if (def.type === 'textarea') input = <textarea id={id} maxLength={def.max} value={value} onChange={(e) => onChange(e.target.value)} />;
+  if (def.type === 'rich') input = <RichTextArea id={id} max={def.max} value={value} onChange={onChange} />;
   if (def.type === 'select') {
     input = (
       <select id={id} value={value} onChange={(e) => onChange(e.target.value)}>
@@ -18,7 +20,8 @@ function Field({ def, value, onChange }: { def: FieldDef; value: string; onChang
       </select>
     );
   }
-  return <div className="editor-field"><label htmlFor={id}>{def.label}{def.required ? ' *' : ''}</label>{input}</div>;
+  const wide = def.type === 'textarea' || def.type === 'rich';
+  return <div className={wide ? 'editor-field editor-span' : 'editor-field'}><label htmlFor={id}>{def.label}{def.required ? ' *' : ''}</label>{input}</div>;
 }
 
 // New or edited entry. Anyone with rights can save for review; publishing needs the publish right (BOT, ExeCom, admins, TCom on its pages).

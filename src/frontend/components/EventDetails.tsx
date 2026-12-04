@@ -15,6 +15,8 @@ import Modal from './Modal';
 import EventRemove from './EventRemove';
 import RsvpButtons from './RsvpButtons';
 
+const RichDoc = lazy(() => import('./RichDoc')); // officer text: bold, lists, links
+
 const EventEditor = lazy(() => import('./EventEditor')); // the Firebase editor loads only when someone edits
 
 const LONG_DAY = new Intl.DateTimeFormat('en-PH', { weekday: 'long', month: 'long', day: 'numeric', year: 'numeric', timeZone: 'UTC' });
@@ -103,7 +105,7 @@ function EventView({ event, rsvps, canEdit, canRemove, setMode }: Omit<Props, 'o
         {event.url && <Row icon="link"><a href={event.url} target="_blank" rel="noopener noreferrer">More info (opens in new tab)</a></Row>}
         <Contact event={event} />
       </ul>
-      {event.details && <p className="event-about">{event.details}</p>}
+      {event.details && <div className="event-about"><Suspense fallback={<p>{event.details}</p>}><RichDoc text={event.details} /></Suspense></div>}
     </div>
   );
 }
@@ -114,7 +116,7 @@ export default function EventDetails({ onClose, ...props }: Props) {
   const [mode, setMode] = useState<Mode>('view');
   const back = () => setMode('view');
   return (
-    <Modal title={props.event.title} onClose={onClose} cover>
+    <Modal title={props.event.title} onClose={onClose} cover wide={mode === 'edit'}>
       <Cover event={props.event} />
       {mode === 'edit' && <Suspense fallback={<p className="event-sheet" role="status">Opening…</p>}><EventEditor event={props.event} onDone={back} /></Suspense>}
       {mode === 'remove' && <EventRemove event={props.event} onBack={back} />}
