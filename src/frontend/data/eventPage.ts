@@ -1,5 +1,6 @@
 // An event's own page: its blocks load only with that page (lazy), not with the calendar.
 import type { CalendarEvent } from '../lib/monthGrid';
+import { BULLET } from '../lib/richEdit';
 import { rowsFromForm } from './records';
 import type { ContentBlock } from './subpages';
 
@@ -13,7 +14,10 @@ function trainingBlocks(e: CalendarEvent): ContentBlock[] {
   return [
     { ...rich('Training', 'What trainees will do.', e.activities), collapse: true },
     { ...rich('Training', 'What is expected of trainees.', e.expectations), collapse: true },
-    needs.length ? { type: 'checklist', eyebrow: 'Prepare', title: 'What trainees need.', items: needs } : rich('Prepare', 'What trainees need.'),
+    // Plain lines: a checklist; any formatting (lists, bold, italic, links): rich text as typed.
+    needs.length && !needs.some((l) => BULLET.test(l) || l.includes('*') || l.includes(']('))
+      ? { type: 'checklist', eyebrow: 'Prepare', title: 'What trainees need.', items: needs }
+      : rich('Prepare', 'What trainees need.', e.needs),
   ];
 }
 

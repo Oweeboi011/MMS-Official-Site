@@ -13,11 +13,12 @@ describe('members directory', () => {
       { id: 'c1', title: 'Pulag', dateLabel: '', start: new Date('2026-01-10T00:00:00+08:00'), end: new Date('2026-01-11T00:00:00+08:00'), officers: [{ uid: 'ana', role: 'Team Leader' }, { uid: '', role: 'Sweeper' }] },
       { id: 'Future', title: 'Future', dateLabel: 'Next year', start: new Date('2027-05-01T00:00:00+08:00'), officers: [] },
     ],
+    undefined,
     new Date('2026-12-03T00:00:00Z'),
   );
 
   it('joins role, membership, climbs joined (confirmed, over, no-shows out) and climbs led', () => {
-    expect(rows[0]).toMatchObject({ name: 'ana', role: 'Standard · ExeCom', stage: 'Full-fledged member', batch: '2015', member: true });
+    expect(rows[0]).toMatchObject({ name: 'ana', role: 'Standard', committee: 'ExeCom', stage: 'Full-fledged member', batch: '2015', member: true });
     expect(rows[0].joined.map((c) => c.climbId)).toEqual(['c1']); // not the no-show, the pending or the future climb
     expect(rows[0].officerOn).toEqual([{ climbId: 'c1', title: 'Pulag', date: expect.stringMatching(/^Jan 10\s–\s11, 2026$/), role: 'Team Leader' }]); // Intl puts thin spaces round the dash
     expect(rows[1]).toMatchObject({ name: 'ben', stage: 'Not set', batch: '—', joined: [], officerOn: [] });
@@ -27,6 +28,7 @@ describe('members directory', () => {
     expect(filterDirectory(rows, { text: '', view: 'members' }).map((r) => r.uid)).toEqual(['ana']);
     expect(filterDirectory(rows, { text: '', view: 'officers' }).map((r) => r.uid)).toEqual(['ana']);
     expect(filterDirectory(rows, { text: 'BEN@', view: 'all' }).map((r) => r.uid)).toEqual(['ben']);
-    expect(directoryCsv(rows).split('\r\n')[1]).toBe('"ana","ana@x.com","Standard · ExeCom","Full-fledged member","2015","1","c1","1","Team Leader: Pulag"');
+    expect(filterDirectory(rows, { text: '2015', view: 'committee' }).map((r) => r.uid)).toEqual(['ana']);
+    expect(directoryCsv(rows).split('\r\n')[1]).toBe('"ana","ana@x.com","Standard","ExeCom","","Full-fledged member","2015","—","1","c1","1","Team Leader: Pulag","","",""');
   });
 });
