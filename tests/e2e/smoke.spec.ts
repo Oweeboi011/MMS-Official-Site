@@ -26,6 +26,7 @@ test('credits page has a heading', async ({ page }) => {
 // 100 from the static fallback, 200 once the live weekly list loads (ADR 0015): the count isn't the point.
 test('mountains table pages through the peaks', async ({ page }) => {
   await page.goto('/explore/mountains');
+  await page.waitForLoadState('networkidle'); // the live list replaces the fallback (and resets paging) when it lands
   await expect(page.getByText(/^1–20 of (100|200)$/)).toBeVisible();
   await page.getByRole('button', { name: 'Next page' }).click();
   await expect(page.getByText(/^21–40 of (100|200)$/)).toBeVisible();

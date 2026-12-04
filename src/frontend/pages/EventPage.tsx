@@ -1,7 +1,9 @@
+import { lazy, Suspense, useState } from 'react';
 import { Link, useParams } from 'react-router-dom';
 import ContentBlocks from '../components/ContentBlocks';
+import Modal from '../components/Modal';
 import PageHero from '../components/PageHero';
-import RsvpButtons from '../components/RsvpButtons';
+import EventAside from '../components/EventAside';
 import { eventPageBlocks } from '../data/eventPage';
 import { eventId } from '../data/eventRsvp';
 import { SAMPLE_SESSION_DETAILS } from '../data/sampleSessionDetails';
@@ -12,6 +14,9 @@ import { eventWhen } from '../data/trainingSessions';
 import type { CalendarEvent } from '../lib/monthGrid';
 import { useEventRsvps } from '../services/useEventRsvps';
 import { useLiveBlocks } from '../services/useSiteData';
+
+const EventEditor = lazy(() => import('../components/EventEditor'));
+const TrainingParticipants = lazy(() => import('../components/TrainingParticipants'));
 
 const CALENDAR = '/activities/calendar';
 const HERO_IMAGE = '/images/section-training.webp';
@@ -25,19 +30,26 @@ function Event({ event: given }: { event: CalendarEvent }) {
   const id = eventId(event);
   const rsvps = useEventRsvps([id]);
   const course = courseName(event.course);
+  const [editing, setEditing] = useState(false);
   return (
     <>
       <PageHero eyebrow={course ? `Training · ${course}` : event.kind} title={event.title} intro={eventWhen(event)} image={event.poster ?? HERO_IMAGE} />
       <main>
-        <section className="section page-section"><div className="shell">
-          {!event.entryId && <p className="event-empty">Sample event: the organizers will post the real details.</p>}
-          <RsvpButtons id={id} title={event.title} rsvps={rsvps} />
-          {rsvps.error && <p role="alert">{rsvps.error}</p>}
-        </div></section>
-        <ContentBlocks blocks={eventPageBlocks(event)} />
-        <section className="section"><div className="shell">
-          <Link className="btn" to={course ? `/training/${event.course}` : CALENDAR}>{course ? `All ${course} sessions` : 'Calendar of activities'}</Link>
-        </div></section>
+        <section className="section page-section climb-page">
+          <div className="shell climb-layout">
+            <EventAside event={event} id={id} course={course} rsvps={rsvps} onEdit={() => setEditing(true)} />
+            <div className="climb-main">
+              {!event.entryId && <p className="climb-notice" role="note">Sample event: the organizers will post the real details.</p>}
+              <div className="climb-profile"><ContentBlocks blocks={eventPageBlocks(event)} /></div>
+              {event.course === 'bmcm' && <Suspense fallback={null}><TrainingParticipants eventId={id} version={rsvps.tally(id).mine ?? ''} /></Suspense>}
+            </div>
+          </div>
+        </section>
+        {editing && (
+          <Modal title={`Edit ${event.title}`} onClose={() => setEditing(false)} wide>
+            <Suspense fallback={<p role="status">Opening…</p>}><EventEditor event={given} onDone={() => setEditing(false)} /></Suspense>
+          </Modal>
+        )}
       </main>
     </>
   );

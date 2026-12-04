@@ -153,11 +153,12 @@ service cloud.firestore {
     // Page data submitted by officers and published after review (ADR 0010).
     // Known field keys and max lengths mirror FIELDS in data/contentEntries.ts.
     function entryDataIsValid(f) {
-      return f.keys().hasOnly(['date', 'endDate', 'place', 'kind', 'details', 'url', 'poster', 'removed', 'section', 'body', 'mountain', 'region', 'course', 'activities', 'expectations', 'needs']) &&
+      return f.keys().hasOnly(['date', 'endDate', 'place', 'kind', 'details', 'url', 'poster', 'removed', 'section', 'body', 'mountain', 'region', 'course', 'activities', 'expectations', 'needs', 'agenda', 'speakers', 'required']) &&
         shortText(f, 'date', 10) && shortText(f, 'endDate', 10) && shortText(f, 'place', 200) && shortText(f, 'kind', 20) &&
         shortText(f, 'details', 2000) && shortText(f, 'url', 500) && (!('url' in f) || f.url == '' || f.url.lower().matches('^https://.*')) && shortText(f, 'section', 20) && shortText(f, 'body', 2000) &&
         shortText(f, 'mountain', 200) && shortText(f, 'region', 200) && shortText(f, 'course', 20) &&
         shortText(f, 'activities', 2000) && shortText(f, 'expectations', 2000) && shortText(f, 'needs', 2000) &&
+        shortText(f, 'agenda', 4000) && shortText(f, 'speakers', 4000) && shortText(f, 'required', 1) &&
         shortText(f, 'poster', 500) && shortText(f, 'removed', 1) && (!('poster' in f) || f.poster == '' || f.poster.lower().matches('^https://.*'));
     }
     function contentEntryIsValid(d) {
@@ -233,7 +234,45 @@ service cloud.firestore {
         // BMCM activities and training climbs ('m--' ids): MMS members only.
         (!request.resource.data.eventId.matches('^[0-9]{4}-[0-9]{2}-[0-9]{2}-m--.*') || isMemberAccount() || isAdmin()) &&
         rsvpId == request.resource.data.eventId + '__' + request.auth.uid && request.resource.data.updatedAt == request.time;
-      allow delete: if isSignedIn() && (resource.data.uid == request.auth.uid || isAdmin());
+      allow delete: if isSignedIn() && (resource.data.uid == request.auth.uid || isAdmin() ||
+        (isCalendarEditor() && rsvpId.matches('^[0-9]{4}-[0-9]{2}-[0-9]{2}-m--.*'))); // editors take trainees off a BMCM session
+    }
+    // Training participants (owner 2026-12-04): members join a BMCM session with Going; calendar editors (admins,
+    // BOT, ExeCom, TCom) keep the roster, people without accounts too. Names: MMS members and admins only.
+    function isCalendarEditor() {
+      return isContentReviewer() || hasGroup('tcom');
+    }
+    function participantIsValid(d) {
+      return d.keys().hasOnly(['eventId', 'uid', 'name', 'addedBy', 'updatedAt', 'attended']) && d.get('attended', false) is bool &&
+        d.eventId is string && d.eventId.matches('^[0-9]{4}-[0-9]{2}-[0-9]{2}-(m--)?[a-z0-9-]{1,80}$') &&
+        text(d, 'name', 1, 120) && shortText(d, 'uid', 128) && d.addedBy == request.auth.uid && d.updatedAt == request.time;
+    }
+    match /eventParticipants/{id} {
+      allow read: if isMemberAccount() || isCalendarEditor();
+      function joinsSelf(d) {
+        return (isMemberAccount() || isAdmin()) && d.eventId.matches('^[0-9]{4}-[0-9]{2}-[0-9]{2}-m--.*') &&
+          d.uid == request.auth.uid && id == d.eventId + '__' + request.auth.uid;
+      }
+      allow create: if participantIsValid(request.resource.data) && id.split('__')[0] == request.resource.data.eventId &&
+        request.resource.data.get('attended', false) == false && (isCalendarEditor() || joinsSelf(request.resource.data));
+      // Editors tick attendance (TCom tracker); a member pressing Going again can't change it.
+      allow update: if (isCalendarEditor() && affected().hasOnly(['attended', 'updatedAt']) &&
+          request.resource.data.attended is bool && request.resource.data.updatedAt == request.time) ||
+        (participantIsValid(request.resource.data) && joinsSelf(request.resource.data) && request.resource.data.uid == resource.data.uid &&
+          request.resource.data.eventId == resource.data.eventId && request.resource.data.get('attended', false) == resource.data.get('attended', false));
+      // By id, so leaving works even when no entry exists yet.
+      allow delete: if isCalendarEditor() || (isSignedIn() && id.split('__').size() == 2 && id.split('__')[1] == request.auth.uid &&
+        (resource == null || (resource.data.addedBy == request.auth.uid && resource.data.get('attended', false) == false)));
+      // A member takes off only what their Going added: not an organizer's entry, not an attended session.
+    }
+    // TCom tracker: per trainee and year, ready-for-oath override and the oath-taking event picked. Calendar editors only.
+    match /traineeRecords/{id} {
+      allow read, delete: if isCalendarEditor();
+      allow create, update: if isCalendarEditor() && request.resource.data.keys().hasOnly(['year', 'key', 'name', 'ready', 'oathEventId', 'updatedBy', 'updatedAt']) &&
+        request.resource.data.year is string && request.resource.data.year.matches('^20[0-9]{2}$') && text(request.resource.data, 'key', 1, 200) &&
+        id == request.resource.data.year + '__' + request.resource.data.key && text(request.resource.data, 'name', 1, 120) &&
+        request.resource.data.ready is bool && shortText(request.resource.data, 'oathEventId', 200) &&
+        request.resource.data.updatedBy == request.auth.uid && request.resource.data.updatedAt == request.time;
     }
     // Who can own a task: a copy of name and groups, so private user records stay private. setGroups writes it.
     match /groupMembers/{userId} {

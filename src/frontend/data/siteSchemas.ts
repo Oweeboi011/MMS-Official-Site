@@ -9,6 +9,7 @@ export interface Field {
   kind: FieldKind;
   required?: boolean;
   max?: number;
+  rich?: boolean; // longText: formatting toolbar; the page renders it with RichDoc
   options?: readonly string[];
   allow?: 'image'; // links: also accept a site image path
   keepEmpty?: boolean; // rules need the key even when blank

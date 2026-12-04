@@ -1,8 +1,8 @@
 import { Fragment, type ReactNode } from 'react';
+import { BULLET } from '../lib/richEdit';
 
 // Officer-written rich text: blank line = paragraph, "- " lines = list, **bold**, *italic*, [label](https://…).
 // Built as elements, never as HTML; links must be https.
-const BULLET = /^\s*[-•]\s+/;
 
 // One marked span at `i`, or null: **bold**, *italic*, [label](https://…). A plain scan, no backtracking regex.
 function span(text: string, i: number, key: number): { node: ReactNode; end: number } | null {
@@ -40,14 +40,24 @@ function inline(text: string): ReactNode[] {
   return plain ? [...out, plain] : out;
 }
 
+// Consecutive bullet lines form one list; other lines in a run are one paragraph with line breaks.
+function runs(chunk: string): { list: boolean; lines: string[] }[] {
+  const out: { list: boolean; lines: string[] }[] = [];
+  for (const line of chunk.split('\n').filter((l) => l.trim())) {
+    const list = BULLET.test(line);
+    const last = out.at(-1);
+    if (last?.list === list) last.lines.push(line);
+    else out.push({ list, lines: [line] });
+  }
+  return out;
+}
+
 export default function RichDoc({ text }: { text: string }) {
   return (
     <div className="prose">
-      {text.split(/\n\s*\n/).map((chunk, i) => {
-        const lines = chunk.split('\n').filter((l) => l.trim());
-        if (lines.length && lines.every((l) => BULLET.test(l))) return <ul key={i}>{lines.map((l, j) => <li key={j}>{inline(l.replace(BULLET, ''))}</li>)}</ul>;
-        return <p key={i}>{lines.map((l, j) => <Fragment key={j}>{j > 0 && <br />}{inline(l)}</Fragment>)}</p>;
-      })}
+      {text.split(/\n\s*\n/).flatMap((chunk, i) => runs(chunk).map((run, k) => (run.list
+        ? <ul key={`${i}-${k}`}>{run.lines.map((l, j) => <li key={j}>{inline(l.replace(BULLET, ''))}</li>)}</ul>
+        : <p key={`${i}-${k}`}>{run.lines.map((l, j) => <Fragment key={j}>{j > 0 && <br />}{inline(l)}</Fragment>)}</p>)))}
     </div>
   );
 }
