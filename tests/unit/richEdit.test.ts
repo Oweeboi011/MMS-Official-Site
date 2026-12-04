@@ -8,10 +8,18 @@ describe('rich text toolbar edits', () => {
     expect(wrap('Go ', 3, 3, '*', 'italic text')).toEqual({ text: 'Go *italic text*', start: 4, end: 15 });
   });
 
-  it('turns the selected lines into a list, and back', () => {
+  it('adds italic inside bold instead of eating the bold, and wraps each line on its own', () => {
+    expect(wrap('Meet at **6**', 10, 11, '*', 'italic').text).toBe('Meet at ***6***');
+    expect(wrap('Harness\nGloves ', 0, 15, '**', 'bold').text).toBe('**Harness**\n**Gloves** ');
+  });
+
+  it('turns the selected lines into a list and back, skipping blank lines and the line after a full-line selection', () => {
     const on = toggleList('Bring:\nHarness\nGloves', 9, 18);
     expect(on.text).toBe('Bring:\n- Harness\n- Gloves');
     expect(toggleList(on.text, on.start, on.end).text).toBe('Bring:\nHarness\nGloves');
+    expect(toggleList('A\nB\nC', 0, 2).text).toBe('- A\nB\nC');
+    expect(toggleList('Harness\n\nGloves', 0, 15).text).toBe('- Harness\n\n- Gloves');
+    expect(toggleList('• Harness\n• Gloves', 0, 18).text).toBe('Harness\nGloves');
   });
 
   it('makes a link with the address selected', () => {

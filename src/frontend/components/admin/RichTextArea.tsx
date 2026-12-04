@@ -1,4 +1,4 @@
-import { useRef, type KeyboardEvent } from 'react';
+import { useRef, useState, type KeyboardEvent } from 'react';
 import { link, toggleList, wrap, type Edit } from '../../lib/richEdit';
 
 type Tool = (text: string, start: number, end: number) => Edit;
@@ -12,10 +12,12 @@ const TOOLS: [label: string, title: string, tool: Tool][] = [
 // A textarea with Bold, Italic, List and Link buttons that write the RichDoc marks (what the page renders).
 export default function RichTextArea({ id, value, max, onChange }: { id: string; value: string; max: number; onChange: (v: string) => void }) {
   const ref = useRef<HTMLTextAreaElement>(null);
+  const [full, setFull] = useState(false);
   const apply = (tool: Tool) => {
     const box = ref.current;
     if (!box) return;
     const next = tool(value, box.selectionStart, box.selectionEnd);
+    setFull(next.text.length > max);
     if (next.text.length > max) return;
     onChange(next.text);
     requestAnimationFrame(() => { box.focus(); box.setSelectionRange(next.start, next.end); });
@@ -32,6 +34,7 @@ export default function RichTextArea({ id, value, max, onChange }: { id: string;
           <button key={label} type="button" className="chip" title={title} aria-label={title} onMouseDown={(e) => e.preventDefault()} onClick={() => apply(tool)}>{label}</button>
         ))}
       </div>
+      {full && <p role="status" className="field-hint">No room to add formatting: the box is at its {max}-character limit.</p>}
       <textarea ref={ref} id={id} maxLength={max} rows={6} value={value} onChange={(e) => onChange(e.target.value)} onKeyDown={keys} />
     </div>
   );
