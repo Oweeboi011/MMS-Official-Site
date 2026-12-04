@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { personKey, trainees, yearSessions } from '../../src/frontend/data/traineeTracker';
 
 const s = (title: string, start: string, extra = {}) => ({ title, start, kind: 'Training', course: 'bmcm', ...extra });
-const sessions = yearSessions([s('Orientation', '2027-01-03', { required: true }), s('Wall', '2027-02-01', { required: true }), s('Night trek', '2027-02-10'),
+const sessions = yearSessions([s('Night trek', '2027-02-10'), s('Orientation', '2027-01-03', { required: true }), s('Wall', '2027-02-01', { required: true }),
   s('Old', '2026-03-01'), s('Other course', '2027-01-05', { course: 'amc' }), s('Gone', '2027-01-06', { removed: true })], '2027');
 const at = (id: string, eventId: string, uid: string, name: string, attended = false) => ({ id, eventId, uid, name, attended });
 
@@ -24,5 +24,16 @@ describe('trainee tracker', () => {
   it('keys people by account, else by a document-safe name', () => {
     expect(personKey({ uid: 'u1', name: 'Ana' })).toBe('u1');
     expect(personKey({ uid: '', name: '  Ma. Ana  Dela Cruz ' })).toBe('n-ma-ana-dela-cruz');
+    expect(personKey({ uid: '', name: 'José' })).toBe(personKey({ uid: '', name: 'jose' }));
+    expect(personKey({ uid: '', name: '李明' })).not.toBe(personKey({ uid: '', name: '王芳' }));
+  });
+
+  it('lets TCom mark ready when no session is required yet, and keeps the mark once earned', () => {
+    const none = yearSessions([s('Orientation', '2027-01-03')], '2027');
+    const one = [at('a1', '2027-01-03-m--orientation', 'u1', 'Ana', true)];
+    expect(trainees(none, one, [])[0]).toMatchObject({ ready: false, overridden: false, marked: false });
+    expect(trainees(none, one, [{ key: 'u1', ready: true, oathEventId: '' }])[0]).toMatchObject({ ready: true, overridden: true, marked: true });
+    expect(trainees(sessions, [at('a1', '2027-01-03-m--orientation', 'u1', 'Ana', true), at('a2', '2027-02-01-m--wall', 'u1', 'Ana', true)],
+      [{ key: 'u1', ready: true, oathEventId: '' }])[0]).toMatchObject({ ready: true, overridden: false, marked: true });
   });
 });

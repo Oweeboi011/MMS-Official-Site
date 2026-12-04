@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useMemo, useState } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import PageHero from '../components/PageHero';
 import { rightsFor } from '../data/contentRights';
 import { dateLabel } from '../data/entryBlocks';
@@ -27,20 +27,27 @@ function oathChoices(events: CalendarEvent[], year: string): CalendarEvent[] {
 interface Data { rows: Attendance[]; records: TraineeRecord[] }
 
 function useTracker(sessions: CalendarEvent[], year: string) {
-  const [data, setData] = useState<Data | null>(null);
+  const [data, setData] = useState<(Data & { key: string }) | null>(null);
   const [error, setError] = useState('');
   const ids = sessions.map(eventId).join('|');
-  const reload = useCallback(() => Promise.all([ids ? loadAttendance(ids.split('|')) : [], loadRecords(year)])
-    .then(([rows, records]) => setData({ rows, records }), () => setError('Could not load the trainees.')), [ids, year]);
+  const key = `${year}|${ids}`;
+  const latest = useRef(0); // only the newest load may land (fast year switches)
+  const reload = useCallback(() => {
+    const ticket = ++latest.current;
+    return Promise.all([ids ? loadAttendance(ids.split('|')) : [], loadRecords(year)]).then(
+      ([rows, records]) => { if (ticket === latest.current) { setData({ rows, records, key }); setError(''); } },
+      () => { if (ticket === latest.current) setError('Could not load the trainees.'); },
+    );
+  }, [ids, year, key]);
   useEffect(() => { void reload(); }, [reload]);
-  return { data, error, setError, reload };
+  return { data: data?.key === key ? data : null, error, setError, reload }; // another year's data never shows
 }
 
 function Row({ row, sessions, oaths, busy, onTick, onRecord }: {
   row: TraineeRow; sessions: CalendarEvent[]; oaths: CalendarEvent[]; busy: boolean;
   onTick: (entry: string, on: boolean) => void; onRecord: (r: TraineeRecord) => void;
 }) {
-  const record = { key: row.key, ready: row.overridden, oathEventId: row.oathEventId };
+  const record = { key: row.key, ready: row.marked, oathEventId: row.oathEventId };
   return (
     <tr>
       <th scope="row">{row.name}{!row.uid && <small className="climb-muted"> · no account</small>}</th>
@@ -57,7 +64,7 @@ function Row({ row, sessions, oaths, busy, onTick, onRecord }: {
       })}
       <td>
         {row.ready ? <strong>Ready</strong> : <span title={row.missing.map((m) => m.title).join(', ')}>{row.missing.length} required left</span>}
-        <label className="tracker-override"><input type="checkbox" checked={row.overridden || (row.ready && !row.missing.length)} disabled={busy || !row.missing.length} onChange={(e) => onRecord({ ...record, ready: e.target.checked })} /> Mark ready</label>
+        <label className="tracker-override"><input type="checkbox" checked={row.marked} disabled={busy || (row.ready && !row.overridden)} onChange={(e) => onRecord({ ...record, ready: e.target.checked })} /> Mark ready</label>
       </td>
       <td>
         <select aria-label={`Oath taking for ${row.name}`} value={row.oathEventId} disabled={busy || !row.ready} onChange={(e) => onRecord({ ...record, oathEventId: e.target.value })}>
@@ -71,7 +78,8 @@ function Row({ row, sessions, oaths, busy, onTick, onRecord }: {
 
 function Tracker({ account, events }: { account: Account; events: CalendarEvent[] }) {
   const years = useMemo(() => [...new Set(yearSessions(events, '').map((e) => e.start.slice(0, 4)))].sort().reverse(), [events]);
-  const [year, setYear] = useState(() => years.find((y) => y <= new Date().getFullYear().toString()) ?? years[0] ?? '');
+  const [picked, setYear] = useState('');
+  const year = picked || (years.find((y) => y <= new Date().getFullYear().toString()) ?? years[0] ?? ''); // events may arrive after mount
   const sessions = useMemo(() => yearSessions(events, year), [events, year]);
   const { data, error, setError, reload } = useTracker(sessions, year);
   const [busy, setBusy] = useState(false);

@@ -10,11 +10,11 @@ import RsvpButtons from './RsvpButtons';
 interface Props { event: CalendarEvent; id: string; course: string; rsvps: EventRsvps; onEdit: () => void }
 
 // Back to the course, jump to the trainees, edit in place (the editor checks the real rights).
-function Actions({ event, rsvps, onEdit }: Omit<Props, 'id' | 'course'>) {
+function Actions({ event, course, rsvps, onEdit }: Omit<Props, 'id'>) {
   return (
     <div className="aside-actions">
       <button type="button" className="btn" onClick={() => downloadIcs(eventCalendar(event, new Date()), calendarFileName(event.title))}>Add to calendar</button>
-      {event.course ? <Link className="btn" to={`/training/${event.course}`}>All training courses</Link> : <Link className="btn" to="/activities/calendar">Calendar of activities</Link>}
+      {course ? <Link className="btn" to={`/training/${event.course}`}>All training courses</Link> : <Link className="btn" to="/activities/calendar">Calendar of activities</Link>}
       {event.course === 'bmcm' && rsvps.editor && <Link className="btn" to="/training/trainees">Trainee tracker</Link>}
       {event.course === 'bmcm' && (rsvps.member || rsvps.admin) && <a className="btn" href="#trainees">Trainees</a>}
       {rsvps.editor && <button type="button" className="btn" onClick={onEdit}>{event.course ? 'Edit course' : 'Edit event'}</button>}
@@ -39,13 +39,13 @@ export default function EventAside({ event, id, course, rsvps, onEdit }: Props) 
     <aside className="climb-aside" aria-label="Event summary">
       <div className="aside-card is-primary">
         <p className="aside-tags">
-          <span className="aside-tag">{course || event.course || event.kind}</span>
+          <span className="aside-tag">{course || event.kind}</span>
           {event.course === 'bmcm' && <span className="aside-tag is-muted">MMS members only</span>}
         </p>
         <p className="aside-when"><strong>{`${dateLabel(event.start, event.end)}, ${(event.end ?? event.start).slice(0, 4)}`}</strong>{event.detail && <span>{event.detail}</span>}</p>
         <RsvpButtons id={id} title={event.title} rsvps={rsvps} roster={event.course === 'bmcm'} />
         {rsvps.error && <p role="alert">{rsvps.error}</p>}
-        <Actions event={event} rsvps={rsvps} onEdit={onEdit} />
+        <Actions event={event} course={course} rsvps={rsvps} onEdit={onEdit} />
       </div>
       <Glance event={event} />
     </aside>

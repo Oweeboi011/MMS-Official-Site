@@ -13,15 +13,23 @@ export interface TraineeRow {
   entries: Record<string, string>; // event id → its participant entry id (for the attendance tick)
   missing: CalendarEvent[]; // required sessions not attended
   ready: boolean;
-  overridden: boolean;
+  overridden: boolean; // ready only because TCom marked it
+  marked: boolean; // TCom's stored Mark ready
   oathEventId: string;
 }
 
-// The account, or the name for people without one (a document id: letters, digits and dashes only).
-export const personKey = (a: { uid: string; name: string }) => a.uid || `n-${a.name.trim().toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '').slice(0, 120)}`;
+const hash = (s: string) => [...s].reduce((h, c) => (h * 31 + c.charCodeAt(0)) >>> 0, 7).toString(36);
+// The account, or the name for people without one (a document id: letters, digits and dashes; accents dropped, so
+// "José" and "Jose" are one person; a name with no Latin letters keys by a hash of itself).
+export function personKey(a: { uid: string; name: string }): string {
+  if (a.uid) return a.uid;
+  const name = a.name.trim().toLowerCase().replace(/\s+/g, ' ');
+  const slug = name.normalize('NFKD').replace(/[̀-ͯ]/g, '').replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '').slice(0, 120);
+  return `n-${slug || hash(name)}`;
+}
 
 export const yearSessions = (events: CalendarEvent[], year: string) =>
-  events.filter((e) => e.course === 'bmcm' && !e.removed && !e.climbId && e.start.startsWith(year)) // year '': all.sort((a, b) => a.start.localeCompare(b.start));
+  events.filter((e) => e.course === 'bmcm' && !e.removed && !e.climbId && e.start.startsWith(year)).sort((a, b) => a.start.localeCompare(b.start)); // year '': all
 
 export function trainees(sessions: CalendarEvent[], rows: Attendance[], records: TraineeRecord[]): TraineeRow[] {
   const ids = new Set(sessions.map(eventId));
@@ -29,7 +37,7 @@ export function trainees(sessions: CalendarEvent[], rows: Attendance[], records:
   const people = new Map<string, TraineeRow>();
   for (const r of rows.filter((a) => ids.has(a.eventId))) {
     const key = personKey(r);
-    const row = people.get(key) ?? { key, name: r.name, uid: r.uid, attended: [], entries: {}, missing: [], ready: false, overridden: false, oathEventId: '' };
+    const row = people.get(key) ?? { key, name: r.name, uid: r.uid, attended: [], entries: {}, missing: [], ready: false, overridden: false, marked: false, oathEventId: '' };
     row.entries[r.eventId] = r.id;
     if (r.attended) row.attended.push(r.eventId);
     people.set(key, row);
@@ -37,6 +45,8 @@ export function trainees(sessions: CalendarEvent[], rows: Attendance[], records:
   return [...people.values()].map((row) => {
     const missing = required.filter((s) => !row.attended.includes(eventId(s)));
     const rec = records.find((x) => x.key === row.key);
-    return { ...row, missing, ready: (required.length > 0 && missing.length === 0) || Boolean(rec?.ready), overridden: Boolean(rec?.ready) && missing.length > 0, oathEventId: rec?.oathEventId ?? '' };
+    const earned = required.length > 0 && missing.length === 0; // no required sessions yet: only TCom can mark ready
+    const marked = Boolean(rec?.ready);
+    return { ...row, missing, ready: earned || marked, overridden: marked && !earned, marked, oathEventId: rec?.oathEventId ?? '' };
   }).sort((a, b) => a.name.localeCompare(b.name));
 }

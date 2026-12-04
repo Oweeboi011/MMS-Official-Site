@@ -536,6 +536,7 @@ await ok("member joins again", () => m2().doc(`eventParticipants/${EV}__m2`).set
 await ok("TCom ticks the member", () => as("tcom1").doc(`eventParticipants/${EV}__m2`).update({ attended: true, updatedAt: FV.serverTimestamp() }));
 await no("a member can't tick their own attendance", () => m2().doc(`eventParticipants/${EV}__m2`).update({ attended: true, updatedAt: FV.serverTimestamp() }));
 await ok("pressing Going again keeps the tick", () => m2().doc(`eventParticipants/${EV}__m2`).set({ eventId: EV, uid: "m2", name: "Ana", addedBy: "m2", updatedAt: FV.serverTimestamp() }, { merge: true }));
+await no("a member can't delete a session TCom ticked as attended", () => m2().doc(`eventParticipants/${EV}__m2`).delete());
 await no("a member can't untick by rewriting", () => m2().doc(`eventParticipants/${EV}__m2`).set(part("m2", "m2", { attended: false })));
 const rec = (extra = {}) => ({ year: "2027", key: "m2", name: "Ana", ready: true, oathEventId: "2027-06-05-oath-taking", updatedBy: "tcom1", updatedAt: FV.serverTimestamp(), ...extra });
 await ok("TCom marks a trainee ready and schedules the oath", () => as("tcom1").doc("traineeRecords/2027__m2").set(rec()));
