@@ -10,7 +10,7 @@ const TOOLS: [label: string, title: string, tool: Tool][] = [
 ];
 
 // A textarea with Bold, Italic, List and Link buttons that write the RichDoc marks (what the page renders).
-export default function RichTextArea({ id, value, max, onChange }: { id: string; value: string; max: number; onChange: (v: string) => void }) {
+export default function RichTextArea({ id, value, max, disabled = false, onChange }: { id: string; value: string; max: number; disabled?: boolean; onChange: (v: string) => void }) {
   const ref = useRef<HTMLTextAreaElement>(null);
   const [full, setFull] = useState(false);
   const apply = (tool: Tool) => {
@@ -31,11 +31,11 @@ export default function RichTextArea({ id, value, max, onChange }: { id: string;
     <div className="rich-input">
       <div className="rich-toolbar" role="toolbar" aria-label="Formatting" aria-controls={id}>
         {TOOLS.map(([label, title, tool]) => (
-          <button key={label} type="button" className="chip" title={title} aria-label={title} onMouseDown={(e) => e.preventDefault()} onClick={() => apply(tool)}>{label}</button>
+          <button key={label} type="button" className="chip" disabled={disabled} title={title} aria-label={title} onMouseDown={(e) => e.preventDefault()} onClick={() => apply(tool)}>{label}</button>
         ))}
       </div>
       {full && <p role="status" className="field-hint">No room to add formatting: the box is at its {max}-character limit.</p>}
-      <textarea ref={ref} id={id} maxLength={max} rows={6} value={value} onChange={(e) => onChange(e.target.value)} onKeyDown={keys} />
+      <textarea ref={ref} id={id} disabled={disabled} maxLength={max} rows={6} value={value} onChange={(e) => onChange(e.target.value)} onKeyDown={keys} />
     </div>
   );
 }

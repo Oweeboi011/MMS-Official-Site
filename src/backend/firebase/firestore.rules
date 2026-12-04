@@ -262,7 +262,8 @@ service cloud.firestore {
           request.resource.data.eventId == resource.data.eventId && request.resource.data.get('attended', false) == resource.data.get('attended', false));
       // By id, so leaving works even when no entry exists yet.
       allow delete: if isCalendarEditor() || (isSignedIn() && id.split('__').size() == 2 && id.split('__')[1] == request.auth.uid &&
-        (resource == null || resource.data.get('attended', false) == false)); // an attended session stays on record
+        (resource == null || (resource.data.addedBy == request.auth.uid && resource.data.get('attended', false) == false)));
+      // A member takes off only what their Going added: not an organizer's entry, not an attended session.
     }
     // TCom tracker: per trainee and year, ready-for-oath override and the oath-taking event picked. Calendar editors only.
     match /traineeRecords/{id} {

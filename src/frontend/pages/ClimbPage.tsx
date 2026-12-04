@@ -42,10 +42,10 @@ const paras = (text: string) => text.split(/\n{2,}/);
 // Training climbs: course details and what's expected, shown even before officers fill them in.
 function training(climb: ClimbDetail): ContentBlock[] {
   if (!isTraining(climb)) return [];
-  const soon = ['Posted soon by the training officers.'];
-  return [
-    { type: 'text', eyebrow: 'Training (BMCM)', title: 'What trainees will do.', paragraphs: climb.courseDetails ? paras(climb.courseDetails) : soon },
-    { type: 'text', eyebrow: 'Training (BMCM)', title: 'What is expected of trainees.', paragraphs: climb.expectations ? paras(climb.expectations) : soon },
+  const soon = 'Posted soon by the training officers.';
+  return [ // rich text, folded, as on training session pages
+    { type: 'rich', eyebrow: 'Training (BMCM)', title: 'What trainees will do.', text: climb.courseDetails || soon, collapse: true },
+    { type: 'rich', eyebrow: 'Training (BMCM)', title: 'What is expected of trainees.', text: climb.expectations || soon, collapse: true },
   ];
 }
 

@@ -1,6 +1,6 @@
 // eventParticipants: a training session's trainees (rules: firestore.rules). Members join with Going on BMCM
 // sessions (eventRsvps.saveRsvp); calendar editors add anyone by name, with or without an account.
-import { collection, doc, getDocs, query, serverTimestamp, setDoc, where, writeBatch } from 'firebase/firestore/lite';
+import { collection, doc, getDoc, getDocs, query, serverTimestamp, setDoc, where, writeBatch } from 'firebase/firestore/lite';
 import { firebase } from './firebase';
 
 export interface Participant { id: string; uid: string; name: string }
@@ -14,9 +14,22 @@ export async function loadParticipants(eventId: string): Promise<Participant[]> 
 
 const suffix = () => Array.from(crypto.getRandomValues(new Uint8Array(4)), (b) => b.toString(16).padStart(2, '0')).join('');
 
-// Added by an organizer: no account link, its own id.
-export async function addParticipant(eventId: string, name: string, by: string): Promise<void> {
-  await setDoc(doc(firebase().db, 'eventParticipants', `${eventId}__o-${suffix()}`), { eventId, uid: '', name: name.trim(), addedBy: by, updatedAt: serverTimestamp() });
+// Added by an organizer: an account (same id as the member's own Going entry, so no doubles) or just a name.
+export async function addParticipant(eventId: string, name: string, by: string, uid = ''): Promise<void> {
+  const ref = doc(firebase().db, 'eventParticipants', uid ? `${eventId}__${uid}` : `${eventId}__o-${suffix()}`);
+  if (uid && (await getDoc(ref)).exists()) return; // already listed (e.g. pressed Going meanwhile): nothing to add
+  await setDoc(ref, { eventId, uid, name: name.trim(), addedBy: by, updatedAt: serverTimestamp() });
+}
+
+export interface AccountName { uid: string; name: string; member: boolean; stage: string }
+
+// Names of site accounts for calendar editors (listAccountNames function: no emails). Cached until a page reload.
+let names: Promise<AccountName[]> | null = null;
+export function accountNames(): Promise<AccountName[]> {
+  names ??= import('firebase/functions').then(({ getFunctions, httpsCallable }) =>
+    httpsCallable<void, { accounts: AccountName[] }>(getFunctions(firebase().app, 'asia-southeast1'), 'listAccountNames')())
+    .then((r) => r.data.accounts, (e: unknown) => { names = null; throw e; });
+  return names;
 }
 
 // A member's row goes with their Going answer, so the list and the count agree.

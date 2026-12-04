@@ -226,3 +226,4 @@
 .tracker td { text-align: center; }
 .tracker th small { font-weight: 400; }
 .tracker-override { display: block; margin-top: 4px; font-size: .8rem; white-space: nowrap; }
+.trainee-matches { flex-basis: 100%; margin: 0; padding: 0; list-style: none; display: grid; gap: 4px; }

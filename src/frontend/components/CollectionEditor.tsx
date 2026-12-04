@@ -8,6 +8,7 @@ import PosterField from './admin/PosterField';
 import ReuseSelect from './admin/ReuseSelect';
 import RecordsInput from './RecordsInput';
 import { useCollectionRows } from './useCollectionRows';
+import RichTextArea from './admin/RichTextArea';
 
 const NEW = '__new__';
 
@@ -38,6 +39,8 @@ function Control({ field, value, disabled, onChange }: InputProps) {
     case 'records':
       return <RecordsInput id={id} label={field.label} columns={field.columns ?? []} groupBy={field.groupBy} cards={field.cards} value={text} disabled={disabled} onChange={onChange} />;
     case 'longText':
+      if (field.rich) return <RichTextArea id={id} disabled={disabled} max={field.max ?? 4000} value={text} onChange={onChange} />;
+      return <textarea id={id} disabled={disabled} rows={4} maxLength={field.max} value={text} onChange={onText} />;
     case 'lines':
       return <textarea id={id} disabled={disabled} rows={field.kind === 'lines' ? 6 : 4} maxLength={field.max} value={text} onChange={onText} />;
     default:
