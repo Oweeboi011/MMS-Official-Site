@@ -108,6 +108,14 @@
 /* Event Details as a Facebook event: cover, red date line, big title, answers + actions, icon rows. */
 .modal-cover { width: min(700px, calc(100vw - 24px)); max-height: min(92vh, 980px); }
 .modal-cover .modal-body { padding: 0; }
+.modal-cover.modal-wide { width: min(1100px, calc(100vw - 24px)); } /* Edit event: the form needs room */
+.modal-wide .register-form { grid-template-columns: repeat(auto-fill, minmax(min(100%, 260px), 1fr)); gap: 16px 20px; align-items: start; }
+.modal-wide .register-form > :is(.editor-span, .editor-actions, .poster-field, [role="alert"]) { grid-column: 1 / -1; }
+.rich-toolbar { display: flex; flex-wrap: wrap; gap: 6px; margin-bottom: 6px; }
+.rich-toolbar .chip { min-width: 40px; }
+.rich-toolbar .chip:first-child { font-weight: 700; }
+.rich-toolbar .chip:nth-child(2) { font-style: italic; }
+.rich-input textarea { width: 100%; }
 .modal-x { position: absolute; z-index: 2; top: 12px; right: 12px; width: 40px; height: 40px; border: 0; border-radius: 50%; background: rgba(16, 26, 36, .62); color: #fff; font-size: 1.5rem; line-height: 1; cursor: pointer; }
 .modal-x:hover, .modal-x:focus-visible { background: rgba(16, 26, 36, .85); }
 .event-cover { display: block; height: 150px; background: linear-gradient(135deg, var(--k, var(--navy)), color-mix(in srgb, var(--k, var(--navy)) 55%, #000)); }

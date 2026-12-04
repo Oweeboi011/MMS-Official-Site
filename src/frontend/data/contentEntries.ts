@@ -5,7 +5,7 @@ import { TRAINING_COURSES } from './trainingCourses';
 export type EntryStatus = 'draft' | 'pending' | 'published' | 'rejected';
 export const STATUS_LABEL: Record<EntryStatus, string> = { draft: 'Draft', pending: 'Waiting for review', published: 'Published', rejected: 'Rejected' };
 
-export interface FieldDef { key: string; label: string; type: 'text' | 'textarea' | 'date' | 'url' | 'select' | 'image'; max: number; required?: boolean; options?: readonly (readonly [string, string])[] }
+export interface FieldDef { key: string; label: string; type: 'text' | 'textarea' | 'rich' | 'date' | 'url' | 'select' | 'image'; max: number; required?: boolean; options?: readonly (readonly [string, string])[] }
 
 const DETAILS: FieldDef = { key: 'details', label: 'Details', type: 'textarea', max: 2000 };
 const LINK: FieldDef = { key: 'url', label: 'Link', type: 'url', max: 500 };
@@ -18,10 +18,10 @@ export const FIELDS: Record<ContentPage, FieldDef[]> = {
     { key: 'place', label: 'Place', type: 'text', max: 200 },
     { key: 'kind', label: 'Type', type: 'select', max: 20, options: [['climb', 'Open Climb'], ['training', 'Training'], ['event', 'Organization'], ['outreach', 'Outreach'], ['conservation', 'Conservation'], ['special', 'Special']] },
     { key: 'course', label: 'Training course (shows the event on that training page)', type: 'select', max: 20, options: TRAINING_COURSES },
-    { key: 'activities', label: 'What trainees will do', type: 'textarea', max: 2000 },
-    { key: 'expectations', label: 'What is expected of trainees', type: 'textarea', max: 2000 },
+    { key: 'activities', label: 'What trainees will do', type: 'rich', max: 2000 },
+    { key: 'expectations', label: 'What is expected of trainees', type: 'rich', max: 2000 },
     { key: 'needs', label: 'What trainees need (one per line)', type: 'textarea', max: 2000 },
-    { ...DETAILS, label: 'Details (**bold**, *italic*, - list, [text](https://…))' },
+    { ...DETAILS, type: 'rich' },
     LINK,
     { key: 'poster', label: 'Poster', type: 'image', max: 500 },
   ],

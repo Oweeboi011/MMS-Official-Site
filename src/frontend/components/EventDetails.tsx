@@ -114,7 +114,7 @@ export default function EventDetails({ onClose, ...props }: Props) {
   const [mode, setMode] = useState<Mode>('view');
   const back = () => setMode('view');
   return (
-    <Modal title={props.event.title} onClose={onClose} cover>
+    <Modal title={props.event.title} onClose={onClose} cover wide={mode === 'edit'}>
       <Cover event={props.event} />
       {mode === 'edit' && <Suspense fallback={<p className="event-sheet" role="status">Opening…</p>}><EventEditor event={props.event} onDone={back} /></Suspense>}
       {mode === 'remove' && <EventRemove event={props.event} onBack={back} />}
