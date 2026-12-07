@@ -115,6 +115,8 @@ function getOutstanding(reg, climb) {
 export {
   getPaymentEntries,
   getCountedTotal,
+  getExpectedTotal,
   getFeeItems,
   getOutstanding,
+  getRefundedTotal,
 };

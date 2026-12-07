@@ -9,6 +9,6 @@ describe('AccountTabs', () => {
     expect(screen.getByRole('link', { name: 'My climbs' })).toHaveAttribute('href', '/account/climbs');
     expect(screen.getByRole('link', { name: 'Activities' })).toHaveAttribute('aria-current', 'page');
     expect(screen.getByRole('link', { name: 'Profile' })).not.toHaveAttribute('aria-current');
-    for (const name of ['Chats', 'Tasksboard', 'Page content']) expect(screen.queryByRole('link', { name })).not.toBeInTheDocument();
+    for (const name of ['Chats', 'Tasksboard', 'Page content', 'Finance']) expect(screen.queryByRole('link', { name })).not.toBeInTheDocument();
   });
 });

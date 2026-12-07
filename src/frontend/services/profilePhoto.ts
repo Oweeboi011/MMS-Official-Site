@@ -20,6 +20,16 @@ export async function myPhoto(uid: string): Promise<MyPhoto> {
   return { url: await getDownloadURL(shared ? memberPhotoRef(uid) : privateRef(uid)), shared };
 }
 
+// Officers only (UI): the Leadership card that shows your photo publicly. '' = none. syncOfficerPhoto publishes it.
+export async function myLeadershipCard(uid: string): Promise<string> {
+  return String((await getDoc(detailsDoc(uid))).data()?.leadershipCard ?? '');
+}
+
+export async function setLeadershipCard(uid: string, card: string): Promise<void> {
+  if (!writesEnabled) throw new Error(readOnlyMessage);
+  await setDoc(detailsDoc(uid), { leadershipCard: card || deleteField(), updatedAt: serverTimestamp() }, { merge: true });
+}
+
 export async function savePhoto(uid: string, original: File): Promise<MyPhoto> {
   if (!writesEnabled) throw new Error(readOnlyMessage);
   const file = await compressImage(original);

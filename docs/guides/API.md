@@ -21,8 +21,8 @@ Firestore database `openclimbs`. Emails only when `EMAILS_ENABLED=true`, and the
 | Group | Functions | Code |
 |-------|-----------|------|
 | Registration triggers | `onRegistrationCreated`, `onRegistrationUpdated`, `onRegistrationDeleted`, `onRegistrationDetailsWritten` | `triggers/registrations.js`, `triggers/memberDetails.js` |
-| Climb + admin triggers | `onClimbUpdated`, `syncAdminClaim`, `onReleaseNoteEmailJobCreated` | `triggers/` |
-| Scheduled | `sendReminderNotifications` (payment, paperwork, no-show) · `refreshSiteStats` (daily 03:00 Manila → `siteStats/public`: accounts, distinct climbers, climbs, completed) | `scheduled/` |
+| Climb + admin triggers | `onClimbUpdated`, `syncAdminClaim`, `syncOfficerPhoto` (`memberDetails.leadershipCard` → public card photo), `onReleaseNoteEmailJobCreated` | `triggers/` |
+| Scheduled | `sendReminderNotifications` (payment, paperwork, no-show) · `refreshSiteStats` (daily 03:00 Manila → `siteStats/public`: accounts, distinct climbers, climbs, completed) · `refreshFinanceSummary` (daily 03:15 Manila → `financeSummary/current`: money per climb, no names) | `scheduled/` |
 | Callables (admin) | `ensureAdminClaim`, `createUser`, `updateUserProfile`, `deleteUserAccount`, release notes ×4, insights ×4 | `callables/` |
 
 Release-note drafts (`generateReleaseNoteDraft`): checkpoint = `sourceCommit` of the last **published** note with `sourceRepo` = this repo (rules require a sha `sourceCommit` with a non-empty `sourceRepo`; synced old-app notes never match). `until` = `main` or a sha on `main` after the checkpoint (any case); compare is paged (≤ 1,000 commits); first note = newest 50 (`truncated` = more exist; for the admin form, not built yet). Title date in Manila time. Publish notes in commit order: the newest published note is the checkpoint. Errors: bad/unknown `until` → `invalid-argument`; sha not on `main`, behind or diverged from the checkpoint, or too many commits → `failed-precondition`. 404 also covers a token that can't read the repo.

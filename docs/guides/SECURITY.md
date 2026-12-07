@@ -22,6 +22,9 @@
 - `npm audit` high+ blocks Quality Gates (site + backend). Moderate: [open items](../solution-plan/SOLUTION-PLAN.md#open-items).
 - Headers (`public/_headers`): `X-Content-Type-Options: nosniff`, `Referrer-Policy: strict-origin-when-cross-origin`, `Permissions-Policy` (no camera/mic/location), `Content-Security-Policy` (enforced 2026-11-09 after a clean report-only run on preview; violations go to the error log, admin Insights). Uptime: `uptime.yml` every 6 h. Dependencies: Dependabot monthly.
 - Access control in Firestore/Storage rules + functions, never only UI ([roles](ARCHITECTURE.md#roles-planned)). Rules live since 2026-11-08; emulator tests (`npm run test:rules`) required in Quality Gates.
+- Internal pages (`/admin/*`, `/content`, `/finance`) show a notice to visitors and guest accounts (no group, not admin); their data is gated by the rules. Officer guide text ships in the JS bundle: how-tos only, never data.
+- Leadership photos: an officer picking their card on My details (consent) publishes a copy of their own photo (`officer-photos/{card}`, public read, function-only write); unpicking or removing the photo takes it off.
+- Finance: BOT, ExeCom and TCom read only `financeSummary` totals; per-person payments stay admin-only.
 - Function secrets in Secret Manager; set from your own terminal at the prompt, never as a command argument (lands in shell history) or in chat. `GITHUB_TOKEN`: fine-grained, read-only, one repo, expiring.
 
 ## Accounts

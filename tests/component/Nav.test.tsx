@@ -36,11 +36,12 @@ describe('Nav', () => {
     expect(screen.getByRole('link', { name: 'Sign in' })).toBeInTheDocument();
   });
 
-  it('adds Tasksboard and Page content for officers, and Admin for admins', () => {
+  it('adds Tasksboard, Page content and Finance for officers, and Admin for admins', () => {
     setSignedInHint(true, 'member', true);
     renderNav('/');
     fireEvent.click(screen.getByRole('button', { name: 'My account' }));
     expect(screen.getByRole('link', { name: 'Tasksboard' })).toHaveAttribute('href', '/admin/tasks');
+    expect(screen.getByRole('link', { name: 'Finance' })).toHaveAttribute('href', '/finance');
     expect(screen.queryByRole('link', { name: 'Admin' })).toBeNull();
     act(() => setSignedInHint(true, 'admin'));
     expect(screen.getByRole('link', { name: 'Admin' })).toHaveAttribute('href', '/admin');
