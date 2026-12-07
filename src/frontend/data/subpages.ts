@@ -19,7 +19,7 @@ export type ContentBlock = BlockHead & (
   | { type: 'steps'; items: { title: string; description: string }[] }
   | { type: 'table'; columns: string[]; rows: string[][]; pageSize?: number }
   | { type: 'timeline'; items: { year: string; title: string; description: string }[] }
-  | { type: 'people'; items: { role: string; name: string; note?: string }[] }
+  | { type: 'people'; items: { role: string; name: string; note?: string; photo?: string }[] }
   | { type: 'quotes'; items: { quote: string; name: string; meta: string }[] }
   | { type: 'checklist'; items: string[] }
   | { type: 'calendar'; events: CalendarEvent[] }

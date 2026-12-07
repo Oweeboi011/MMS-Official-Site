@@ -79,6 +79,12 @@ service firebase.storage {
       allow delete: if isOwner(userId) || isAdmin();
     }
 
+    // Leadership card photos: syncOfficerPhoto copies an officer's own photo here once they pick their card. Public.
+    match /officer-photos/{officerId}/{fileName} {
+      allow read: if true;
+      allow write: if false;
+    }
+
     // ── Public, admin-maintained assets ──
     // Shown on public event pages, so anyone reads; only admins write. The
     // GCash QR in particular is where members send money — an open write

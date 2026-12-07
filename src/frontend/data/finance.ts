@@ -1,7 +1,7 @@
 // financeSummary/current (refreshFinanceSummary, daily): money per climb, no names. Plain data: no Firebase here. Mirrors firestore.rules.
-interface Person { role: string; groups: readonly string[] }
+import { isOfficer } from './contentRights';
 
-export const canSeeFinance = (p: Person) => p.role === 'admin' || p.groups.includes('execom') || p.groups.includes('tcom');
+export const canSeeFinance = isOfficer; // admins and every group: BOT, ExeCom, TCom
 
 const MONEY = ['people', 'expected', 'verified', 'inReview', 'refunds', 'expenses', 'outstanding', 'net'] as const;
 type Money = Record<(typeof MONEY)[number], number>;

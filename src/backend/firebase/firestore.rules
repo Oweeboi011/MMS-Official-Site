@@ -107,7 +107,7 @@ service cloud.firestore {
     function memberDetailsAreValid(d) {
       return d.keys().hasOnly([
           'fullName', 'nickname', 'hasPhoto', 'mobile', 'dateOfBirth', 'address', 'medicalConditions', 'experienceLevel',
-          'memberType', 'ecName', 'ecMobile', 'ecRelationship', 'sourceClimbTitle', 'batch', 'tribe', 'updatedAt'
+          'memberType', 'ecName', 'ecMobile', 'ecRelationship', 'sourceClimbTitle', 'batch', 'tribe', 'leadershipCard', 'updatedAt'
         ]) &&
         (!('memberType' in d) || d.memberType in ['member', 'joiner']) &&
         (!('experienceLevel' in d) || d.experienceLevel in ['beginner', 'intermediate', 'experienced']) &&
@@ -115,6 +115,7 @@ service cloud.firestore {
         (!('fullName' in d) || (d.fullName is string && d.fullName.size() <= 120)) &&
         (!('nickname' in d) || (d.nickname is string && d.nickname.size() <= 60)) &&
         (!('hasPhoto' in d) || d.hasPhoto is bool) &&
+        (!('leadershipCard' in d) || (d.leadershipCard is string && d.leadershipCard.size() <= 128)) &&
         (!('address' in d) || (d.address is string && d.address.size() <= 300)) &&
         (!('mobile' in d) || (d.mobile is string && d.mobile.size() <= 40)) &&
         (!('dateOfBirth' in d) || (d.dateOfBirth is string && d.dateOfBirth.size() <= 20)) &&
@@ -556,9 +557,9 @@ service cloud.firestore {
       allow write: if isAdmin();
     }
 
-    // Money per climb, totals only (no names): refreshFinanceSummary writes it; admins, ExeCom and TCom read it.
+    // Money per climb, totals only (no names): refreshFinanceSummary writes it; admins, BOT, ExeCom and TCom read it.
     match /financeSummary/{id} {
-      allow read: if isAdmin() || hasGroup('execom') || hasGroup('tcom');
+      allow read: if isAdmin() || hasGroup('bot') || hasGroup('execom') || hasGroup('tcom');
       allow write: if false;
     }
 
@@ -639,10 +640,12 @@ service cloud.firestore {
     }
 
     // Leadership page: current Execom, TComm, BOT, plus past officers by term (current == false).
+    // photo: public copy of the officer's own upload, set by syncOfficerPhoto when they pick their card.
     match /officers/{id} {
       allow read: if true;
       allow create, update: if isAdmin() &&
-        siteDoc(request.resource.data, ['body', 'role', 'name', 'order', 'current'], ['term']) &&
+        siteDoc(request.resource.data, ['body', 'role', 'name', 'order', 'current'], ['term', 'photo']) &&
+        siteLink(request.resource.data, 'photo') &&
         request.resource.data.body in ['execom', 'tcomm', 'bot'] &&
         request.resource.data.current is bool &&
         (request.resource.data.current || text(request.resource.data, 'term', 1, 40)) &&

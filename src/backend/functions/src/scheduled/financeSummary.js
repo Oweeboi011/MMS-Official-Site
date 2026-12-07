@@ -5,7 +5,7 @@ import { db } from "../shared/admin.js";
 import { isClimbCancelled } from "../shared/climbStatus.js";
 import { getExpectedTotal, getPaymentEntries, getRefundedTotal } from "../paymentMath.js";
 
-// Money per climb for ExeCom and TCom: totals only, no names, so they never need registrations access (RA 10173).
+// Money per climb for BOT, ExeCom and TCom: totals only, no names, so they never need registrations access (RA 10173).
 const LIVE = new Set(["pending", "confirmed", "waitlisted"]);
 const paid = (reg, status) => getPaymentEntries(reg).filter((e) => e.status === status).reduce((s, e) => s + e.amount, 0);
 const dateOf = (c) => (c?.startDate?.toDate ? c.startDate.toDate().toISOString().slice(0, 10) : String(c?.date ?? ""));

@@ -3,11 +3,11 @@ import { canSeeFinance, financeFlags, financeYears, toFinance, totalsOf } from '
 const row = { climbId: 'c1', title: 'Pulag', date: '2026-12-05', cancelled: false, people: 2, expected: 2000, verified: 1500, inReview: 0, refunds: 0, expenses: 0, outstanding: 500, net: 1500 };
 
 describe('finance report', () => {
-  it('is for admins, ExeCom and TCom only', () => {
+  it('is for admins, BOT, ExeCom and TCom only', () => {
     expect(canSeeFinance({ role: 'admin', groups: [] })).toBe(true);
     expect(canSeeFinance({ role: 'member', groups: ['execom'] })).toBe(true);
     expect(canSeeFinance({ role: 'member', groups: ['tcom'] })).toBe(true);
-    expect(canSeeFinance({ role: 'member', groups: ['bot'] })).toBe(false);
+    expect(canSeeFinance({ role: 'member', groups: ['bot'] })).toBe(true);
     expect(canSeeFinance({ role: 'member', groups: [] })).toBe(false);
   });
 

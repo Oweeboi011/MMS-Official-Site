@@ -21,7 +21,7 @@ Firestore database `openclimbs`. Emails only when `EMAILS_ENABLED=true`, and the
 | Group | Functions | Code |
 |-------|-----------|------|
 | Registration triggers | `onRegistrationCreated`, `onRegistrationUpdated`, `onRegistrationDeleted`, `onRegistrationDetailsWritten` | `triggers/registrations.js`, `triggers/memberDetails.js` |
-| Climb + admin triggers | `onClimbUpdated`, `syncAdminClaim` (claims `admin` from role, `officer` from groups), `onReleaseNoteEmailJobCreated` | `triggers/` |
+| Climb + admin triggers | `onClimbUpdated`, `syncAdminClaim` (claims `admin` from role, `officer` from groups), `syncOfficerPhoto` (`memberDetails.leadershipCard` → public card photo), `onReleaseNoteEmailJobCreated` | `triggers/` |
 | Scheduled | `sendReminderNotifications` (payment, paperwork, no-show) · `refreshSiteStats` (daily 03:00 Manila → `siteStats/public`: accounts, distinct climbers, climbs, completed) · `refreshFinanceSummary` (daily 03:15 Manila → `financeSummary/current`: money per climb, no names) | `scheduled/` |
 | Callables (admin) | `ensureAdminClaim`, `createUser`, `updateUserProfile`, `deleteUserAccount`, release notes ×4, insights ×4 | `callables/` |
 

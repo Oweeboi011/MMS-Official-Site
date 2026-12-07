@@ -124,7 +124,7 @@ function Block({ block }: { block: ContentBlock }) {
         <div className="officers people">
           {block.items.map((p) => (
             <div className="officer" key={p.role + p.name}>
-              <Avatar name={p.name} size={44} />
+              <Avatar name={p.name} src={p.photo} size={44} />
               <span>{p.role}</span>
               <strong>{p.name}</strong>
               {p.note && <small><GlossaryText text={p.note} /></small>}

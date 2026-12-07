@@ -33,7 +33,7 @@ export default function ProfilePhoto({ uid }: { uid: string }) {
         <label htmlFor="d-photo">{url ? 'Change photo' : 'Add photo'}</label>
         <input id="d-photo" type="file" accept="image/*" disabled={state.busy} onChange={pick} />
         {url && <button type="button" className="link-button" disabled={state.busy} onClick={() => void run(async () => { await removePhoto(uid); return ''; })}>Remove</button>}
-        <p className="climb-muted">Only you and the officers can see your photo.</p>
+        <p className="climb-muted">Only you and the officers can see your photo, unless you are an officer and show it on the Leadership page.</p>
         {state.message && <p role="alert" className="field-error">{state.message}</p>}
       </div>
     </div>

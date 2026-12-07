@@ -43,6 +43,7 @@ export { sendReminderNotifications } from './scheduled/reminders.js';
 export { refreshSiteStats } from './scheduled/siteStats.js';
 export { refreshFinanceSummary } from './scheduled/financeSummary.js';
 export { syncAdminClaim } from './triggers/adminClaim.js';
+export { syncOfficerPhoto } from './triggers/officerPhoto.js';
 export { ensureAdminClaim, createUser, updateUserProfile, deleteUserAccount } from './callables/users.js';
 export { sendReleaseNoteEmail, previewReleaseNoteEmail, getReleaseNoteCommitOptions, generateReleaseNoteDraft } from './callables/releaseNotes.js';
 export { onReleaseNoteEmailJobCreated } from './triggers/releaseNoteEmailJobs.js';

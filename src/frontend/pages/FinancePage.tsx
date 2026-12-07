@@ -57,13 +57,13 @@ function Report() {
   );
 }
 
-// ExeCom and TCom watch club money here; the per-person detail stays with admins (/admin/treasurer).
+// BOT, ExeCom and TCom watch club money here; the per-person detail stays with admins (/admin/treasurer).
 export default function FinancePage() {
   return (
     <>
-      <PageHero compact eyebrow="Account" title="Financial report" intro="Money in and out per climb, for ExeCom and TCom." image="/images/page-surveys.webp" />
+      <PageHero compact eyebrow="Account" title="Financial report" intro="Money in and out per climb, for BOT, ExeCom and TCom." image="/images/page-surveys.webp" />
       <main><section className="section page-section"><div className="shell register-shell"><AccountTabs />
-        <AccountGate allow={canSeeFinance} what="the financial report" who="admins and ExeCom and TCom members">{() => <Report />}</AccountGate>
+        <AccountGate allow={canSeeFinance} what="the financial report" who="admins and BOT, ExeCom and TCom members">{() => <Report />}</AccountGate>
       </div></section></main>
     </>
   );
