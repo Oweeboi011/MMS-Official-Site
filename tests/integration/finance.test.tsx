@@ -1,12 +1,13 @@
-import { screen, within } from '@testing-library/react';
+import { fireEvent, screen, within } from '@testing-library/react';
 import { renderAt } from '../helpers';
 
-const who = vi.hoisted(() => ({ groups: ['execom'] as string[] }));
-vi.mock('../../src/frontend/services/useAccount', () => ({ useAccount: () => ({ status: 'signedIn', account: { uid: 'u1', email: 'e@x.com', role: 'member', emailVerified: true, groups: who.groups } }) }));
+const who = vi.hoisted(() => ({ groups: ['execom'] as string[], role: 'member', refreshed: 0 }));
+vi.mock('../../src/frontend/services/useAccount', () => ({ useAccount: () => ({ status: 'signedIn', account: { uid: 'u1', email: 'e@x.com', role: who.role, emailVerified: true, groups: who.groups } }) }));
 vi.mock('../../src/frontend/services/finance', () => ({
   loadFinance: async () => ({ updatedAt: Date.parse('2026-12-07T19:15:00Z'), climbs: [
-    { climbId: 'c1', title: 'Mt. Pulag', date: '2026-12-05', cancelled: false, people: 2, expected: 2000, verified: 1500, inReview: 400, refunds: 0, expenses: 300, outstanding: 500, net: 1200 },
+    { climbId: 'c1', title: 'Mt. Pulag', date: '2026-12-05', cancelled: false, people: 2, expected: 2000, verified: 1500, inReview: 400, refunds: 0, expenses: 300, outstanding: 500, net: 1200, donations: 250 },
   ] }),
+  refreshFinance: async () => { who.refreshed += 1; },
 }));
 
 describe('financial report', () => {
@@ -15,6 +16,17 @@ describe('financial report', () => {
     const row = await screen.findByRole('row', { name: /Mt\. Pulag/ }, { timeout: 5000 });
     expect(within(row).getByText('₱1,200')).toBeInTheDocument();
     expect(within(row).getByText(/Payments to review/)).toBeInTheDocument();
+    expect(within(row).getByText('₱250')).toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: 'Refresh now' })).not.toBeInTheDocument();
+  });
+
+  it('lets an admin refresh it now', async () => {
+    who.role = 'admin';
+    renderAt('/finance');
+    fireEvent.click(await screen.findByRole('button', { name: 'Refresh now' }, { timeout: 5000 }));
+    await screen.findByRole('button', { name: 'Refresh now' });
+    expect(who.refreshed).toBe(1);
+    who.role = 'member';
   });
 
   it('keeps guest accounts out', async () => {

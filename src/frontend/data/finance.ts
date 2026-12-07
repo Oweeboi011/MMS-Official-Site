@@ -3,7 +3,7 @@ import { isOfficer } from './contentRights';
 
 export const canSeeFinance = isOfficer; // admins and every group: BOT, ExeCom, TCom
 
-const MONEY = ['people', 'expected', 'verified', 'inReview', 'refunds', 'expenses', 'outstanding', 'net'] as const;
+const MONEY = ['people', 'expected', 'verified', 'inReview', 'refunds', 'expenses', 'outstanding', 'net', 'donations'] as const;
 type Money = Record<(typeof MONEY)[number], number>;
 export interface ClimbFinance extends Money { climbId: string; title: string; date: string; cancelled: boolean }
 export interface Finance { climbs: ClimbFinance[]; updatedAt: number }
