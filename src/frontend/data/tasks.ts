@@ -1,6 +1,6 @@
 // ExeCom and TCom tasks (ADR 0012; collection tasks). Plain data: no Firebase here. Mirrors firestore.rules.
 import { csvRows } from '../lib/csv';
-interface Person { role: string; groups: readonly string[] }
+import { isOfficer } from './contentRights';
 
 export const COMMITTEES = [['execom', 'ExeCom'], ['tcom', 'TCom']] as const;
 type Committee = (typeof COMMITTEES)[number][0];
@@ -88,7 +88,7 @@ export const viewTasks = (tasks: Task[], v: TaskView): Task[] =>
     .sort(SORTS[v.sort]);
 
 // Admins and any group member (BOT, ExeCom, TCom) use the tracker; nobody else.
-export const canUseTasks = (p: Person) => p.role === 'admin' || p.groups.length > 0;
+export const canUseTasks = isOfficer;
 
 const ISO = /^\d{4}-\d{2}-\d{2}$/;
 // Shape alone lets 2026-13-45 through; a real date survives a round trip.

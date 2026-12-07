@@ -556,6 +556,12 @@ service cloud.firestore {
       allow write: if isAdmin();
     }
 
+    // Money per climb, totals only (no names): refreshFinanceSummary writes it; admins, ExeCom and TCom read it.
+    match /financeSummary/{id} {
+      allow read: if isAdmin() || hasGroup('execom') || hasGroup('tcom');
+      allow write: if false;
+    }
+
     match /climbExpenses/{climbId} {
       // Cost line items (permits, guide fees, etc.) an admin logs against a
       // climb, tallied against verified collections for a net-funds figure.

@@ -1,5 +1,6 @@
 import { useState } from 'react';
 import PageHero from '../components/PageHero';
+import PersonAvatar from '../components/PersonAvatar';
 import { AdminGate } from '../components/admin/RegistrationTable';
 import { useAdminList } from '../components/admin/useAdminList';
 import { GROUPS, type Group } from '../data/contentRights';
@@ -34,7 +35,7 @@ function Committee({ group, label, users, busy, onChange }: { group: Group; labe
       <ul className="committee-members">
         {members.map((u) => (
           <li key={u.uid}>
-            <span>{whoIs(u)}{u.name && <span className="climb-muted"> · {u.email}</span>}</span>
+            <span><PersonAvatar uid={u.uid} name={whoIs(u)} /> {whoIs(u)}{u.name && <span className="climb-muted"> · {u.email}</span>}</span>
             <button type="button" className="link-button" disabled={busy} aria-label={`Remove ${whoIs(u)} from ${label}`} onClick={() => onChange(u, u.groups.filter((g) => g !== group))}>Remove</button>
           </li>
         ))}

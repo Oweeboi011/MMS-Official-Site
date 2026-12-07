@@ -65,7 +65,7 @@ function RecentErrors() {
     <Panel title="Recent errors">
       <Loaded load={recentErrors} what="errors">
         {(rows) => (rows.length
-          ? <DataTable caption="Recent errors" head={['When', 'Type', 'Source', 'Message', 'Page']}>{rows.map((e) => <tr key={e.id}><td>{when(e.at)}</td><td>{e.type}</td><td>{e.source}</td><td>{e.message}</td><td>{e.path}</td></tr>)}</DataTable>
+          ? <DataTable caption="Recent errors" head={['When', 'Type', 'Source', 'Message', 'Page']}>{rows.map((e) => <tr key={e.id}><td>{when(e.at)}</td><td>{e.type}</td><td>{e.source}</td><td className="long-text">{e.message}</td><td>{e.path}</td></tr>)}</DataTable>
           : <p className="climb-muted">No errors logged.</p>)}
       </Loaded>
     </Panel>

@@ -16,6 +16,20 @@ describe('adminTransition', () => {
   });
 });
 
+describe('officer transitions', () => {
+  it('flags gaining or losing every group, and only losing admin revokes', () => {
+    expect(adminTransition({ role: 'member' }, { role: 'member', groups: ['tcom'] })).toMatchObject({ changed: true, isOfficer: true, lostAdmin: false });
+    expect(adminTransition({ role: 'member', groups: ['tcom'] }, { role: 'member', groups: [] })).toMatchObject({ changed: true, isOfficer: false });
+    expect(adminTransition({ role: 'member', groups: ['tcom'] }, { role: 'member', groups: ['execom'] }).changed).toBe(false);
+    expect(adminTransition({ role: 'admin' }, { role: 'member' }).lostAdmin).toBe(true);
+  });
+
+  it('adds or removes the officer claim', () => {
+    expect(claimsFor({ admin: true }, true, true)).toEqual({ admin: true, officer: true });
+    expect(claimsFor({ officer: true, x: 1 }, false, false)).toEqual({ x: 1 });
+  });
+});
+
 describe('claimsFor', () => {
   it('adds or removes admin and keeps other claims', () => {
     expect(claimsFor({ x: 1 }, true)).toEqual({ x: 1, admin: true });

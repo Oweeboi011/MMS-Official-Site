@@ -307,6 +307,10 @@ await ok("member reads own receipt", () => sm1().ref("payment-proofs/c1/m1/1_r.p
 await no("other member cannot read it", () => sm2().ref("payment-proofs/c1/m1/1_r.png").getMetadata());
 await no("other member cannot list folder", () => sm2().ref("payment-proofs/c1/m1").listAll());
 await ok("admin reads it", () => sad().ref("payment-proofs/c1/m1/1_r.png").getMetadata());
+await ok("member uploads own profile photo", () => sm1().ref("profile-photos/m1/avatar").put(png, { contentType: "image/png" }));
+await ok("officer sees a profile photo", () => env.authenticatedContext("exec1", { officer: true }).storage().ref("profile-photos/m1/avatar").getMetadata());
+await no("guest account cannot see another's profile photo", () => sm2().ref("profile-photos/m1/avatar").getMetadata());
+await no("officer cannot replace another's profile photo", () => env.authenticatedContext("exec1", { officer: true }).storage().ref("profile-photos/m1/avatar").put(png, { contentType: "image/png" }));
 await no("member cannot overwrite own receipt", () => sm1().ref("payment-proofs/c1/m1/1_r.png").put(png, { contentType: "image/png" }));
 await no("member cannot upload into another's folder", () => sm2().ref("payment-proofs/c1/m1/2_r.png").put(png, { contentType: "image/png" }));
 await ok("admin uploads for walk-in", () => sad().ref("payment-proofs/c1/reg123/1_r.pdf").put(png, { contentType: "application/pdf" }));
@@ -435,6 +439,13 @@ await no("TCom cannot write an owner entry", () => as("tcom1").doc("groupMembers
 await no("owner entry rejects an unknown group", () => admin().doc("groupMembers/m2").set({ name: "Di", groups: ["king"], updatedAt: FV.serverTimestamp() }));
 await no("owner entry rejects empty groups", () => admin().doc("groupMembers/m2").set({ name: "Di", groups: [], updatedAt: FV.serverTimestamp() }));
 await ok("BOT removes an owner entry", () => as("bot1").doc("groupMembers/m1").delete());
+await env.withSecurityRulesDisabled(async (c) => { await c.firestore().doc("financeSummary/current").set({ climbs: [], totals: {} }); });
+await ok("ExeCom reads the finance summary", () => as("exec1").doc("financeSummary/current").get());
+await ok("TCom reads the finance summary", () => as("tcom1").doc("financeSummary/current").get());
+await ok("admin reads the finance summary", () => admin().doc("financeSummary/current").get());
+await no("guest account cannot read the finance summary", () => m2().doc("financeSummary/current").get());
+await no("visitor cannot read the finance summary", () => anon().doc("financeSummary/current").get());
+await no("admin cannot forge the finance summary", () => admin().doc("financeSummary/current").set({ totals: { net: 1 } }));
 
 console.log("Firestore: sportfest scoreboard (signed-in read, admin write)");
 await seed();

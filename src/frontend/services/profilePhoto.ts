@@ -1,4 +1,4 @@
-// Your own profile photo: one private file per member (storage.rules: owner and admins only) and a hasPhoto flag on memberDetails.
+// Profile photos: one private file per member (storage.rules: owner, admins and officers read) and a hasPhoto flag on memberDetails.
 import { deleteField, doc, getDoc, serverTimestamp, setDoc } from 'firebase/firestore/lite';
 import { deleteObject, getDownloadURL, ref, uploadBytes } from 'firebase/storage';
 import { compressImage } from '../lib/compressImage';
@@ -12,6 +12,13 @@ const detailsDoc = (uid: string) => doc(firebase().db, 'memberDetails', uid);
 export async function myPhotoUrl(uid: string): Promise<string> {
   if (!(await getDoc(detailsDoc(uid))).data()?.hasPhoto) return '';
   return getDownloadURL(photoRef(uid));
+}
+
+const seen = new Map<string, Promise<string>>();
+// Someone's photo for a thumbnail: '' when they have none or the viewer may not see it. Asked once per uid per visit.
+export function photoUrlOf(uid: string): Promise<string> {
+  if (!seen.has(uid)) seen.set(uid, Promise.resolve().then(() => getDownloadURL(photoRef(uid))).catch(() => ''));
+  return seen.get(uid) as Promise<string>;
 }
 
 export async function savePhoto(uid: string, original: File): Promise<string> {

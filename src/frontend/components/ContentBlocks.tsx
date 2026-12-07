@@ -1,5 +1,6 @@
 import { useState } from 'react';
 import ActivityCalendar from './ActivityCalendar';
+import Avatar from './Avatar';
 import GlossaryText from './GlossaryText';
 import type { ContentBlock } from '../data/subpages';
 
@@ -123,6 +124,7 @@ function Block({ block }: { block: ContentBlock }) {
         <div className="officers people">
           {block.items.map((p) => (
             <div className="officer" key={p.role + p.name}>
+              <Avatar name={p.name} size={44} />
               <span>{p.role}</span>
               <strong>{p.name}</strong>
               {p.note && <small><GlossaryText text={p.note} /></small>}
@@ -136,7 +138,7 @@ function Block({ block }: { block: ContentBlock }) {
           {block.items.map((q) => (
             <figure className="quote" key={q.name}>
               <blockquote>“<GlossaryText text={q.quote} />”</blockquote>
-              <figcaption><strong>{q.name}</strong><span>{q.meta}</span></figcaption>
+              <figcaption><Avatar name={q.name} size={36} /><strong>{q.name}</strong><span>{q.meta}</span></figcaption>
             </figure>
           ))}
         </div>

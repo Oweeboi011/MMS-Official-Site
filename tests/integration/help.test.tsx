@@ -1,6 +1,9 @@
 import { screen } from '@testing-library/react';
 import { renderAt } from '../helpers';
 
+const who = vi.hoisted(() => ({ state: { status: 'signedIn', account: { uid: 'u1', email: 'o@x.com', role: 'member', emailVerified: true, groups: ['tcom'] as string[] } } as Record<string, unknown> }));
+vi.mock('../../src/frontend/services/useAccount', () => ({ useAccount: () => who.state }));
+
 describe('help page', () => {
   it('covers browsing, accounts and FAQs, and hides registration topics while registration is off', async () => {
     renderAt('/help');
@@ -12,9 +15,21 @@ describe('help page', () => {
     expect(screen.getByRole('link', { name: 'help' })).toHaveAttribute('href', '/help');
   });
 
-  it('has an officer guide', async () => {
+  it('shows the officer guide to officers', async () => {
     renderAt('/admin/help');
     expect(await screen.findByRole('heading', { level: 1, name: 'Officer guide' }, { timeout: 5000 })).toBeInTheDocument();
     expect(screen.getByRole('heading', { name: 'Running registrations' })).toBeInTheDocument();
+  });
+
+  it('hides the officer guide from guest accounts and visitors', async () => {
+    const officer = who.state;
+    who.state = { status: 'signedIn', account: { uid: 'g1', email: 'g@x.com', role: 'member', emailVerified: true, groups: [] } };
+    renderAt('/admin/help');
+    expect(await screen.findByText(/doesn’t have access to the officer guide/, {}, { timeout: 5000 })).toBeInTheDocument();
+    expect(screen.queryByRole('heading', { name: 'Running registrations' })).not.toBeInTheDocument();
+    who.state = { status: 'unconfigured' };
+    renderAt('/admin/help');
+    expect(await screen.findAllByText(/Sign in to see the officer guide/)).not.toHaveLength(0);
+    who.state = officer;
   });
 });

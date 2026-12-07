@@ -1,0 +1,28 @@
+// @vitest-environment node
+import { describe, expect, it, vi } from "vitest";
+
+vi.mock("firebase-functions/v2/scheduler", () => ({ onSchedule: (_opts, fn) => fn }));
+vi.mock("../../../src/backend/functions/src/shared/admin.js", () => ({ db: {} }));
+const { summarizeFinance } = await import("../../../src/backend/functions/src/scheduled/financeSummary.js");
+
+const climb = { title: "Pulag", startDate: { toDate: () => new Date("2026-12-05T00:00:00Z") }, fees: [{ label: "Fee", amount: 1000 }] };
+
+describe("summarizeFinance", () => {
+  it("totals money per climb with no personal data", () => {
+    const regs = [
+      { climbId: "c1", status: "confirmed", name: "Ana", email: "a@x.com", payments: [{ amount: 1000, status: "verified" }] },
+      { climbId: "c1", status: "pending", payments: [{ amount: 400, status: "submitted" }, { amount: 99, status: "rejected" }] },
+      { climbId: "c1", status: "cancelled", payments: [{ amount: 1000, status: "verified" }], refunds: [{ amount: 800 }] },
+    ];
+    const { climbs, totals } = summarizeFinance(new Map([["c1", climb]]), regs, new Map([["c1", [{ label: "Van", amount: 300 }]], ["c9", [{ amount: 50 }]]]));
+    expect(climbs[0]).toEqual({ climbId: "c1", title: "Pulag", date: "2026-12-05", cancelled: false, people: 2, expected: 2000, verified: 2000,
+      inReview: 400, refunds: 800, expenses: 300, outstanding: 0, net: 900 });
+    expect(climbs[1]).toMatchObject({ climbId: "c9", title: "Unknown climb", expenses: 50, net: -50 });
+    expect(totals).toMatchObject({ verified: 2000, expenses: 350, net: 850 });
+    expect(JSON.stringify(climbs)).not.toMatch(/Ana|a@x\.com/);
+  });
+
+  it("is empty with no data", () => {
+    expect(summarizeFinance(new Map(), [], new Map())).toEqual({ climbs: [], totals: { expected: 0, verified: 0, inReview: 0, refunds: 0, expenses: 0, outstanding: 0, net: 0 } });
+  });
+});

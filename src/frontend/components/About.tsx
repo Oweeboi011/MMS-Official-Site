@@ -1,4 +1,5 @@
 import { useExecom } from '../services/useSiteData';
+import Avatar from './Avatar';
 
 export default function About() {
   const officers = useExecom();
@@ -24,7 +25,7 @@ export default function About() {
         {officers.length > 0 && (
           <div className="officers">
             {officers.map((o) => (
-              <div className="officer" key={o.role + o.name}><span>{o.role}</span><strong>{o.name}</strong></div>
+              <div className="officer" key={o.role + o.name}><Avatar name={o.name} size={44} /><span>{o.role}</span><strong>{o.name}</strong></div>
             ))}
           </div>
         )}

@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState, type CSSProperties, type ReactNode } from 'react';
+import PersonAvatar from '../PersonAvatar';
 import { checklistProgress } from '../../data/taskExtras';
-import { boardLanes, hueOf, initials, laneColumns, type GroupBy, type Lane } from '../../data/taskBoard';
+import { boardLanes, laneColumns, type GroupBy, type Lane } from '../../data/taskBoard';
 import { COMMITTEES, STATUSES, isOverdue, type Task, type TaskInput } from '../../data/tasks';
 import DueNote from './DueNote';
 
@@ -9,10 +10,6 @@ const committeeLabel = (key: string) => COMMITTEES.find(([k]) => k === key)?.[1]
 interface Props {
   tasks: Task[]; groupBy: GroupBy; projects?: Record<string, string>; today: string; busy: boolean; staleOwner: (t: Task) => boolean; selectedId?: string;
   onEdit: (t: Task) => void; onStatus: (t: Task, status: Task['status']) => void; onAdd: (initial: Partial<TaskInput>) => void; onQuickAdd: (input: Partial<TaskInput>) => void;
-}
-
-function Avatar({ uid, name }: { uid: string; name: string }) {
-  return <span className="board-avatar" style={{ '--hue': hueOf(uid || name) } as CSSProperties} aria-hidden="true">{initials(name)}</span>;
 }
 
 interface CardProps {
@@ -27,7 +24,7 @@ function Card({ task, today, busy, stale, dragging, selected, onEdit, onStatus, 
     <li className={`board-card${dragging ? ' is-dragging' : ''}${selected ? ' is-selected' : ''}`} draggable={!busy} onDragStart={onDragStart} onDragEnd={onDragEnd}>
       <button type="button" className="link-button board-title" onClick={() => onEdit(task)}>{task.title}</button>
       <span className="board-meta">
-        {task.ownerName ? <><Avatar uid={task.ownerUid} name={task.ownerName} /> {task.ownerName}</> : <span className="climb-muted">Unassigned</span>}
+        {task.ownerName ? <><PersonAvatar uid={task.ownerUid} name={task.ownerName} /> {task.ownerName}</> : <span className="climb-muted">Unassigned</span>}
         {stale && <span className="climb-muted"> (no longer in a group)</span>}
       </span>
       <span className="board-chips">

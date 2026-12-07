@@ -3,6 +3,7 @@ import type { ClimbDetail } from '../data/climbDetail';
 import type { MyClimb } from '../data/myClimbs';
 import { registrationEnabled } from '../services/firebaseEnv';
 import AddToCalendar from './AddToCalendar';
+import Avatar from './Avatar';
 import FeeSchedule from './FeeSchedule';
 import ShareClimb from './ShareClimb';
 
@@ -106,7 +107,7 @@ function Officers({ climb }: { climb: ClimbDetail }) {
     <section className="aside-card" aria-labelledby="officers-title">
       <h2 id="officers-title">Climb officers</h2>
       <ul className="officer-list">
-        {climb.officers.map((o) => <li key={o.name + o.role}><strong>{o.name}</strong><span>{o.role}</span></li>)}
+        {climb.officers.map((o) => <li key={o.name + o.role}><Avatar name={o.name} size={36} /><strong>{o.name}</strong><span>{o.role}</span></li>)}
       </ul>
     </section>
   );

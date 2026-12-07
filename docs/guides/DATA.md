@@ -53,6 +53,7 @@ Public read, admin write; replace the matching `content.ts` exports (kept as fal
 | `faqs` | `q` ≤ 300, `a` ≤ 2000, `order` | `faqs` |
 | `glossary` | `term` ≤ 20, `name`, `about` ≤ 1000 | `glossary.ts` |
 | `media` | `kind` (video, photo, album), `title`, `url` (`https://` or `/images/`), `order`, `place?`, `poster?`, `credit?` | `videos`, `gallery`, album links |
+| `financeSummary/current` | `climbs[]` (`climbId`, `title`, `date`, `cancelled`, `people`, `expected`, `verified`, `inReview`, `refunds`, `expenses`, `outstanding`, `net` = verified − refunds − expenses), `totals`, `updatedAt`; written only by `refreshFinanceSummary`; read by admins, ExeCom, TCom. No names | `/account/finance` |
 | `siteStats/public` | `accounts` (all sign-ups), `climbers` (distinct people on finished, non-cancelled climbs, no-shows out), `climbs` (non-cancelled), `climbsCompleted`, `updatedAt`; written only by `refreshSiteStats`. "Active members" waits on leads (item 14) | live counts on home |
 
 ### Every data export → where it lives (audit 2026-11-09)

@@ -20,7 +20,7 @@ function Rows({ pages }: { pages: MapPage[] }) {
             <tr key={`${p.path}-${p.label}`}>
               <td>{linkable(p.path) ? <Link to={p.path}>{p.label}</Link> : p.label}<br /><small>{p.path}</small></td>
               <td><span className={`status-chip is-site-${p.state}`}>{STATE_LABEL[p.state]}</span></td>
-              <td>{p.state === 'live' ? <span className="climb-muted">Nothing to do.</span> : p.note}</td>
+              <td className="long-text">{p.state === 'live' ? <span className="climb-muted">Nothing to do.</span> : p.note}</td>
               <td>{p.fix && <Link to={p.fix}>{p.fix.includes('#') ? 'Edit content' : 'Open admin'}</Link>}</td>
             </tr>
           ))}
