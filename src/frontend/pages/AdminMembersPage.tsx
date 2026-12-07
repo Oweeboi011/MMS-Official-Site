@@ -1,3 +1,4 @@
+import Avatar from '../components/Avatar';
 import { lazy, Suspense, useState } from 'react';
 import { Link, useParams } from 'react-router-dom';
 import AdminStats from '../components/admin/AdminStats';
@@ -19,7 +20,7 @@ function Leaderboards({ rows }: { rows: FullRow[] }) {
         <section key={b.title} className="leaderboard" aria-label={b.title}>
           <h2>{b.title}</h2>
           {b.leaders.length ? (
-            <ol>{b.leaders.map((l) => <li key={l.uid}><Link to={profilePath(l.uid)}>{l.name}</Link> <span className="climb-muted">{l.count} {b.unit}</span></li>)}</ol>
+            <ol>{b.leaders.map((l) => <li key={l.uid}><Avatar uid={l.uid} name={l.name} /> <Link to={profilePath(l.uid)}>{l.name}</Link> <span className="climb-muted">{l.count} {b.unit}</span></li>)}</ol>
           ) : <p className="climb-muted">No one yet.</p>}
         </section>
       ))}
@@ -36,7 +37,7 @@ function Table({ rows }: { rows: FullRow[] }) {
         <tbody>
           {rows.map((r) => (
             <tr key={r.uid}>
-              <th scope="row"><Link to={profilePath(r.uid)}>{r.name}</Link><br /><small>{r.email}</small></th>
+              <th scope="row"><Avatar uid={r.uid} name={r.name} /> <Link to={profilePath(r.uid)}>{r.name}</Link><br /><small>{r.email}</small></th>
               <td>{r.role}</td>
               <td>{r.committee}{r.posts.length > 0 && <><br /><small>{r.posts.join('; ')}</small></>}</td>
               <td>{r.stage}</td><td>{r.batch}</td><td>{r.experience}</td>

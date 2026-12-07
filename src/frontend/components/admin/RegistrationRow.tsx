@@ -1,3 +1,4 @@
+import Avatar from '../Avatar';
 import { useState } from 'react';
 import { Link } from 'react-router-dom';
 import { REG_STATUSES } from '../../data/adminRegistrations';
@@ -50,7 +51,7 @@ export default function RegistrationRow(props: RowProps) {
     <tr>
       {select && <td><input type="checkbox" aria-label={`Select ${reg.name}`} checked={select.checked} onChange={(e) => select.toggle(e.target.checked)} /></td>}
       <td>
-        <strong>{reg.name}</strong>{reg.raw.addedByAdmin === true && <small> (walk-in)</small>}<br />
+        <Avatar uid={String(reg.raw.uid ?? '')} name={reg.name} photo={Boolean(reg.raw.uid)} /> <strong>{reg.name}</strong>{reg.raw.addedByAdmin === true && <small> (walk-in)</small>}<br />
         <small>{[reg.memberType, reg.email, reg.mobile].filter(Boolean).join(' · ')}</small>
         {showClimb && <><br /><small><Link to={`/admin/climbs/${reg.climbId}`}>{reg.title}</Link> {reg.date}</small></>}
       </td>
