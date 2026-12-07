@@ -44,7 +44,7 @@ Public read, admin write; replace the matching `content.ts` exports (kept as fal
 | Collection | Fields | Replaces |
 |---|---|---|
 | `announcements` | `title` ≤ 200, `summary` ≤ 2000, `category` (Climbs, Training, Outreach, Club, SART), `publishedAt`, `published` (drafts admin-only), `updatedAt?` | `announcements` |
-| `officers` | `body` (execom, tcomm, bot), `role`, `name` ≤ 120, `order` (int), `current` (false = past, e.g. past presidents), `term?` ≤ 40, `updatedAt?` | `officers`, Leadership page (`/about/leadership` blocks in `subpages.ts`) |
+| `officers` | `body` (execom, tcomm, bot), `role`, `name` ≤ 120, `order` (int), `current` (false = past, e.g. past presidents), `term?` ≤ 40, `photo?` (public copy of the officer's own photo, written by `syncOfficerPhoto` when they pick this card on My details as `memberDetails.leadershipCard`; file `officer-photos/{id}/…`, public read), `updatedAt?` | `officers`, Leadership page (`/about/leadership` blocks in `subpages.ts`) |
 | `committees` | `tag`, `title`, `headTitle` (Head, Commander…), `headName` (blank until named), `description` ≤ 1000, `order` | Committees page (`/about/committees`) |
 | `surveys` | `title`, `description`, `audience` (Members, Guests, Everyone), `status` (Open, Closed), `formUrl?` (`https://…`; left out until the form exists), `closes?`, `updatedAt?` | `surveys` |
 | `siteSettings/site` (only doc id `site`) | contact, `socials` map (facebook, instagram, youtube, tiktok → `https://` only; `content.ts` and `Footer` use `NavLink[]`: the services layer (item 21, not built) must convert), `previewNotice`, motto, home copy (hero meta, ticker, journey, join steps), heritage stats, `photoAlbumsUrl` | `contactName`, `contactPhone`, `membershipEmail`, `socials`, `previewNotice`, `motto`, `heroMeta`, `tickerItems`, `journey`, `joinSteps`, `stats`, `photoAlbumsUrl` |
@@ -53,6 +53,8 @@ Public read, admin write; replace the matching `content.ts` exports (kept as fal
 | `faqs` | `q` ≤ 300, `a` ≤ 2000, `order` | `faqs` |
 | `glossary` | `term` ≤ 20, `name`, `about` ≤ 1000 | `glossary.ts` |
 | `media` | `kind` (video, photo, album), `title`, `url` (`https://` or `/images/`), `order`, `place?`, `poster?`, `credit?` | `videos`, `gallery`, album links |
+| `financeSummary/current` | `climbs[]` (`climbId`, `title`, `date`, `cancelled`, `people`, `expected`, `verified`, `inReview`, `refunds`, `expenses`, `outstanding`, `net` = verified − refunds − expenses, `donations` = cash pledged to the climb's drive, not club money), `totals`, `updatedAt`; written only by `refreshFinanceSummary`; read by admins, BOT, ExeCom, TCom. No names | `/finance` |
+| `officerPhotoOwners/{card}` | `uid`: whose photo the Leadership card shows; functions only, no client access | — |
 | `siteStats/public` | `accounts` (all sign-ups), `climbers` (distinct people on finished, non-cancelled climbs, no-shows out), `climbs` (non-cancelled), `climbsCompleted`, `updatedAt`; written only by `refreshSiteStats`. "Active members" waits on leads (item 14) | live counts on home |
 
 ### Every data export → where it lives (audit 2026-11-09)

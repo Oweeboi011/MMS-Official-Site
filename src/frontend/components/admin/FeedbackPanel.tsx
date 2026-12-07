@@ -19,7 +19,7 @@ export default function FeedbackPanel({ climbId, climbTitle }: { climbId: string
           <tr key={f.id}>
             <th scope="row">{f.rating} of 5</th>
             <td>{f.name || 'Anonymous'}</td>
-            <td>{f.comments || <span className="climb-muted">No comment, so it can’t be published.</span>}</td>
+            <td className="long-text">{f.comments || <span className="climb-muted">No comment, so it can’t be published.</span>}</td>
             <td>
               {canPublish(f) && (
                 <button type="button" className="chip" disabled={busy} onClick={() => void run(() => setReviewPublished(f, climbId, climbTitle, !f.published))}>

@@ -65,6 +65,7 @@ function features(f: PageFacts): MapPage[] {
     { path: '/content', label: 'Page content', area: ACCOUNTS, ...live() },
     { path: '/admin/tasks', label: 'Tasksboard', area: ACCOUNTS, ...live() },
     { path: '/chat', label: 'Chats', area: ACCOUNTS, ...live() },
+    { path: '/finance', label: 'Financial report', area: ACCOUNTS, ...live() },
     { path: '/account/climbs', label: 'My climbs', area: ACCOUNTS, ...live() },
     { path: '/account/whats-new', label: 'What is new', area: ACCOUNTS, ...live() },
     { path: '/climbs/:id/register', label: 'Register for a climb', area: ACCOUNTS, ...reg },

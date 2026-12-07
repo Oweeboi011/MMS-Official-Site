@@ -69,14 +69,14 @@ describe('live content mapping', () => {
   it('puts live officers into the leadership page, past ones newest term first', () => {
     const docs = [
       { body: 'execom', role: 'Vice President', name: 'B', current: true, order: 2 },
-      { body: 'execom', role: 'President', name: 'A', current: true, order: 1 },
+      { body: 'execom', role: 'President', name: 'A', current: true, order: 1, photo: 'https://x/a' },
       { body: 'execom', role: 'President', name: 'Old', current: false, term: '2018–2020', order: 1 },
       { body: 'bot', role: 'Trustee', name: 'Older', current: false, term: '2016–2018', order: 1 },
     ];
     expect(subpageContent[leadershipPath]).toBeDefined(); // a route rename must not silently turn live officers off
     const blocks = leadershipBlocks(subpageContent[leadershipPath], docs);
     const execom = blocks.find((b) => b.eyebrow === 'Executive Committee');
-    expect(execom?.type === 'people' && execom.items.map((p) => p.name)).toEqual(['A', 'B']);
+    expect(execom?.type === 'people' && execom.items).toEqual([{ role: 'President', name: 'A', photo: 'https://x/a' }, { role: 'Vice President', name: 'B' }]);
     // No live TComm yet: left out, never filled with sample names.
     expect(blocks.find((b) => b.eyebrow === 'Training Committee')).toBeUndefined();
     const past = blocks.find((b) => b.eyebrow === 'Past officers');

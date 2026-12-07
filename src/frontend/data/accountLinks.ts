@@ -1,5 +1,5 @@
 // The My account menu (header and phone): the person's account pages, then Chats; officers (any group) and admins
-// also get Tasksboard and Page content, admins Admin and User accounts. The tools live outside /account (owner ask 2026-12-02).
+// also get Tasksboard, Page content and Finance, admins Admin and User accounts. The tools live outside /account (owner ask 2026-12-02).
 export interface AccountLink { to: string; label: string }
 
 export function accountLinks(who: { admin: boolean; officer: boolean }): AccountLink[] {
@@ -9,7 +9,7 @@ export function accountLinks(who: { admin: boolean; officer: boolean }): Account
     { to: '/account/climbs', label: 'My climbs' },
     { to: '/account/activities', label: 'Activities' },
     { to: '/chat', label: 'Chats' },
-    ...(staff ? [{ to: '/admin/tasks', label: 'Tasksboard' }, { to: '/content', label: 'Page content' }] : []),
+    ...(staff ? [{ to: '/admin/tasks', label: 'Tasksboard' }, { to: '/content', label: 'Page content' }, { to: '/finance', label: 'Finance' }] : []),
     ...(who.admin ? [{ to: '/admin', label: 'Admin' }, { to: '/admin/users', label: 'User accounts' }] : []),
   ];
 }

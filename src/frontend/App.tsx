@@ -14,21 +14,14 @@ import SkipLink from './components/SkipLink';
 import PageViews from './components/PageViews';
 import About from './components/About';
 import Faq from './components/Faq';
-import Gallery from './components/Gallery';
 import Journey from './components/Journey';
 import HowToJoin from './components/HowToJoin';
-import InquiryForm from './components/InquiryForm';
 import JoinCta from './components/JoinCta';
 import Mountains from './components/Mountains';
 import OpenClimbs from './components/OpenClimbs';
-import ClimbFinder from './components/ClimbFinder';
-import Passport from './components/Passport';
 import RelatedPages from './components/RelatedPages';
-import Videos from './components/Videos';
 import HomePage from './pages/HomePage';
 import ProgramPage from './pages/ProgramPage';
-import AnnouncementsPage from './pages/AnnouncementsPage';
-import SurveysPage from './pages/SurveysPage';
 import SectionPage from './pages/SectionPage';
 import { bmcPage, openClimbsPage, outreachPage, sartPage } from './data/pages';
 import ParamRedirect from './components/ParamRedirect';
@@ -54,6 +47,7 @@ const SportfestBoard = lazy(() => import('./components/SportfestBoard'));
 const AdminSportfestPage = lazy(() => import('./pages/AdminSportfestPage'));
 const ContentEntriesPage = lazy(() => import('./pages/ContentEntriesPage'));
 const ChatPage = lazy(() => import('./pages/ChatPage'));
+const FinancePage = lazy(() => import('./pages/FinancePage'));
 const WhatsNewPage = lazy(() => import('./pages/WhatsNewPage'));
 const AdminRegistrationsPage = lazy(() => import('./pages/AdminRegistrationsPage'));
 const AdminAuditPage = lazy(() => import('./pages/AdminAuditPage'));
@@ -75,15 +69,22 @@ const TrainingSessions = lazyPage(() => import('./components/TrainingSessions'))
 const TrainingClimbs = lazyPage(() => import('./components/TrainingClimbs'));
 const EventPage = lazyPage(() => import('./pages/EventPage'));
 const TraineeTrackerPage = lazyPage(() => import('./pages/TraineeTrackerPage'));
+const AnnouncementsPage = lazyPage(() => import('./pages/AnnouncementsPage'));
+const SurveysPage = lazyPage(() => import('./pages/SurveysPage'));
+const Gallery = lazyPage(() => import('./components/Gallery'));
+const Videos = lazyPage(() => import('./components/Videos'));
+const Passport = lazyPage(() => import('./components/Passport'));
+const InquiryForm = lazyPage(() => import('./components/InquiryForm'));
+const ClimbFinder = lazyPage(() => import('./components/ClimbFinder'));
 
 // Subpages with their own full page layout.
 const programExtras: Record<string, ReactNode> = {
-  '/activities/open-climbs': <><ClimbFinder /><OpenClimbs /></>,
+  '/activities/open-climbs': <><Suspense fallback={null}><ClimbFinder /></Suspense><OpenClimbs /></>,
   '/training/bmcm': <Suspense fallback={null}><TrainingSessions course="bmcm" season="BMC" /><TrainingClimbs /></Suspense>,
 };
 const fullPages: Record<string, ReactNode> = {
   ...Object.fromEntries([bmcPage, openClimbsPage, outreachPage, sartPage].map((p) => [p.path, <ProgramPage key={p.path} page={p}>{programExtras[p.path]}</ProgramPage>])),
-  '/media/news': <AnnouncementsPage />,
+  '/media/news': <Suspense fallback={loading}><AnnouncementsPage /></Suspense>,
 };
 
 // Existing sections reused at the top of a subpage; sample content follows from data/subpages.ts.
@@ -141,7 +142,7 @@ export default function App() {
         {Object.entries(legacyRedirects).map(([from, to]) => (
           <Route key={from} path={from} element={<Navigate to={to} replace />} />
         ))}
-        <Route path="/surveys" element={<SurveysPage />} />
+        <Route path="/surveys" element={<Suspense fallback={loading}><SurveysPage /></Suspense>} />
         <Route path="/search" element={<Suspense fallback={loading}><SearchPage /></Suspense>} />
         <Route path="/credits" element={<Suspense fallback={loading}><CreditsPage /></Suspense>} />
         <Route path="/activities/open-climbs/guide" element={<RouteErrorBoundary key="guide"><Suspense fallback={loading}><GuidePage /></Suspense></RouteErrorBoundary>} />
@@ -150,6 +151,7 @@ export default function App() {
         <Route path="/account/activities" element={<RouteErrorBoundary key="my-activities"><Suspense fallback={loading}><MyActivitiesPage /></Suspense></RouteErrorBoundary>} />
         <Route path="/content" element={<RouteErrorBoundary key="content"><Suspense fallback={loading}><ContentEntriesPage /></Suspense></RouteErrorBoundary>} />
         <Route path="/chat" element={<RouteErrorBoundary key="chat"><Suspense fallback={loading}><ChatPage /></Suspense></RouteErrorBoundary>} />
+        <Route path="/finance" element={<RouteErrorBoundary key="finance"><Suspense fallback={loading}><FinancePage /></Suspense></RouteErrorBoundary>} />
         <Route path="/account/whats-new" element={<RouteErrorBoundary key="whats-new"><Suspense fallback={loading}><WhatsNewPage /></Suspense></RouteErrorBoundary>} />
         <Route path="/help" element={<RouteErrorBoundary key="help"><Suspense fallback={loading}><HelpPage /></Suspense></RouteErrorBoundary>} />
         <Route path="/privacy" element={<RouteErrorBoundary key="privacy"><Suspense fallback={loading}><PrivacyPage /></Suspense></RouteErrorBoundary>} />

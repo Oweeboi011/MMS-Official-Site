@@ -244,5 +244,11 @@ h1:focus { outline: none; }
 .task-checklist-editor .editor-field input:not([type]) { flex: 1 1 160px; }
 .task-main .task-form > :is(.task-full, fieldset, section, p, .editor-actions) { flex-basis: 100%; }
 .task-checklist-editor input[type="checkbox"] { width: 20px; min-height: 20px; height: 20px; margin: 0; }
+/* Long free text (remarks, notes, comments, messages) wraps and keeps its line breaks instead of widening the table. */
+.task-details p, .task-checklist li, .cell-note, .long-text { white-space: pre-wrap; overflow-wrap: anywhere; }
+.board-title, .board-meta, .officer strong, .officer small { overflow-wrap: anywhere; }
+.task-table th[scope="row"], .admin-table td.long-text { min-width: 14rem; }
+.task-main .register-form textarea { width: 100%; min-height: 7em; resize: vertical; }
+.task-checklist-editor .editor-field textarea { flex: 1 1 160px; width: auto; min-height: 44px; field-sizing: content; resize: vertical; }
 .tl .tl-bar.is-doing { background: #e8960f; }
 .tl .tl-bar.is-done { background: #00a35c; }
