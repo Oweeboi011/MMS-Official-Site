@@ -1,0 +1,89 @@
+import { lazy, Suspense, useState } from 'react';
+import { Link, useParams } from 'react-router-dom';
+import AdminStats from '../components/admin/AdminStats';
+import { AdminGate } from '../components/admin/RegistrationTable';
+import PageHero from '../components/PageHero';
+import { directoryCsv, filterDirectory, profilePath, type DirectoryView, type FullRow } from '../data/memberDirectory';
+import { leaderboards } from '../data/memberLeaderboard';
+import { downloadCsv } from '../lib/download';
+import { useMemberDirectory } from '../services/useMemberDirectory';
+
+const AdminMemberProfilePage = lazy(() => import('./AdminMemberProfilePage')); // /admin/members/<id>
+
+const VIEWS: [DirectoryView, string][] = [['all', 'All accounts'], ['members', 'MMS members'], ['committee', 'Committees and club posts'], ['officers', 'Climb officers'], ['speakers', 'Training speakers'], ['trainees', 'Attended training']];
+
+function Leaderboards({ rows }: { rows: FullRow[] }) {
+  return (
+    <div className="leaderboards">
+      {leaderboards(rows).map((b) => (
+        <section key={b.title} className="leaderboard" aria-label={b.title}>
+          <h2>{b.title}</h2>
+          {b.leaders.length ? (
+            <ol>{b.leaders.map((l) => <li key={l.uid}><Link to={profilePath(l.uid)}>{l.name}</Link> <span className="climb-muted">{l.count} {b.unit}</span></li>)}</ol>
+          ) : <p className="climb-muted">No one yet.</p>}
+        </section>
+      ))}
+    </div>
+  );
+}
+
+function Table({ rows }: { rows: FullRow[] }) {
+  return (
+    <div className="admin-table">
+      <table>
+        <caption className="sr-only">Members with their committee, batch, climbs, training and talks</caption>
+        <thead><tr>{['Name', 'Site role', 'Committee', 'Stage', 'Batch', 'Experience', 'Climbs joined', 'Climbs led', 'Training', 'Talks'].map((h) => <th key={h} scope="col">{h}</th>)}</tr></thead>
+        <tbody>
+          {rows.map((r) => (
+            <tr key={r.uid}>
+              <th scope="row"><Link to={profilePath(r.uid)}>{r.name}</Link><br /><small>{r.email}</small></th>
+              <td>{r.role}</td>
+              <td>{r.committee}{r.posts.length > 0 && <><br /><small>{r.posts.join('; ')}</small></>}</td>
+              <td>{r.stage}</td><td>{r.batch}</td><td>{r.experience}</td>
+              <td>{r.joined.length}</td><td>{r.officerOn.length}</td><td>{r.trained.length}</td><td>{r.speaker.length}</td>
+            </tr>
+          ))}
+        </tbody>
+      </table>
+    </div>
+  );
+}
+
+function Directory() {
+  const { rows, capped, error } = useMemberDirectory(true);
+  const [text, setText] = useState('');
+  const [view, setView] = useState<DirectoryView>('all');
+  if (error) return <p role="alert">Couldn’t load: {error}</p>;
+  if (!rows) return <p role="status">Loading members…</p>;
+  const shown = filterDirectory(rows, { text, view });
+  return (
+    <>
+      {capped && <p role="note" className="climb-notice">More records than this page reads at once: some counts may be short.</p>}
+      <AdminStats items={[['Accounts', String(rows.length)], ['MMS members', String(rows.filter((r) => r.member).length)], ['Led a climb', String(rows.filter((r) => r.officerOn.length).length)], ['Gave a talk', String(rows.filter((r) => r.speaker.length).length)]]} />
+      <Leaderboards rows={rows} />
+      <div className="admin-filterbar">
+        <div className="editor-field filter-wide"><label htmlFor="dir-search">Search name, email, batch or post</label><input id="dir-search" type="search" value={text} onChange={(e) => setText(e.target.value)} /></div>
+        <div className="editor-field"><label htmlFor="dir-view">Show</label>
+          <select id="dir-view" value={view} onChange={(e) => setView(e.target.value as DirectoryView)}>{VIEWS.map(([v, l]) => <option key={v} value={v}>{l}</option>)}</select>
+        </div>
+        <div className="filter-actions"><button type="button" className="btn" disabled={!shown.length} onClick={() => downloadCsv('members', directoryCsv(shown))}>Download CSV ({shown.length})</button></div>
+      </div>
+      <Table rows={shown} />
+      <p className="climb-muted">Click a name for their profile. Climbs joined = confirmed climbs that are over, no-shows left out. Climbs led = climbs listing them as an officer with their account linked. Training = BMCM sessions TCom ticked as attended. Talks = events listing them as a speaker by account. Club posts come from the Leadership page, matched by name (left off when two accounts share the name). Experience is what they chose on My details.</p>
+    </>
+  );
+}
+
+// Owner ask 2026-12-03 and 12-05: everyone with role, committee, batch, climbs, training and talks; leaderboards.
+export default function AdminMembersPage() {
+  const { uid } = useParams();
+  if (uid) return <Suspense fallback={<p role="status">Loading profile…</p>}><AdminMemberProfilePage uid={uid} /></Suspense>;
+  return (
+    <>
+      <PageHero compact crumb={{ to: '/admin', label: 'Admin' }} eyebrow="Admin" title="Members" intro="Everyone with their committee, batch, climbs, training and talks, and who leads the boards." image="/images/page-surveys.webp" />
+      <main><section className="section page-section"><div className="shell">
+        <AdminGate>{() => <Directory />}</AdminGate>
+      </div></section></main>
+    </>
+  );
+}

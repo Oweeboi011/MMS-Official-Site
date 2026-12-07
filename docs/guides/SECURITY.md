@@ -4,6 +4,11 @@
 > - **For:** Owner (accounts, billing) · Data privacy officer · Officers and leads · Developers
 > - **In short:** Keys and passwords never go into the code. Personal data follows the Data Privacy Act (RA 10173). Database rules, not the screens, decide who can see what.
 
+## Reporting a problem
+
+- Public contact: `/.well-known/security.txt` → GitHub private vulnerability reporting (enabled 2026-12-03). No public issues for security bugs.
+- `Expires` 2027-12-03: renew the date before then ([open items](../solution-plan/SOLUTION-PLAN.md#open-items)). Swap in the MMS mailbox once confirmed.
+
 ## Secrets
 
 - Never in code, docs, chat, or commits. Server keys → Firebase Secret Manager; Quality Gates → GitHub repo secrets.
@@ -17,8 +22,8 @@
 - `npm audit` high+ blocks Quality Gates (site + backend). Moderate: [open items](../solution-plan/SOLUTION-PLAN.md#open-items).
 - Headers (`public/_headers`): `X-Content-Type-Options: nosniff`, `Referrer-Policy: strict-origin-when-cross-origin`, `Permissions-Policy` (no camera/mic/location), `Content-Security-Policy` (enforced 2026-11-09 after a clean report-only run on preview; violations go to the error log, admin Insights). Uptime: `uptime.yml` every 6 h. Dependencies: Dependabot monthly.
 - Access control in Firestore/Storage rules + functions, never only UI ([roles](ARCHITECTURE.md#roles-planned)). Rules live since 2026-11-08; emulator tests (`npm run test:rules`) required in Quality Gates.
-- Internal pages (`/admin/*`, `/account/tasks`, `/account/content`, `/account/finance`) show a notice to visitors and guest accounts (no group, not admin); their data is gated by the rules. Officer guide text ships in the JS bundle: how-tos only, never data.
-- Profile photos (`profile-photos/{uid}`): owner, admins and officers (`officer` claim = any BOT, ExeCom or TCom group) read; never public. Exception, by the officer's own choice: picking their card on My details (consent) publishes a copy of their photo on the Leadership page; unpicking removes it. Other public cards show initials.
+- Internal pages (`/admin/*`, `/content`, `/finance`) show a notice to visitors and guest accounts (no group, not admin); their data is gated by the rules. Officer guide text ships in the JS bundle: how-tos only, never data.
+- Leadership photos: an officer picking their card on My details (consent) publishes a copy of their own photo (`officer-photos/{card}`, public read, function-only write); unpicking or removing the photo takes it off.
 - Finance: BOT, ExeCom and TCom read only `financeSummary` totals; per-person payments stay admin-only.
 - Function secrets in Secret Manager; set from your own terminal at the prompt, never as a command argument (lands in shell history) or in chat. `GITHUB_TOKEN`: fine-grained, read-only, one repo, expiring.
 

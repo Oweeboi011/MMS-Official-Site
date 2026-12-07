@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState, type KeyboardEvent } from 'react';
 
-// #138: trail photos; tap for a full-screen view (← → to browse, Esc to close).
+// #138: trail photos; tap for a full-screen view (← → to browse; Close closes).
 export default function ClimbPhotos({ photos, title }: { photos: string[]; title: string }) {
   const [open, setOpen] = useState<number | null>(null);
   const close = useRef<HTMLButtonElement>(null);
@@ -8,12 +8,11 @@ export default function ClimbPhotos({ photos, title }: { photos: string[]; title
   if (!photos.length) return null;
   const step = (by: number) => setOpen((i) => (i === null ? i : (i + by + photos.length) % photos.length));
   const onKey = (e: KeyboardEvent) => {
-    if (e.key === 'Escape') setOpen(null);
-    else if (e.key === 'ArrowRight') step(1);
+    if (e.key === 'ArrowRight') step(1);
     else if (e.key === 'ArrowLeft') step(-1);
   };
   return (
-    <section className="climb-block" aria-labelledby="climb-photos">
+    <section className="climb-block no-print" aria-labelledby="climb-photos">
       <h2 id="climb-photos">Photos</h2>
       <div className="photo-grid">
         {photos.map((src, i) => (

@@ -37,4 +37,7 @@ describe('calendar activity file', () => {
     expect(ics).toContain('DESCRIPTION:Cook fest');
     expect(eventCalendar({ title: 'x', start: '2026-12-31' }, stamp)).toContain('DTEND;VALUE=DATE:20270101');
   });
+  it('gives an event a plain UID from its date and title', () => {
+    expect(eventCalendar({ title: 'School supply drive', start: '2026-12-05' }, new Date(Date.UTC(2026, 0, 1)))).toContain('UID:2026-12-05-school-supply-drive@metropolitanms.org');
+  });
 });

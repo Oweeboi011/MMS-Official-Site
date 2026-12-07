@@ -33,14 +33,15 @@ export interface OpenClimb {
   difficulty: Difficulty;
   elevation?: string;
   distance?: string; // round trip, e.g. "12 km"
-  type: 'Major' | 'Minor' | 'Special';
+  type: 'Major' | 'Minor' | 'Special' | 'Training'; // Training: BMCM, MMS members only, listed on /training/bmcm
   status: 'Open' | 'Closed';
 }
 
 export interface Officer {
   role: string;
   name: string;
-  photo?: string; // public copy of the officer's own photo (syncOfficerPhoto)
+  photo?: string;
+  batch?: string;
 }
 
 export interface Faq {
@@ -64,6 +65,7 @@ export const officers: Officer[] = [
   { role: 'Vice President', name: 'Kenneth Esguerra' },
   { role: 'Secretary', name: 'Daniella Ruanes' },
   { role: 'Treasurer', name: 'Elizabeth Villacino' },
+  { role: 'PRO', name: 'Raven Arguelles' },
 ];
 
 export const joinSteps: JourneyStep[] = [
@@ -175,15 +177,8 @@ export const climbFinder = {
   ] satisfies ExperienceOption[],
 };
 
-export const passportStats: Stat[] = [
-  { value: '18', label: 'Climbs logged' },
-  { value: '12', label: 'Summits' },
-  { value: '05', label: 'Certificates' },
-  { value: '62', label: 'Volunteer hours' },
-];
-
 // Site-wide notice while sample content is live. Set to '' once officers confirm the real data.
-export const previewNotice = 'Preview site: names, dates, fees and contact details are sample content, not official MMS information.';
+export const previewNotice = 'Preview: some pages still show sample text.';
 
 export const membershipEmail = 'membership@example.com';
 export const contactName = 'Admer Dablio';
@@ -203,7 +198,7 @@ export interface Survey {
   // Omit for surveys that stay open.
   closes?: string;
   status: 'Open' | 'Closed';
-  formUrl: string;
+  formUrl?: string; // omitted until the form exists ("Form coming soon")
 }
 
 // Placeholder announcements — newest first.
@@ -216,13 +211,13 @@ export const announcements: Announcement[] = [
   { date: 'Sep 5, 2026', category: 'Outreach', title: 'School supply drive: call for donations', summary: 'Help us bring school supplies to a partner mountain community. Drop-off details to follow.' },
 ];
 
-// Placeholder surveys — formUrl should point to the actual form (e.g. Google Forms).
+// Placeholder surveys; formUrl (e.g. Google Forms) goes in once a form exists.
 export const surveys: Survey[] = [
-  { title: 'Joiner experience survey', description: 'First climb with us or a seasoned hiker? Share your dos and don’ts, what put you off on past climbs, and what you want next.', audience: 'Everyone', status: 'Open', formUrl: '#' },
-  { title: 'Post-climb feedback: Mt. Apo', description: 'Tell us how the climb went: logistics, team leaders, and what we can improve.', audience: 'Everyone', closes: 'Oct 15, 2026', status: 'Open', formUrl: '#' },
-  { title: '2027 climb wishlist', description: 'Which mountains should be on next year’s open climb calendar?', audience: 'Everyone', closes: 'Oct 31, 2026', status: 'Open', formUrl: '#' },
-  { title: 'BMC interest check', description: 'Planning to take the Basic Mountaineering Course? Help us schedule the next batch.', audience: 'Guests', closes: 'Nov 7, 2026', status: 'Open', formUrl: '#' },
-  { title: 'Member satisfaction survey', description: 'Annual survey on club activities, programs, and member experience.', audience: 'Members', closes: 'Sep 30, 2026', status: 'Closed', formUrl: '#' },
+  { title: 'Joiner experience survey', description: 'First climb with us or a seasoned hiker? Share your dos and don’ts, what put you off on past climbs, and what you want next.', audience: 'Everyone', status: 'Open' },
+  { title: 'Post-climb feedback: Mt. Apo', description: 'Tell us how the climb went: logistics, team leaders, and what we can improve.', audience: 'Everyone', closes: 'Oct 15, 2026', status: 'Open' },
+  { title: '2027 climb wishlist', description: 'Which mountains should be on next year’s open climb calendar?', audience: 'Everyone', closes: 'Oct 31, 2026', status: 'Open' },
+  { title: 'BMC interest check', description: 'Planning to take the Basic Mountaineering Course? Help us schedule the next batch.', audience: 'Guests', closes: 'Nov 7, 2026', status: 'Open' },
+  { title: 'Member satisfaction survey', description: 'Annual survey on club activities, programs, and member experience.', audience: 'Members', closes: 'Sep 30, 2026', status: 'Closed' },
 ];
 
 export interface Video {

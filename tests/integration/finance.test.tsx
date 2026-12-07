@@ -11,19 +11,17 @@ vi.mock('../../src/frontend/services/finance', () => ({
 
 describe('financial report', () => {
   it('shows ExeCom the money per climb and what needs a look', async () => {
-    renderAt('/account/finance');
+    renderAt('/finance');
     const row = await screen.findByRole('row', { name: /Mt\. Pulag/ }, { timeout: 5000 });
     expect(within(row).getByText('₱1,200')).toBeInTheDocument();
     expect(within(row).getByText(/Payments to review/)).toBeInTheDocument();
-    expect(screen.getByRole('link', { name: 'Finance' })).toHaveAttribute('href', '/account/finance');
   });
 
   it('keeps guest accounts out', async () => {
     who.groups = [];
-    renderAt('/account/finance');
+    renderAt('/finance');
     expect(await screen.findByText(/doesn’t have access to the financial report/, {}, { timeout: 5000 })).toBeInTheDocument();
     expect(screen.queryByText('Mt. Pulag')).not.toBeInTheDocument();
-    expect(screen.queryByRole('link', { name: 'Finance' })).not.toBeInTheDocument();
     who.groups = ['execom'];
   });
 });

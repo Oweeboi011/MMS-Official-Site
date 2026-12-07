@@ -2,6 +2,7 @@
 import { decodeFields, decodeQuery, runQueryBody, type Doc, type Filter, type QueryOptions } from '../lib/firestoreRest';
 import { asset } from '../lib/asset';
 import { manilaYearStart } from '../lib/manila';
+import { noteRead } from './readStatus';
 
 import { DATABASE_ID, FIRESTORE_EMULATOR, firebaseConfig, firebaseConfigured, useEmulators } from './firebaseEnv';
 
@@ -27,14 +28,16 @@ async function request(path: string, init?: RequestInit): Promise<unknown> {
   }
 }
 
-// One read per collection per page load (free-tier reads). A failed read resolves undefined (treated as still
-// loading: nothing shown, never sample text over real data) and is retried by the next page.
+// One read per collection per page load (free-tier reads). A failed read resolves undefined (nothing shown, never
+// sample text over real data), is retried by the next page, and raises the "Try again" notice (readStatus).
 const cache = new Map<string, Promise<unknown>>();
 function once<T>(id: string, load: () => Promise<T | null>): Promise<T | null | undefined> {
   if (!cache.has(id)) {
-    cache.set(id, load().catch(async () => {
+    cache.set(id, load().then((v) => { noteRead(id, true); return v; }, async () => {
       cache.delete(id);
-      return (await fromSnapshot(id)) as T | null | undefined; // R5c: last good deploy-time copy, else undefined
+      const copy = await fromSnapshot(id); // R5c: last good deploy-time copy, else undefined
+      noteRead(id, copy !== undefined);
+      return copy as T | null | undefined;
     }));
   }
   return cache.get(id) as Promise<T | null | undefined>;
@@ -80,6 +83,11 @@ export const loadCurrentOfficers = () => once('officers:current', () => query('o
 export const loadOfficers = () => once('officers', () => query('officers', { orderBy: { field: 'current', desc: true }, limit: 300 }));
 // Every climb, newest first, for the Climb/Hike Log (the page keeps only the completed ones).
 export const loadClimbLog = () => once('climbs:log', () => query('climbs', { where: [{ field: 'startDate', op: 'GREATER_THAN_OR_EQUAL', value: manilaYearStart(1990) }], orderBy: { field: 'startDate', desc: true }, limit: 300 }));
+// /explore/mountains: the weekly-refreshed peaks plus every climb (for MMS's next and past climbs on each peak).
+export const loadMountainPage = () => once('mountains:page', async () => {
+  const [mountains, climbs] = await Promise.all([query('mountains', { orderBy: { field: 'elevationM', desc: true }, limit: 300 }), loadClimbLog()]);
+  return mountains?.length ? [{ mountains, climbs: climbs ?? [] }] : mountains;
+});
 // Climbs by start date (needs `startDate` as a Timestamp). Current view: this Manila year onward. Archive: one year.
 const climbsLoaders = new Map<string, () => Promise<Doc[] | null | undefined>>();
 export function climbsLoader(fromYear: number, onlyThatYear: boolean) { // stable per key, for useLoaded
@@ -106,7 +114,7 @@ export const loadSettings = () =>
 type Rows = Parameters<typeof decodeQuery>[0];
 interface Snapshot { announcements?: Rows; faqs?: Rows; committees?: Rows; glossary?: Rows; programPages?: Rows; media?: Rows; surveys?: Rows; officers?: Rows; climbs?: Rows; settings?: { fields?: Parameters<typeof decodeFields>[0] } | null }
 let snapshot: Promise<Snapshot | null> | null = null;
-const loadSnapshot = () => (snapshot ??= fetch(asset('/snapshot.json')).then((r) => (r.ok ? (r.json() as Promise<Snapshot>) : null), () => null));
+const loadSnapshot = () => (snapshot ??= fetch(asset('/snapshot.json')).then((r) => (r.ok ? (r.json() as Promise<Snapshot>) : null)).catch(() => null)); // dev: HTML fallback, not JSON
 
 const startMs = (d: Doc) => (d.startDate instanceof Date ? d.startDate.getTime() : 0);
 

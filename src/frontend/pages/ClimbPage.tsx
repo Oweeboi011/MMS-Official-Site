@@ -1,7 +1,9 @@
+import { SITE_ORIGIN } from '../lib/siteUrl';
 import { Suspense, lazy, useState, useSyncExternalStore } from 'react';
 import { Link, useParams } from 'react-router-dom';
 import ClimbAside from '../components/ClimbAside';
 import ClimbItinerary from '../components/ClimbItinerary';
+import ClimbMountains from '../components/ClimbMountains';
 import ClimbPhotos from '../components/ClimbPhotos';
 import ClimbWeather from '../components/ClimbWeather';
 import ContentBlocks from '../components/ContentBlocks';
@@ -9,8 +11,10 @@ import PageHero from '../components/PageHero';
 import RichText from '../components/RichText';
 import TrailMaps from '../components/TrailMaps';
 import { defaultPacking, type ClimbDetail } from '../data/climbDetail';
+import { isTraining } from '../data/climbs';
 import type { MyClimb } from '../data/myClimbs';
-import { leaveNoTrace, type ContentBlock } from '../data/subpages';
+import { leaveNoTrace } from '../data/leaveNoTrace';
+import type { ContentBlock } from '../data/subpages';
 import { readSignedInHint, subscribeSignedInHint } from '../lib/signedInHint';
 import { registrationEnabled } from '../services/firebaseEnv';
 import { useClimb } from '../services/useClimb';
@@ -32,16 +36,29 @@ function notice(climb: ClimbDetail): string {
   return climb.slotsLeft === 0 ? 'This climb is full. New registrations join the waitlist and move up if a slot opens.' : '';
 }
 
+const eyebrow = (climb: ClimbDetail) => (isTraining(climb) ? 'Training climb · BMCM · MMS members only' : `${climb.type} climb · Guests welcome`);
+const paras = (text: string) => text.split(/\n{2,}/);
+
+// Training climbs: course details and what's expected, shown even before officers fill them in.
+function training(climb: ClimbDetail): ContentBlock[] {
+  if (!isTraining(climb)) return [];
+  const soon = 'Posted soon by the training officers.';
+  return [ // rich text, folded, as on training session pages
+    { type: 'rich', eyebrow: 'Training (BMCM)', title: 'What trainees will do.', text: climb.courseDetails || soon, collapse: true },
+    { type: 'rich', eyebrow: 'Training (BMCM)', title: 'What is expected of trainees.', text: climb.expectations || soon, collapse: true },
+  ];
+}
+
 function profile(climb: ClimbDetail): ContentBlock[] {
   const about = [climb.description, climb.features && `Features: ${climb.features}`].filter(Boolean).join('\n\n');
   return [
-    ...(about ? [{ type: 'text' as const, eyebrow: 'About the climb', paragraphs: about.split(/\n{2,}/) }] : []),
+    ...training(climb),
+    ...(about ? [{ type: 'text' as const, eyebrow: 'About the climb', paragraphs: paras(about) }] : []),
     ...(climb.drive && active(climb) ? [{ type: 'text' as const, eyebrow: 'Outreach', title: climb.drive.beneficiary ? `Donation drive for ${climb.drive.beneficiary}.` : 'Donation drive.', paragraphs: [climb.drive.description || 'This climb collects donations for a community on the trail. Registrants can pledge cash or items on My Climbs.', ...(climb.drive.items.length ? [`Needed: ${climb.drive.items.join(', ')}.`] : [])] }] : []),
   ];
 }
 
 function prep(climb: ClimbDetail): ContentBlock[] {
-  if (!active(climb)) return [];
   return [
     { type: 'checklist', eyebrow: 'Pack', title: 'Things to bring.', items: climb.thingsToBring.length ? climb.thingsToBring : defaultPacking },
     { type: 'checklist', eyebrow: 'Leave No Trace', title: 'The 7 LNT principles.', items: leaveNoTrace },
@@ -58,12 +75,15 @@ function Missing({ loading }: { loading: boolean }) {
 }
 
 // Only for climbs still ahead: itinerary, forecast, water warning.
-function Upcoming({ climb }: { climb: ClimbDetail }) {
+function ClimbInfo({ climb }: { climb: ClimbDetail }) {
   return (
     <>
       <ClimbItinerary days={climb.itinerary} />
       <ClimbWeather climb={climb} />
-      {climb.waterNote && <p className="climb-notice" role="note"><strong>Water source:</strong> {climb.waterNote}</p>}
+      <section className="climb-block" aria-labelledby="climb-water">
+        <h2 id="climb-water">Water source information</h2>
+        <p className={climb.waterNote ? undefined : 'climb-muted'}>{climb.waterNote || 'Not posted yet. Ask the climb officers.'}</p>
+      </section>
     </>
   );
 }
@@ -79,19 +99,21 @@ export default function ClimbPage() {
   const note = notice(climb);
   return (
     <>
-      <PageHero eyebrow={`${climb.type} climb · Guests welcome`} title={climb.title} intro={[climb.dates, climb.location].filter(Boolean).join(' · ')} image={HERO_IMAGE} />
+      <PageHero eyebrow={eyebrow(climb)} title={climb.title} intro={[climb.dates, climb.location].filter(Boolean).join(' · ')} image={HERO_IMAGE} />
       <main>
         <section className="section page-section climb-page">
           <div className="shell climb-layout">
             <ClimbAside climb={climb} id={id} registered={registered} />
             {signedIn && !climb.cancelled && !climb.over && <Suspense fallback={null}><RegistrationProbe climbId={id} onFound={setRegistered} /></Suspense>}
             <div className="climb-main">
+              <p className="print-only" aria-hidden="true"><strong>{climb.title}</strong><br />{[climb.dates, climb.location, `${SITE_ORIGIN}/climbs/${id}`].filter(Boolean).join(' · ')}</p>
               {note && <p className="climb-notice" role="note">{note}</p>}
               {climb.notices.length > 0 && <ul className="climb-notices" aria-label="Announcements">{climb.notices.map((n) => <li key={n.message} className={n.pinned ? 'is-pinned' : undefined}>{n.pinned && <strong>Reminder: </strong>}<RichText text={n.message} />{n.date && <small className="climb-muted"> · {n.date}</small>}</li>)}</ul>}
               <div className="climb-profile"><ContentBlocks blocks={profile(climb)} /></div>
+              <ClimbMountains mountains={climb.mountains} />
               <ClimbPhotos photos={climb.photos} title={climb.title} />
               {(registrationEnabled || signedIn) && !climb.cancelled && <Suspense fallback={null}><RegistrantArea climb={climb} /></Suspense>}
-              {active(climb) && <Upcoming climb={climb} />}
+              {!climb.cancelled && <ClimbInfo climb={climb} />}
               <TrailMaps maps={climb.trailMaps} title={climb.title} />
               <ContentBlocks blocks={prep(climb)} />
             </div>

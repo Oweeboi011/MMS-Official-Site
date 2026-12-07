@@ -2,7 +2,8 @@
 import type { SearchDoc } from '../lib/search';
 import { announcements, faqs, gallery, joinSteps, journey, mountains, officers, openClimbs, surveys, videos } from './content';
 import { glossary } from './glossary';
-import { programPages, type ProgramPageData } from './pages';
+import type { ProgramPageData } from './pages';
+import { programPages } from './programPages';
 import { sectionPath, sitemap, subpagePath } from './sitemap';
 import { subpageContent, type ContentBlock } from './subpages';
 
@@ -18,6 +19,7 @@ function blockText(b: ContentBlock): (string | undefined)[] {
     case 'people': return [...head, ...b.items.flatMap((p) => [p.role, p.name, p.note])];
     case 'quotes': return [...head, ...b.items.flatMap((q) => [q.quote, q.name, q.meta])];
     case 'checklist': return [...head, ...b.items];
+    case 'rich': return [...head, b.text];
     case 'calendar': return [...head, ...b.events.flatMap((e) => [e.title, e.kind, e.detail])];
   }
 }

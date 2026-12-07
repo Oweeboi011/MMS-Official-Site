@@ -35,7 +35,7 @@ function Games() {
   const copy = gamesForYear(rows.map((r) => r.game), year - 1, year);
   return (
     <>
-      <div className="editor-field"><label htmlFor="sf-admin-year">Year</label>
+      <div className="editor-field" style={{ maxWidth: 200 }}><label htmlFor="sf-admin-year">Year</label>
         <select id="sf-admin-year" value={year} onChange={(e) => setYear(Number(e.target.value))}>{options.map((y) => <option key={y} value={y}>{y}</option>)}</select>
       </div>
       {editing?.kind === 'game' && <GameForm game={editing.game} year={year} busy={busy} onCancel={() => setEditing(null)} onSave={(input) => run(() => saveGame(editing.game?.id ?? null, input))} />}

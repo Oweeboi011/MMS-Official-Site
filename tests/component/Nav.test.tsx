@@ -1,4 +1,5 @@
-import { act, render, screen } from '@testing-library/react';
+import { act, fireEvent, render, screen, within } from '@testing-library/react';
+import BottomNav from '../../src/frontend/components/BottomNav';
 import { MemoryRouter } from 'react-router-dom';
 import Nav from '../../src/frontend/components/Nav';
 import { previewNotice } from '../../src/frontend/data/content';
@@ -20,23 +21,44 @@ describe('Nav', () => {
     expect(screen.getByRole('link', { name: 'Home' })).not.toHaveAttribute('aria-current');
   });
 
-  it('offers Sign in, then My account once the session hint says signed in', () => {
+  it('offers Sign in, then the My account menu once the session hint says signed in', () => {
     setSignedInHint(false);
     renderNav('/');
     expect(screen.getByRole('link', { name: 'Sign in' })).toHaveAttribute('href', '/account/sign-in');
     act(() => setSignedInHint(true));
-    expect(screen.getByRole('link', { name: 'My account' })).toHaveAttribute('href', '/account/climbs');
+    fireEvent.click(screen.getByRole('button', { name: 'My account' }));
+    const menu = screen.getByRole('list', { name: 'My account pages' });
+    expect(within(menu).getAllByRole('link').map((a) => a.textContent)).toEqual(['Profile', 'My climbs', 'Activities', 'Chats']);
+    expect(within(menu).getByRole('button', { name: 'Sign out' })).toBeInTheDocument();
+    fireEvent.keyDown(window, { key: 'Escape' });
+    expect(screen.queryByRole('list', { name: 'My account pages' })).toBeNull();
     act(() => setSignedInHint(false));
     expect(screen.getByRole('link', { name: 'Sign in' })).toBeInTheDocument();
   });
 
-  it('shows an Admin link only when the session hint says admin', () => {
-    setSignedInHint(true, 'member');
+  it('adds Tasksboard, Page content and Finance for officers, and Admin for admins', () => {
+    setSignedInHint(true, 'member', true);
     renderNav('/');
-    expect(screen.queryByRole('link', { name: 'Admin' })).not.toBeInTheDocument();
+    fireEvent.click(screen.getByRole('button', { name: 'My account' }));
+    expect(screen.getByRole('link', { name: 'Tasksboard' })).toHaveAttribute('href', '/admin/tasks');
+    expect(screen.getByRole('link', { name: 'Finance' })).toHaveAttribute('href', '/finance');
+    expect(screen.queryByRole('link', { name: 'Admin' })).toBeNull();
     act(() => setSignedInHint(true, 'admin'));
     expect(screen.getByRole('link', { name: 'Admin' })).toHaveAttribute('href', '/admin');
+    expect(screen.getByRole('link', { name: 'User accounts' })).toHaveAttribute('href', '/admin/users');
+    expect(screen.getByRole('link', { name: 'Page content' })).toBeInTheDocument();
     act(() => setSignedInHint(false));
-    expect(screen.queryByRole('link', { name: 'Admin' })).not.toBeInTheDocument();
+  });
+
+  it('puts Chats in the header and the phone menu once signed in', () => {
+    setSignedInHint(true, 'member');
+    render(<MemoryRouter initialEntries={['/']}><Nav /><BottomNav /></MemoryRouter>);
+    expect(screen.getByRole('link', { name: 'Chats' })).toHaveAttribute('href', '/chat');
+    fireEvent.click(screen.getByRole('button', { name: 'Menu' }));
+    expect(screen.getAllByRole('link', { name: 'Chats' })).toHaveLength(2);
+    expect(screen.getByRole('link', { name: 'Profile' })).toHaveAttribute('href', '/account/details');
+    expect(screen.getByRole('button', { name: 'Sign out' })).toBeInTheDocument();
+    act(() => setSignedInHint(false));
+    expect(screen.queryByRole('link', { name: 'Chats' })).not.toBeInTheDocument();
   });
 });

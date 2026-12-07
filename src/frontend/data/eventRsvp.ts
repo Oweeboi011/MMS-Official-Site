@@ -1,0 +1,32 @@
+// Going / Interested on calendar activities (eventRsvps, ADR 0013). One doc per person per activity: `${eventId}__${uid}`.
+import type { CalendarEvent } from '../lib/monthGrid';
+
+export type RsvpStatus = 'going' | 'interested';
+export interface Rsvp { eventId: string; uid: string; status: RsvpStatus }
+export interface RsvpTally { going: number; interested: number; mine: RsvpStatus | null }
+
+const slug = (s: string) => s.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '').slice(0, 80) || 'event';
+
+// BMCM activities and training climbs take MMS members only; the id carries 'm--' so the rules can tell.
+type EventLike = Pick<CalendarEvent, 'start' | 'title'> & Partial<Pick<CalendarEvent, 'course' | 'kind' | 'climbId'>>;
+const MEMBERS = 'm--'; // a slug never holds '--', so no title can fake it
+const membersOnly = (e: Partial<Pick<CalendarEvent, 'course' | 'kind' | 'climbId'>>) => e.course === 'bmcm' || (Boolean(e.climbId) && e.kind === 'Training');
+export const isMembersOnlyId = (id: string) => id.slice(11).startsWith(MEMBERS);
+
+// Stable while the date and title stay the same; the rules check this exact shape.
+export const eventId = (e: EventLike) => `${e.start}-${membersOnly(e) ? MEMBERS : ''}${slug(e.title)}`;
+export const rsvpDocId = (id: string, uid: string) => `${id}__${uid}`;
+
+export const isRsvpStatus = (v: unknown): v is RsvpStatus => v === 'going' || v === 'interested';
+
+export function tallyOf(rsvps: readonly Rsvp[], id: string, myUid: string | null): RsvpTally {
+  const mineRow = rsvps.find((r) => r.eventId === id && r.uid === myUid);
+  return {
+    going: rsvps.filter((r) => r.eventId === id && r.status === 'going').length,
+    interested: rsvps.filter((r) => r.eventId === id && r.status === 'interested').length,
+    mine: mineRow?.status ?? null,
+  };
+}
+
+// Pressing the button you already chose clears it, like Facebook.
+export const nextRsvp = (current: RsvpStatus | null, pressed: RsvpStatus): RsvpStatus | null => (current === pressed ? null : pressed);

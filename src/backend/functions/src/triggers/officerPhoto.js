@@ -21,11 +21,11 @@ async function clear(id) {
 }
 
 // ponytail: recopies on every details save (small file); last officer to pick a card wins it.
-async function publish(uid, id) {
+async function publish(uid, id, shared) {
   const [user, card] = await Promise.all([db.doc(`users/${uid}`).get(), db.doc(`officers/${id}`).get()]);
   if (!card.exists || !user.data()?.groups?.length) return; // only BOT, ExeCom and TCom members, real cards
   const bucket = getStorage().bucket();
-  const src = bucket.file(`profile-photos/${uid}/avatar`);
+  const src = bucket.file(`${shared ? "member-photos" : "profile-photos"}/${uid}/avatar`); // older uploads stay private-only
   const [[buf], [meta]] = await Promise.all([src.download(), src.getMetadata()]);
   await bucket.deleteFiles({ prefix: folder(id) });
   // A new name per upload, so browsers never show a stale photo; no download token (storage.rules: public read).
@@ -42,7 +42,7 @@ export const syncOfficerPhoto = onDocumentWritten(
     const plan = photoPlan(before, after);
     try {
       for (const id of plan.clear) await clear(id);
-      if (plan.publish) await publish(event.params.uid, plan.publish);
+      if (plan.publish) await publish(event.params.uid, plan.publish, after?.photoShared === true);
     } catch (err) {
       logger.error("[syncOfficerPhoto] failed", { uid: event.params.uid, err: err.message });
     }

@@ -160,7 +160,7 @@ vi.mock("firebase-functions/v2/firestore", () => ({
     return fn;
   },
   onDocumentWritten: (opts, fn) => {
-    if (opts.document === "users/{uid}") userWrittenHandler = fn;
+    if (opts?.document === "users/{uid}") userWrittenHandler = fn; // other written-triggers (tasks, …) register too
     return fn;
   },
 }));

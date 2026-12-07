@@ -8,8 +8,8 @@ export default function Intro() {
         <div className="intro-grid">
           <div className="statement">Built for the climb.<br /><span className="accent">Grounded in community.</span></div>
           <p className="intro-copy">
-            The experience moves from discovery to training, expeditions, and stewardship. Strong typography, immersive
-            landscapes, and trail-inspired details give MMS a distinctive outdoor identity.
+            The experience moves from discovery to training, expeditions, and stewardship: start with an open climb,
+            train with us, and keep climbing with your trail family.
           </p>
         </div>
         <div className="stats">

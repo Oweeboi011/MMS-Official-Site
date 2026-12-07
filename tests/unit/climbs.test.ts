@@ -1,5 +1,6 @@
 import { toClimbDetail } from '../../src/frontend/data/climbDetail';
-import { splitSchedule, toClimb } from '../../src/frontend/data/climbs';
+import { climbEvents, splitSchedule, toClimb } from '../../src/frontend/data/climbs';
+import { withClimbEvents } from '../../src/frontend/data/entryBlocks';
 import { fromManilaDay, manilaDay, manilaYear, manilaYearStart } from '../../src/frontend/lib/manila';
 
 const now = new Date('2026-11-09T04:00:00Z'); // Nov 9 noon, Manila
@@ -67,5 +68,32 @@ describe('toClimbDetail', () => {
     expect(d.thingsToBring).toEqual(['Water']);
     expect(toClimbDetail({ status: 'draft' }, now)).toBeNull();
     expect(toClimbDetail({ status: 'cancelled' }, now)?.cancelled).toBe(true);
+  });
+});
+
+describe('Open Climbs on the calendar', () => {
+  const now = new Date('2026-11-01T00:00:00Z');
+  const pulag = toClimb({ id: 'c1', title: 'Mt. Pulag', status: 'open', startDate: '2026-11-20', endDate: '2026-11-22', location: 'Benguet', type: 'major', difficulty: '3/9' }, now)!;
+  const undated = toClimb({ id: 'c2', title: 'TBA climb', status: 'open' }, now)!;
+
+  it('turns each dated climb into an event linked to its page', () => {
+    expect(climbEvents([pulag, undated])).toEqual([{
+      start: '2026-11-20', end: '2026-11-22', title: 'Mt. Pulag', kind: 'Open Climb', detail: 'Benguet', details: expect.stringContaining('Moderate (3/9)'), climbId: 'c1',
+    }]);
+  });
+
+  it('carries an https poster to the calendar, never another scheme', () => {
+    const withPoster = toClimb({ id: 'c3', title: 'Batulao', status: 'open', startDate: '2026-11-28', poster: 'https://x.test/p.jpg' }, now)!;
+    const bad = toClimb({ id: 'c4', title: 'Bad', status: 'open', startDate: '2026-11-29', poster: 'javascript:alert(1)' }, now)!;
+    expect(climbEvents([withPoster, bad]).map((e) => e.poster)).toEqual(['https://x.test/p.jpg', undefined]);
+  });
+
+  it('lets a climb take the place of a calendar event with its title or dates', () => {
+    const events = [
+      { start: '2026-11-20', end: '2026-11-22', title: 'Mt. Pulag via Tawangan', kind: 'Open Climb' },
+      { start: '2026-11-14', title: 'Wilderness First Aid', kind: 'Training' },
+    ];
+    expect(withClimbEvents(events, climbEvents([pulag])).map((e) => e.title)).toEqual(['Wilderness First Aid', 'Mt. Pulag']);
+    expect(withClimbEvents(events, [])).toBe(events);
   });
 });

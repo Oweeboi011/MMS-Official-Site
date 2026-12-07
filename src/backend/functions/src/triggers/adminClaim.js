@@ -24,20 +24,20 @@ export const syncAdminClaim = onDocumentWritten(
     const uid = event.params.uid;
     const before = event.data?.before?.exists ? event.data.before.data() : null;
     const after = event.data?.after?.exists ? event.data.after.data() : null;
-    const { changed, isAdmin, isOfficer, lostAdmin, clearEmailGrant } = adminTransition(before, after);
+    const { changed, isAdmin, clearEmailGrant } = adminTransition(before, after);
     if (!changed) return;
 
     try {
       const user = await adminAuth.getUser(uid);
-      await adminAuth.setCustomUserClaims(uid, claimsFor(user.customClaims, isAdmin, isOfficer));
+      await adminAuth.setCustomUserClaims(uid, claimsFor(user.customClaims, isAdmin));
 
       // A token already in the wild keeps its old claims for up to an hour, so a revoked admin's session is cut now.
-      if (lostAdmin) await adminAuth.revokeRefreshTokens(uid);
+      if (!isAdmin) await adminAuth.revokeRefreshTokens(uid);
 
       // The email grant goes with the role, or any admin could restore it by re-promoting the account.
       if (clearEmailGrant) await db.doc(`users/${uid}`).update({ canEmailMembers: FieldValue.delete() });
 
-      logger.info("[syncAdminClaim] claim updated", { uid, admin: isAdmin, officer: isOfficer });
+      logger.info("[syncAdminClaim] claim updated", { uid, admin: isAdmin });
     } catch (err) {
       // A users/ doc can exist with no auth user behind it (an admin-created
       // placeholder, or a deleted account). That is not an error worth retrying.

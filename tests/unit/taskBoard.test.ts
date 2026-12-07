@@ -1,5 +1,4 @@
-import { initials } from '../../src/frontend/lib/avatar';
-import { boardLanes, laneColumns, shownTasks } from '../../src/frontend/data/taskBoard';
+import { boardLanes, initials, laneColumns, shownTasks } from '../../src/frontend/data/taskBoard';
 import { parseStoredView } from '../../src/frontend/data/taskExtras';
 import { isStaleDone, searchTasks, type Task, type TaskView } from '../../src/frontend/data/tasks';
 

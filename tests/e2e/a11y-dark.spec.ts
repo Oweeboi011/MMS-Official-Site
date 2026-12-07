@@ -1,12 +1,11 @@
 import AxeBuilder from '@axe-core/playwright';
 import { expect, test } from '@playwright/test';
+import { axePaths } from './routes';
 
 // The dark theme follows the system setting; every page must keep WCAG AA contrast with it on (see a11y.spec.ts for light).
 test.use({ colorScheme: 'dark' });
 
-const pages = ['/', '/activities/open-climbs', '/about/leadership', '/explore/mountains', '/account/sign-in', '/activities/sportfest', '/account/content', '/account/tasks', '/account/activities', '/credits',
-  // One page per section and per page type, since the accent colours differ by section.
-  '/about', '/about/history', '/explore', '/activities', '/training', '/community', '/media', '/membership', '/surveys', '/search?q=pulag', '/about/glossary', '/media/news'];
+const pages = [...axePaths(), '/search?q=pulag'];
 
 const FREEZE = '*, *::before, *::after { transition: none !important; animation: none !important; }';
 

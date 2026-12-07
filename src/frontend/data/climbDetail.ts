@@ -38,10 +38,13 @@ export interface ClimbDetail extends ScheduleClimb {
   cancelled: boolean;
   cancellationReason: string;
   description: string;
+  courseDetails: string; // training climbs: what trainees will do
+  expectations: string; // training climbs: what is expected of them
   stats: Stat[];
   thingsToBring: string[]; // empty → default packing list
   features: string;
   waterNote: string;
+  mountains: MountainRow[]; // per-summit stats (trilogies, circuits); [] for a single peak
   trailMaps: TrailMap[];
   photos: string[]; // https only
   coords: Coords | null;
@@ -52,7 +55,8 @@ export interface ClimbDetail extends ScheduleClimb {
   drive: Drive | null; // outreach donation drive
   notices: { message: string; pinned: boolean; date: string }[]; // per-climb announcements, pinned first
   requiredDocs: (DocType & { sampleUrl: string })[];
-  officers: { role: string; name: string }[];
+  officers: { role: string; name: string; uid: string }[]; // uid: linked account, for the photo ('' = none)
+  pickupPoints: string[]; // organized transport pickups (admin assigns riders)
   paymentDue: string; // YYYY-MM-DD (Manila): the officers' date, else 5 days before the start; '' when undated
 }
 
@@ -110,6 +114,19 @@ const STAT_FIELDS: [string, string][] = [
 ];
 const text = (v: unknown) => (typeof v === 'number' ? String(v) : str(v));
 
+export const MOUNTAIN_STATS = [['elevation', 'Elevation'], ['difficulty', 'Difficulty'], ['trailClass', 'Trail class'], ['jumpOff', 'Jump-off'], ['toPeak', 'Jump-off to peak'], ['roundTrip', 'Round trip'], ['elevationGain', 'Elevation gain'], ['recommended', 'Recommended']] as const;
+export type MountainRow = { name: string } & Record<(typeof MOUNTAIN_STATS)[number][0], string>;
+const mountainsOf = (d: Doc): MountainRow[] => (Array.isArray(d.mountains) ? d.mountains.map(record) : [])
+  .filter((m) => str(m.name))
+  .map((m) => ({ name: str(m.name), ...Object.fromEntries(MOUNTAIN_STATS.map(([k]) => [k, str(m[k])])) }) as MountainRow);
+
+// Multi-peak climbs: "Trilogy · Traverse" and each summit with its elevation.
+function routeStats(d: Doc): Stat[] {
+  const route = [str(d.peaksFormat), str(d.trailRoute)].filter(Boolean).join(' · ');
+  const peaks = mountainsOf(d).map((m) => m.name);
+  return [...(route ? [{ value: route, label: 'Route' }] : []), ...(peaks.length ? [{ value: peaks.join(', '), label: 'Mountains' }] : [])];
+}
+
 // One climb page (/climbs/:id). Drafts stay hidden; a cancelled climb still opens so shared links explain it.
 export function toClimbDetail(d: Doc, now: Date): ClimbDetail | null {
   if (str(d.status) === 'draft') return null;
@@ -121,7 +138,10 @@ export function toClimbDetail(d: Doc, now: Date): ClimbDetail | null {
     cancelled: !isPublic(d),
     cancellationReason: str(d.cancellationReason),
     description: str(d.description),
-    stats: climb.elevation ? [{ value: climb.elevation, label: 'Elevation' }, ...stats] : stats,
+    courseDetails: str(d.courseDetails),
+    expectations: str(d.traineeExpectations),
+    stats: [...routeStats(d), ...(climb.elevation ? [{ value: climb.elevation, label: 'Elevation' }] : []), ...stats],
+    mountains: mountainsOf(d),
     thingsToBring: strings(d.thingsToBring),
     features: str(d.features),
     waterNote: str(d.waterSourceNote),
@@ -137,7 +157,8 @@ export function toClimbDetail(d: Doc, now: Date): ClimbDetail | null {
     feeItems: (Array.isArray(d.fees) ? d.fees.map(record) : []).filter((f) => str(f.label)).map((f) => ({
       label: str(f.label), amount: text(f.amount) || 'TBA', note: str(f.note), optional: f.optional === true, isGuestFee: f.isGuestFee === true,
     })),
-    officers: (Array.isArray(d.officers) ? d.officers.map(record) : []).map((o) => ({ role: str(o.role), name: str(o.name) })).filter((o) => o.name),
+    officers: (Array.isArray(d.officers) ? d.officers.map(record) : []).map((o) => ({ role: str(o.role), name: str(o.name), uid: str(o.uid) })).filter((o) => o.name),
     paymentDue: paymentDueOf(d, climb.start),
+    pickupPoints: strings(d.pickupPoints),
   };
 }

@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState, type CSSProperties, type ReactNode } from 'react';
-import PersonAvatar from '../PersonAvatar';
 import { checklistProgress } from '../../data/taskExtras';
-import { boardLanes, laneColumns, type GroupBy, type Lane } from '../../data/taskBoard';
+import { NO_PROJECT, boardLanes, laneColumns, type GroupBy, type Lane } from '../../data/taskBoard';
+import Avatar from '../Avatar';
 import { COMMITTEES, STATUSES, isOverdue, type Task, type TaskInput } from '../../data/tasks';
 import DueNote from './DueNote';
 
@@ -24,7 +24,7 @@ function Card({ task, today, busy, stale, dragging, selected, onEdit, onStatus, 
     <li className={`board-card${dragging ? ' is-dragging' : ''}${selected ? ' is-selected' : ''}`} draggable={!busy} onDragStart={onDragStart} onDragEnd={onDragEnd}>
       <button type="button" className="link-button board-title" onClick={() => onEdit(task)}>{task.title}</button>
       <span className="board-meta">
-        {task.ownerName ? <><PersonAvatar uid={task.ownerUid} name={task.ownerName} /> {task.ownerName}</> : <span className="climb-muted">Unassigned</span>}
+        {task.ownerName ? <><Avatar uid={task.ownerUid} name={task.ownerName} /> {task.ownerName}</> : <span className="climb-muted">Unassigned</span>}
         {stale && <span className="climb-muted"> (no longer in a group)</span>}
       </span>
       <span className="board-chips">
@@ -73,6 +73,7 @@ function preset(lane: Lane, groupBy: GroupBy, status: Task['status']): Partial<T
   const first = lane.tasks[0];
   if (groupBy === 'owner' && first?.ownerUid) return { status, ownerUid: first.ownerUid, ownerName: first.ownerName };
   if (groupBy === 'committee') return { status, committee: lane.key as TaskInput['committee'] };
+  if (groupBy === 'project' && lane.key !== NO_PROJECT) return { status, link: lane.key };
   return { status };
 }
 

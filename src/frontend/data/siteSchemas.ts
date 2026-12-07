@@ -9,8 +9,9 @@ export interface Field {
   kind: FieldKind;
   required?: boolean;
   max?: number;
+  rich?: boolean; // longText: formatting toolbar; the page renders it with RichDoc
   options?: readonly string[];
-  allow?: 'hash' | 'image'; // links: also accept '#' (no form yet) or a site image path
+  allow?: 'image'; // links: also accept a site image path
   keepEmpty?: boolean; // rules need the key even when blank
   range?: readonly [number, number]; // int bounds
   defaultOn?: boolean; // bool shown ticked on new docs
@@ -18,6 +19,11 @@ export interface Field {
   columns?: Column[]; // records
   codec?: RecordsCodec; // records: stored shape <-> rows
   hint?: string;
+  upload?: 'poster' | 'qr' | 'photos'; // link: Upload button (public image; poster = editor banner); lines: several photos
+  section?: string; // editor heading (with a divider) before the first field of each section
+  groupBy?: string; // records: rows grouped under this column (itinerary days)
+  cards?: boolean; // records: each row as a card of labelled fields (many columns)
+  reuse?: (current: FormValues, others: FormValues[]) => { from: string; value: string }[]; // copy from other docs
 }
 
 export interface ListColumn { label: string; get: (doc: Doc) => string }
@@ -93,6 +99,8 @@ export const siteCollections: CollectionSpec[] = [
       { key: 'name', label: 'Name', kind: 'text', required: true, max: 120 },
       { key: 'current', label: 'Current (untick for past officers)', kind: 'bool', defaultOn: true },
       { key: 'term', label: 'Term (required for past officers)', kind: 'text', max: 40 },
+      { key: 'batch', label: 'Batch (e.g. BMC 2015)', kind: 'text', max: 60 },
+      { key: 'photo', label: 'Photo', kind: 'link', upload: 'poster' },
       order,
     ],
     check: (v) => (v.current !== true && !String(v.term ?? '').trim() ? 'Past officers need a term.' : null),
@@ -117,7 +125,7 @@ export const siteCollections: CollectionSpec[] = [
       { key: 'description', label: 'Description', kind: 'longText', max: 2000, keepEmpty: true },
       { key: 'audience', label: 'Audience', kind: 'select', required: true, options: ['Members', 'Guests', 'Everyone'] },
       { key: 'status', label: 'Status', kind: 'select', required: true, options: ['Open', 'Closed'] },
-      { key: 'formUrl', label: 'Form link (https://… or #)', kind: 'link', required: true, allow: 'hash' },
+      { key: 'formUrl', label: 'Form link (https://…; leave empty until the form exists)', kind: 'link' },
       { key: 'closes', label: 'Closes (e.g. Nov 7, 2026)', kind: 'text', max: 40 },
     ],
   },
@@ -186,7 +194,7 @@ export const siteCollections: CollectionSpec[] = [
     id: 'programPages', label: 'Program pages', titleField: 'slug',
     columns: [column('Page', 'slug'), column('Intro', 'intro')],
     fields: [
-      { key: 'slug', label: 'Page', kind: 'select', required: true, options: ['bmcm', 'open-climbs', 'outreach', 'sart'] },
+      { key: 'slug', label: 'Page', kind: 'select', required: true, options: ['bmcm', 'amc', 'outdoor-skills', 'first-aid', 'leadership', 'safety', 'open-climbs', 'outreach', 'sart'] },
       { key: 'intro', label: 'Intro (under the title)', kind: 'longText', max: 600 },
       { key: 'facts', label: 'Numbers at the top (up to 6)', kind: 'records', columns: statColumns, codec: flatCodec(statColumns), hint: 'Leave a part empty to keep the sample for it. Only enter confirmed facts.' },
       { key: 'sections', label: 'Sections', kind: 'records', columns: sectionColumns, codec: groupedCodec('section', 'items', sectionColumns), hint: 'One row per item; rows with the same section heading form one section. Replaces all sample sections.' },
@@ -195,6 +203,16 @@ export const siteCollections: CollectionSpec[] = [
       { key: 'ctaTitle', label: 'Call to action: title', kind: 'text', max: 120 },
       { key: 'ctaText', label: 'Call to action: text', kind: 'longText', max: 400 },
       { key: 'ctaLabel', label: 'Call to action: button label', kind: 'text', max: 60 },
+    ],
+  },
+  {
+    // Facts come from Wikipedia weekly (refreshMountains); admins only set the Climbs Committee's ratings.
+    id: 'mountains', label: 'Mountains', titleField: 'name', orderBy: { field: 'elevationM', desc: true },
+    columns: [column('Mountain', 'name'), column('Elevation (m)', 'elevationM'), column('Provinces', 'provinces'), column('Trail class', 'trailClass')],
+    fields: [
+      { key: 'type', label: 'Type', kind: 'select', options: ['Minor', 'Major'] },
+      { key: 'trailClass', label: 'Trail class (e.g. 3/9, or 3/9 (Ambangeg) · 7/9 (Akiki))', kind: 'text', max: 60 },
+      { key: 'note', label: 'Climbs Committee note', kind: 'longText', max: 500 },
     ],
   },
   {
@@ -249,6 +267,7 @@ export function toForm(spec: CollectionSpec, doc: Doc = {}): FormValues {
     if (f.kind === 'date') return [f.key, asDateInput(v)];
     const list = listKinds[f.kind];
     if (list) return [f.key, list.toForm(f, v)];
+    if (f.kind === 'link' && v === '#') return [f.key, '']; // older surveys stored '#' for "no form yet"
     return [f.key, v === undefined || v === null || typeof v === 'object' ? '' : String(v)];
   }));
 }
@@ -282,7 +301,7 @@ const lines = (raw: RawValue) => (typeof raw === 'string' ? raw.split('\n').map(
 
 const SITE_IMAGE = /^\/images\/[\w-]+\.(webp|jpg|jpeg|png|svg)$/;
 const linkOk = (f: Field, text: string) =>
-  /^https:\/\/\S+$/.test(text) || (f.allow === 'hash' && text === '#') || (f.allow === 'image' && SITE_IMAGE.test(text));
+  /^https:\/\/\S+$/.test(text) || (f.allow === 'image' && SITE_IMAGE.test(text));
 
 // First problem the rules would reject, so admins see why before saving.
 function formatProblem(f: Field, text: string): string | null {

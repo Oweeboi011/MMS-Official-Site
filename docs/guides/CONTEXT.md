@@ -16,7 +16,15 @@ _Avoid_: joiner, non-member
 A sign-in on the site (Google or email), held by guests and members alike. Not membership.
 _Avoid_: user, member account
 
+**Batch**:
+The year a member joined MMS, set by an admin under Membership (stored as `memberSince`; shown as Batch on Accounts and Members). Members no longer type their own batch (free-text "BMC batch" dropped 2026-12-03; old values kept, unshown).
+_Avoid_: member since
+
 ## Climbs
+
+**Training climb**:
+A climb that is part of the BMCM (climb Type `training`). Registers MMS members only (account type Member); listed on the BMCM page, not Open Climbs. Carries what trainees will do and what is expected of them.
+_Avoid_: trainee climb, BMCM open climb
 
 **Open climb**:
 An MMS climb open to guests and members, listed on `/activities/open-climbs`. Code: a `climbs` document.

@@ -1,11 +1,17 @@
+import { isTraining } from '../data/climbs';
+import { lazy, Suspense, useState, useSyncExternalStore } from 'react';
 import { Link } from 'react-router-dom';
-import type { ClimbDetail } from '../data/climbDetail';
+import { dueLabel, type ClimbDetail } from '../data/climbDetail';
 import type { MyClimb } from '../data/myClimbs';
+import { readAdminHint, readSignedInHint, subscribeSignedInHint } from '../lib/signedInHint';
 import { registrationEnabled } from '../services/firebaseEnv';
 import AddToCalendar from './AddToCalendar';
-import Avatar from './Avatar';
+import ClimbOfficers from './ClimbOfficers';
 import FeeSchedule from './FeeSchedule';
 import ShareClimb from './ShareClimb';
+
+const ClimbEditModal = lazy(() => import('./ClimbEditModal')); // admin only: keeps the editor out of the climb page
+const ClimbContacts = lazy(() => import('./ClimbContacts')); // admins and members: needs the Firebase SDK
 
 const SCHEDULE = '/activities/open-climbs';
 
@@ -53,12 +59,33 @@ function JoinButton({ climb, id }: { climb: ClimbDetail; id: string }) {
   return <Link className="btn btn-primary" to="/#join">Ask to join this climb <span aria-hidden="true">→</span></Link>;
 }
 
+// Admins (session hint; the pages check the real role): straight to this climb's registrants or its edit form.
+function AdminLinks({ id, title }: { id: string; title: string }) {
+  const admin = useSyncExternalStore(subscribeSignedInHint, readAdminHint, () => false);
+  const [editing, setEditing] = useState(false);
+  if (!admin) return null;
+  return (
+    <>
+      <Link className="btn" to={`/admin/climbs/${id}`}>Registrants</Link>
+      <button type="button" className="btn" aria-haspopup="dialog" onClick={() => setEditing(true)}>Edit climb</button>
+      {editing && <Suspense fallback={<p role="status">Opening the editor…</p>}><ClimbEditModal id={id} title={title} onClose={() => setEditing(false)} /></Suspense>}
+    </>
+  );
+}
+
+// Signed in only (hint): the card itself checks admin or MMS member before reading.
+function MemberContacts({ id }: { id: string }) {
+  const signedIn = useSyncExternalStore(subscribeSignedInHint, readSignedInHint, () => false);
+  return signedIn ? <Suspense fallback={null}><ClimbContacts id={id} /></Suspense> : null;
+}
+
 function Actions({ climb, id, registered }: { climb: ClimbDetail; id: string; registered: MyClimb | null }) {
   return (
     <div className="aside-actions">
       {registered ? <Registered row={registered} /> : <JoinButton climb={climb} id={id} />}
       {!climb.over && !climb.cancelled && <AddToCalendar climb={climb} />}
       <Link className="btn" to={SCHEDULE}>All open climbs</Link>
+      <AdminLinks id={id} title={climb.title} />
     </div>
   );
 }
@@ -77,21 +104,21 @@ function Facts({ climb }: { climb: ClimbDetail }) {
 }
 
 function Fees({ climb }: { climb: ClimbDetail }) {
-  if (climb.over || climb.cancelled) return null;
   return (
     <section className="aside-card" aria-labelledby="fees-title">
-      <h2 id="fees-title">What it costs</h2>
+      <h2 id="fees-title">Fees</h2>
       {climb.feeItems.length ? <FeeSchedule items={climb.feeItems} /> : <p className="climb-muted">Fees will be posted soon.</p>}
-      {climb.feeItems.length > 0 && <p className="fee-help">Not sure if you’re a member or a guest? <Link to="/activities/open-climbs/guide">Read the guide</Link>.</p>}
+      <p className="fee-due"><strong>Payment due by:</strong> {climb.paymentDue ? dueLabel(climb.paymentDue) : 'to be announced'}</p>
+      {climb.feeItems.length > 0 && !isTraining(climb) && <p className="fee-help">Not sure if you’re a member or a guest? <Link to="/activities/open-climbs/guide">Read the guide</Link>.</p>}
     </section>
   );
 }
 
 function Requirements({ climb }: { climb: ClimbDetail }) {
-  if (!climb.requiredDocs.length || climb.over || climb.cancelled) return null;
   return (
     <section className="aside-card" aria-labelledby="requirements-title">
-      <h2 id="requirements-title">Required before climb day</h2>
+      <h2 id="requirements-title">Requirements</h2>
+      {!climb.requiredDocs.length && <p className="climb-muted">No documents required.</p>}
       <ul className="requirement-list">
         {climb.requiredDocs.map((d) => (
           <li key={d.key}>{d.label}{d.sampleUrl && <> · <a href={d.sampleUrl} target="_blank" rel="noopener noreferrer">Download template</a></>}</li>
@@ -101,22 +128,11 @@ function Requirements({ climb }: { climb: ClimbDetail }) {
   );
 }
 
-function Officers({ climb }: { climb: ClimbDetail }) {
-  if (!climb.officers.length) return null;
-  return (
-    <section className="aside-card" aria-labelledby="officers-title">
-      <h2 id="officers-title">Climb officers</h2>
-      <ul className="officer-list">
-        {climb.officers.map((o) => <li key={o.name + o.role}><Avatar name={o.name} size={36} /><strong>{o.name}</strong><span>{o.role}</span></li>)}
-      </ul>
-    </section>
-  );
-}
-
 // The climb's summary card column: what to do, the numbers that matter, the cost and who to ask.
 export default function ClimbAside({ climb, id, registered }: { climb: ClimbDetail; id: string; registered: MyClimb | null }) {
   return (
     <aside className="climb-aside" aria-label="Climb summary">
+      {climb.poster && <a href={climb.poster} target="_blank" rel="noopener noreferrer"><img className="poster-preview" src={climb.poster} alt={`Poster: ${climb.title} (opens in new tab)`} /></a>}
       <div className="aside-card is-primary">
         <Tags climb={climb} />
         <p className="aside-when"><strong>{climb.dates}</strong>{climb.location && <span>{climb.location}</span>}</p>
@@ -125,7 +141,8 @@ export default function ClimbAside({ climb, id, registered }: { climb: ClimbDeta
       <Facts climb={climb} />
       <Fees climb={climb} />
       <Requirements climb={climb} />
-      <Officers climb={climb} />
+      <ClimbOfficers climb={climb} />
+      <MemberContacts id={id} />
       {!climb.cancelled && <div className="aside-card"><ShareClimb climb={climb} /></div>}
     </aside>
   );

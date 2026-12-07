@@ -8,10 +8,11 @@ export const climbTiles: AdminTile[] = [
 
 export const recordTiles: AdminTile[] = [
   { to: '/admin/users', title: 'Accounts and roles', text: 'Create, correct and delete accounts; give or remove admin.' },
-  { to: '/account/content', title: 'Page content', text: 'Submit, review and publish the data behind calendar, media, membership and trails.' },
+  { to: '/admin/members', title: 'Members', text: 'Everyone with role, stage, batch, climbs joined and climbs they led as an officer. CSV.' },
+  { to: '/content', title: 'Page content', text: 'Submit, review and publish the data behind calendar, media, membership and trails.' },
   { to: '/admin/sportfest', title: 'Sportfest scoreboard', text: 'Games, placements and tribe standings for Sportfest and Beachineering.' },
   { to: '/admin/committees', title: 'Committee members', text: 'Add or remove people in BOT, ExeCom and TCom, committee by committee.' },
-  { to: '/admin/tasks', title: 'Task board', text: 'Everyone’s committee tasks on a board: columns by status, lanes by person, edit beside the board.' },
+  { to: '/admin/tasks', title: 'Tasksboard', text: 'Everyone’s committee tasks on a board: columns by status, lanes by person. BOT, ExeCom and TCom members open it too.' },
   { to: '/admin/audit', title: 'Audit log', text: 'Who changed what: payments, roles, deletions.' },
 ];
 

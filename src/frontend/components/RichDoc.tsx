@@ -1,0 +1,63 @@
+import { Fragment, type ReactNode } from 'react';
+import { BULLET } from '../lib/richEdit';
+
+// Officer-written rich text: blank line = paragraph, "- " lines = list, **bold**, *italic*, [label](https://…).
+// Built as elements, never as HTML; links must be https.
+
+// One marked span at `i`, or null: **bold**, *italic*, [label](https://…). A plain scan, no backtracking regex.
+function span(text: string, i: number, key: number): { node: ReactNode; end: number } | null {
+  if (text.startsWith('**', i)) {
+    const end = text.indexOf('**', i + 2);
+    return end > i + 2 ? { node: <strong key={key}>{text.slice(i + 2, end)}</strong>, end: end + 2 } : null;
+  }
+  if (text[i] === '*') {
+    const end = text.indexOf('*', i + 1);
+    return end > i + 1 ? { node: <em key={key}>{text.slice(i + 1, end)}</em>, end: end + 1 } : null;
+  }
+  if (text[i] !== '[') return null;
+  const mid = text.indexOf('](', i);
+  const end = mid < 0 ? -1 : text.indexOf(')', mid);
+  const url = end < 0 ? '' : text.slice(mid + 2, end);
+  if (mid <= i + 1 || !url.startsWith('https://') || /\s/.test(url)) return null;
+  return { node: <a key={key} href={url} target="_blank" rel="noopener noreferrer">{text.slice(i + 1, mid)}</a>, end: end + 1 };
+}
+
+function inline(text: string): ReactNode[] {
+  const out: ReactNode[] = [];
+  let plain = '';
+  for (let i = 0; i < text.length;) {
+    const found = span(text, i, out.length);
+    if (found) {
+      if (plain) out.push(plain);
+      plain = '';
+      out.push(found.node);
+      i = found.end;
+    } else {
+      plain += text[i];
+      i += 1;
+    }
+  }
+  return plain ? [...out, plain] : out;
+}
+
+// Consecutive bullet lines form one list; other lines in a run are one paragraph with line breaks.
+function runs(chunk: string): { list: boolean; lines: string[] }[] {
+  const out: { list: boolean; lines: string[] }[] = [];
+  for (const line of chunk.split('\n').filter((l) => l.trim())) {
+    const list = BULLET.test(line);
+    const last = out.at(-1);
+    if (last?.list === list) last.lines.push(line);
+    else out.push({ list, lines: [line] });
+  }
+  return out;
+}
+
+export default function RichDoc({ text }: { text: string }) {
+  return (
+    <div className="prose">
+      {text.split(/\n\s*\n/).flatMap((chunk, i) => runs(chunk).map((run, k) => (run.list
+        ? <ul key={`${i}-${k}`}>{run.lines.map((l, j) => <li key={j}>{inline(l.replace(BULLET, ''))}</li>)}</ul>
+        : <p key={`${i}-${k}`}>{run.lines.map((l, j) => <Fragment key={j}>{j > 0 && <br />}{inline(l)}</Fragment>)}</p>)))}
+    </div>
+  );
+}

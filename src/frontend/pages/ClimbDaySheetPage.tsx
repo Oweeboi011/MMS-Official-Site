@@ -17,7 +17,8 @@ function Sheet({ climbId }: { climbId: string }) {
   return (
     <>
       <p><strong>{t.people}</strong> participants · <strong>{t.withMedical}</strong> with health notes · <strong>{t.unsignedWaivers}</strong> waivers unsigned · <strong>{t.owing}</strong> with a balance</p>
-      <table className="day-sheet">
+      {/* eslint-disable-next-line jsx-a11y/no-noninteractive-tabindex -- a scrollable region must be keyboard focusable */}
+      <div className="table-wrap" role="region" aria-label="Participants" tabIndex={0}><table className="day-sheet">
         <thead><tr><th>#</th><th>Present</th><th>Participant</th><th>Emergency contact</th><th>Health</th><th>Waiver · docs</th><th>Balance</th><th>Donation</th></tr></thead>
         <tbody>
           {sheet.map((r, i) => (
@@ -33,7 +34,7 @@ function Sheet({ climbId }: { climbId: string }) {
             </tr>
           ))}
         </tbody>
-      </table>
+      </table></div>
     </>
   );
 }

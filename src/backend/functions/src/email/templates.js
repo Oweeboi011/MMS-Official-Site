@@ -278,7 +278,7 @@ function tplTaskDigestRaw({ name, overdue, soon, appUrl }) {
     <p style="color:#4a4a4a;font-size:15px;">Hi <strong>${name}</strong>, here is what needs your attention:</p>
     ${block("Overdue", overdue)}${block("Due in the next 7 days", soon)}
     <p style="margin:24px 0;">
-      <a href="${appUrl}/account/tasks" style="background:#0d2b12;color:#f0c800;padding:12px 24px;text-decoration:none;border-radius:6px;font-size:13px;font-weight:700;letter-spacing:2px;text-transform:uppercase;display:inline-block;">Open the task tracker</a>
+      <a href="${appUrl}/tasks" style="background:#0d2b12;color:#f0c800;padding:12px 24px;text-decoration:none;border-radius:6px;font-size:13px;font-weight:700;letter-spacing:2px;text-transform:uppercase;display:inline-block;">Open the task tracker</a>
     </p>`);
 }
 const tplTaskDigest = escaped(tplTaskDigestRaw);

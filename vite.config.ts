@@ -2,7 +2,7 @@ import { defineConfig } from 'vitest/config';
 import react from '@vitejs/plugin-react';
 import { fileURLToPath } from 'node:url';
 import type { Plugin } from 'vite';
-import { sitemapPlugin } from './tools/sitemap-plugin';
+import { sitemapPlugin } from './tools/sitemap-plugin.ts';
 
 // Backend packages live in src/backend/functions/node_modules; tests resolve them from there so vi.mock hits the copy the code loads.
 const functionsEntry = fileURLToPath(new URL('./src/backend/functions/src/index.js', import.meta.url));
@@ -22,11 +22,14 @@ export default defineConfig({
   preview: { port: 4173, strictPort: true },
   build: { sourcemap: true },
   test: {
-    environment: 'jsdom',
     globals: true,
     setupFiles: './tests/setup.ts',
     // No Firebase in tests even when .env.local configures it: pages render sample content, no network.
     env: { VITE_FIREBASE_API_KEY: '', VITE_FIREBASE_PROJECT_ID: '' },
-    include: ['tests/{unit,component,integration,parity}/**/*.test.{ts,tsx,js}'],
+    // jsdom only where a DOM is used (#429): unit files run in node unless they opt in with @vitest-environment jsdom.
+    projects: [
+      { extends: true, test: { name: 'unit', environment: 'node', include: ['tests/{unit,parity}/**/*.test.{ts,tsx,js}'] } },
+      { extends: true, test: { name: 'dom', environment: 'jsdom', include: ['tests/{component,integration}/**/*.test.{ts,tsx,js}'] } },
+    ],
   },
 });

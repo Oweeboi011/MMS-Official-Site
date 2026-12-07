@@ -1,24 +1,23 @@
-// Profile photos: one private file per member (storage.rules: owner, admins and officers read) and a hasPhoto flag on memberDetails.
+// Your own profile photo. New uploads are shared with signed-in members (member-photos: chats, tasks); a photo
+// uploaded before that stays private (profile-photos: you and admins) until you upload again. Flag on memberDetails.
 import { deleteField, doc, getDoc, serverTimestamp, setDoc } from 'firebase/firestore/lite';
 import { deleteObject, getDownloadURL, ref, uploadBytes } from 'firebase/storage';
 import { compressImage } from '../lib/compressImage';
 import { firebase } from './firebase';
 import { readOnlyMessage, writesEnabled } from './firebaseEnv';
+import { forgetMemberPhoto, memberPhotoRef } from './memberPhotos';
 import { bucket } from './uploads';
 
-const photoRef = (uid: string) => ref(bucket(), `profile-photos/${uid}/avatar`);
+const privateRef = (uid: string) => ref(bucket(), `profile-photos/${uid}/avatar`);
 const detailsDoc = (uid: string) => doc(firebase().db, 'memberDetails', uid);
 
-export async function myPhotoUrl(uid: string): Promise<string> {
-  if (!(await getDoc(detailsDoc(uid))).data()?.hasPhoto) return '';
-  return getDownloadURL(photoRef(uid));
-}
+export interface MyPhoto { url: string; shared: boolean }
 
-const seen = new Map<string, Promise<string>>();
-// Someone's photo for a thumbnail: '' when they have none or the viewer may not see it. Asked once per uid per visit.
-export function photoUrlOf(uid: string): Promise<string> {
-  if (!seen.has(uid)) seen.set(uid, Promise.resolve().then(() => getDownloadURL(photoRef(uid))).catch(() => ''));
-  return seen.get(uid) as Promise<string>;
+export async function myPhoto(uid: string): Promise<MyPhoto> {
+  const d = (await getDoc(detailsDoc(uid))).data();
+  if (!d?.hasPhoto) return { url: '', shared: false };
+  const shared = d.photoShared === true;
+  return { url: await getDownloadURL(shared ? memberPhotoRef(uid) : privateRef(uid)), shared };
 }
 
 // Officers only (UI): the Leadership card that shows your photo publicly. '' = none. syncOfficerPhoto publishes it.
@@ -31,16 +30,19 @@ export async function setLeadershipCard(uid: string, card: string): Promise<void
   await setDoc(detailsDoc(uid), { leadershipCard: card || deleteField(), updatedAt: serverTimestamp() }, { merge: true });
 }
 
-export async function savePhoto(uid: string, original: File): Promise<string> {
+export async function savePhoto(uid: string, original: File): Promise<MyPhoto> {
   if (!writesEnabled) throw new Error(readOnlyMessage);
   const file = await compressImage(original);
-  const snap = await uploadBytes(photoRef(uid), file, { contentType: file.type || undefined });
-  await setDoc(detailsDoc(uid), { hasPhoto: true, updatedAt: serverTimestamp() }, { merge: true });
-  return getDownloadURL(snap.ref);
+  const snap = await uploadBytes(memberPhotoRef(uid), file, { contentType: file.type || undefined });
+  await setDoc(detailsDoc(uid), { hasPhoto: true, photoShared: true, updatedAt: serverTimestamp() }, { merge: true });
+  await deleteObject(privateRef(uid)).catch(() => undefined); // the old private copy, if any
+  forgetMemberPhoto(uid);
+  return { url: await getDownloadURL(snap.ref), shared: true };
 }
 
 export async function removePhoto(uid: string): Promise<void> {
   if (!writesEnabled) throw new Error(readOnlyMessage);
-  await deleteObject(photoRef(uid));
-  await setDoc(detailsDoc(uid), { hasPhoto: deleteField(), updatedAt: serverTimestamp() }, { merge: true });
+  await Promise.all([deleteObject(memberPhotoRef(uid)).catch(() => undefined), deleteObject(privateRef(uid)).catch(() => undefined)]);
+  await setDoc(detailsDoc(uid), { hasPhoto: deleteField(), photoShared: deleteField(), updatedAt: serverTimestamp() }, { merge: true });
+  forgetMemberPhoto(uid);
 }

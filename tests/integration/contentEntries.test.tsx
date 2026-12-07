@@ -18,7 +18,7 @@ vi.mock('../../src/frontend/services/contentEntries', () => ({
 describe('page content', () => {
   it('lets a TCom officer submit an entry for a page they own', async () => {
     who.account = { ...who.account, groups: ['tcom'] };
-    renderAt('/account/content');
+    renderAt('/content');
     fireEvent.click(await screen.findByRole('button', { name: 'New entry' }, { timeout: 5000 }));
     expect(screen.queryByRole('option', { name: 'Membership' })).not.toBeInTheDocument();
     fireEvent.change(screen.getByLabelText('Title *'), { target: { value: 'Pulag climb' } });
@@ -32,7 +32,7 @@ describe('page content', () => {
   it('shows the review queue to ExeCom and lets them publish', async () => {
     calls.reviewed = [];
     who.account = { ...who.account, uid: 'x1', groups: ['execom'] };
-    renderAt('/account/content');
+    renderAt('/content');
     expect(await screen.findByText('1 waiting for review.', {}, { timeout: 5000 })).toBeInTheDocument();
     fireEvent.click(screen.getByRole('button', { name: 'Publish' }));
     await vi.waitFor(() => expect(calls.reviewed).toEqual(['e1:published:true']));
@@ -41,14 +41,25 @@ describe('page content', () => {
   it('lets TCom publish their own entry without acting as a reviewer', async () => {
     calls.reviewed = [];
     who.account = { ...who.account, uid: 'u1', groups: ['tcom'] };
-    renderAt('/account/content');
+    renderAt('/content');
     fireEvent.click(await screen.findByRole('button', { name: 'Publish' }, { timeout: 5000 }));
     await vi.waitFor(() => expect(calls.reviewed).toEqual(['e1:published:false']));
   });
 
   it('tells a member without rights to ask an admin', async () => {
     who.account = { ...who.account, groups: [] };
-    renderAt('/account/content');
+    renderAt('/content');
     expect(await screen.findByText(/doesn’t have content rights/, {}, { timeout: 5000 })).toBeInTheDocument();
+  });
+
+  it('lets a reviewer publish the planned calendar events not yet entered', async () => {
+    calls.saved = [];
+    who.account = { ...who.account, uid: 'x1', groups: ['execom'] };
+    renderAt('/content');
+    fireEvent.click(await screen.findByRole('button', { name: /^Publish the \d+ planned calendar events$/ }, { timeout: 5000 }));
+    await vi.waitFor(() => expect(calls.saved.length).toBeGreaterThan(10));
+    const saved = calls.saved as { title: string; status: string; page: string }[];
+    expect(saved.every((e) => e.status === 'published' && e.page === 'calendar')).toBe(true);
+    expect(saved.some((e) => e.title.startsWith('School supply drive'))).toBe(false); // e1 already stands for that day
   });
 });

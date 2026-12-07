@@ -1,4 +1,4 @@
-import { programPages } from './pages';
+import { programPages } from './programPages';
 import { sitemap, subpagePath } from './sitemap';
 
 // Admin site map: every page, whether it shows real content, and what an officer still has to supply.
@@ -16,7 +16,7 @@ export interface MapPage { path: string; label: string; area: string; state: Pag
 export const STATE_LABEL: Record<PageState, string> = { live: 'Live', partial: 'Partial', sample: 'Sample copy', off: 'Off' };
 const SAMPLE = 'Sample copy, not confirmed by officers.';
 const EDIT = '/admin#site-content';
-const SUBMIT = '/account/content';
+const SUBMIT = '/content';
 
 type Verdict = Pick<MapPage, 'state' | 'note' | 'fix'>;
 type Rule = (f: PageFacts) => Verdict;
@@ -60,11 +60,12 @@ function features(f: PageFacts): MapPage[] {
   const reg = f.registrationOpen ? live() : closed;
   return [
     { path: '/account/sign-in', label: 'Sign in', area: ACCOUNTS, ...live() },
-    { path: '/account/details', label: 'My details', area: ACCOUNTS, ...live() },
+    { path: '/account/details', label: 'Profile', area: ACCOUNTS, ...live() },
     { path: '/account/activities', label: 'My activities', area: ACCOUNTS, ...live() },
-    { path: '/account/content', label: 'Page content', area: ACCOUNTS, ...live() },
-    { path: '/account/tasks', label: 'Committee tasks', area: ACCOUNTS, ...live() },
-    { path: '/account/finance', label: 'Financial report', area: ACCOUNTS, ...live() },
+    { path: '/content', label: 'Page content', area: ACCOUNTS, ...live() },
+    { path: '/admin/tasks', label: 'Tasksboard', area: ACCOUNTS, ...live() },
+    { path: '/chat', label: 'Chats', area: ACCOUNTS, ...live() },
+    { path: '/finance', label: 'Financial report', area: ACCOUNTS, ...live() },
     { path: '/account/climbs', label: 'My climbs', area: ACCOUNTS, ...live() },
     { path: '/account/whats-new', label: 'What is new', area: ACCOUNTS, ...live() },
     { path: '/climbs/:id/register', label: 'Register for a climb', area: ACCOUNTS, ...reg },
@@ -75,7 +76,7 @@ function features(f: PageFacts): MapPage[] {
 }
 
 const ADMIN_PAGES: [string, string][] = [
-  ['/admin', 'Admin home'], ['/admin/registrations', 'All registrations'], ['/admin/treasurer', 'Payments and treasurer'], ['/admin/users', 'Accounts and roles'],
+  ['/admin', 'Admin home'], ['/admin/registrations', 'All registrations'], ['/admin/treasurer', 'Payments and treasurer'], ['/admin/users', 'Accounts and roles'], ['/admin/members', 'Members'],
   ['/admin/audit', 'Audit log'], ['/admin/insights', 'Insights'], ['/admin/sitemap', 'Site map'], ['/admin/help', 'Officer guide'],
 ];
 

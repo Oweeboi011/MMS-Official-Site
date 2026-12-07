@@ -4,7 +4,7 @@ test('home loads with hero and nav', async ({ page }) => {
   await page.goto('/');
   await expect(page.getByRole('heading', { level: 1 })).toBeVisible();
   await expect(page.getByRole('navigation', { name: 'Primary navigation' })).toBeVisible();
-  await expect(page.getByRole('note')).toContainText('Preview site');
+  await expect(page.getByRole('note')).toContainText('Preview');
 });
 
 test('deep link renders a subpage (SPA rewrite works)', async ({ page }) => {
@@ -23,15 +23,17 @@ test('credits page has a heading', async ({ page }) => {
   await expect(page.getByRole('heading', { level: 1, name: 'Credits' })).toBeVisible();
 });
 
-test('mountains table pages through the top 100', async ({ page }) => {
+// 100 from the static fallback, 200 once the live weekly list loads (ADR 0015): the count isn't the point.
+test('mountains table pages through the peaks', async ({ page }) => {
   await page.goto('/explore/mountains');
-  await expect(page.getByText('1–20 of 100')).toBeVisible();
+  await page.waitForLoadState('networkidle'); // the live list replaces the fallback (and resets paging) when it lands
+  await expect(page.getByText(/^1–20 of (100|200)$/)).toBeVisible();
   await page.getByRole('button', { name: 'Next page' }).click();
-  await expect(page.getByText('21–40 of 100')).toBeVisible();
+  await expect(page.getByText(/^21–40 of (100|200)$/)).toBeVisible();
 });
 
 test('committee tasks asks signed-out visitors to sign in', async ({ page }) => {
-  await page.goto('/account/tasks');
+  await page.goto('/admin/tasks');
   await expect(page.getByText('Sign in to see the committee tasks.')).toBeVisible();
 });
 
@@ -63,3 +65,16 @@ test.describe('response headers', () => {
     });
   }
 });
+
+// The CSP has no 'unsafe-inline' for styles. Sign-in (reCAPTCHA / App Check, Firebase) and the admin pages (the sitemap
+// graph) are where an inline style would break; signed out they still load those scripts. Local preview has no CSP header.
+for (const path of ['/account/sign-in', '/admin', '/admin/sitemap']) {
+  test(`${path} loads with no CSP violations`, async ({ page }) => {
+    const violations: string[] = [];
+    page.on('console', (m) => { if (/Content Security Policy|violates the following/i.test(m.text())) violations.push(m.text().slice(0, 160)); });
+    await page.goto(path);
+    await expect(page.getByRole('heading', { level: 1 })).toBeVisible();
+    await page.waitForLoadState('networkidle');
+    expect(violations).toEqual([]);
+  });
+}

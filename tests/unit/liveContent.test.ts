@@ -56,7 +56,7 @@ describe('live content mapping', () => {
     const now = new Date('2026-11-09T12:00:00');
     const list = toSurveys([{ title: 'A', status: 'Closed' }, { title: 'B', status: 'Open', closes: 'Oct 1, 2026' }, { title: 'Q', audience: 'Everyone', status: 'Open' }], now);
     expect(list.map((s) => s.title)).toEqual(['Q', 'A', 'B']); // B is past its close date
-    expect(list[0]).toMatchObject({ formUrl: '#', closes: undefined, status: 'Open' });
+    expect(list[0]).toMatchObject({ formUrl: undefined, closes: undefined, status: 'Open' });
   });
 
   it('a saved settings doc wins, blanks included', () => {
@@ -81,6 +81,12 @@ describe('live content mapping', () => {
     expect(blocks.find((b) => b.eyebrow === 'Training Committee')).toBeUndefined();
     const past = blocks.find((b) => b.eyebrow === 'Past officers');
     expect(past?.type === 'table' && past.rows).toEqual([['2018–2020', 'Execom', 'President', 'Old'], ['2016–2018', 'BOT', 'Trustee', 'Older']]);
+  });
+
+  it('carries an officer photo and batch when entered', () => {
+    const docs = [{ body: 'execom', role: 'President', name: 'A', current: true, order: 1, photo: '/images/a.webp', batch: 'BMC 2015' }, { body: 'execom', role: 'VP', name: 'B', current: true, order: 2 }];
+    const execom = leadershipBlocks(subpageContent[leadershipPath], docs).find((b) => b.eyebrow === 'Executive Committee');
+    expect(execom?.type === 'people' && execom.items).toEqual([{ role: 'President', name: 'A', photo: '/images/a.webp', batch: 'BMC 2015' }, { role: 'VP', name: 'B' }]);
   });
 });
 

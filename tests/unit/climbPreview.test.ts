@@ -1,6 +1,6 @@
 import { readFileSync } from 'node:fs';
 import { onRequestGet } from '../../functions/climbs/[id]';
-import { climbMetaBlock, escapeAttr, truncate, withMeta } from '../../src/frontend/lib/climbMeta';
+import { climbEventJsonLd, climbMetaBlock, escapeAttr, truncate, withMeta } from '../../src/frontend/lib/climbMeta';
 
 const shell = readFileSync('index.html', 'utf8');
 const climbDoc = { fields: { title: { stringValue: 'Mt. "Pulag" <b>' }, type: { stringValue: 'major' }, location: { stringValue: 'Benguet' }, dateLabel: { stringValue: 'Dec 5-7' }, trailImages: { arrayValue: { values: [{ stringValue: 'https://img.example/p.jpg' }] } } } };
@@ -28,6 +28,18 @@ describe('climb link previews', () => {
     expect(block).toContain('<title>Tarak Ridge | MMS Open Climbs</title>');
     expect(block).toContain('content="Minor climb · Bataan · 1130 MASL"');
     expect(block).toContain('content="https://mms.test/images/hero-pulag-sunrise.webp"');
+  });
+
+  it('adds a schema.org Event only for dated, public climbs, with officer text unable to close the script', () => {
+    const climb = { title: 'Tarak </script>', location: 'Bataan', startDate: '2026-12-05', endDate: '2026-12-06', cancellationStatus: 'postponed' };
+    const tag = climbEventJsonLd(climb, 'https://mms.test/climbs/x', 'https://mms.test');
+    const close = '</script>';
+    expect(tag.split(close)).toHaveLength(2); // one closing tag: the officer's '</script>' was escaped
+    expect(tag.endsWith(close)).toBe(true);
+    const event = JSON.parse(tag.slice(tag.indexOf('>') + 1, -close.length));
+    expect(event).toMatchObject({ '@type': 'Event', name: 'Tarak </script>', startDate: '2026-12-05', endDate: '2026-12-06', eventStatus: 'https://schema.org/EventPostponed' });
+    expect(climbEventJsonLd({ title: 'No date' }, 'u', 'o')).toBe('');
+    expect(climbEventJsonLd({ ...climb, status: 'draft' }, 'u', 'o')).toBe('');
   });
 
   it('leaves an unmarked shell alone', () => {

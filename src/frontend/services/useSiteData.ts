@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useState, useSyncExternalStore } from 'react';
 import { glossary } from '../data/glossary';
 import { termPattern } from '../lib/terms';
 import { announcements, faqs, gallery, officers, openClimbs, surveys, videos, type Announcement, type Faq, type Officer, type Photo, type Survey, type Video } from '../data/content';
@@ -6,24 +6,28 @@ import {
   applyProgramPage, committeesBlocks, committeesPath, currentExecom, glossaryBlocks, glossaryPath, leadershipBlocks, leadershipPath, pendingSettings, sampleSettings, storiesBlocks, storiesPath, toAnnouncement, toFaqs, toGallery, toGlossaryEntries, toSettings, toSurveys, toVideos,
   type SiteSettings,
 } from '../data/liveContent';
-import { splitSchedule, toClimb, type ScheduleClimb } from '../data/climbs';
+import { climbEvents, isTraining, splitSchedule, toClimb, type ScheduleClimb } from '../data/climbs';
 import type { ProgramPageData } from '../data/pages';
 import type { ContentBlock } from '../data/subpages';
 import type { Doc } from '../lib/firestoreRest';
+import { readAttempt, subscribeReads } from './readStatus';
+import { mountainBlocks, mountainsPath, type MountainPage } from '../data/mountains';
+import type { CalendarEvent } from '../lib/monthGrid';
 import { manilaYear } from '../lib/manila';
 import { climbLogBlocks, climbLogPath } from '../data/climbLog';
-import { entryBlocks, entryPageOf } from '../data/entryBlocks';
-import { announcementsLoader, climbsLoader, entriesLoader, loadClimbLog, loadCommittees, loadCurrentOfficers, loadProgramPages, loadFaqs, loadGlossary, loadMedia, loadOfficers, loadReviews, loadSettings, loadSurveys, publicReadsEnabled } from './publicData';
+import { entryBlocks, entryPageOf, withClimbEvents, withSampleEvents } from '../data/entryBlocks';
+import { announcementsLoader, climbsLoader, entriesLoader, loadClimbLog, loadCommittees, loadMountainPage, loadCurrentOfficers, loadProgramPages, loadFaqs, loadGlossary, loadMedia, loadOfficers, loadReviews, loadSettings, loadSurveys, publicReadsEnabled } from './publicData';
 
 // undefined = loading or failed (show nothing); null = nothing there (not configured, no doc). `load` must be module-level.
 export function useLoaded<T>(load: (() => Promise<T | null | undefined>) | null): T | null | undefined {
   const [value, setValue] = useState<T | null | undefined>(load && publicReadsEnabled ? undefined : null);
+  const attempt = useSyncExternalStore(subscribeReads, readAttempt, () => 0); // "Try again" re-runs the loader
   useEffect(() => {
     if (!load || !publicReadsEnabled) return undefined;
     let live = true;
     void load().then((v) => { if (live) setValue(v); });
     return () => { live = false; };
-  }, [load]);
+  }, [load, attempt]);
   return value;
 }
 
@@ -61,12 +65,13 @@ function swapIn(blocks: ContentBlock[], docs: Doc[] | null | undefined, live: (b
   return docs === null || docs?.length === 0 ? blocks : live(blocks, docs ?? []);
 }
 
-// Officer-submitted entries (ADR 0010): real entries replace the sample blocks, never mixed; none keeps the sample.
-// A page with no sample blocks (e.g. videos) shows only entries.
+// Officer-submitted entries (ADR 0010): real entries replace the sample blocks; none keeps the sample.
+// The calendar mixes them (withSampleEvents). A page with no sample blocks (e.g. videos) shows only entries.
 function fromEntries(path: string, blocks: ContentBlock[] | undefined, docs: Doc[] | null | undefined): ContentBlock[] | undefined {
   if (docs === undefined) return blocks ? [] : blocks;
   const live = entryBlocks(path, docs ?? []);
-  return live.length ? live : blocks;
+  if (!live.length) return blocks;
+  return entryPageOf(path) === 'calendar' ? withSampleEvents(live, blocks) : live;
 }
 
 interface LivePage { load: () => Promise<Doc[] | null | undefined>; swap: (blocks: ContentBlock[], docs: Doc[]) => ContentBlock[] }
@@ -79,6 +84,7 @@ const LIVE_PAGES = new Map<string, LivePage>([
   [glossaryPath, { load: () => loadGlossary(), swap: glossaryBlocks }],
   [storiesPath, { load: () => loadReviews(), swap: storiesBlocks }],
   [climbLogPath, { load: () => loadClimbLog(), swap: (b, d) => climbLogBlocks(b, d, new Date()) }],
+  [mountainsPath, { load: () => loadMountainPage(), swap: (b, d) => mountainBlocks(b, d[0] as unknown as MountainPage | undefined, new Date()) }],
 ]);
 
 export function useLiveBlocks(path: string, blocks: ContentBlock[] | undefined): ContentBlock[] | undefined {
@@ -99,16 +105,25 @@ export interface ClimbSchedule {
 
 const sampleSchedule: ClimbSchedule = { upcoming: openClimbs.map((c) => ({ ...c, over: false })), completed: [], loading: false };
 
-// year = null: this year's schedule (sample until climbs exist). A past year: its completed climbs, never sample.
-export function useClimbSchedule(year: number | null): ClimbSchedule {
+const KINDS = { open: (c: ScheduleClimb) => !isTraining(c), training: isTraining, all: () => true };
+
+// year = null: this year (sample until climbs exist); a past year: its completed climbs. `kind`: Open Climbs leave
+// training (BMCM) climbs out, the BMCM page lists only those, calendar and search show all.
+export function useClimbSchedule(year: number | null, kind: keyof typeof KINDS = 'open'): ClimbSchedule {
   const now = new Date();
   const thisYear = manilaYear(now);
   const docs = useLoaded(climbsLoader(year ?? thisYear, year !== null));
   if (docs === undefined) return { upcoming: [], completed: [], loading: true };
-  if (!docs?.length && year === null) return sampleSchedule;
-  const climbs = (docs ?? []).flatMap((d) => toClimb(d, now) ?? []);
+  if (!docs?.length && year === null) return kind === 'training' ? { upcoming: [], completed: [], loading: false } : sampleSchedule;
+  const climbs = (docs ?? []).flatMap((d) => toClimb(d, now) ?? []).filter(KINDS[kind]);
   const { upcoming, completed } = splitSchedule(climbs, year ?? thisYear);
   return { upcoming: year === null ? upcoming : [], completed, loading: false };
+}
+
+// The calendar's events plus this year's Open Climbs (live only; the sample climbs have no dates).
+export function useCalendarEvents(events: CalendarEvent[]): CalendarEvent[] {
+  const { upcoming, completed } = useClimbSchedule(null, 'all');
+  return withClimbEvents(events, climbEvents([...completed, ...upcoming]));
 }
 
 export interface TermIndex { names: Map<string, string>; pattern: RegExp }

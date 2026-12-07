@@ -1,5 +1,5 @@
 // Pure date helpers for the activity calendar. Days are 'YYYY-MM-DD' strings so no time zone can shift them.
-export interface CalendarEvent { start: string; end?: string; title: string; kind: string; detail?: string; details?: string; url?: string }
+export interface CalendarEvent { start: string; end?: string; title: string; kind: string; detail?: string; details?: string; url?: string; poster?: string; entryId?: string; removed?: boolean; climbId?: string; course?: string; activities?: string; expectations?: string; needs?: string; agenda?: string; speakers?: string; required?: boolean } // agenda, speakers: rows as JSON
 export interface Month { year: number; month: number } // month: 0-11
 
 const DAY_MS = 86_400_000;
@@ -24,19 +24,8 @@ export function monthGrid({ year, month }: Month): string[][] {
 const endOf = (e: CalendarEvent) => (e.end && e.end > e.start ? e.end : e.start);
 export const eventsOnDay = (events: CalendarEvent[], day: string) => events.filter((e) => e.start <= day && day <= endOf(e));
 export const isPast = (e: CalendarEvent, today: string) => endOf(e) < today;
+export const eventKey = (e: CalendarEvent) => `${e.start}-${e.title}`;
 export const sortEvents = (events: CalendarEvent[]) => [...events].sort((a, b) => a.start.localeCompare(b.start) || a.title.localeCompare(b.title));
-
-const daysBetween = (from: string, to: string) => Math.round((Date.parse(to) - Date.parse(from)) / DAY_MS);
-
-// "Happening now", "Tomorrow", "In 12 days"; empty when finished or more than SOON_DAYS away.
-const SOON_DAYS = 60;
-export function relativeLabel(e: CalendarEvent, today: string): string {
-  if (isPast(e, today)) return '';
-  if (e.start <= today) return 'Happening now';
-  const n = daysBetween(today, e.start);
-  if (n === 1) return 'Tomorrow';
-  return n <= SOON_DAYS ? `In ${n} days` : '';
-}
 
 // Opens on the month of the next activity still to come (an ongoing one counts as today), else the latest month.
 export function initialMonth(events: CalendarEvent[], today: string): Month {

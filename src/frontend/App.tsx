@@ -2,6 +2,8 @@ import { Suspense, lazy, useEffect, type ReactNode } from 'react';
 import { Navigate, Route, Routes } from 'react-router-dom';
 import Footer from './components/Footer';
 import BottomNav from './components/BottomNav';
+import ChatDockHost from './components/ChatDockHost';
+import ReadRetry from './components/ReadRetry';
 import Nav from './components/Nav';
 import NotificationsHost from './components/NotificationsHost';
 import RouteErrorBoundary from './components/RouteErrorBoundary';
@@ -28,7 +30,7 @@ import ProgramPage from './pages/ProgramPage';
 import AnnouncementsPage from './pages/AnnouncementsPage';
 import SurveysPage from './pages/SurveysPage';
 import SectionPage from './pages/SectionPage';
-import { programPages } from './data/pages';
+import { bmcPage, openClimbsPage, outreachPage, sartPage } from './data/pages';
 import ParamRedirect from './components/ParamRedirect';
 import { legacyRedirects, sectionPath, sitemap, subpagePath } from './data/sitemap';
 
@@ -51,7 +53,7 @@ const MyActivitiesPage = lazy(() => import('./pages/MyActivitiesPage'));
 const SportfestBoard = lazy(() => import('./components/SportfestBoard'));
 const AdminSportfestPage = lazy(() => import('./pages/AdminSportfestPage'));
 const ContentEntriesPage = lazy(() => import('./pages/ContentEntriesPage'));
-const TasksPage = lazy(() => import('./pages/TasksPage'));
+const ChatPage = lazy(() => import('./pages/ChatPage'));
 const FinancePage = lazy(() => import('./pages/FinancePage'));
 const WhatsNewPage = lazy(() => import('./pages/WhatsNewPage'));
 const AdminRegistrationsPage = lazy(() => import('./pages/AdminRegistrationsPage'));
@@ -59,6 +61,7 @@ const AdminAuditPage = lazy(() => import('./pages/AdminAuditPage'));
 const AdminInsightsPage = lazy(() => import('./pages/AdminInsightsPage'));
 const AdminSitemapPage = lazy(() => import('./pages/AdminSitemapPage'));
 const AdminUsersPage = lazy(() => import('./pages/AdminUsersPage'));
+const AdminMembersPage = lazy(() => import('./pages/AdminMembersPage'));
 const AdminTreasurerPage = lazy(() => import('./pages/AdminTreasurerPage'));
 const AdminTasksPage = lazy(() => import('./pages/AdminTasksPage'));
 const AdminCommitteesPage = lazy(() => import('./pages/AdminCommitteesPage'));
@@ -68,13 +71,19 @@ const SubPage = lazyPage(() => import('./pages/SubPage'));
 const SearchPage = lazyPage(() => import('./pages/SearchPage'));
 const CreditsPage = lazyPage(() => import('./pages/CreditsPage'));
 const NotFoundPage = lazyPage(() => import('./pages/NotFoundPage'));
+const TrainingPage = lazyPage(() => import('./pages/TrainingPage'));
+const TrainingSessions = lazyPage(() => import('./components/TrainingSessions'));
+const TrainingClimbs = lazyPage(() => import('./components/TrainingClimbs'));
+const EventPage = lazyPage(() => import('./pages/EventPage'));
+const TraineeTrackerPage = lazyPage(() => import('./pages/TraineeTrackerPage'));
 
 // Subpages with their own full page layout.
 const programExtras: Record<string, ReactNode> = {
   '/activities/open-climbs': <><ClimbFinder /><OpenClimbs /></>,
+  '/training/bmcm': <Suspense fallback={null}><TrainingSessions course="bmcm" season="BMC" /><TrainingClimbs /></Suspense>,
 };
 const fullPages: Record<string, ReactNode> = {
-  ...Object.fromEntries(programPages.map((p) => [p.path, <ProgramPage key={p.path} page={p}>{programExtras[p.path]}</ProgramPage>])),
+  ...Object.fromEntries([bmcPage, openClimbsPage, outreachPage, sartPage].map((p) => [p.path, <ProgramPage key={p.path} page={p}>{programExtras[p.path]}</ProgramPage>])),
   '/media/news': <AnnouncementsPage />,
 };
 
@@ -114,6 +123,7 @@ export default function App() {
       <PageViews />
       {/* Rendered at the root so the fixed nav sits above every page section. */}
       <Nav />
+      <ReadRetry />
       <Routes>
         <Route path="/" element={<HomePage />} />
         {sitemap.map((section) => (
@@ -122,8 +132,9 @@ export default function App() {
         {sitemap.flatMap((section) =>
           section.pages.map((page) => {
             const path = subpagePath(section, page);
-            const element = fullPages[path]
-              ? <>{fullPages[path]}<RelatedPages section={section} page={page} /></>
+            const body = fullPages[path] ?? (section.slug === 'training' && <Suspense fallback={loading}><TrainingPage path={path} /></Suspense>);
+            const element = body
+              ? <>{body}<RelatedPages section={section} page={page} /></>
               : <Suspense fallback={loading}><SubPage section={section} page={page}>{pageBodies[path]}</SubPage></Suspense>;
             return <Route key={path} path={path} element={element} />;
           }),
@@ -138,9 +149,9 @@ export default function App() {
         <Route path="/admin/help" element={<RouteErrorBoundary key="admin-help"><Suspense fallback={loading}><AdminHelpPage /></Suspense></RouteErrorBoundary>} />
         <Route path="/account/details" element={<RouteErrorBoundary key="my-details"><Suspense fallback={loading}><MyDetailsPage /></Suspense></RouteErrorBoundary>} />
         <Route path="/account/activities" element={<RouteErrorBoundary key="my-activities"><Suspense fallback={loading}><MyActivitiesPage /></Suspense></RouteErrorBoundary>} />
-        <Route path="/account/content" element={<RouteErrorBoundary key="content"><Suspense fallback={loading}><ContentEntriesPage /></Suspense></RouteErrorBoundary>} />
-        <Route path="/account/tasks" element={<RouteErrorBoundary key="tasks"><Suspense fallback={loading}><TasksPage /></Suspense></RouteErrorBoundary>} />
-        <Route path="/account/finance" element={<RouteErrorBoundary key="finance"><Suspense fallback={loading}><FinancePage /></Suspense></RouteErrorBoundary>} />
+        <Route path="/content" element={<RouteErrorBoundary key="content"><Suspense fallback={loading}><ContentEntriesPage /></Suspense></RouteErrorBoundary>} />
+        <Route path="/chat" element={<RouteErrorBoundary key="chat"><Suspense fallback={loading}><ChatPage /></Suspense></RouteErrorBoundary>} />
+        <Route path="/finance" element={<RouteErrorBoundary key="finance"><Suspense fallback={loading}><FinancePage /></Suspense></RouteErrorBoundary>} />
         <Route path="/account/whats-new" element={<RouteErrorBoundary key="whats-new"><Suspense fallback={loading}><WhatsNewPage /></Suspense></RouteErrorBoundary>} />
         <Route path="/help" element={<RouteErrorBoundary key="help"><Suspense fallback={loading}><HelpPage /></Suspense></RouteErrorBoundary>} />
         <Route path="/privacy" element={<RouteErrorBoundary key="privacy"><Suspense fallback={loading}><PrivacyPage /></Suspense></RouteErrorBoundary>} />
@@ -148,10 +159,18 @@ export default function App() {
         <Route path="/login" element={<Navigate to="/account/sign-in" replace />} />
         <Route path="/my-registrations" element={<Navigate to="/account/climbs" replace />} />
         <Route path="/event/:id" element={<ParamRedirect to="/climbs/:id" />} />
+        {/* Officer tools moved out of /account (owner ask 2026-12-02); old links and bell notices still land. */}
+        <Route path="/account/tasks" element={<ParamRedirect to="/admin/tasks" />} />
+        <Route path="/tasks" element={<ParamRedirect to="/admin/tasks" />} />
+        <Route path="/account/chat" element={<ParamRedirect to="/chat" />} />
+        <Route path="/account/content" element={<ParamRedirect to="/content" />} />
         <Route path="/feedback/:id" element={<Navigate to="/account/climbs" replace />} />
         <Route path="/waiver/:regId" element={<ParamRedirect to="/account/climbs/:regId/waiver" />} />
         <Route path="/account/sign-in" element={<RouteErrorBoundary key="sign-in"><Suspense fallback={loading}><SignInPage /></Suspense></RouteErrorBoundary>} />
         <Route path="/climbs/:id/register" element={<RouteErrorBoundary key="register"><Suspense fallback={loading}><RegisterPage /></Suspense></RouteErrorBoundary>} />
+        <Route path="/training/trainees" element={<RouteErrorBoundary key="trainees"><Suspense fallback={loading}><TraineeTrackerPage /></Suspense></RouteErrorBoundary>} />
+        <Route path="/events/:id" element={<RouteErrorBoundary key="event"><Suspense fallback={loading}><EventPage /></Suspense></RouteErrorBoundary>} />
+        <Route path="/training/sessions/:id" element={<ParamRedirect to="/events/:id" />} />
         <Route path="/climbs/:id" element={<RouteErrorBoundary key="climb"><Suspense fallback={loading}><ClimbPage /></Suspense></RouteErrorBoundary>} />
         <Route path="/account/climbs/:regId/waiver" element={<RouteErrorBoundary key="waiver"><Suspense fallback={loading}><WaiverPrintPage /></Suspense></RouteErrorBoundary>} />
         <Route path="/account/climbs" element={<RouteErrorBoundary key="my-climbs"><Suspense fallback={loading}><MyClimbsPage /></Suspense></RouteErrorBoundary>} />
@@ -159,6 +178,7 @@ export default function App() {
         <Route path="/admin/sportfest" element={<RouteErrorBoundary key="admin-sportfest"><Suspense fallback={loading}><AdminSportfestPage /></Suspense></RouteErrorBoundary>} />
         <Route path="/admin/sitemap" element={<RouteErrorBoundary key="admin-sitemap"><Suspense fallback={loading}><AdminSitemapPage /></Suspense></RouteErrorBoundary>} />
         <Route path="/admin/audit" element={<RouteErrorBoundary key="admin-audit"><Suspense fallback={loading}><AdminAuditPage /></Suspense></RouteErrorBoundary>} />
+        <Route path="/admin/members/:uid?" element={<RouteErrorBoundary key="admin-members"><Suspense fallback={loading}><AdminMembersPage /></Suspense></RouteErrorBoundary>} />
         <Route path="/admin/users" element={<RouteErrorBoundary key="admin-users"><Suspense fallback={loading}><AdminUsersPage /></Suspense></RouteErrorBoundary>} />
         <Route path="/admin/committees" element={<RouteErrorBoundary key="admin-committees"><Suspense fallback={loading}><AdminCommitteesPage /></Suspense></RouteErrorBoundary>} />
         <Route path="/admin/tasks" element={<RouteErrorBoundary key="admin-tasks"><Suspense fallback={loading}><AdminTasksPage /></Suspense></RouteErrorBoundary>} />
@@ -171,6 +191,7 @@ export default function App() {
       </Routes>
       <Footer />
       <NotificationsHost />
+      <ChatDockHost />
       <BottomNav />
     </>
   );

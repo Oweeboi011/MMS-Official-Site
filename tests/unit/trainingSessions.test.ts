@@ -1,0 +1,77 @@
+import { describe, expect, it } from 'vitest';
+import { eventPageBlocks } from '../../src/frontend/data/eventPage';
+import { SAMPLE_SESSION_DETAILS } from '../../src/frontend/data/sampleSessionDetails';
+import { eventPath } from '../../src/frontend/data/eventPaths';
+import { seasonBlock, seasonSessions, sessionsBlocks, upcomingSessions } from '../../src/frontend/data/trainingSessions';
+import { trainingPages } from '../../src/frontend/data/trainingPages';
+import { PLANNED_EVENTS } from '../../src/frontend/data/plannedEvents';
+import { TRAINING_COURSES } from '../../src/frontend/data/trainingCourses';
+import { sitemap } from '../../src/frontend/data/sitemap';
+
+const ev = (title: string, start: string, extra = {}) => ({ title, start, kind: 'Training', ...extra });
+
+describe('training sessions from the calendar', () => {
+  it('keeps the course’s sessions that have not ended, soonest first, and drops removed ones', () => {
+    const events = [ev('Later', '2026-12-20', { course: 'amc' }), ev('Past', '2026-11-01', { course: 'amc' }), ev('Running', '2026-11-30', { end: '2026-12-03', course: 'amc' }),
+      ev('Other course', '2026-12-10', { course: 'bmcm' }), ev('Removed', '2026-12-11', { course: 'amc', removed: true })];
+    expect(upcomingSessions(events, 'amc', '2026-12-02').map((e) => e.title)).toEqual(['Running', 'Later']);
+  });
+
+  it('lists sessions as a table linking to their pages, or says none are on the calendar yet', () => {
+    expect(sessionsBlocks([ev('BLS', '2026-12-06', { detail: 'Members', details: 'Bring ID', entryId: 'e1' })]))
+      .toMatchObject([{ type: 'table', rows: [['Dec 6, 2026', 'BLS', 'Members', 'Bring ID']], links: ['/events/e1'] }]);
+    expect(sessionsBlocks([])).toMatchObject([{ type: 'text' }]);
+  });
+
+  it('builds the season (batch) of the next session across a new year, with club events in between', () => {
+    const events = [ev('Old batch', '2026-03-01', { course: 'bmcm' }), ev('Orientation', '2026-10-17', { course: 'bmcm' }), ev('Proper', '2027-01-16', { course: 'bmcm' }),
+      ev('Sportsfest', '2027-01-20', { kind: 'Organization' }), ev('Graduation', '2027-02-06', { course: 'bmcm' }), ev('Party', '2027-12-01', { kind: 'Organization' }), ev('AMC', '2027-01-05', { course: 'amc' })];
+    const season = seasonSessions(events, 'bmcm', '2026-10-01');
+    expect(season.map((e) => e.title)).toEqual(['Orientation', 'Proper', 'Sportsfest', 'Graduation']);
+    expect(seasonBlock(season.slice(0, 1), 'BMC')).toMatchObject([{ title: 'A BMC season, week by week.', links: ['/events/2026-10-17-m--orientation'] }]);
+    expect(seasonBlock([], 'BMC')).toEqual([]);
+    expect(seasonSessions(events, 'bmcm', '2028-01-01').map((e) => e.title)).toEqual(['Orientation', 'Proper', 'Sportsfest', 'Graduation']); // none ahead: the last
+  });
+
+  it('has sample details for every planned BMCM session still ahead', () => {
+    const ahead = PLANNED_EVENTS.filter((e) => e.course === 'bmcm' && e.start >= '2027-01-01');
+    expect(ahead.filter((e) => !SAMPLE_SESSION_DETAILS[e.title]).map((e) => e.title)).toEqual([]);
+  });
+
+  it('gives every event a page: climbs theirs, published by entry id, planned samples by event id', () => {
+    expect(eventPath(ev('Rope work', '2026-12-06', { entryId: 'e1', course: 'amc' }))).toBe('/events/e1');
+    expect(eventPath(ev('Sportsfest', '2026-12-06', { kind: 'Organization' }))).toBe('/events/2026-12-06-sportsfest');
+    expect(eventPath(ev('Pulag', '2026-12-06', { climbId: 'c1' }))).toBe('/climbs/c1');
+    const blocks = eventPageBlocks(ev('Rope work', '2026-12-06', { course: 'amc', details: 'Intro', activities: 'Knots', needs: 'Harness\n\nGloves ' }));
+    expect(blocks.map((b) => b.title)).toEqual(['Course details.', 'What trainees will do.', 'What is expected of trainees.', 'What trainees need.']);
+    expect(blocks[2]).toMatchObject({ type: 'rich', text: 'Posted soon by the organizers.' });
+    expect(blocks[3]).toMatchObject({ type: 'checklist', items: ['Harness', 'Gloves'] });
+    const listed = ['**Gear**', '- Harness', '', 'Some may be lent.'].join(String.fromCharCode(10));
+    expect(eventPageBlocks(ev('Rope work', '2026-12-06', { course: 'amc', needs: listed })).at(-1)).toMatchObject({ type: 'rich', text: listed });
+    expect(eventPageBlocks(ev('Rope work', '2026-12-06', { course: 'amc', needs: 'Water *2 L*' })).at(-1)).toMatchObject({ type: 'rich' });
+    expect(eventPageBlocks(ev('Sportsfest', '2026-12-06', { kind: 'Organization' })).map((b) => b.title)).toEqual(['Details.']);
+  });
+
+  it('shows the agenda and speakers when filled in, and folds the training sections', () => {
+    const agenda = JSON.stringify([{ time: '08:00', activity: 'Knots', lead: 'Ana' }, { time: '', activity: '' }]);
+    const speakers = JSON.stringify([{ uid: 'u1', name: 'Ana Cruz', topic: 'Knots', org: '' }, { uid: '', name: 'Ben', topic: '', org: 'Red Cross' }]);
+    const blocks = eventPageBlocks(ev('Rope work', '2026-12-06', { course: 'bmcm', agenda, speakers }));
+    expect(blocks.find((b) => b.title === 'Event flow.')).toMatchObject({ type: 'table', rows: [['08:00', 'Knots', 'Ana']] });
+    expect(blocks.find((b) => b.type === 'people')).toMatchObject({ items: [{ role: 'Knots', name: 'Ana Cruz', note: 'MMS member' }, { role: 'Speaker', name: 'Ben', note: 'Red Cross' }] });
+    expect(blocks.filter((b) => b.collapse).map((b) => b.title)).toEqual(['What trainees will do.', 'What is expected of trainees.']);
+    expect(eventPageBlocks(ev('Sportsfest', '2026-12-06', { kind: 'Organization' })).map((b) => b.title)).toEqual(['Details.']);
+  });
+
+  it('has a program page for every training subpage but BMCM, and a calendar course for every training page', () => {
+    const training = sitemap.find((s) => s.slug === 'training')!.pages.map((p) => p.slug);
+    expect(trainingPages.map((p) => p.path.split('/').pop())).toEqual(training.filter((s) => s !== 'bmcm'));
+    expect(TRAINING_COURSES.map(([key]) => key)).toEqual(training);
+  });
+
+  it('tags every sample training event with a known course', () => {
+    const keys = TRAINING_COURSES.map(([key]) => key as string);
+    const training = PLANNED_EVENTS.filter((e) => e.kind === 'Training');
+    expect(training.length).toBeGreaterThan(0);
+    expect(training.every((e) => e.course && keys.includes(e.course))).toBe(true);
+  });
+});

@@ -42,11 +42,10 @@ describe('pages read site content from Firestore', () => {
 
   it('keeps the sample calendar while nothing is published', async () => {
     renderAt('/activities/calendar');
-    fireEvent.click(await screen.findByRole('button', { name: /^Show \d+ earlier/ })); // the sample's older activities sit behind the toggle
     expect((await screen.findAllByText('Mt. Marami open climb')).length).toBeGreaterThan(0); // sample while nothing is published
   });
 
-  it('replaces the sample calendar when entries are published', async () => {
+  it('mixes published events into the planned calendar, each replacing its sample', async () => {
     live.entries = [
       { title: 'Pulag climb', data: { date: '2026-12-12', endDate: '2026-12-13', kind: 'climb', place: 'Benguet' } },
       { title: 'Training day', data: { date: '2026-12-05', kind: 'training' } },
@@ -54,7 +53,33 @@ describe('pages read site content from Firestore', () => {
     renderAt('/activities/calendar');
     expect((await screen.findAllByText('Pulag climb')).length).toBeGreaterThan(0);
     expect(screen.getAllByText('Dec 12–13').length).toBeGreaterThan(0);
-    expect(screen.queryByText('Mt. Marami open climb')).not.toBeInTheDocument();
+    expect(screen.queryByText('Nasugbu Trilogy')).not.toBeInTheDocument(); // same dates: Pulag climb stands for it
+    expect(screen.getAllByText('Mt. Kinabalu').length).toBeGreaterThan(0); // other planned events stay
+  });
+
+  it('links a published training session to its own page with course details', async () => {
+    const day = new Date(Date.now() + 5 * 86400_000).toISOString().slice(0, 10);
+    live.entries = [{ id: 'e1', title: 'Rope work', data: { date: day, kind: 'training', course: 'bmcm', place: 'Marikina wall', activities: 'Knots and belay', expectations: 'Be on time', needs: 'Harness\nGloves' } }];
+    renderAt('/training/bmcm');
+    expect((await screen.findAllByRole('link', { name: 'Rope work' }))[0]).toHaveAttribute('href', '/events/e1');
+    renderAt('/events/e1');
+    expect(await screen.findByRole('heading', { level: 1, name: 'Rope work' })).toBeInTheDocument();
+    expect(screen.getByText('Knots and belay')).toBeInTheDocument();
+    expect(screen.getByText('Gloves')).toBeInTheDocument();
+    expect(screen.getByRole('link', { name: 'All training courses' })).toHaveAttribute('href', '/training/bmcm');
+  });
+
+  it('gives a planned BMCM session its own page with sample details, marked as sample', async () => {
+    renderAt('/events/2027-03-20-m--indoor-wall-climb');
+    expect(await screen.findByRole('heading', { level: 1, name: 'Indoor Wall Climb' })).toBeInTheDocument();
+    expect(screen.getByText(/Sample event/)).toBeInTheDocument();
+    expect(screen.getByText(/belay practice/)).toBeInTheDocument();
+  });
+
+  it('gives organization events their own page', async () => {
+    renderAt('/events/2027-05-08-panagbangi-mms-2027-sportsfest');
+    expect(await screen.findByRole('heading', { level: 1, name: 'Panagbangi MMS 2027 Sportsfest' })).toBeInTheDocument();
+    expect(screen.getByRole('link', { name: 'Calendar of activities' })).toHaveAttribute('href', '/activities/calendar');
   });
 
   it('shows published video entries on a page that has no sample content', async () => {
@@ -117,6 +142,20 @@ describe('pages read site content from Firestore', () => {
       expect(screen.queryByText('Live Cancelled')).not.toBeInTheDocument();
     });
 
+    it('lists training (BMCM) climbs on the BMCM page, not on Open Climbs', async () => {
+      live.climbs = [
+        { id: 'a', title: 'Live Open', status: 'open', type: 'minor', startDate: at(10) },
+        { id: 't', title: 'Live Training', status: 'open', type: 'training', startDate: at(12) },
+      ];
+      renderAt('/activities/open-climbs');
+      expect(await screen.findByRole('heading', { name: 'Live Open' })).toBeInTheDocument();
+      expect(screen.queryByText('Live Training')).not.toBeInTheDocument();
+      renderAt('/training/bmcm');
+      const list = (await screen.findByRole('heading', { name: 'Training climbs.' })).closest('section')!;
+      expect(await within(list).findByRole('heading', { name: 'Live Training' })).toBeInTheDocument();
+      expect(within(list).queryByText('Live Open')).not.toBeInTheDocument();
+    });
+
     it('shows a past year without sample climbs', async () => {
       renderAt(`/activities/open-climbs?year=${year - 1}`);
       expect(await screen.findByText(`No climbs recorded for ${year - 1} yet.`)).toBeInTheDocument();
@@ -149,7 +188,7 @@ describe('pages read site content from Firestore', () => {
       expect(screen.getByRole('link', { name: /Ask to join this climb/ })).toBeInTheDocument();
     });
 
-    it('shows weather, trail maps and photos with a keyboard lightbox', async () => {
+    it('shows weather, trail maps and photos with a lightbox (arrows browse, Close closes)', async () => {
       live.climb = { id: 'p', title: 'Mt. Pulag', status: 'open', startDate: soon, location: 'Kabayan, Benguet',
         trailMaps: [{ label: 'Akiki', allTrailsUrl: 'https://www.alltrails.com/trail/philippines/benguet/akiki', komootUrl: 'https://www.komoot.com/tour/123?share_token=abc' }, { label: 'Ambangeg', googleMapsUrl: 'https://www.google.com/maps/@16.58,120.89,13z' }],
         // eslint-disable-next-line sonarjs/no-clear-text-protocols -- the http photo must be dropped
@@ -172,7 +211,9 @@ describe('pages read site content from Firestore', () => {
       const box = screen.getByRole('dialog', { name: 'Mt. Pulag photo 1 of 2' });
       fireEvent.keyDown(box, { key: 'ArrowRight' });
       expect(screen.getByRole('dialog', { name: 'Mt. Pulag photo 2 of 2' })).toBeInTheDocument();
-      fireEvent.keyDown(box, { key: 'Escape' });
+      fireEvent.keyDown(box, { key: 'Escape' }); // only Close closes
+      expect(screen.getByRole('dialog')).toBeInTheDocument();
+      fireEvent.click(screen.getByRole('button', { name: 'Close' }));
       expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
     });
 

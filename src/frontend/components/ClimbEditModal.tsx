@@ -1,0 +1,20 @@
+import { createPortal } from 'react-dom';
+import { climbsSpec } from '../data/climbSchema';
+import { useAccount } from '../services/useAccount';
+import CollectionEditor from './CollectionEditor';
+import Modal from './Modal';
+
+type Preset = Parameters<typeof CollectionEditor>[0]['preset'];
+
+// Admin "Edit climb": this climb's form only, in a modal; no id + preset: a new climb (a training climb from Add
+// event), opened in Admin once saved. The real role is checked first: the button only had the session hint.
+export default function ClimbEditModal({ id, title, preset, onClose }: { id?: string; title: string; preset?: Preset; onClose: () => void }) {
+  const state = useAccount();
+  let body = <p role="status">Opening…</p>;
+  if (state.status === 'signedIn' && state.account.role !== 'admin') body = <p>Only admins can add or edit climbs.</p>;
+  else if (state.status === 'signedIn') {
+    const saved = (newId: string) => (id ? window.location.reload() : window.location.assign(`/admin?edit=${encodeURIComponent(newId)}`));
+    body = <CollectionEditor spec={climbsSpec} initialId={id} preset={preset} only onSaved={saved} />;
+  } else if (state.status !== 'loading') body = <p>Sign in as an admin to edit climbs.</p>;
+  return createPortal(<Modal title={id ? `Edit ${title}` : title} onClose={onClose} wide>{body}</Modal>, document.body);
+}

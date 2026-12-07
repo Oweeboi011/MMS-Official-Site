@@ -1,10 +1,9 @@
 import AxeBuilder from '@axe-core/playwright';
 import { expect, test } from '@playwright/test';
-import { publicPaths } from '../../tools/sitemap-plugin';
+import { axePaths } from './routes';
 
-// WCAG 2.1 A/AA on every public page (the same route list as sitemap.xml), plus the signed-out gates of the account pages.
-const gates = ['/account/sign-in', '/account/content', '/account/tasks', '/account/activities', '/activities/sportfest'];
-const pages = [...publicPaths(), ...gates.filter((g) => !publicPaths().includes(g))];
+// WCAG 2.1 A/AA on every page the app routes to (signed out: account and admin pages show their sign-in gate).
+const pages = axePaths();
 
 for (const path of pages) {
   test(`no axe violations on ${path}`, async ({ page }) => {

@@ -1,20 +1,26 @@
-import { useState } from 'react';
+import { Link } from 'react-router-dom';
+import { Suspense, lazy, useState } from 'react';
 import ActivityCalendar from './ActivityCalendar';
-import Avatar from './Avatar';
 import GlossaryText from './GlossaryText';
+import { imageSrc } from '../lib/asset';
 import type { ContentBlock } from '../data/subpages';
+import type { CalendarEvent } from '../lib/monthGrid';
+import { useCalendarEvents } from '../services/useSiteData';
+
+const RichDoc = lazy(() => import('./RichDoc')); // only pages with officer rich text load it
 
 interface Props {
   blocks: ContentBlock[];
 }
 
-function Head({ eyebrow, title, intro }: { eyebrow?: string; title?: string; intro?: string }) {
-  if (!eyebrow && !title) return null;
+function Head({ eyebrow, title, intro, updated }: { eyebrow?: string; title?: string; intro?: string; updated?: string }) {
+  if (!eyebrow && !title) return updated ? <p className="climb-muted">{updated}</p> : null;
   return (
     <div className="section-head">
       <div>
         {eyebrow && <div className="eyebrow" style={{ color: 'var(--red-ink)' }}>{eyebrow}</div>}
         {title && <h2>{title}</h2>}
+        {updated && <small className="climb-muted">{updated}</small>}
       </div>
       {intro && <p>{intro}</p>}
     </div>
@@ -23,7 +29,7 @@ function Head({ eyebrow, title, intro }: { eyebrow?: string; title?: string; int
 
 const headLabel = ({ title, eyebrow }: { title?: string; eyebrow?: string }) => title ?? eyebrow ?? 'Table';
 
-function Table({ columns, rows, pageSize, label }: { columns: string[]; rows: string[][]; pageSize?: number; label: string }) {
+function Table({ columns, rows, pageSize, links, label }: { columns: string[]; rows: string[][]; pageSize?: number; links?: string[]; label: string }) {
   // Page is tied to the rows it was picked for, so a new table (e.g. after navigating) starts at page 1.
   const [state, setState] = useState({ rows, page: 0 });
   const page = state.rows === rows ? state.page : 0;
@@ -38,9 +44,10 @@ function Table({ columns, rows, pageSize, label }: { columns: string[]; rows: st
         <table className="data-table">
           <thead><tr>{columns.map((c) => <th key={c} scope="col">{c}</th>)}</tr></thead>
           <tbody>
-            {shown.map((row) => (
-              <tr key={row.join('|')}>{row.map((cell, i) => <td key={i}><GlossaryText text={cell} /></td>)}</tr>
-            ))}
+            {shown.map((row, r) => {
+              const to = links?.[page * size + r];
+              return <tr key={row.join('|')}>{row.map((cell, i) => <td key={i}>{to && i === 1 ? <Link to={to}>{cell}</Link> : <GlossaryText text={cell} />}</td>)}</tr>;
+            })}
           </tbody>
         </table>
       </div>
@@ -60,10 +67,15 @@ function Table({ columns, rows, pageSize, label }: { columns: string[]; rows: st
   );
 }
 
+// Calendar events and the Open Climbs schedule together.
+function CalendarBlock({ events }: { events: CalendarEvent[] }) {
+  return <ActivityCalendar events={useCalendarEvents(events)} />;
+}
+
 function Block({ block }: { block: ContentBlock }) {
   switch (block.type) {
     case 'calendar':
-      return <ActivityCalendar events={block.events} />;
+      return <CalendarBlock events={block.events} />;
     case 'text':
       return (
         <div className="prose">
@@ -107,7 +119,7 @@ function Block({ block }: { block: ContentBlock }) {
         </ol>
       );
     case 'table':
-      return <Table columns={block.columns} rows={block.rows} pageSize={block.pageSize} label={headLabel(block)} />;
+      return <Table columns={block.columns} rows={block.rows} pageSize={block.pageSize} links={block.links} label={headLabel(block)} />;
     case 'timeline':
       return (
         <ol className="timeline">
@@ -124,9 +136,10 @@ function Block({ block }: { block: ContentBlock }) {
         <div className="officers people">
           {block.items.map((p) => (
             <div className="officer" key={p.role + p.name}>
-              <Avatar name={p.name} src={p.photo} size={44} />
+              {p.photo && <img className="officer-photo" src={imageSrc(p.photo)} alt="" loading="lazy" />}
               <span>{p.role}</span>
               <strong>{p.name}</strong>
+              {p.batch && <small>Batch {p.batch}</small>}
               {p.note && <small><GlossaryText text={p.note} /></small>}
             </div>
           ))}
@@ -138,11 +151,13 @@ function Block({ block }: { block: ContentBlock }) {
           {block.items.map((q) => (
             <figure className="quote" key={q.name}>
               <blockquote>“<GlossaryText text={q.quote} />”</blockquote>
-              <figcaption><Avatar name={q.name} size={36} /><strong>{q.name}</strong><span>{q.meta}</span></figcaption>
+              <figcaption><strong>{q.name}</strong><span>{q.meta}</span></figcaption>
             </figure>
           ))}
         </div>
       );
+    case 'rich':
+      return <Suspense fallback={<p>{block.text}</p>}><RichDoc text={block.text} /></Suspense>;
     case 'checklist':
       return (
         <div className="checklist">
@@ -159,8 +174,9 @@ export default function ContentBlocks({ blocks }: Props) {
       {blocks.map((block, i) => (
         <section className="section page-section" key={i}>
           <div className="shell">
-            <Head eyebrow={block.eyebrow} title={block.title} intro={block.intro} />
-            <Block block={block} />
+            {block.collapse
+              ? <details className="block-collapse"><summary>{block.eyebrow && <span className="eyebrow">{block.eyebrow}</span>}<h2>{block.title}</h2></summary><Head intro={block.intro} updated={block.updated} /><Block block={block} /></details>
+              : <><Head eyebrow={block.eyebrow} title={block.title} intro={block.intro} updated={block.updated} /><Block block={block} /></>}
           </div>
         </section>
       ))}

@@ -5,6 +5,7 @@ import { manilaYear } from '../lib/manila';
 import { useClimbSchedule } from '../services/useSiteData';
 
 const FIRST_YEAR = 1994; // MMS founded
+const DONE_SHOWN = 3; // the rest of this year's finished climbs open on request
 const SCHEDULE_PATH = '/activities/open-climbs';
 
 interface Props {
@@ -44,7 +45,7 @@ function SampleNote({ climbs }: { climbs: ScheduleClimb[] }) {
   return <p className="event-empty">These are sample entries. Real climbs appear here, with their own pages, once officers post them.</p>;
 }
 
-function ClimbList({ climbs, empty }: { climbs: ScheduleClimb[]; empty: string }) {
+export function ClimbList({ climbs, empty }: { climbs: ScheduleClimb[]; empty: string }) {
   if (!climbs.length) return <p className="event-empty">{empty}</p>;
   return <div className="event-list">{climbs.map((c) => <ClimbRow key={c.id ?? c.title + c.dates} climb={c} />)}</div>;
 }
@@ -93,7 +94,13 @@ function Schedule({ year, thisYear }: { year: number | null; thisYear: number })
       {completed.length > 0 && (
         <>
           <h3 className="event-subhead">Completed in {thisYear}</h3>
-          <ClimbList climbs={completed} empty="" />
+          <ClimbList climbs={completed.slice(0, DONE_SHOWN)} empty="" />
+          {completed.length > DONE_SHOWN && (
+            <details className="more-climbs">
+              <summary>Show {completed.length - DONE_SHOWN} more</summary>
+              <ClimbList climbs={completed.slice(DONE_SHOWN)} empty="" />
+            </details>
+          )}
         </>
       )}
       <YearPicker year={null} thisYear={thisYear} />
@@ -116,14 +123,14 @@ export default function OpenClimbs({ limit }: Props) {
   const thisYear = manilaYear(new Date());
   const year = useArchiveYear(thisYear);
   let heading = 'Upcoming climbs.';
-  if (limit) heading = 'Climb with us.';
+  if (limit) heading = 'Next open climbs.'; // the Activities banner above already says "Climb with us."
   else if (year !== null) heading = `Climbs in ${year}.`;
   return (
     <section className="section open-climbs" id="open-climbs">
       <div className="shell">
         <div className="section-head">
           <div><div className="eyebrow" style={{ color: '#f2d65d' }}>Open climbs · Guests welcome</div><h2>{heading}</h2></div>
-          <p>Open to members and non-members alike. No membership needed: join a climb, meet the community, and experience the MMS adventure firsthand.</p>
+          {limit && <p>Open to members and non-members alike. No membership needed: join a climb, meet the community, and experience the MMS adventure firsthand.</p>}
         </div>
         {limit ? <Preview limit={limit} /> : <Schedule year={year} thisYear={thisYear} />}
       </div>

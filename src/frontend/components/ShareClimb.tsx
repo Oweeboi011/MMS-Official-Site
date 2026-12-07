@@ -1,5 +1,6 @@
 import { useState } from 'react';
 import type { ClimbDetail } from '../data/climbDetail';
+import { climbAudience } from '../data/climbs';
 import { asset } from '../lib/asset';
 import { storyImage } from '../lib/storyImage';
 
@@ -7,7 +8,7 @@ import { storyImage } from '../lib/storyImage';
 export default function ShareClimb({ climb }: { climb: ClimbDetail }) {
   const [status, setStatus] = useState('');
   const url = `${window.location.origin}/climbs/${climb.id ?? ''}`;
-  const text = `${climb.title} · ${climb.dates} · MMS open climb, guests welcome`;
+  const text = `${climb.title} · ${climb.dates} · ${climbAudience(climb)}`;
   const canShare = typeof navigator.share === 'function';
 
   const share = () => navigator.share({ title: climb.title, text, url }).catch(() => undefined);

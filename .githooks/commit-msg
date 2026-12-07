@@ -1,10 +1,17 @@
 #!/bin/sh
 # Commit rules: short subject, Signed-off-by required, no AI co-author/attribution.
+# Shell matching only: Windows can block Git's grep.exe, which silently broke every commit (2026-12-02).
 msg="$1"
 subject=$(head -n1 "$msg")
 case "$subject" in Merge*|Revert*) ;; *) if [ ${#subject} -gt 72 ]; then echo "commit-msg: subject > 72 chars"; exit 1; fi ;; esac  # git writes long merge/revert subjects
-if grep -qiE '^co-authored-by:.*(claude|anthropic|openai|chatgpt|copilot|gemini)|generated with .*(claude|ai)|noreply@anthropic\.com' "$msg"; then
-  echo "commit-msg: remove co-author / AI attribution"; exit 1
-fi
+signed=no
+while IFS= read -r line || [ -n "$line" ]; do
+  lower=$(printf '%s' "$line" | tr '[:upper:]' '[:lower:]')
+  case "$lower" in
+    co-authored-by:*claude*|co-authored-by:*anthropic*|co-authored-by:*openai*|co-authored-by:*chatgpt*|co-authored-by:*copilot*|co-authored-by:*gemini*|*"generated with "*claude*|*"generated with "*ai*|*noreply@anthropic.com*)
+      echo "commit-msg: remove co-author / AI attribution"; exit 1 ;;
+  esac
+  case "$line" in "Signed-off-by: "*) signed=yes ;; esac
+done < "$msg"
 case "$subject" in Merge*|Revert*) exit 0 ;; esac  # git merge/revert auto-messages
-if ! grep -q '^Signed-off-by: ' "$msg"; then echo "commit-msg: missing sign-off (git commit -s)"; exit 1; fi
+if [ "$signed" = no ]; then echo "commit-msg: missing sign-off (git commit -s)"; exit 1; fi

@@ -9,6 +9,8 @@ export function siteLink(old: string): string {
   if (/^\/event\/[\w-]+$/.test(old)) return old.replace('/event/', '/climbs/');
   if (/^\/feedback\/[\w-]+$/.test(old) || old.startsWith('/my-registrations')) return '/account/climbs';
   if (/^\/admin\/climbs\/[\w-]+$/.test(old)) return old;
+  const task = /^\/(?:account\/|admin\/)?tasks(\?task=[\w-]+)?$/.exec(old); // older notices: /account/tasks
+  if (task) return `/admin/tasks${task[1] ?? ''}`;
   if (old.startsWith('/admin')) return '/admin/registrations';
   return '/account/climbs';
 }

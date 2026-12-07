@@ -1,11 +1,16 @@
 import { useEffect, useState, type FormEvent } from 'react';
 import AccountTabs from '../components/AccountTabs';
+import MyTasks from '../components/tasks/MyTasks';
 import PageHero from '../components/PageHero';
 import LeadershipCardPicker from '../components/LeadershipCardPicker';
+import MemberRecord from '../components/MemberRecord';
 import ProfilePhoto from '../components/ProfilePhoto';
 import SignInForm from '../components/SignInForm';
 import { EMPTY, LEVELS, MAX, TRIBES, missingEmergency, validate, type Details } from '../data/memberDetails';
+import type { MyClimb } from '../data/myClimbs';
+import type { Account } from '../services/auth';
 import { myDetails, saveMyDetails } from '../services/memberDetails';
+import { myRegistrations } from '../services/registrations';
 import { useAccount } from '../services/useAccount';
 
 type Text = Exclude<keyof Details, 'experienceLevel' | 'tribe' | 'medicalConditions'>;
@@ -24,6 +29,12 @@ function Choice({ id, label, value, options, onChange }: { id: string; label: st
       </select>
     </div>
   );
+}
+
+function Record({ account }: { account: Account }) {
+  const [rows, setRows] = useState<MyClimb[] | null>(null);
+  useEffect(() => { myRegistrations(account.uid).then(setRows, () => setRows([])); }, [account.uid]);
+  return <section className="register-section" aria-label="Your MMS record"><MemberRecord role={account.role} groups={account.groups ?? []} membership={account.membership} rows={rows} /></section>;
 }
 
 function Form({ uid, email, officer }: { uid: string; email: string; officer: boolean }) {
@@ -79,10 +90,6 @@ function Form({ uid, email, officer }: { uid: string; email: string; officer: bo
         </div>
       </fieldset>
       <fieldset className="register-section"><legend>MMS profile (optional)</legend>
-        <div className="editor-field">
-          <label htmlFor="d-batch">BMC batch</label>
-          <input id="d-batch" maxLength={MAX.batch} value={d.batch} onChange={(e) => set('batch')(e.target.value)} />
-        </div>
         <Choice id="d-tribe" label="Sportsfest tribe" value={d.tribe} options={TRIBES} onChange={set('tribe')} />
       </fieldset>
       {state.message && <p role={state.ok ? 'status' : 'alert'} className={state.ok ? 'form-saved' : 'field-error'}>{state.message}</p>}
@@ -95,11 +102,11 @@ function Form({ uid, email, officer }: { uid: string; email: string; officer: bo
 export default function MyDetailsPage() {
   const state = useAccount();
   let body = <p role="status">Checking your sign-in…</p>;
-  if (state.status === 'signedIn') body = <Form uid={state.account.uid} email={state.account.email} officer={(state.account.groups ?? []).length > 0} />;
+  if (state.status === 'signedIn') body = <><Record account={state.account} /><MyTasks account={state.account} /><Form uid={state.account.uid} email={state.account.email} officer={(state.account.groups ?? []).length > 0} /></>;
   else if (state.status !== 'loading') body = <><p>Sign in to edit your details.</p><SignInForm /></>;
   return (
     <>
-      <PageHero compact eyebrow="Account" title="My details" intro="Contact, emergency and health details, and your MMS profile." image="/images/page-open-climbs.webp" />
+      <PageHero compact eyebrow="Account" title="Profile" intro="Your photo, contact, emergency and health details, and your MMS profile." image="/images/page-open-climbs.webp" />
       <main><section className="section page-section"><div className="shell register-shell"><AccountTabs />{body}</div></section></main>
     </>
   );

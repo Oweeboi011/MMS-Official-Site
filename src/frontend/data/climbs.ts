@@ -1,5 +1,6 @@
 // `climbs` docs (old Open Climbs shape) → schedule rows. Rules: docs/guides/CONTEXT.md#climbs.
 import type { Doc } from '../lib/firestoreRest';
+import type { CalendarEvent } from '../lib/monthGrid';
 import { fromManilaDay, manilaDay, manilaYear } from '../lib/manila';
 import type { Difficulty, OpenClimb } from './content';
 
@@ -10,11 +11,16 @@ export interface ScheduleClimb extends OpenClimb {
   over: boolean;
   postponed?: boolean;
   rating?: string; // Philippine scale, e.g. "4/9"
+  poster?: string; // https image: climb page and calendar
   slotsLeft?: number; // maxParticipants − registrationCount (old app ClimbCard); the server waitlists past it
 }
 
 const str = (v: unknown) => (typeof v === 'string' ? v : '');
-const TYPES: Record<string, OpenClimb['type']> = { minor: 'Minor', major: 'Major', special: 'Special' };
+const TYPES: Record<string, OpenClimb['type']> = { minor: 'Minor', major: 'Major', special: 'Special', training: 'Training' };
+// Training climbs (BMCM) take MMS members only and list on the BMCM page, not Open Climbs.
+export const isTraining = (c: { type?: string }) => c.type === 'Training';
+// How a climb is described when shared or exported: training climbs never say guests are welcome.
+export const climbAudience = (c: { type?: string }) => (isTraining(c) ? 'MMS training climb (BMCM), members only' : 'MMS open climb, guests welcome');
 const monthFmt = new Intl.DateTimeFormat('en-US', { month: 'short', timeZone: 'Asia/Manila' });
 
 function toDate(v: unknown): Date | undefined {
@@ -81,6 +87,7 @@ export function mapClimb(d: Doc, now: Date): ScheduleClimb {
     type: TYPES[str(d.type).toLowerCase()] ?? 'Minor',
     status: str(d.status) === 'closed' ? 'Closed' : 'Open',
     slotsLeft: slotsOf(d),
+    poster: str(d.poster).startsWith('https://') ? str(d.poster) : undefined,
   };
 }
 
@@ -92,4 +99,13 @@ export function splitSchedule(climbs: ScheduleClimb[], year: number) {
     upcoming: climbs.filter((c) => !c.over).sort((a, b) => time(a) - time(b)),
     completed: climbs.filter((c) => c.over && c.start && manilaYear(c.start) === year).sort((a, b) => time(b) - time(a)),
   };
+}
+
+// Open and training climbs on the calendar: each dated climb is an event that links to its page (details and sign-up).
+export function climbEvents(climbs: ScheduleClimb[]): CalendarEvent[] {
+  return climbs.filter((c) => c.id && c.start).map((c) => ({
+    start: manilaDay(c.start as Date), end: c.end ? manilaDay(c.end) : undefined, title: c.title, kind: isTraining(c) ? 'Training' : 'Open Climb',
+    detail: c.location || undefined, details: [c.type, c.rating ? `${c.difficulty} (${c.rating})` : c.difficulty, c.postponed ? 'Postponed' : c.status].filter(Boolean).join(' \u00b7 '),
+    climbId: c.id, poster: c.poster,
+  }));
 }

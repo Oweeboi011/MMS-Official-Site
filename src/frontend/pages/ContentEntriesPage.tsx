@@ -1,14 +1,17 @@
 import { useCallback, useState } from 'react';
-import AccountTabs from '../components/AccountTabs';
 import ContentEntryForm from '../components/admin/ContentEntryForm';
 import DataTable from '../components/DataTable';
 import { useAdminList } from '../components/admin/useAdminList';
 import PageHero from '../components/PageHero';
 import SignInForm from '../components/SignInForm';
 import { STATUS_LABEL, entryActions, entrySummary, type Entry } from '../data/contentEntries';
+import { eventDraft, samplesLeft } from '../data/entryBlocks';
+import { PLANNED_EVENTS } from '../data/plannedEvents';
 import { CONTENT_PAGES, hasContentRights, isContentReviewer, rightsFor } from '../data/contentRights';
 import { ENTRY_LIMIT, loadEntries, removeEntry, reviewEntry, saveEntry } from '../services/contentEntries';
 import type { Account } from '../services/auth';
+import { forgetPublicData } from '../services/publicData';
+import { uploadPoster } from '../services/uploads';
 import { useAccount } from '../services/useAccount';
 
 const pageLabel = (page: string) => CONTENT_PAGES.find(([p]) => p === page)?.[1] ?? page;
@@ -33,25 +36,52 @@ function Row({ entry, account, busy, canReview, onEdit, run }: { entry: Entry; a
   );
 }
 
+// Reviewers turn the planned (sample) calendar into real entries in one go, so each event can be edited from its modal.
+function PublishPlanned({ account, rows, busy, run }: { account: Account; rows: Entry[]; busy: boolean; run: (a: () => Promise<void>) => Promise<boolean> }) {
+  const left = samplesLeft(PLANNED_EVENTS, rows.filter((e) => e.page === 'calendar').map((e) => ({ start: e.data.date ?? '', end: e.data.endDate, title: e.title })));
+  if (!left.length) return null;
+  const publishAll = async () => {
+    for (const event of left) await saveEntry(account, { ...eventDraft(event), status: 'published' }, true);
+    forgetPublicData();
+  };
+  return (
+    <p className="editor-actions">
+      <button type="button" className="btn" disabled={busy} onClick={() => void run(publishAll)}>Publish the {left.length} planned calendar events</button>
+      <span className="climb-muted">Makes each sample event a real entry you can edit.</span>
+    </p>
+  );
+}
+
+function ListNotes({ message, canReview, rows }: { message: string; canReview: boolean; rows: Entry[] }) {
+  const waiting = rows.filter((e) => e.status === 'pending').length;
+  return (
+    <>
+      {message && <p role="status">{message}</p>}
+      {canReview && <p className="climb-muted">{waiting === 0 ? 'Nothing is waiting for review.' : `${waiting} waiting for review.`}</p>}
+      {rows.length >= ENTRY_LIMIT && <p className="climb-notice" role="note">Showing the first {ENTRY_LIMIT} entries; some are not listed.</p>}
+    </>
+  );
+}
+
 function Entries({ account }: { account: Account }) {
   const person = { role: account.role, groups: account.groups ?? [] };
   const canReview = isContentReviewer(person);
   const load = useCallback(() => loadEntries(account, canReview), [account, canReview]);
   const { rows, message, busy, run } = useAdminList(load);
   const [editing, setEditing] = useState<Entry | 'new' | null>(null);
+  const open = editing;
+  const close = () => setEditing(null);
   if (!rows) return <p role="status">{message || 'Loading…'}</p>;
-  const waiting = rows.filter((e) => e.status === 'pending');
   return (
     <>
-      {editing ? (
-        <ContentEntryForm person={person} entry={editing === 'new' ? undefined : editing} busy={busy} onCancel={() => setEditing(null)}
+      {open ? (
+        <ContentEntryForm person={person} entry={open === 'new' ? undefined : open} busy={busy} onCancel={close} onUpload={(file) => uploadPoster(account.uid, file)}
           onSave={(input) => run(() => saveEntry(account, input, canReview))} />
       ) : (
         <p><button type="button" className="btn btn-primary" onClick={() => setEditing('new')}>New entry</button></p>
       )}
-      {message && <p role="status">{message}</p>}
-      {canReview && <p className="climb-muted">{waiting.length === 0 ? 'Nothing is waiting for review.' : `${waiting.length} waiting for review.`}</p>}
-      {rows.length >= ENTRY_LIMIT && <p className="climb-notice" role="note">Showing the first {ENTRY_LIMIT} entries; some are not listed.</p>}
+      {canReview && <PublishPlanned account={account} rows={rows} busy={busy} run={run} />}
+      <ListNotes message={message} canReview={canReview} rows={rows} />
       {rows.length === 0 ? <p>No entries yet.</p> : (
         <DataTable caption="Your page content entries" head={['Entry', 'Page', 'Status', 'Details', 'Actions']}>
           {rows.map((e) => <Row key={e.id} entry={e} account={account} busy={busy} canReview={canReview} onEdit={() => setEditing(e)} run={run} />)}
@@ -73,8 +103,8 @@ export default function ContentEntriesPage() {
   } else if (state.status !== 'loading') body = <><p>Sign in to submit page content.</p><SignInForm /></>;
   return (
     <>
-      <PageHero compact eyebrow="Account" title="Page content" intro="Submit and publish the data behind the public pages." image="/images/page-open-climbs.webp" />
-      <main><section className="section page-section"><div className="shell register-shell"><AccountTabs />{body}</div></section></main>
+      <PageHero compact eyebrow="Officers" title="Page content" intro="Submit and publish the data behind the public pages." image="/images/page-open-climbs.webp" />
+      <main><section className="section page-section"><div className="shell register-shell">{body}</div></section></main>
     </>
   );
 }

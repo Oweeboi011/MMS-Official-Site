@@ -1,6 +1,5 @@
 import { useEffect, useState } from 'react';
 import AccountGate from '../components/AccountGate';
-import AccountTabs from '../components/AccountTabs';
 import AdminStats from '../components/admin/AdminStats';
 import DataTable from '../components/DataTable';
 import PageHero from '../components/PageHero';
@@ -61,8 +60,8 @@ function Report() {
 export default function FinancePage() {
   return (
     <>
-      <PageHero compact eyebrow="Account" title="Financial report" intro="Money in and out per climb, for BOT, ExeCom and TCom." image="/images/page-surveys.webp" />
-      <main><section className="section page-section"><div className="shell register-shell"><AccountTabs />
+      <PageHero compact eyebrow="Officers" title="Financial report" intro="Money in and out per climb, for BOT, ExeCom and TCom." image="/images/page-surveys.webp" />
+      <main><section className="section page-section"><div className="shell register-shell">
         <AccountGate allow={canSeeFinance} what="the financial report" who="admins and BOT, ExeCom and TCom members">{() => <Report />}</AccountGate>
       </div></section></main>
     </>

@@ -1,5 +1,5 @@
-import type { Stat } from './content';
-import type { ContentBlock } from './subpages';
+import type { Stat } from './content.ts';
+import type { ContentBlock } from './subpages.ts';
 
 interface PageItem {
   title: string;
@@ -87,31 +87,6 @@ export const bmcPage: ProgramPageData = {
     title: 'Requirements',
     items: ['At least 18 years old (or with guardian consent)', 'Completed application form', 'Medical certificate', 'Signed waiver', 'Course fee (announced per batch)'],
   },
-  // BMC season calendar from the 2024 training season (metropolitanms.org).
-  blocks: [
-    {
-      type: 'table', eyebrow: 'Season calendar', title: 'A BMC season, week by week.',
-      intro: 'The 2024 season, as a guide to how each batch runs. Dates change every year.',
-      columns: ['Date', 'Activity'],
-      rows: [
-        ['Jan 20', 'Orientation'],
-        ['Jan 27–28', 'Basic Mountaineering Course for Members (BMCM)'],
-        ['Feb 3–4', 'First Aid & Basic Life Support · Indoor wall climb · Outdoor rappelling (batch 1) · MMS Kiddie Camp'],
-        ['Feb 17–18', 'Map reading, orienteering & team building'],
-        ['Mar 2–3', 'First minor climb & cookfest'],
-        ['Mar 16', 'MMS anniversary celebration'],
-        ['Mar 30–31', 'Second minor climb with night trek'],
-        ['Apr 13–14', 'First major climb'],
-        ['Apr 27–28', 'Outdoor rappelling (batch 2) · Rock climb'],
-        ['May 11–12', 'Second major climb'],
-        ['May 25–26', 'Sportsfest'],
-        ['Jun 8–9', 'Beachineering'],
-        ['Jun 22–23', 'Graduation'],
-        ['Jul–Dec', 'Open climb season'],
-        ['Dec 7', 'MMS Christmas party & oath taking'],
-      ],
-    },
-  ],
   cta: { title: 'Ready to start?', text: 'BMC batches open each season. Send us a message to reserve a slot in the next batch.', label: 'Ask about the next batch', href: '/#join' },
 };
 
@@ -134,7 +109,7 @@ export const openClimbsPage: ProgramPageData = {
       title: 'What to expect.',
       variant: 'steps',
       items: [
-        { title: 'Reserve a slot', description: 'Pick a climb below and message us to reserve your slot.' },
+        { title: 'Reserve a slot', description: 'Pick a climb from the schedule and message us to reserve your slot.' },
         { title: 'Pre-climb briefing', description: 'Get the itinerary, gear list, and requirements from your team leader.' },
         { title: 'Climb day', description: 'Hike with an MMS team leader, assistant team leader, and the group.' },
         { title: 'Stay connected', description: 'Enjoyed it? Join more climbs or start your path to membership.' },
@@ -210,5 +185,3 @@ export const sartPage: ProgramPageData = {
   cta: { title: 'Serve on SART.', text: 'SART is open to trained MMS members. Send us a message to learn about the next training cycle.', label: 'Ask about SART', href: '/#join' },
 };
 
-// Every program page (own route + layout); App and the search index both read this list.
-export const programPages: ProgramPageData[] = [bmcPage, openClimbsPage, outreachPage, sartPage];

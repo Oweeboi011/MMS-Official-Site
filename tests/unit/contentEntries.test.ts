@@ -44,4 +44,11 @@ describe('toEntry', () => {
     expect(e).toMatchObject({ id: 'e1', page: 'media', status: 'draft', data: { url: 'https://x.com', n: '' }, submittedBy: 'u1', updatedAt: 9 });
     expect(entrySummary(e)).toBe('https://x.com');
   });
+
+  it('accepts an https poster on a calendar entry and rejects others', () => {
+    expect(validateEntry('calendar', 'Climb', { date: '2026-12-05', poster: 'https://firebasestorage.googleapis.com/p.jpg' })).toBe('');
+    expect(validateEntry('calendar', 'Climb', { date: '2026-12-05', poster: 'x.org/p.jpg' })).toBe('Poster must start with https://');
+    expect(validateEntry('calendar', 'Climb', { date: '2026-12-05', poster: 'https://www.facebook.com/photo/?fbid=1' })).toMatch(/Facebook page, not an image/);
+    expect(validateEntry('calendar', 'Climb', { date: '2026-12-05', poster: 'https://scontent.fmnl4-1.fna.fbcdn.net/v/t39/p.jpg?oe=1' })).toMatch(/stop working/);
+  });
 });

@@ -2,7 +2,8 @@ import { useEffect, useState, useSyncExternalStore } from 'react';
 import { Link, useLocation } from 'react-router-dom';
 import { asset } from '../lib/asset';
 import { openNotifications } from '../lib/notificationsModal';
-import { readAdminHint, readSignedInHint, subscribeSignedInHint } from '../lib/signedInHint';
+import { readSignedInHint, subscribeSignedInHint } from '../lib/signedInHint';
+import AccountMenu from './AccountMenu';
 import { sectionPath, sitemap } from '../data/sitemap';
 import { useSiteSettings } from '../services/useSiteData';
 
@@ -28,13 +29,25 @@ function useActiveSection() {
   return sitemap.find((s) => pathname === `/${s.slug}` || pathname.startsWith(`/${s.slug}/`))?.slug ?? '';
 }
 
+// Notifications, Chats and the account menu (or Sign in), from the session hint.
+function AccountLinks({ pathname }: { pathname: string }) {
+  const signedIn = useSyncExternalStore(subscribeSignedInHint, readSignedInHint, () => false);
+  return (
+    <>
+    {signedIn && <button type="button" className="nav-search nav-account nav-bell" aria-label="Notifications" onClick={openNotifications}><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M18 8a6 6 0 0 0-12 0c0 7-3 9-3 9h18s-3-2-3-9" /><path d="M13.7 21a2 2 0 0 1-3.4 0" /></svg></button>}
+    {signedIn && <Link className="nav-search nav-account nav-bell nav-chat" to="/chat" aria-label="Chats" aria-current={pathname === '/chat' ? 'page' : undefined}><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M21 12a8 8 0 0 1-11.8 7L4 20.5 5.4 16A8 8 0 1 1 21 12z" /></svg></Link>}
+    {signedIn
+      ? <AccountMenu pathname={pathname} />
+      : <Link className="nav-search nav-account" to="/account/sign-in" aria-current={pathname === '/account/sign-in' ? 'page' : undefined}>Sign in</Link>}
+    </>
+  );
+}
+
 export default function Nav() {
   const active = useActiveSection();
   const { previewNotice } = useSiteSettings();
   const { pathname } = useLocation();
   const [scrolled, setScrolled] = useState(false);
-  const signedIn = useSyncExternalStore(subscribeSignedInHint, readSignedInHint, () => false);
-  const isAdmin = useSyncExternalStore(subscribeSignedInHint, readAdminHint, () => false);
 
   // The nav is fixed; it turns solid once the page scrolls past the hero's top edge.
   useEffect(() => {
@@ -63,9 +76,7 @@ export default function Nav() {
           ))}
         </ul>
         <Link className="nav-search" to="/search" aria-label="Search the site" aria-current={pathname === '/search' ? 'page' : undefined}>Search</Link>
-        {signedIn && <button type="button" className="nav-search nav-account nav-bell" aria-label="Notifications" onClick={openNotifications}><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M18 8a6 6 0 0 0-12 0c0 7-3 9-3 9h18s-3-2-3-9" /><path d="M13.7 21a2 2 0 0 1-3.4 0" /></svg></button>}
-        {isAdmin && <Link className="nav-search nav-account" to="/admin" aria-current={pathname.startsWith('/admin') ? 'page' : undefined}>Admin</Link>}
-        <Link className="nav-search nav-account" to={signedIn ? '/account/climbs' : '/account/sign-in'} aria-current={pathname.startsWith('/account') ? 'page' : undefined}>{signedIn ? 'My account' : 'Sign in'}</Link>
+        <AccountLinks pathname={pathname} />
       </div>
     </nav>
   );

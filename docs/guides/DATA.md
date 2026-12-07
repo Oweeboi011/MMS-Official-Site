@@ -16,7 +16,7 @@ What data exists and where. Today all site content is static TypeScript; live da
 | `content.ts` | home: officers, FAQs, climbs, announcements, surveys, videos, `previewNotice`, contact | by hand |
 | `glossary.ts` | MMS abbreviations (BMCM, AMC, LNT, SART…): tooltips + `/about/glossary` | by hand; officers confirm wording |
 | `credits.ts` | photo attributions | **generated** by `tools/fetch-images.mjs` |
-| `topMountains.ts` | Top 100 PH peaks | **generated**; trail classes need Climbs Committee review |
+| `topMountains.ts` | Top 100 PH peaks | fallback until `mountains` (Firestore) has peaks; its ratings show until a peak has its own ([ADR 0015](../adr/0015-MOUNTAINS-DATABASE.md)) |
 
 `ContentBlock` types: `text · stats · cards · steps · table · timeline · people · quotes · checklist`. New UI → new block type + render in `ContentBlocks.tsx`, not a one-off component.
 
@@ -46,14 +46,14 @@ Public read, admin write; replace the matching `content.ts` exports (kept as fal
 | `announcements` | `title` ≤ 200, `summary` ≤ 2000, `category` (Climbs, Training, Outreach, Club, SART), `publishedAt`, `published` (drafts admin-only), `updatedAt?` | `announcements` |
 | `officers` | `body` (execom, tcomm, bot), `role`, `name` ≤ 120, `order` (int), `current` (false = past, e.g. past presidents), `term?` ≤ 40, `photo?` (public copy of the officer's own photo, written by `syncOfficerPhoto` when they pick this card on My details as `memberDetails.leadershipCard`; file `officer-photos/{id}/…`, public read), `updatedAt?` | `officers`, Leadership page (`/about/leadership` blocks in `subpages.ts`) |
 | `committees` | `tag`, `title`, `headTitle` (Head, Commander…), `headName` (blank until named), `description` ≤ 1000, `order` | Committees page (`/about/committees`) |
-| `surveys` | `title`, `description`, `audience` (Members, Guests, Everyone), `status` (Open, Closed), `formUrl` (`https://…` or `#`), `closes?`, `updatedAt?` | `surveys` |
+| `surveys` | `title`, `description`, `audience` (Members, Guests, Everyone), `status` (Open, Closed), `formUrl?` (`https://…`; left out until the form exists), `closes?`, `updatedAt?` | `surveys` |
 | `siteSettings/site` (only doc id `site`) | contact, `socials` map (facebook, instagram, youtube, tiktok → `https://` only; `content.ts` and `Footer` use `NavLink[]`: the services layer (item 21, not built) must convert), `previewNotice`, motto, home copy (hero meta, ticker, journey, join steps), heritage stats, `photoAlbumsUrl` | `contactName`, `contactPhone`, `membershipEmail`, `socials`, `previewNotice`, `motto`, `heroMeta`, `tickerItems`, `journey`, `joinSteps`, `stats`, `photoAlbumsUrl` |
 | `inquiries` | `name`, `email`, `interest` (membership, climb, other), `message` 1–2000, `consent: true` (privacy notice), `phone?`, `createdAt` (server time); **guest create, admin-only read**; spam guard = App Check (item 21) | Google Form (L2) |
 | `reviews` | `climbTitle`, `name`, `rating` 1–5, `quote` ≤ 1000, `published`, `publishedAt`, `climbId?`, `feedbackId?`; drafts admin-only | new (L6), quoted from `feedback` with consent |
 | `faqs` | `q` ≤ 300, `a` ≤ 2000, `order` | `faqs` |
 | `glossary` | `term` ≤ 20, `name`, `about` ≤ 1000 | `glossary.ts` |
 | `media` | `kind` (video, photo, album), `title`, `url` (`https://` or `/images/`), `order`, `place?`, `poster?`, `credit?` | `videos`, `gallery`, album links |
-| `financeSummary/current` | `climbs[]` (`climbId`, `title`, `date`, `cancelled`, `people`, `expected`, `verified`, `inReview`, `refunds`, `expenses`, `outstanding`, `net` = verified − refunds − expenses), `totals`, `updatedAt`; written only by `refreshFinanceSummary`; read by admins, BOT, ExeCom, TCom. No names | `/account/finance` |
+| `financeSummary/current` | `climbs[]` (`climbId`, `title`, `date`, `cancelled`, `people`, `expected`, `verified`, `inReview`, `refunds`, `expenses`, `outstanding`, `net` = verified − refunds − expenses), `totals`, `updatedAt`; written only by `refreshFinanceSummary`; read by admins, BOT, ExeCom, TCom. No names | `/finance` |
 | `siteStats/public` | `accounts` (all sign-ups), `climbers` (distinct people on finished, non-cancelled climbs, no-shows out), `climbs` (non-cancelled), `climbsCompleted`, `updatedAt`; written only by `refreshSiteStats`. "Active members" waits on leads (item 14) | live counts on home |
 
 ### Every data export → where it lives (audit 2026-11-09)
@@ -67,7 +67,7 @@ Public read, admin write; replace the matching `content.ts` exports (kept as fal
 | `socials`, `contactName`, `contactPhone`, `membershipEmail`, `previewNotice`, `motto`, `heroMeta`, `tickerItems`, `journey`, `joinSteps`, `stats`, `photoAlbumsUrl` | `siteSettings/site` |
 | `passportStats` | derived per member from `registrations` (no collection) |
 | live counts | `siteStats/public` |
-| `mountains`, `topMountains`, `climbFinder`, `subpageContent`, program pages, `sitemap`, `legacyRedirects` | code (structured, reviewed; open item 24) |
+| `climbFinder`, `subpageContent`, program pages, `sitemap`, `legacyRedirects` | code (structured, reviewed; open item 24) |
 | `photoCredits`, `searchIndex` | generated from code |
 
 Personal data: [SECURITY](SECURITY.md#privacy-ra-10173).

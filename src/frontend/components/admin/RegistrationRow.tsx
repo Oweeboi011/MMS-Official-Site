@@ -45,9 +45,10 @@ function Notes({ reg, run, busy }: RowProps) {
 
 // One registrant: status, payments (verify / reject), documents, notes. Shared by a climb's list and the all-registrations search.
 export default function RegistrationRow(props: RowProps) {
-  const { reg, run, busy, showClimb } = props;
+  const { reg, run, busy, showClimb, select } = props;
   return (
     <tr>
+      {select && <td><input type="checkbox" aria-label={`Select ${reg.name}`} checked={select.checked} onChange={(e) => select.toggle(e.target.checked)} /></td>}
       <td>
         <strong>{reg.name}</strong>{reg.raw.addedByAdmin === true && <small> (walk-in)</small>}<br />
         <small>{[reg.memberType, reg.email, reg.mobile].filter(Boolean).join(' · ')}</small>

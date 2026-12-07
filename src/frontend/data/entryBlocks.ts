@@ -2,16 +2,17 @@
 import type { Doc } from '../lib/firestoreRest';
 import { FIELDS } from './contentEntries';
 import type { ContentPage } from './contentRights';
+import type { CalendarEvent } from '../lib/monthGrid';
 import type { ContentBlock } from './subpages';
 
-interface Item { title: string; data: Record<string, string> }
+interface Item { id?: string; title: string; data: Record<string, string> }
 interface Source { page: ContentPage; keep?: (item: Item) => boolean; build: (items: Item[]) => ContentBlock[] }
 
 const str = (v: unknown) => (typeof v === 'string' ? v : '');
 
 const toItem = (d: Doc): Item => {
   const raw = (d.data && typeof d.data === 'object' ? d.data : {}) as Doc;
-  return { title: str(d.title), data: Object.fromEntries(Object.entries(raw).map(([k, v]) => [k, str(v)])) };
+  return { id: str(d.id) || undefined, title: str(d.title), data: Object.fromEntries(Object.entries(raw).map(([k, v]) => [k, str(v)])) };
 };
 
 function optionLabel(page: ContentPage, key: string, value: string): string {
@@ -31,12 +32,20 @@ export function dateLabel(start: string, end = ''): string {
   return sameMonth ? `${day.format(from)}–${dayOnly.format(to)}` : `${day.format(from)} – ${day.format(to)}`;
 }
 
+const given = (v: string | undefined) => v || undefined;
+const https = (v: string | undefined) => (/^https:\/\//i.test(v ?? '') ? v : undefined);
+const toEvent = (i: Item): CalendarEvent => {
+  const d = i.data;
+  return {
+    start: d.date ?? '', end: given(d.endDate), title: i.title, kind: optionLabel('calendar', 'kind', d.kind ?? ''), detail: given(d.place),
+    details: given(d.details), url: https(d.url), poster: https(d.poster), course: given(d.course), activities: given(d.activities),
+    expectations: given(d.expectations), needs: given(d.needs), agenda: given(d.agenda), speakers: given(d.speakers), required: d.required === '1' || undefined, entryId: i.id, removed: d.removed === '1' || undefined,
+  };
+};
+
 const calendarBlocks = (items: Item[]): ContentBlock[] => [{
   type: 'calendar', eyebrow: 'Calendar', title: 'Calendar of activities.',
-  events: items.filter((i) => i.data.date).map((i) => ({
-    start: i.data.date ?? '', end: i.data.endDate || undefined, title: i.title,
-    kind: optionLabel('calendar', 'kind', i.data.kind ?? ''), detail: i.data.place || undefined, details: i.data.details || undefined, url: /^https:\/\//i.test(i.data.url ?? '') ? i.data.url : undefined,
-  })),
+  events: items.filter((i) => i.data.date).map(toEvent),
 }];
 
 const mediaCards = (eyebrow: string, title: string) => (items: Item[]): ContentBlock[] => [{
@@ -73,10 +82,58 @@ const SOURCES: Record<string, Source> = {
 
 export const entryPageOf = (path: string): ContentPage | null => SOURCES[path]?.page ?? null;
 
+const updatedFmt = new Intl.DateTimeFormat('en-US', { month: 'short', day: 'numeric', year: 'numeric', timeZone: 'Asia/Manila' });
+
+// Newest publish (updatedAt) among the entries, so readers can tell fresh from stale (#455).
+function updatedLabel(docs: Doc[]) {
+  const latest = Math.max(0, ...docs.map((d) => (d.updatedAt instanceof Date ? d.updatedAt.getTime() : 0)));
+  return latest ? `Updated ${updatedFmt.format(latest)}` : undefined;
+}
+
 // Blocks for one page from its published entries; empty when none apply (the page keeps its sample blocks).
 export function entryBlocks(path: string, docs: Doc[]): ContentBlock[] {
   const source = SOURCES[path];
   if (!source) return [];
-  const items = docs.map(toItem).filter((i) => i.title && (source.keep?.(i) ?? true));
-  return items.length ? source.build(items) : [];
+  const shown = docs.map((d) => [d, toItem(d)] as const).filter(([, i]) => i.title && (source.keep?.(i) ?? true));
+  if (!shown.length) return [];
+  const [first, ...rest] = source.build(shown.map(([, i]) => i));
+  const updated = updatedLabel(shown.map(([d]) => d)); // only this page's entries: pages share an entry page
+  return first ? [{ ...first, ...(updated && { updated }) }, ...rest] : [];
+}
+
+// "Edit event" on a sample event: a new calendar entry filled in from it. Only known fields, cut to their limits.
+export type EventLike = { start: string; end?: string; title: string; kind?: string; detail?: string; details?: string; url?: string; poster?: string; course?: string; activities?: string; expectations?: string; needs?: string; agenda?: string; speakers?: string; required?: boolean };
+const KIND_KEY: Record<string, string> = { climb: 'climb', 'open climb': 'climb', training: 'training', organization: 'event', outreach: 'outreach', conservation: 'conservation', special: 'special' };
+
+export function eventDraft(e: EventLike): { page: 'calendar'; title: string; data: Record<string, string> } {
+  const given: Record<string, string | undefined> = { date: e.start, endDate: e.end, place: e.detail, kind: KIND_KEY[(e.kind ?? '').toLowerCase()], details: e.details, url: e.url, poster: e.poster, course: e.course, activities: e.activities, expectations: e.expectations, needs: e.needs, agenda: e.agenda, speakers: e.speakers, required: e.required ? '1' : undefined };
+  const data: Record<string, string> = {};
+  for (const f of FIELDS.calendar) {
+    const v = given[f.key];
+    if (v && (f.type !== 'records' || v.length <= f.max)) data[f.key] = v.slice(0, f.max); // cut JSON is no JSON
+  }
+  return { page: 'calendar', title: e.title.slice(0, 200), data };
+}
+
+const name = (t: string) => t.trim().toLowerCase();
+const sameEvent = (a: EventLike, b: EventLike) => name(a.title) === name(b.title) || (a.start === b.start && (a.end ?? '') === (b.end ?? ''));
+// Sample events no real entry stands for yet (same title, or same dates).
+export const samplesLeft = <T extends EventLike>(samples: T[], real: EventLike[]): T[] => samples.filter((s) => !real.some((e) => sameEvent(e, s)));
+
+// The calendar keeps the planned schedule: a published event takes the place of the sample it was made from
+// (same title, or same dates); the other sample events stay. A removed event still hides its sample.
+export function withSampleEvents(live: ContentBlock[], samples: ContentBlock[] | undefined): ContentBlock[] {
+  const real = live.find((b) => b.type === 'calendar');
+  const sample = samples?.find((b) => b.type === 'calendar');
+  if (real?.type !== 'calendar') return live;
+  const shown = real.events.filter((e) => !e.removed);
+  if (sample?.type !== 'calendar' || !samples) return live.map((b) => (b === real ? { ...real, events: shown } : b));
+  const events = [...samplesLeft(sample.events, real.events), ...shown].sort((a, b) => a.start.localeCompare(b.start));
+  return samples.map((b) => (b === sample ? { ...sample, events, ...(real.updated && { updated: real.updated }) } : b));
+}
+
+// The calendar with the Open Climbs schedule: a climb takes the place of a calendar event with its title or dates.
+export function withClimbEvents(events: CalendarEvent[], climbs: CalendarEvent[]): CalendarEvent[] {
+  if (!climbs.length) return events;
+  return [...samplesLeft(events, climbs), ...climbs].sort((a, b) => a.start.localeCompare(b.start));
 }

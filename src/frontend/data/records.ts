@@ -2,7 +2,8 @@
 export interface Column {
   key: string;
   label: string;
-  kind?: 'text' | 'bool' | 'link' | 'select';
+  kind?: 'text' | 'bool' | 'link' | 'select' | 'account'; // account: a site account's uid (admin picker)
+  fills?: string; // account: picking one also sets this column to the account's name
   required?: boolean;
   max?: number;
   options?: readonly string[];
