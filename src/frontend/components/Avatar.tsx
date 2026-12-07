@@ -1,17 +1,18 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useState, useSyncExternalStore } from 'react';
 import Initials from './Initials';
-import { readSignedInHint } from '../lib/signedInHint';
+import { readSignedInHint, subscribeSignedInHint } from '../lib/signedInHint';
 
 // The person's shared photo, loaded only for signed-in viewers (the rules need an account).
 function usePhoto(uid: string, on: boolean): string {
-  const [url, setUrl] = useState('');
+  const [found, setFound] = useState({ uid: '', url: '' });
+  const signedIn = useSyncExternalStore(subscribeSignedInHint, readSignedInHint, () => false);
   useEffect(() => {
-    if (!on || !uid || !readSignedInHint()) return undefined;
+    if (!on || !uid || !signedIn) return undefined;
     let live = true;
-    import('../services/memberPhotos').then((m) => m.memberPhotoUrl(uid)).then((u) => { if (live) setUrl(u); }, () => undefined);
+    import('../services/memberPhotos').then((m) => m.memberPhotoUrl(uid)).then((u) => { if (live) setFound({ uid, url: u }); }, () => undefined);
     return () => { live = false; };
-  }, [uid, on]);
-  return url;
+  }, [uid, on, signedIn]);
+  return on && signedIn && found.uid === uid ? found.url : ''; // a reused avatar never shows the previous person's photo
 }
 
 // A person's photo when they shared one; otherwise initials on a colour picked from their id, the same everywhere.
