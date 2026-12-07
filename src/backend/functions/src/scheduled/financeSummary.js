@@ -1,5 +1,7 @@
 import * as logger from "firebase-functions/logger";
+import { onCall } from "firebase-functions/v2/https";
 import { onSchedule } from "firebase-functions/v2/scheduler";
+import { requireAdmin } from "../callables/users.js";
 import { FieldValue } from "firebase-admin/firestore";
 import { db } from "../shared/admin.js";
 import { isClimbCancelled } from "../shared/climbStatus.js";
@@ -17,14 +19,18 @@ export function summarizeFinance(climbs, regs, expenses) {
     if (!rows.has(id)) {
       const c = climbs.get(id);
       rows.set(id, { climbId: id, title: String(c?.title ?? "Unknown climb"), date: dateOf(c), cancelled: c ? isClimbCancelled(c) : false,
-        people: 0, expected: 0, verified: 0, inReview: 0, refunds: 0, expenses: 0 });
+        people: 0, expected: 0, verified: 0, inReview: 0, refunds: 0, expenses: 0, donations: 0 });
     }
     return rows.get(id);
   };
   for (const r of regs) {
     if (!r.climbId) continue;
     const x = row(r.climbId);
-    if (LIVE.has(r.status)) { x.people += 1; x.expected += getExpectedTotal(r, climbs.get(r.climbId)); }
+    if (LIVE.has(r.status)) {
+      x.people += 1;
+      x.expected += getExpectedTotal(r, climbs.get(r.climbId));
+      x.donations += Number(r.donation?.cashPledge) || 0; // for the drive's beneficiary, not club money
+    }
     x.verified += paid(r, "verified");
     x.inReview += paid(r, "submitted");
     x.refunds += getRefundedTotal(r);
@@ -33,7 +39,7 @@ export function summarizeFinance(climbs, regs, expenses) {
   const list = [...rows.values()]
     .map((x) => ({ ...x, outstanding: Math.max(x.expected - x.verified, 0), net: x.verified - x.refunds - x.expenses }))
     .sort((a, b) => b.date.localeCompare(a.date));
-  const totals = Object.fromEntries(["expected", "verified", "inReview", "refunds", "expenses", "outstanding", "net"].map((k) => [k, list.reduce((s, x) => s + x[k], 0)]));
+  const totals = Object.fromEntries(["expected", "verified", "inReview", "refunds", "expenses", "outstanding", "net", "donations"].map((k) => [k, list.reduce((s, x) => s + x[k], 0)]));
   return { climbs: list, totals };
 }
 
@@ -51,11 +57,17 @@ async function computeFinance(firestore) {
   );
 }
 
-export const refreshFinanceSummary = onSchedule(
-  { schedule: "every day 03:15", timeZone: "Asia/Manila" },
-  async () => {
-    const summary = await computeFinance(db);
-    await db.doc("financeSummary/current").set({ ...summary, updatedAt: FieldValue.serverTimestamp() });
-    logger.info("financeSummary refreshed", { climbs: summary.climbs.length });
-  },
-);
+async function refresh() {
+  const summary = await computeFinance(db);
+  await db.doc("financeSummary/current").set({ ...summary, updatedAt: FieldValue.serverTimestamp() });
+  logger.info("financeSummary refreshed", { climbs: summary.climbs.length });
+}
+
+export const refreshFinanceSummary = onSchedule({ schedule: "every day 03:15", timeZone: "Asia/Manila" }, refresh);
+
+// Admins refresh on demand (one full read of registrations), e.g. right after verifying payments.
+export const refreshFinanceNow = onCall(async (request) => {
+  await requireAdmin(request.auth?.uid);
+  await refresh();
+  return { ok: true };
+});

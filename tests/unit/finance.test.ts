@@ -1,6 +1,6 @@
 import { canSeeFinance, financeFlags, financeYears, toFinance, totalsOf } from '../../src/frontend/data/finance';
 
-const row = { climbId: 'c1', title: 'Pulag', date: '2026-12-05', cancelled: false, people: 2, expected: 2000, verified: 1500, inReview: 0, refunds: 0, expenses: 0, outstanding: 500, net: 1500 };
+const row = { climbId: 'c1', title: 'Pulag', date: '2026-12-05', cancelled: false, people: 2, expected: 2000, verified: 1500, inReview: 0, refunds: 0, expenses: 0, outstanding: 500, net: 1500, donations: 0 };
 
 describe('finance report', () => {
   it('is for admins, BOT, ExeCom and TCom only', () => {
