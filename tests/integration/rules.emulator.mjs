@@ -501,6 +501,8 @@ await no("Leadership card id is bounded", () => m1().doc("memberDetails/m1").set
 const card = { body: "execom", role: "President", name: "Ana", order: 1, current: true };
 await ok("Leadership card keeps its published photo on an admin save", () => admin().doc("officers/o1").set({ ...card, photo: "https://firebasestorage.googleapis.com/v0/b/b/o/officer-photos%2Fo1%2F1?alt=media" }));
 await no("Leadership card photo must be a safe link", () => admin().doc("officers/o1").set({ ...card, photo: "javascript:alert(1)" }));
+await no("nobody reads Leadership photo owners", () => admin().doc("officerPhotoOwners/o1").get());
+await no("nobody writes Leadership photo owners", () => as("exec1").doc("officerPhotoOwners/o1").set({ uid: "exec1" }));
 await ok("admin reads the finance summary", () => admin().doc("financeSummary/current").get());
 await no("guest account cannot read the finance summary", () => m2().doc("financeSummary/current").get());
 await no("visitor cannot read the finance summary", () => anon().doc("financeSummary/current").get());
