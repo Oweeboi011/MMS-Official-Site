@@ -231,3 +231,4 @@ footer { padding: 44px 0 95px; color: rgba(255,255,255,.72); background: #09121b
 @media (min-width: 1050px) {
   .steps { grid-template-columns: repeat(4, 1fr); }
 }
+.officer .board-avatar.is-large { display: inline-grid; width: 72px; height: 72px; margin-bottom: 10px; color: #fff; font-size: 1.3rem; letter-spacing: 0; text-transform: none; }

@@ -1,5 +1,5 @@
-import { useEffect, useState, type CSSProperties } from 'react';
-import { hueOf, initials } from '../data/taskBoard';
+import { useEffect, useState } from 'react';
+import Initials from './Initials';
 import { readSignedInHint } from '../lib/signedInHint';
 
 // The person's shared photo, loaded only for signed-in viewers (the rules need an account).
@@ -18,7 +18,6 @@ function usePhoto(uid: string, on: boolean): string {
 // `photo`: false for things that aren't people (a chat room).
 export default function Avatar({ uid, name, size, photo = true }: { uid: string; name: string; size?: 'large'; photo?: boolean }) {
   const url = usePhoto(uid, photo);
-  const cls = size ? 'board-avatar is-large' : 'board-avatar';
-  if (url) return <img className={`${cls} has-photo`} src={url} alt="" aria-hidden="true" />;
-  return <span className={cls} style={{ '--hue': hueOf(uid || name) } as CSSProperties} aria-hidden="true">{initials(name)}</span>;
+  if (url) return <img className={size ? 'board-avatar is-large has-photo' : 'board-avatar has-photo'} src={url} alt="" aria-hidden="true" />;
+  return <Initials id={uid} name={name} size={size} />;
 }

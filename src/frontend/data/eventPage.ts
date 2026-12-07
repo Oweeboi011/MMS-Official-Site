@@ -33,7 +33,7 @@ function programBlocks(e: CalendarEvent): ContentBlock[] {
   }
   if (speakers.length) {
     const note = (r: Record<string, unknown>) => cell(r, 'org') || (cell(r, 'uid') ? 'MMS member' : undefined);
-    blocks.push({ type: 'people', eyebrow: 'Speakers', title: 'Speakers and topics.', items: speakers.map((r) => ({ role: cell(r, 'topic') || 'Speaker', name: cell(r, 'name'), note: note(r) })) });
+    blocks.push({ type: 'people', eyebrow: 'Speakers', title: 'Speakers and topics.', items: speakers.map((r) => ({ role: cell(r, 'topic') || 'Speaker', name: cell(r, 'name'), note: note(r), uid: cell(r, 'uid') || undefined })) });
   }
   return blocks;
 }

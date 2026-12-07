@@ -62,4 +62,13 @@ describe('ContentBlocks', () => {
     expect(screen.getAllByRole('row')).toHaveLength(rows.length + 2);
     expect(screen.queryByRole('navigation', { name: 'Table pages' })).not.toBeInTheDocument();
   });
+
+  it('gives each person a face: their photo, else initials', async () => {
+    const { container } = render(<ContentBlocks blocks={[{ type: 'people', items: [
+      { role: 'President', name: 'Ana Cruz', photo: 'ana.jpg' }, { role: 'Speaker', name: 'Ben Reyes', uid: 'ben' }, { role: 'Trustee', name: 'Cy Lim' },
+    ] }]} />);
+    expect(container.querySelector('.officer-photo')).toBeInTheDocument();
+    expect(await screen.findByText('BR')).toHaveClass('board-avatar');
+    expect(screen.getByText('CL')).toHaveClass('is-large');
+  });
 });
