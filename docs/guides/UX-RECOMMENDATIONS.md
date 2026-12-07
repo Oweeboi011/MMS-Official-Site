@@ -17,7 +17,7 @@ Status: **Proposed** unless marked **Done**. Grouped by area; within a group, hi
 7. Share button on a card: native share sheet on phones, copy link elsewhere.
 8. Show the event's meeting point and time, not only the date.
 9. Mark events that are full, waitlisted or closed right on the card.
-10. Past events collapse into "Earlier this year", newest first, with photos when there are any.
+10. **Done:** finished activities collapse behind "Show N earlier activities". Next: group them by year, with photos when there are any.
 
 ## Task board
 

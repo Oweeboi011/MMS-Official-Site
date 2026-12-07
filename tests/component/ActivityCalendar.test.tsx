@@ -37,14 +37,27 @@ describe('ActivityCalendar', () => {
     expect(screen.getByText('No activities on this day.')).toBeInTheDocument();
   });
 
-  it('shows the timeline in date order, with finished ones marked and the next one flagged', () => {
+  const timelineOf = () => screen.getByRole('heading', { name: 'Timeline' }).nextElementSibling as HTMLElement;
+
+  it('lists upcoming activities first and flags the next one, with earlier ones behind a toggle', () => {
     render(<ActivityCalendar events={events} />);
-    const timeline = screen.getByRole('heading', { name: 'Timeline' }).nextElementSibling as HTMLElement;
-    const items = within(timeline).getAllByRole('listitem');
-    expect(items.map((li) => li.querySelector('strong')?.textContent)).toEqual(['Mt. Marami open climb', 'Wilderness First Aid', 'Mt. Kinabalu']);
-    expect(within(items[0]).getByText('Done')).toBeInTheDocument();
-    expect(within(items[1]).getByText('Next up')).toBeInTheDocument();
-    expect(within(items[2]).queryByText('Next up')).toBeNull();
+    const timeline = timelineOf();
+    const titles = () => within(timeline).getAllByRole('listitem').map((li) => li.querySelector('strong')?.textContent);
+    expect(titles()).toEqual(['Wilderness First Aid', 'Mt. Kinabalu']);
+    expect(within(within(timeline).getAllByRole('listitem')[0]).getByText('Next up')).toBeInTheDocument();
+    const toggle = within(timeline).getByRole('button', { name: 'Show 1 earlier activity' });
+    expect(toggle).toHaveAttribute('aria-expanded', 'false');
+    fireEvent.click(toggle);
+    expect(titles()).toEqual(['Mt. Marami open climb', 'Wilderness First Aid', 'Mt. Kinabalu']);
+    expect(within(within(timeline).getAllByRole('listitem')[0]).getByText('Done')).toBeInTheDocument();
+    expect(within(timeline).getByRole('button', { name: 'Hide earlier activities' })).toHaveAttribute('aria-expanded', 'true');
+  });
+
+  it('shows everything, with no toggle, when nothing is upcoming', () => {
+    vi.setSystemTime(new Date('2027-01-05T04:00:00Z'));
+    render(<ActivityCalendar events={events} />);
+    expect(within(timelineOf()).getAllByRole('listitem')).toHaveLength(3);
+    expect(within(timelineOf()).queryByRole('button', { name: /earlier/ })).toBeNull();
   });
 
   it('opens details with contact and actions from a calendar chip', () => {
@@ -62,8 +75,7 @@ describe('ActivityCalendar', () => {
 
   it('opens details from a timeline title', () => {
     render(<ActivityCalendar events={events} />);
-    const timeline = screen.getByRole('heading', { name: 'Timeline' }).nextElementSibling as HTMLElement;
-    fireEvent.click(within(timeline).getByRole('button', { name: 'Mt. Kinabalu' }));
+    fireEvent.click(within(timelineOf()).getByRole('button', { name: 'Mt. Kinabalu' }));
     expect(screen.getByRole('dialog', { hidden: true })).toHaveAccessibleName('Mt. Kinabalu');
   });
 });

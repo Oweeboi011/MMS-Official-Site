@@ -54,7 +54,7 @@ test('an ExeCom member adds, changes and views a task, and the signed-in page pa
   await signIn(page, email);
   await page.getByRole('button', { name: 'New task' }).click();
   await page.getByLabel('Title *').fill('Book the venue');
-  await page.getByLabel('Owner').selectOption({ label: 'execom' });
+  await page.locator('#tk-owner').selectOption({ label: 'execom' }); // the board filter has an Owner label too
   await page.getByLabel('Start').fill(manilaDay(0));
   await page.getByLabel('Due').fill(manilaDay(3));
   await page.getByRole('button', { name: 'Add item' }).click();

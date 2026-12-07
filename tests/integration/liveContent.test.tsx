@@ -42,6 +42,7 @@ describe('pages read site content from Firestore', () => {
 
   it('keeps the sample calendar while nothing is published', async () => {
     renderAt('/activities/calendar');
+    fireEvent.click(await screen.findByRole('button', { name: /^Show \d+ earlier/ })); // the sample's older activities sit behind the toggle
     expect((await screen.findAllByText('Mt. Marami open climb')).length).toBeGreaterThan(0); // sample while nothing is published
   });
 
