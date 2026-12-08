@@ -3,6 +3,7 @@ import type { CSSProperties } from 'react';
 import { Link } from 'react-router-dom';
 import { asset } from '../lib/asset';
 import { sectionPath, subpagePath, type SiteSection } from '../data/sitemap';
+import { useSectionHeading } from '../services/useSiteData';
 import GlossaryText from './GlossaryText';
 
 interface Props {
@@ -15,6 +16,7 @@ interface Props {
 
 // A top-level section on the home page (target of the top nav): one card per subpage.
 export default function HomeSection({ section, limit, banner = true }: Props) {
+  const h = useSectionHeading(section);
   const pages = limit ? section.pages.slice(0, limit) : section.pages;
   return (
     <section className="section home-section" id={section.slug} style={accentVars(section.accent) as CSSProperties}>
@@ -23,11 +25,11 @@ export default function HomeSection({ section, limit, banner = true }: Props) {
           <>
             <div className="home-section-banner" style={{ backgroundImage: `url("${asset(section.image)}")` }}>
               <div>
-                <div className="eyebrow">{section.label}</div>
-                <h2>{section.heading}</h2>
+                <div className="eyebrow">{h.eyebrow}</div>
+                <h2>{h.title}</h2>
               </div>
             </div>
-            <p className="home-section-intro">{section.intro}</p>
+            {h.intro && <p className="home-section-intro">{h.intro}</p>}
           </>
         )}
         <div className="section-grid">

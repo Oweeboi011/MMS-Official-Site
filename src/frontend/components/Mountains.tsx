@@ -1,3 +1,4 @@
+import SectionHead from './SectionHead';
 import { Link } from 'react-router-dom';
 import { asset } from '../lib/asset';
 import { mountains } from '../data/content';
@@ -6,10 +7,7 @@ export default function Mountains() {
   return (
     <section className="section" id="mountains">
       <div className="shell">
-        <div className="section-head">
-          <div><div className="eyebrow" style={{ color: 'var(--red-ink)' }}>Mountain explorer</div><h2>Choose your next horizon.</h2></div>
-          <p>Swipe on mobile to browse Philippine mountain destinations.</p>
-        </div>
+        <SectionHead block="mountains" color="var(--red-ink)" />
         <div className="mountain-row">
           {mountains.map((m) => (
             <article className="mountain-card" key={m.name}>

@@ -1,19 +1,19 @@
+import { Fragment } from 'react';
 import { Link } from 'react-router-dom';
-import { useSiteSettings } from '../services/useSiteData';
+import { titleLines } from '../data/headings';
+import { useHeading, useSiteSettings } from '../services/useSiteData';
 import GlossaryText from './GlossaryText';
 
 export default function Hero() {
   const { heroMeta } = useSiteSettings();
+  const h = useHeading('hero');
   return (
     <header className="hero" id="home">
 
       <div className="shell hero-content">
-        <div className="eyebrow">Metropolitan Mountaineering Society</div>
-        <h1>Your first<br />summit starts here.</h1>
-        <p className="hero-copy">
-          Join our hikes. MMS open climbs welcome first-timers and seasoned hikers alike: train with us, climb
-          safely, and find your trail family.
-        </p>
+        {h.eyebrow && <div className="eyebrow">{h.eyebrow}</div>}
+        <h1>{titleLines(h.title).map((line, i) => <Fragment key={line}>{i > 0 && <br />}{line}</Fragment>)}</h1>
+        {h.intro && <p className="hero-copy">{h.intro}</p>}
         <div className="hero-actions">
           <Link className="btn btn-primary" to="/activities/open-climbs">Join an open climb <span aria-hidden="true">→</span></Link>
           <Link className="btn btn-ghost" to="/membership/join">Become a member</Link>
