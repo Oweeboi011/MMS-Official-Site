@@ -1,4 +1,5 @@
 // Admin editor fields per site collection. Mirrors src/backend/firebase/firestore.rules (rules are the real check).
+import { HEADING_BLOCKS } from './headings';
 import { flatCodec, groupedCodec, rowsFromForm, rowsProblem, rowsToForm, type Column, type RecordsCodec } from './records';
 
 type FieldKind = 'text' | 'longText' | 'lines' | 'records' | 'int' | 'bool' | 'select' | 'date' | 'link' | 'account';
@@ -72,6 +73,13 @@ const stepColumns: Column[] = [
   { key: 'tag', label: 'Tag (e.g. 01 / TRAIN)', required: true, max: 30 },
   { key: 'title', label: 'Title', required: true, max: 80 },
   { key: 'description', label: 'Description', required: true, max: 200 },
+];
+
+const headingColumns: Column[] = [
+  { key: 'block', label: 'Block or section', kind: 'select', required: true, options: HEADING_BLOCKS },
+  { key: 'eyebrow', label: 'Small label above', max: 60 },
+  { key: 'title', label: 'Title (" / " starts a new line on Home: top)', max: 120 },
+  { key: 'intro', label: 'Intro text', max: 600 },
 ];
 
 const sectionColumns: Column[] = [
@@ -191,6 +199,7 @@ export const siteCollections: CollectionSpec[] = [
       { key: 'tickerItems', label: 'Home scrolling banner (one phrase per line)', kind: 'lines', max: 80 },
       { key: 'joinSteps', label: 'How to join steps (up to 6)', kind: 'records', columns: stepColumns, codec: flatCodec(stepColumns) },
       { key: 'journey', label: 'MMS journey cards (up to 4)', kind: 'records', columns: stepColumns, codec: flatCodec(stepColumns) },
+      { key: 'headings', label: 'Headings (home blocks and section pages)', kind: 'records', columns: headingColumns, codec: flatCodec(headingColumns), hint: 'One row per block. A part left blank keeps the current text.' },
     ],
   },
   {
