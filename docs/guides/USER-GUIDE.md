@@ -40,6 +40,8 @@ Old Google Sites links redirect to the matching new page. **Search** (top right)
 
 ## Getting content changed
 
+Most pages officers fill in themselves under **Page content** (`/content`); a page shows sample text until its first entry is published (`/admin/sitemap` lists which). **About MMS** entries pick the page: Our Story, Mission, History, Conservation or Volunteer. **Media** type **Archive item** fills Archives; **Calendar** type **Special** also lists on Special events. For anything else:
+
 1. Send the change to the site maintainer (Owee) with the **source** (officer list, fee memo, approved announcement).
 2. Maintainer edits, checks, deploys. Live in minutes.
 3. Never send passwords or IDs by chat/email.
