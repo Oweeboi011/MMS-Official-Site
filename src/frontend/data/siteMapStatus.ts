@@ -37,6 +37,7 @@ const RULES: Record<string, Rule> = {
   '/membership/benefits': (f) => needs(has(f, 'entries:membership'), sample('No membership entries published: sample benefits and fees are shown.', SUBMIT)),
   '/about/mission': (f) => needs(has(f, 'entries:about'), sample('No mission text published: the sample mission is shown.', SUBMIT)),
   '/about/our-story': (f) => needs(has(f, 'entries:about'), sample('No story text published: the sample story is shown.', SUBMIT)),
+  '/community/members': (f) => needs(has(f, 'entries:about'), sample('No members text published: sample figures and names are shown.', SUBMIT)),
   '/community/conservation': (f) => needs(has(f, 'entries:about'), sample('No conservation text published: sample programs and figures are shown.', SUBMIT)),
   '/community/volunteer': (f) => needs(has(f, 'entries:about'), sample('No volunteer text published: sample roles are shown.', SUBMIT)),
   '/activities/special-events': (f) => needs(has(f, 'entries:calendar'), sample('No special events published: sample traditions are shown.', SUBMIT)),

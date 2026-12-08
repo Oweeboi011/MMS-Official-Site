@@ -86,6 +86,7 @@ const SOURCES: Record<string, Source> = {
   '/about/our-story': { page: 'about', keep: sectionIn('story'), build: textBlocks('about') },
   '/about/mission': { page: 'about', keep: sectionIn('mission'), build: textBlocks('about') },
   '/about/history': { page: 'about', keep: sectionIn('history'), build: textBlocks('about') },
+  '/community/members': { page: 'about', keep: sectionIn('members'), build: textBlocks('about') },
   '/community/conservation': { page: 'about', keep: sectionIn('conservation'), build: textBlocks('about') },
   '/community/volunteer': { page: 'about', keep: sectionIn('volunteer'), build: textBlocks('about') },
   '/membership/join': { page: 'membership', keep: sectionIn('requirements', 'steps'), build: textBlocks('membership') },
