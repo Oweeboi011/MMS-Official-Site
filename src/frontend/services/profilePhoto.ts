@@ -20,21 +20,21 @@ export async function myPhoto(uid: string): Promise<MyPhoto> {
   return { url: await getDownloadURL(shared ? memberPhotoRef(uid) : privateRef(uid)), shared };
 }
 
-// Officers only (UI): the Leadership card that shows your photo publicly. '' = none. syncOfficerPhoto publishes it.
-export async function myLeadershipCard(uid: string): Promise<string> {
-  return String((await getDoc(detailsDoc(uid))).data()?.leadershipCard ?? '');
+// Consent to show your photo on public pages where an admin linked your account (Leadership). syncPublicPhoto acts on it.
+export async function myPublicPhoto(uid: string): Promise<boolean> {
+  return (await getDoc(detailsDoc(uid))).data()?.publicPhoto === true;
 }
 
-export async function setLeadershipCard(uid: string, card: string): Promise<void> {
+export async function setPublicPhoto(uid: string, on: boolean): Promise<void> {
   if (!writesEnabled) throw new Error(readOnlyMessage);
-  await setDoc(detailsDoc(uid), { leadershipCard: card || deleteField(), updatedAt: serverTimestamp() }, { merge: true });
+  await setDoc(detailsDoc(uid), { publicPhoto: on || deleteField(), updatedAt: serverTimestamp() }, { merge: true });
 }
 
 export async function savePhoto(uid: string, original: File): Promise<MyPhoto> {
   if (!writesEnabled) throw new Error(readOnlyMessage);
   const file = await compressImage(original);
   const snap = await uploadBytes(memberPhotoRef(uid), file, { contentType: file.type || undefined });
-  await setDoc(detailsDoc(uid), { hasPhoto: true, photoShared: true, updatedAt: serverTimestamp() }, { merge: true });
+  await setDoc(detailsDoc(uid), { hasPhoto: true, photoShared: true, photoAt: serverTimestamp(), updatedAt: serverTimestamp() }, { merge: true });
   await deleteObject(privateRef(uid)).catch(() => undefined); // the old private copy, if any
   forgetMemberPhoto(uid);
   return { url: await getDownloadURL(snap.ref), shared: true };
@@ -43,6 +43,6 @@ export async function savePhoto(uid: string, original: File): Promise<MyPhoto> {
 export async function removePhoto(uid: string): Promise<void> {
   if (!writesEnabled) throw new Error(readOnlyMessage);
   await Promise.all([deleteObject(memberPhotoRef(uid)).catch(() => undefined), deleteObject(privateRef(uid)).catch(() => undefined)]);
-  await setDoc(detailsDoc(uid), { hasPhoto: deleteField(), photoShared: deleteField(), updatedAt: serverTimestamp() }, { merge: true });
+  await setDoc(detailsDoc(uid), { hasPhoto: deleteField(), photoShared: deleteField(), photoAt: deleteField(), updatedAt: serverTimestamp() }, { merge: true });
   forgetMemberPhoto(uid);
 }

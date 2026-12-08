@@ -41,12 +41,12 @@ export function toSurveys(docs: Doc[], now: Date): Survey[] {
 interface OfficerDoc extends Officer { body: string; current: boolean; term: string; order: number }
 
 function toOfficer(d: Doc): OfficerDoc {
-  return { body: str(d.body), role: str(d.role), name: str(d.name), current: d.current === true, term: str(d.term), order: Number(d.order) || 0, photo: str(d.photo), batch: str(d.batch) };
+  return { body: str(d.body), role: str(d.role), name: str(d.name), current: d.current === true, term: str(d.term), order: Number(d.order) || 0, photo: str(d.photo), batch: str(d.batch), uid: str(d.uid) };
 }
 
 const byOrder = (a: OfficerDoc, b: OfficerDoc) => a.order - b.order;
-// Photo and batch only when officers entered them.
-const roleAndName = ({ role, name, photo, batch }: OfficerDoc): Officer => ({ role, name, ...(photo && { photo }), ...(batch && { batch }) });
+// Photo, batch and account only when entered.
+const roleAndName = ({ role, name, photo, batch, uid }: OfficerDoc): Officer => ({ role, name, ...(photo && { photo }), ...(batch && { batch }), ...(uid && { uid }) });
 
 function currentOf(docs: Doc[], body: string): Officer[] {
   return docs.map(toOfficer).filter((o) => o.current && o.body === body).sort(byOrder).map(roleAndName);
