@@ -1,4 +1,5 @@
 import { imageSrc } from '../lib/asset';
+import Initials from './Initials';
 import { useExecom } from '../services/useSiteData';
 
 export default function About() {
@@ -25,7 +26,7 @@ export default function About() {
         {officers.length > 0 && (
           <div className="officers">
             {officers.map((o) => (
-              <div className="officer" key={o.role + o.name}>{o.photo && <img className="officer-photo" src={imageSrc(o.photo)} alt="" loading="lazy" />}<span>{o.role}</span><strong>{o.name}</strong></div>
+              <div className="officer" key={o.role + o.name}>{o.photo ? <img className="officer-photo" src={imageSrc(o.photo)} alt="" loading="lazy" /> : <Initials id="" name={o.name} size="large" />}<span>{o.role}</span><strong>{o.name}</strong></div>
             ))}
           </div>
         )}

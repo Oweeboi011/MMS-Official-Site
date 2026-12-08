@@ -1,3 +1,4 @@
+import Initials from './Initials';
 import { Link } from 'react-router-dom';
 import { Suspense, lazy, useState } from 'react';
 import ActivityCalendar from './ActivityCalendar';
@@ -8,6 +9,7 @@ import type { CalendarEvent } from '../lib/monthGrid';
 import { useCalendarEvents } from '../services/useSiteData';
 
 const RichDoc = lazy(() => import('./RichDoc')); // only pages with officer rich text load it
+const Avatar = lazy(() => import('./Avatar')); // photo lookup only for people with an account (speakers)
 
 interface Props {
   blocks: ContentBlock[];
@@ -136,7 +138,7 @@ function Block({ block }: { block: ContentBlock }) {
         <div className="officers people">
           {block.items.map((p) => (
             <div className="officer" key={p.role + p.name}>
-              {p.photo && <img className="officer-photo" src={imageSrc(p.photo)} alt="" loading="lazy" />}
+              {p.photo ? <img className="officer-photo" src={imageSrc(p.photo)} alt="" loading="lazy" /> : face(p.uid, p.name)}
               <span>{p.role}</span>
               <strong>{p.name}</strong>
               {p.batch && <small>Batch {p.batch}</small>}
@@ -166,6 +168,12 @@ function Block({ block }: { block: ContentBlock }) {
       );
   }
 }
+
+// A person's photo for account holders, else initials.
+const face = (uid: string | undefined, name: string) => {
+  const badge = <Initials id={uid ?? ''} name={name} size="large" />;
+  return uid ? <Suspense fallback={badge}><Avatar uid={uid} name={name} size="large" /></Suspense> : badge;
+};
 
 // Renders a subpage's sample content (see src/frontend/data/subpages.ts).
 export default function ContentBlocks({ blocks }: Props) {

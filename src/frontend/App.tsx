@@ -12,7 +12,6 @@ import ScrollManager from './components/ScrollManager';
 import RouteFocus from './components/RouteFocus';
 import SkipLink from './components/SkipLink';
 import PageViews from './components/PageViews';
-import About from './components/About';
 import Faq from './components/Faq';
 import Journey from './components/Journey';
 import HowToJoin from './components/HowToJoin';
@@ -61,6 +60,7 @@ const AdminCommitteesPage = lazy(() => import('./pages/AdminCommitteesPage'));
 const loading = <main className="section"><div className="shell"><p>Loading…</p></div></main>;
 // Sub-page text, the search index and photo credits are big and per-page: load them on demand (initialJs budget).
 const SubPage = lazyPage(() => import('./pages/SubPage'));
+const About = lazyPage(() => import('./components/About'));
 const SearchPage = lazyPage(() => import('./pages/SearchPage'));
 const CreditsPage = lazyPage(() => import('./pages/CreditsPage'));
 const NotFoundPage = lazyPage(() => import('./pages/NotFoundPage'));
