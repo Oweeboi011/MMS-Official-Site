@@ -115,7 +115,7 @@ export const stats: Stat[] = [
   { value: '30+', label: 'Years of heritage' },
   { value: '04', label: 'Core pathways' },
   { value: '03', label: 'Island groups' },
-  { value: '01', label: 'Shared mission' },
+  { value: '12K+', label: 'Members' },
 ];
 
 export const journey: JourneyStep[] = [
