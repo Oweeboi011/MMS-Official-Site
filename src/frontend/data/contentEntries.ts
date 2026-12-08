@@ -30,7 +30,7 @@ export const FIELDS: Record<ContentPage, FieldDef[]> = {
     { key: 'poster', label: 'Poster', type: 'image', max: 500 },
   ],
   media: [
-    { key: 'kind', label: 'Type', type: 'select', max: 20, required: true, options: [['album', 'Photo album'], ['video', 'Video'], ['publication', 'Publication']] },
+    { key: 'kind', label: 'Type', type: 'select', max: 20, required: true, options: [['album', 'Photo album'], ['video', 'Video'], ['publication', 'Publication'], ['archive', 'Archive item']] },
     { ...LINK, required: true },
     DETAILS,
   ],
@@ -39,7 +39,7 @@ export const FIELDS: Record<ContentPage, FieldDef[]> = {
     { key: 'body', label: 'Text', type: 'textarea', max: 2000, required: true },
   ],
   about: [
-    { key: 'section', label: 'Page', type: 'select', max: 20, required: true, options: [['mission', 'Mission, values and creed'], ['history', 'History']] },
+    { key: 'section', label: 'Page', type: 'select', max: 20, required: true, options: [['story', 'Our Story'], ['mission', 'Mission, values and creed'], ['history', 'History'], ['conservation', 'Conservation'], ['volunteer', 'Volunteer']] },
     { key: 'body', label: 'Text', type: 'textarea', max: 2000, required: true },
   ],
   trails: [

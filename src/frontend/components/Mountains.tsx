@@ -8,7 +8,7 @@ export default function Mountains() {
       <div className="shell">
         <div className="section-head">
           <div><div className="eyebrow" style={{ color: 'var(--red-ink)' }}>Mountain explorer</div><h2>Choose your next horizon.</h2></div>
-          <p>Swipe on mobile to browse a sample collection of Philippine mountain destinations.</p>
+          <p>Swipe on mobile to browse Philippine mountain destinations.</p>
         </div>
         <div className="mountain-row">
           {mountains.map((m) => (

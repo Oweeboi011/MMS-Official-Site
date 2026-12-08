@@ -64,6 +64,14 @@ const placeCards = (eyebrow: string, title: string, place: 'mountain' | 'region'
   items: items.map((i) => ({ tag: place === 'mountain' ? i.data.region : undefined, title: i.data.mountain || i.title, description: i.data.details ?? '', href: i.data.url, linkLabel: i.data.url ? 'More' : undefined })),
 }];
 
+// Special events: one card per event, its date as the tag.
+const eventCards = (items: Item[]): ContentBlock[] => [{
+  type: 'cards', eyebrow: 'Special events', title: 'Our special events.',
+  items: [...items].sort((a, b) => (a.data.date ?? '').localeCompare(b.data.date ?? '')).map((i) => ({
+    tag: dateLabel(i.data.date ?? '', i.data.endDate), title: i.title, meta: i.data.place, description: i.data.details ?? '', href: https(i.data.url), linkLabel: i.data.url ? 'More' : undefined,
+  })),
+}];
+
 const kindIs = (kind: string) => (i: Item) => i.data.kind === kind;
 const sectionIn = (...sections: string[]) => (i: Item) => sections.includes(i.data.section ?? '');
 
@@ -72,9 +80,14 @@ const SOURCES: Record<string, Source> = {
   '/media/photos': { page: 'media', keep: kindIs('album'), build: mediaCards('Albums', 'Photo albums.') },
   '/media/videos': { page: 'media', keep: kindIs('video'), build: mediaCards('Videos', 'Videos.') },
   '/media/publications': { page: 'media', keep: kindIs('publication'), build: mediaCards('Publications', 'Publications.') },
+  '/media/archives': { page: 'media', keep: kindIs('archive'), build: mediaCards('Archives', 'From the vault.') },
+  '/activities/special-events': { page: 'calendar', keep: (i) => kindIs('special')(i) && i.data.removed !== '1', build: eventCards },
   '/membership/benefits': { page: 'membership', keep: sectionIn('benefits', 'fees'), build: textBlocks('membership') },
+  '/about/our-story': { page: 'about', keep: sectionIn('story'), build: textBlocks('about') },
   '/about/mission': { page: 'about', keep: sectionIn('mission'), build: textBlocks('about') },
   '/about/history': { page: 'about', keep: sectionIn('history'), build: textBlocks('about') },
+  '/community/conservation': { page: 'about', keep: sectionIn('conservation'), build: textBlocks('about') },
+  '/community/volunteer': { page: 'about', keep: sectionIn('volunteer'), build: textBlocks('about') },
   '/membership/join': { page: 'membership', keep: sectionIn('requirements', 'steps'), build: textBlocks('membership') },
   '/explore/trails': { page: 'trails', build: placeCards('Trails', 'Trail itineraries.', 'mountain') },
   '/explore/destinations': { page: 'destinations', build: placeCards('Destinations', 'Where we climb.', 'region') },
