@@ -42,6 +42,7 @@ export interface Officer {
   name: string;
   photo?: string;
   batch?: string;
+  uid?: string; // linked account (admins link it)
 }
 
 export interface Faq {

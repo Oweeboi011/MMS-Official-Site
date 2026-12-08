@@ -2,9 +2,9 @@ import { useEffect, useState, type FormEvent } from 'react';
 import AccountTabs from '../components/AccountTabs';
 import MyTasks from '../components/tasks/MyTasks';
 import PageHero from '../components/PageHero';
-import LeadershipCardPicker from '../components/LeadershipCardPicker';
 import MemberRecord from '../components/MemberRecord';
 import ProfilePhoto from '../components/ProfilePhoto';
+import PublicPhotoToggle from '../components/PublicPhotoToggle';
 import SignInForm from '../components/SignInForm';
 import { EMPTY, LEVELS, MAX, TRIBES, missingEmergency, validate, type Details } from '../data/memberDetails';
 import type { MyClimb } from '../data/myClimbs';
@@ -37,7 +37,7 @@ function Record({ account }: { account: Account }) {
   return <section className="register-section" aria-label="Your MMS record"><MemberRecord role={account.role} groups={account.groups ?? []} membership={account.membership} rows={rows} /></section>;
 }
 
-function Form({ uid, email, officer }: { uid: string; email: string; officer: boolean }) {
+function Form({ uid, email }: { uid: string; email: string }) {
   const [d, setD] = useState<Details | null>(null);
   const [state, setState] = useState({ busy: false, message: '', ok: false });
   useEffect(() => {
@@ -72,7 +72,7 @@ function Form({ uid, email, officer }: { uid: string; email: string; officer: bo
       {missingEmergency(d) && <p className="climb-notice" role="note">Add an emergency contact so officers can reach someone if needed.</p>}
       <fieldset className="register-section"><legend>About you</legend>
         <ProfilePhoto uid={uid} />
-        {officer && <LeadershipCardPicker uid={uid} />}
+        <PublicPhotoToggle uid={uid} />
         {text('fullName')}{text('nickname')}
         <div className="editor-field"><span id="d-email-label">Email</span><p aria-labelledby="d-email-label" className="profile-email">{email}</p></div>
       </fieldset>
@@ -102,7 +102,7 @@ function Form({ uid, email, officer }: { uid: string; email: string; officer: bo
 export default function MyDetailsPage() {
   const state = useAccount();
   let body = <p role="status">Checking your sign-in…</p>;
-  if (state.status === 'signedIn') body = <><Record account={state.account} /><MyTasks account={state.account} /><Form uid={state.account.uid} email={state.account.email} officer={(state.account.groups ?? []).length > 0} /></>;
+  if (state.status === 'signedIn') body = <><Record account={state.account} /><MyTasks account={state.account} /><Form uid={state.account.uid} email={state.account.email} /></>;
   else if (state.status !== 'loading') body = <><p>Sign in to edit your details.</p><SignInForm /></>;
   return (
     <>

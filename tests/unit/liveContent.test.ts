@@ -84,9 +84,9 @@ describe('live content mapping', () => {
   });
 
   it('carries an officer photo and batch when entered', () => {
-    const docs = [{ body: 'execom', role: 'President', name: 'A', current: true, order: 1, photo: '/images/a.webp', batch: 'BMC 2015' }, { body: 'execom', role: 'VP', name: 'B', current: true, order: 2 }];
+    const docs = [{ body: 'execom', role: 'President', name: 'A', current: true, order: 1, photo: '/images/a.webp', batch: 'BMC 2015' }, { body: 'execom', role: 'VP', name: 'B', current: true, order: 2, uid: 'u2' }];
     const execom = leadershipBlocks(subpageContent[leadershipPath], docs).find((b) => b.eyebrow === 'Executive Committee');
-    expect(execom?.type === 'people' && execom.items).toEqual([{ role: 'President', name: 'A', photo: '/images/a.webp', batch: 'BMC 2015' }, { role: 'VP', name: 'B' }]);
+    expect(execom?.type === 'people' && execom.items).toEqual([{ role: 'President', name: 'A', photo: '/images/a.webp', batch: 'BMC 2015' }, { role: 'VP', name: 'B', uid: 'u2' }]);
   });
 });
 

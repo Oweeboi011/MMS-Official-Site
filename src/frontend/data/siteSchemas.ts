@@ -1,7 +1,7 @@
 // Admin editor fields per site collection. Mirrors src/backend/firebase/firestore.rules (rules are the real check).
 import { flatCodec, groupedCodec, rowsFromForm, rowsProblem, rowsToForm, type Column, type RecordsCodec } from './records';
 
-type FieldKind = 'text' | 'longText' | 'lines' | 'records' | 'int' | 'bool' | 'select' | 'date' | 'link';
+type FieldKind = 'text' | 'longText' | 'lines' | 'records' | 'int' | 'bool' | 'select' | 'date' | 'link' | 'account';
 
 export interface Field {
   key: string; // dotted keys (socials.facebook) are nested maps in Firestore
@@ -23,6 +23,7 @@ export interface Field {
   section?: string; // editor heading (with a divider) before the first field of each section
   groupBy?: string; // records: rows grouped under this column (itinerary days)
   cards?: boolean; // records: each row as a card of labelled fields (many columns)
+  fills?: string; // account: picking one also sets this field to the account's name
   reuse?: (current: FormValues, others: FormValues[]) => { from: string; value: string }[]; // copy from other docs
 }
 
@@ -96,6 +97,7 @@ export const siteCollections: CollectionSpec[] = [
     fields: [
       { key: 'body', label: 'Body', kind: 'select', required: true, options: ['execom', 'tcomm', 'bot'] },
       { key: 'role', label: 'Role', kind: 'text', required: true, max: 120 },
+      { key: 'uid', label: 'MMS account (fills the name; their photo shows if they allow it on My details)', kind: 'account', fills: 'name' },
       { key: 'name', label: 'Name', kind: 'text', required: true, max: 120 },
       { key: 'current', label: 'Current (untick for past officers)', kind: 'bool', defaultOn: true },
       { key: 'term', label: 'Term (required for past officers)', kind: 'text', max: 40 },
@@ -112,6 +114,7 @@ export const siteCollections: CollectionSpec[] = [
       { key: 'tag', label: 'Tag', kind: 'text', required: true, max: 40 },
       { key: 'title', label: 'Title', kind: 'text', required: true, max: 120 },
       { key: 'headTitle', label: 'Head title (Head, Commander…)', kind: 'text', required: true, max: 40 },
+      { key: 'headUid', label: 'Head MMS account (fills the head name)', kind: 'account', fills: 'headName' },
       { key: 'headName', label: 'Head name', kind: 'text', max: 120, keepEmpty: true },
       { key: 'description', label: 'Description', kind: 'longText', max: 1000, keepEmpty: true },
       order,
