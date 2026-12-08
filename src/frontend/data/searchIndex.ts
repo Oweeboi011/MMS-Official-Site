@@ -1,6 +1,6 @@
 // Search index built from site data: subpages (+ blocks, program pages, page-body content), sections, surveys.
 import type { SearchDoc } from '../lib/search';
-import { announcements, faqs, gallery, joinSteps, journey, mountains, officers, openClimbs, surveys, videos } from './content';
+import { announcements, faqs, gallery, joinSteps, journey, officers, openClimbs, surveys, videos } from './content';
 import { glossary } from './glossary';
 import type { ProgramPageData } from './pages';
 import { programPages } from './programPages';
@@ -39,7 +39,6 @@ const extra: Record<string, string[]> = {
   '/about/our-story': officers.flatMap((o) => [o.role, o.name]),
   '/about/mission': steps(journey),
   '/about/glossary': glossary.flatMap((g) => [g.term, g.name, g.about]),
-  '/explore/mountains': mountains.flatMap((m) => [m.name, m.region, m.description]),
   '/activities/upcoming': openClimbs.flatMap((c) => [c.title, c.location, c.dates, c.difficulty, c.type]),
   '/media/news': announcements.flatMap((a) => [a.category, a.title, a.summary]),
   '/media/photos': gallery.map((p) => p.alt),

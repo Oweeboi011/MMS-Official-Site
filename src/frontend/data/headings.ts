@@ -10,7 +10,6 @@ export const HOME_BLOCKS = {
   journey: 'MMS journey block',
   faq: 'FAQ block',
   gallery: 'Gallery block',
-  mountains: 'Mountain explorer block',
   joinCta: 'Closing call to action',
 } as const;
 export type HomeBlock = keyof typeof HOME_BLOCKS;
@@ -22,7 +21,6 @@ const HOME_DEFAULTS: Record<HomeBlock, Heading> = {
   journey: { eyebrow: 'The MMS journey', title: 'From first step to expedition leader.', intro: 'A clear pathway helps new members learn, participate, build experience, and give back to the outdoor community.' },
   faq: { eyebrow: 'FAQ', title: 'Before your first climb.', intro: 'Common questions from guests and new members.' },
   gallery: { eyebrow: 'Gallery', title: 'Moments on the trail.', intro: 'Snapshots from our climbs, trainings, and outreach.' },
-  mountains: { eyebrow: 'Mountain explorer', title: 'Choose your next horizon.', intro: 'Swipe on mobile to browse Philippine mountain destinations.' },
   joinCta: { eyebrow: '', title: 'The summit starts here.', intro: 'Train with a community, explore responsibly, and contribute to the places that make every expedition possible.' },
 };
 
