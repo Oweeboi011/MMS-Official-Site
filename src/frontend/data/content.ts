@@ -14,14 +14,6 @@ export interface JourneyStep {
   description: string;
 }
 
-export interface Mountain {
-  name: string;
-  region: string;
-  description: string;
-  image: string;
-  alt: string;
-}
-
 export type Difficulty = 'Easy' | 'Moderate' | 'Advanced' | 'Not yet rated';
 
 export interface OpenClimb {
@@ -123,30 +115,6 @@ export const journey: JourneyStep[] = [
   { tag: '02 / EXPLORE', title: 'Open Climbs', description: 'Discover Philippine landscapes on community climbs open to members and guests.' },
   { tag: '03 / LEAD', title: 'Leadership', description: 'Develop sound judgment, teamwork, and responsibility on the trail.' },
   { tag: '04 / PROTECT', title: 'Conservation', description: 'Support trail care and responsible recreation in natural spaces.' },
-];
-
-export const mountains: Mountain[] = [
-  {
-    name: 'Mt. Pulag',
-    region: 'Benguet · 2,922 MASL',
-    description: 'Luzon’s highest peak: grasslands, cold nights, and a sea of clouds at sunrise.',
-    image: '/images/pulag-sea-of-clouds.webp',
-    alt: 'Hikers on the grassland ridges of Mt. Pulag above a sea of clouds',
-  },
-  {
-    name: 'Mt. Apo',
-    region: 'Mindanao · 2,954 MASL',
-    description: 'The country’s highest summit. A demanding multi-day objective for prepared climbers.',
-    image: '/images/apo.webp',
-    alt: 'Mt. Apo rising above forested ridges and clouds',
-  },
-  {
-    name: 'Mt. Batulao',
-    region: 'Batangas · Weekend trail',
-    description: 'Rolling green ridges a short drive from Manila. A favorite first climb.',
-    image: '/images/batulao.webp',
-    alt: 'The green ridges of Mt. Batulao under a cloudy sky',
-  },
 ];
 
 // Upcoming open climbs (as of Oct 6, 2026).

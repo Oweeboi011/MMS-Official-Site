@@ -155,14 +155,4 @@ body:not(:has(.hero)) main > .page-section:first-child { padding-top: 120px; }
 .program-card p { margin: 0 0 4px; color: var(--muted); }
 .program-card .text-link { margin-top: auto; }
 
-.mountain-row { display: grid; grid-auto-flow: column; grid-auto-columns: minmax(82%, 1fr); gap: 16px; overflow-x: auto; overscroll-behavior-inline: contain; scroll-snap-type: inline mandatory; padding: 4px 2px 22px; scrollbar-width: none; }
-.mountain-row::-webkit-scrollbar { display: none; }
-.mountain-card { scroll-snap-align: start; overflow: hidden; border-radius: var(--radius); background: var(--surface); box-shadow: var(--shadow); border: 1px solid var(--line); }
-.mountain-photo { position: relative; height: 330px; overflow: hidden; background: #31454b; }
-.mountain-photo img { height: 100%; object-fit: cover; transition: transform .6s ease; }
-.mountain-card:hover img { transform: scale(1.045); }
-.elevation { position: absolute; top: 18px; left: 18px; padding: 8px 12px; border-radius: 999px; color: #fff; background: rgba(8,17,31,.68); backdrop-filter: blur(8px); font-size: .74rem; font-weight: 850; }
-.mountain-body { padding: 22px; }
-.mountain-body h3 { margin: 0; font-size: 1.55rem; }
-.mountain-body p { margin: 6px 0 18px; color: var(--muted); }
 .text-link { display: inline-flex; align-items: center; min-height: 28px; color: var(--red-ink); font-size: .78rem; font-weight: 900; letter-spacing: .09em; text-transform: uppercase; }

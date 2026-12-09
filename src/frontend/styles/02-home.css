@@ -161,7 +161,6 @@ footer { padding: 44px 0 95px; color: rgba(255,255,255,.72); background: #09121b
   .stats { grid-template-columns: repeat(4, 1fr); }
   .journey-grid { grid-template-columns: repeat(2, 1fr); }
   .programs-grid { grid-template-columns: repeat(2, 1fr); }
-  .mountain-row { grid-auto-columns: minmax(360px, 38%); }
   .passport { padding: 54px; }
   
   .footer-sitemap { grid-template-columns: repeat(4, 1fr); }

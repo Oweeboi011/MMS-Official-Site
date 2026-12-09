@@ -16,7 +16,6 @@ import Faq from './components/Faq';
 import Journey from './components/Journey';
 import HowToJoin from './components/HowToJoin';
 import JoinCta from './components/JoinCta';
-import Mountains from './components/Mountains';
 import OpenClimbs from './components/OpenClimbs';
 import RelatedPages from './components/RelatedPages';
 import HomePage from './pages/HomePage';
@@ -91,7 +90,6 @@ const fullPages: Record<string, ReactNode> = {
 const pageBodies: Record<string, ReactNode> = {
   '/about/our-story': <About />,
   '/about/mission': <Journey />,
-  '/explore/mountains': <Mountains />,
   '/activities/upcoming': <OpenClimbs />,
   '/media/photos': <Gallery />,
   '/media/videos': <Videos />,
