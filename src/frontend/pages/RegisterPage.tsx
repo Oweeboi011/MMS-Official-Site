@@ -3,10 +3,12 @@ import { Link, useParams } from 'react-router-dom';
 import PageHero from '../components/PageHero';
 import SignInForm from '../components/SignInForm';
 import VerifyEmailBanner from '../components/VerifyEmailBanner';
+import GuestsEditor from '../components/GuestsEditor';
 import FeeBreakdown from '../components/register/FeeBreakdown';
 import RegisterFields from '../components/register/RegisterFields';
 import WaiverConsent from '../components/register/WaiverConsent';
 import type { ClimbDetail } from '../data/climbDetail';
+import { manilaDay } from '../data/guests';
 import { initialForm, prefillForm, validateRegistration, type FormErrors, type RegistrationForm } from '../data/registration';
 import { isTraining } from '../data/climbs';
 import type { Account } from '../services/auth';
@@ -63,9 +65,10 @@ function Form({ climb, account }: { climb: ClimbDetail; account: Account }) {
     setErrors((e) => ({ ...e, [key]: undefined }));
   };
   const membersOnly = isTraining(climb);
+  const startIso = manilaDay(climb.start);
   const submit = async (e: FormEvent) => {
     e.preventDefault();
-    const found = validateRegistration(form);
+    const found = validateRegistration(form, startIso);
     setErrors(found);
     if (Object.keys(found).length) return setMessage(`Please fix ${Object.keys(found).length} item(s) below.`);
     setStatus('saving');
@@ -92,9 +95,17 @@ function Form({ climb, account }: { climb: ClimbDetail; account: Account }) {
       {message && <p className="climb-notice" role="alert">{message}</p>}
       <p className="climb-muted">Signed in as {account.email}. Fields marked * are required.</p>
       {filled && <p className="form-hint" role="note">We filled in your details from your last registration. Check they’re still right.</p>}
-      {climb.slotsLeft === 0 && <p className="climb-notice" role="note">This climb is full: you’ll join the waitlist and move up if a slot opens.</p>}
+      {climb.slotsLeft !== undefined && climb.slotsLeft < 1 + form.guests.length && <p className="climb-notice" role="note">Not enough slots left for your party: you’ll join the waitlist and move up when slots open.</p>}
       <RegisterFields {...props} membersOnly={membersOnly} />
-      <FeeBreakdown {...props} fees={climb.feeItems} />
+      {!membersOnly && (
+        <fieldset className="register-section">
+          <legend>Bringing family?</legend>
+          <p className="climb-muted">Add kids or family who climb with you. Each takes a slot and pays per-person fees (young kids may be free). Their birthdate decides that.</p>
+          <GuestsEditor guests={form.guests} units={[]} disabled={status === 'saving'} onChange={(g) => set('guests', g)} />
+          {errors.guests && <p className="field-error" role="alert">{errors.guests}</p>}
+        </fieldset>
+      )}
+      <FeeBreakdown {...props} fees={climb.feeItems} startIso={startIso} />
       <WaiverConsent {...props} activity={[climb.title, climb.dates, climb.location].filter(Boolean).join(' · ')} />
       <button type="submit" className="btn btn-primary" disabled={status === 'saving'}>{status === 'saving' ? 'Registering…' : 'Register'}</button>
     </form>

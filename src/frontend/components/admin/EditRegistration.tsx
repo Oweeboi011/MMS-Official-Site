@@ -5,7 +5,7 @@ import { guestsProblem } from '../../data/guests';
 import { editForm, editPatch, feeDelta, guestFeeUnits, type RegEditForm } from '../../data/regEdit';
 import { editRegistration } from '../../services/adminRegistrations';
 import Modal from '../Modal';
-import GuestsEditor from './GuestsEditor';
+import GuestsEditor from '../GuestsEditor';
 import type { RowProps } from './rowProps';
 
 type Text = 'name' | 'mobile' | 'ecName' | 'ecMobile' | 'ecRelationship' | 'medicalConditions';
@@ -36,7 +36,7 @@ function Form({ reg, run, busy, onDone }: RowProps & { onDone: () => void }) {
           <label key={x.label} className="consent-check"><input type="checkbox" checked={f.services.includes(x.label)} disabled={busy} onChange={(e) => set({ services: flip(f.services, x.label, e.target.checked) })} /> {x.label} ({x.amount})</label>
         ))}</fieldset>
       )}
-      <GuestsEditor guests={f.guests} units={guestFeeUnits(ctx)} disabled={busy} onChange={(guests) => set({ guests })} />
+      <GuestsEditor byAge guests={f.guests} units={guestFeeUnits(ctx)} disabled={busy} onChange={(guests) => set({ guests })} />
       {owes.length > 0 && (
         <fieldset><legend>Paid directly (to the venue or locals, not MMS)</legend>{owes.map((x) => (
           <label key={x.label} className="consent-check"><input type="checkbox" checked={f.selfPaidFees.includes(x.label)} disabled={busy} onChange={(e) => set({ selfPaidFees: flip(f.selfPaidFees, x.label, e.target.checked) })} /> {x.label}</label>

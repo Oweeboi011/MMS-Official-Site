@@ -4,7 +4,7 @@ import { REQUIRED_DOC_TYPES } from "../requiredDocTypes.js";
 import { sendEmail } from "../email/sendEmail.js";
 import { tplOfficerStatusUpdate, tplWaitlistPromoted } from "../email/templates.js";
 import { db } from "../shared/admin.js";
-import { SEAT_HOLDING_STATUSES, pickPromotions, waitlistOpen } from "./waitlist.js";
+import { SEAT_HOLDING_STATUSES, pickPromotions, seatsTaken, waitlistOpen } from "./waitlist.js";
 
 // ── Helper: registrant roster ─────────────────────────────────────────────────
 // The uids of a climb's active registrants, kept in admin-only
@@ -89,19 +89,16 @@ function getPaymentDueDate(climb) {
   return due.toLocaleDateString("en-CA", { timeZone: "Asia/Manila" });
 }
 
-// Whether every seat is taken: pending + confirmed registrations (other than
-// `regId`) at or above the climb's maxParticipants. No limit set = never full.
-async function isClimbFull(climb, climbId, regId) {
+// Whether a party of `needed` (member + guests) no longer fits: seats held by other pending + confirmed
+// registrations plus `needed` would pass maxParticipants. No limit set = never full.
+async function isClimbFull(climb, climbId, regId, needed = 1) {
   const max = Number(climb?.maxParticipants);
   if (!max || max <= 0) return false;
   const snap = await db
     .collection("registrations")
     .where("climbId", "==", climbId)
     .get();
-  const taken = snap.docs.filter(
-    (d) => d.id !== regId && SEAT_HOLDING_STATUSES.includes(d.data().status),
-  ).length;
-  return taken >= max;
+  return seatsTaken(snap.docs.filter((d) => d.id !== regId).map((d) => d.data())) + needed > max;
 }
 
 // ── Helper: fill freed seats from the waitlist ──────────────────────────────
