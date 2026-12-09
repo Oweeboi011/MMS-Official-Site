@@ -23,7 +23,7 @@ MMS sells climb shirts and club items. Orders were collected by hand (chats, for
 ## Consequences
 
 - No emails until Brevo (item 8): buyers check My orders; officers check the admin page.
-- Same GCash caveat as climbs: an MMS-owned account (item 23).
+- GCash: any account officers enter is fine for now (Owee, 2026-12-09); an MMS-owned one later (item 23).
 - One more private collection with personal data (name, mobile): covered by the privacy notice's payment purpose; DPO to confirm (item 32).
 
 ## Alternatives
