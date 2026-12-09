@@ -83,7 +83,7 @@ Two paths, shown side by side at the top of **Join MMS** (`/membership/join`) an
 
 **My details** (`/account/details`, linked from My Climbs): your contact, emergency contact and health notes, plus optional Sportsfest tribe. Your batch is set by an admin (Membership). Only you and the officers of your climbs can see them.
 
-Registration, payments, and My Climbs move here from `mms-open-climbs.web.app` (same login). Until the switch, register on the old site. Plan: [Open Climbs migration](../solution-plan/SOLUTION-PLAN.md#open-climbs-migration).
+Registration, payments, and My Climbs are on this site from 2026-12-09 (same login and data as `mms-open-climbs.web.app`). Signed in, an open climb's page shows **Register**; signed out, **How to join this climb**. Plan: [Open Climbs migration](../solution-plan/SOLUTION-PLAN.md#open-climbs-migration).
 
 ## Accounts officers hold
 

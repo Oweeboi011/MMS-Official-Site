@@ -48,7 +48,7 @@ Data per environment:
 | preview | prod project | **off**: `deploy.mjs` builds with `VITE_WRITES_ENABLED=false`; `/admin` shows read-only, saves refused |
 | production | prod project | on (admins) |
 
-Climb registration (`VITE_REGISTRATION_ENABLED=true`) stays off on preview and production until the switch from mms-open-climbs; turn it on locally with the emulators only.
+Climb registration (`VITE_REGISTRATION_ENABLED=true`) is on for preview and production builds since 2026-12-09 ([ADR 0016](../adr/0016-REGISTRATION-ON-THIS-SITE.md)); local and test builds leave it off unless set.
 
 Never test data in prod. Rules still guard writes; the flag stops honest mistakes on preview.
 

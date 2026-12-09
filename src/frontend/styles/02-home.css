@@ -43,9 +43,10 @@ ul.climb-links { margin: 0 0 18px; padding: 0; list-style: none; }
 .lightbox img { max-width: 100%; max-height: 80vh; object-fit: contain; }
 .lightbox-bar { display: flex; gap: 10px; }
 .itinerary-day h3 { margin: 18px 0 8px; font-size: 1rem; }
-.itinerary-day dl { margin: 0; display: grid; gap: 6px; }
-.itinerary-day dl > div { display: grid; grid-template-columns: 90px 1fr; gap: 12px; }
-.itinerary-day dt { font-weight: 800; color: var(--muted); }
+/* times on one line; one shared time column per day (subgrid) so activities line up */
+.itinerary-day dl { margin: 0; display: grid; grid-template-columns: max-content minmax(0, 1fr); gap: 6px 16px; }
+.itinerary-day dl > div { display: grid; grid-column: 1 / -1; grid-template-columns: subgrid; }
+.itinerary-day dt { font-weight: 800; color: var(--muted); white-space: nowrap; font-variant-numeric: tabular-nums; }
 .itinerary-day dd { margin: 0; }
 .register-shell { max-width: 760px; }
 .register-form { display: grid; gap: 24px; }
@@ -93,15 +94,6 @@ ul.climb-links { margin: 0 0 18px; padding: 0; list-style: none; }
 .admin-notes textarea { width: 100%; min-width: 160px; }
 .editor-todo { padding: 12px 16px; border-radius: 12px; background: rgba(214, 160, 40, .14); }
 .editor-todo ul { margin: 6px 0 0; padding-left: 18px; }
-.editor-jump { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; margin: 4px 0 8px; }
-.editor-jump .chip small { opacity: .7; font-weight: 400; }
-.editor-jump .is-missing { border-color: var(--red-ink); color: var(--red-ink); }
-.editor-fold { border: 1px solid var(--line); border-radius: 14px; padding: 0 16px; scroll-margin-top: 12px; }
-.editor-fold[open] { padding-bottom: 16px; display: grid; gap: 14px; }
-.editor-fold > summary { display: flex; justify-content: space-between; gap: 12px; align-items: center; min-height: 48px; cursor: pointer; font-weight: 700; }
-.editor-fold-count { font-size: .8rem; font-weight: 400; opacity: .75; }
-.editor-fold-count.is-missing { color: var(--red-ink); font-weight: 700; opacity: 1; }
-.editor-fold-note { margin: 0; color: var(--muted, inherit); font-size: .9rem; }
 .legal-page h2 { margin: 28px 0 8px; font-size: 1.2rem; }
 .event-guide { margin: 0 0 16px; color: rgba(255,255,255,.75); }
 .event-guide a { color: #f2d65d; text-decoration: underline; text-underline-offset: 3px; }
