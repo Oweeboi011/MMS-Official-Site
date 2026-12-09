@@ -751,6 +751,21 @@ describe("onRegistrationUpdated", () => {
     expect(writes[0].payments[0].status).toBe("submitted");
   });
 
+  it.each([["service_account", "copy@mms.iam.gserviceaccount.com"], ["unknown", "owner@example.com"]])(
+    "trusts a server write (%s), e.g. the old-app copy", async (authType, authId) => {
+      const writes = [];
+      await updatedHandler({
+        authType, authId,
+        data: {
+          before: { data: () => ({ paymentStatus: "submitted", climbId: "climb-1", userId: "user-1", payments: [{ amount: 500, status: "submitted" }] }) },
+          after: { ref: { update: async (patch) => writes.push(patch) }, data: () => ({ paymentStatus: "submitted", climbId: "climb-1", userId: "user-1", payments: [{ amount: 500, status: "verified" }] }) },
+        },
+        params: { regId: "reg-1" },
+      });
+      expect(writes).toHaveLength(0);
+    },
+  );
+
   it("leaves an admin's per-payment verdict alone", async () => {
     userStore["admin-1"] = { role: "admin" };
     climbStore["climb-1"] = { title: "Mt. Pulag", officers: [] };

@@ -136,10 +136,12 @@ async function clearAdminSubmittedNotifs(regId) {
 }
 
 // Rules can't iterate arrays, so a crafted client write could mark a payment entry "verified". If the writer
-// isn't an admin, no entry may gain a verdict it didn't have. Unknown writer = Admin SDK, never a client.
+// isn't an admin, no entry may gain a verdict it didn't have. Server writes (Admin SDK: a service account or a
+// person's IAM login, whose id is an email; Auth uids never contain "@") are trusted, e.g. the old-app copy.
 async function clampForgedPayments(event, before, after) {
   const writerUid = event.authId;
-  if (!writerUid || !Array.isArray(after.payments)) return false;
+  const server = ["service_account", "system"].includes(event.authType) || Boolean(writerUid?.includes("@"));
+  if (!writerUid || server || !Array.isArray(after.payments)) return false;
   const writerSnap = await db.doc(`users/${writerUid}`).get();
   if (writerSnap.exists && writerSnap.data().role === "admin") return false;
   const prior = list(before.payments);
