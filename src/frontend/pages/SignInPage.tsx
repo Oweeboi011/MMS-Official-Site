@@ -1,10 +1,32 @@
 import { useState } from 'react';
-import { Link } from 'react-router-dom';
+import { Link, useLocation } from 'react-router-dom';
 import PageHero from '../components/PageHero';
 import SignInForm from '../components/SignInForm';
 import { signOut } from '../services/auth';
 import { useAccount } from '../services/useAccount';
 import { CLIMB_FIRST } from '../data/joinLinks';
+
+// Signed in: what next. Guests back from a climb page return to it; otherwise profile, then a climb.
+function SignedIn({ email, admin }: { email: string; admin: boolean }) {
+  const [error, setError] = useState<string | null>(null);
+  const back = (useLocation().state as { back?: unknown } | null)?.back;
+  const backTo = typeof back === 'string' && back.startsWith('/climbs/') ? back : null; // only our own climb pages
+  return (
+    <div className="account-card">
+      <p>Signed in as <strong>{email}</strong>{admin ? ' (admin)' : ''}.</p>
+      {admin ? <Link className="btn btn-primary" to="/admin">Open admin</Link> : (
+        <p className="join-path-actions">
+          {backTo && <Link className="btn btn-primary" to={backTo}>Back to the climb</Link>}
+          <Link className={backTo ? 'btn' : 'btn btn-primary'} to="/account/details">Complete your profile</Link>
+          <Link className="btn" to="/activities/open-climbs">Find an open climb</Link>
+        </p>
+      )}
+      <button type="button" className="btn btn-dark"
+        onClick={() => signOut().catch(() => setError('Sign-out failed. Check your connection and try again.'))}>Sign out</button>
+      {error && <p className="account-message" role="alert">{error}</p>}
+    </div>
+  );
+}
 
 export default function SignInPage() {
   const state = useAccount();
@@ -25,21 +47,7 @@ export default function SignInPage() {
               </div>
             )}
             {state.status === 'signedOut' && <><SignInForm /><p className="guest-note">New to MMS? <Link to={CLIMB_FIRST}>How guests join a climb</Link>.</p></>}
-            {state.status === 'signedIn' && (
-              <div className="account-card">
-                <p>Signed in as <strong>{state.account.email}</strong>{state.account.role === 'admin' ? ' (admin)' : ''}.</p>
-                {state.account.role === 'admin' && <Link className="btn btn-primary" to="/admin">Open admin</Link>}
-                {state.account.role !== 'admin' && (
-                  <p className="join-path-actions">
-                    <Link className="btn btn-primary" to="/account/details">Complete your profile</Link>
-                    <Link className="btn" to="/activities/open-climbs">Find an open climb</Link>
-                  </p>
-                )}
-                <button type="button" className="btn btn-dark"
-                  onClick={() => signOut().catch(() => setError('Sign-out failed. Check your connection and try again.'))}>Sign out</button>
-                {error && <p className="account-message" role="alert">{error}</p>}
-              </div>
-            )}
+            {state.status === 'signedIn' && <SignedIn email={state.account.email} admin={state.account.role === 'admin'} />}
           </div>
         </section>
       </main>
