@@ -31,6 +31,10 @@ const AdminPage = lazy(() => import('./pages/AdminPage'));
 const ClimbPage = lazy(() => import('./pages/ClimbPage'));
 const RegisterPage = lazy(() => import('./pages/RegisterPage'));
 const MyClimbsPage = lazy(() => import('./pages/MyClimbsPage'));
+const MerchPage = lazy(() => import('./pages/MerchPage'));
+const MerchList = lazy(() => import('./components/merch/MerchList'));
+const MyOrdersPage = lazy(() => import('./pages/MyOrdersPage'));
+const AdminMerchPage = lazy(() => import('./pages/AdminMerchPage'));
 const WaiverPrintPage = lazy(() => import('./pages/WaiverPrintPage'));
 const AdminClimbPage = lazy(() => import('./pages/AdminClimbPage'));
 const ClimbDaySheetPage = lazy(() => import('./pages/ClimbDaySheetPage'));
@@ -96,6 +100,7 @@ const pageBodies: Record<string, ReactNode> = {
   '/media/videos': <Videos />,
   '/membership/join': <><JoinPaths /><GuestGuide /><HowToJoin /><Faq /><InquiryForm /></>,
   '/membership/login': <Passport />,
+  '/activities/merch': <Suspense fallback={<p role="status">Loading…</p>}><MerchList /></Suspense>,
   '/activities/sportfest': <Suspense fallback={<p role="status">Loading…</p>}><SportfestBoard /></Suspense>,
 };
 
@@ -172,6 +177,9 @@ export default function App() {
         <Route path="/training/sessions/:id" element={<ParamRedirect to="/events/:id" />} />
         <Route path="/climbs/:id" element={<RouteErrorBoundary key="climb"><Suspense fallback={loading}><ClimbPage /></Suspense></RouteErrorBoundary>} />
         <Route path="/account/climbs/:regId/waiver" element={<RouteErrorBoundary key="waiver"><Suspense fallback={loading}><WaiverPrintPage /></Suspense></RouteErrorBoundary>} />
+        <Route path="/merch/:id" element={<RouteErrorBoundary key="merch"><Suspense fallback={loading}><MerchPage /></Suspense></RouteErrorBoundary>} />
+        <Route path="/account/orders" element={<RouteErrorBoundary key="my-orders"><Suspense fallback={loading}><MyOrdersPage /></Suspense></RouteErrorBoundary>} />
+        <Route path="/admin/merch/:id" element={<RouteErrorBoundary key="admin-merch"><Suspense fallback={loading}><AdminMerchPage /></Suspense></RouteErrorBoundary>} />
         <Route path="/account/climbs" element={<RouteErrorBoundary key="my-climbs"><Suspense fallback={loading}><MyClimbsPage /></Suspense></RouteErrorBoundary>} />
         <Route path="/admin/insights" element={<RouteErrorBoundary key="admin-insights"><Suspense fallback={loading}><AdminInsightsPage /></Suspense></RouteErrorBoundary>} />
         <Route path="/admin/sportfest" element={<RouteErrorBoundary key="admin-sportfest"><Suspense fallback={loading}><AdminSportfestPage /></Suspense></RouteErrorBoundary>} />

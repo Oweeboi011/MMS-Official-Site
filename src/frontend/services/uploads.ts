@@ -57,6 +57,11 @@ export async function submitPayment(p: PaymentInput): Promise<void> {
   });
 }
 
+// A merch order's receipt (storage.rules merch-receipts): private to the buyer and admins.
+export async function uploadMerchReceipt(merchId: string, uid: string, file: File, onProgress?: OnProgress): Promise<Uploaded> {
+  return upload('merch-receipts', merchId, uid, await compressImage(file), onProgress);
+}
+
 export async function submitDocument(registrationId: string, climbId: string, uid: string, prefix: string, field: string, file: File, onProgress?: OnProgress): Promise<void> {
   const uploaded = await upload(prefix, climbId, uid, await compressImage(file), onProgress);
   await updateDoc(doc(firebase().db, 'registrations', registrationId), { [field]: uploaded, updatedAt: serverTimestamp() });

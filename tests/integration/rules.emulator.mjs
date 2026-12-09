@@ -645,6 +645,42 @@ await no("score rejects fifth place", () => admin().collection("sportfestScores"
 await no("score rejects unknown fields", () => admin().collection("sportfestScores").add({ ...sfScore, extra: 1 }));
 await ok("admin deletes a score", () => admin().doc("sportfestScores/s1").delete());
 
+console.log("Merch (ADR 0017)");
+await seed();
+await env.withSecurityRulesDisabled(async (c) => {
+  const db = c.firestore();
+  await db.doc("merch/open").set({ title: "Shirt", description: "Cotton", price: 450, ordersOpen: true, published: true, sizes: ["M"] });
+  await db.doc("merch/closed").set({ title: "Cap", description: "", price: 300, ordersOpen: false, published: true });
+  await db.doc("merch/draft").set({ title: "Draft", description: "", price: 1, ordersOpen: true, published: false });
+  await db.doc("merchOrders/o1").set({ merchId: "open", merchTitle: "Shirt", userId: "m1", email: "m1@x.com", name: "Juan", mobile: "", items: [{ size: "M", qty: 1 }], total: 450, status: "pending", paymentStatus: "unpaid" });
+  await db.doc("merchOrders/o2").set({ merchId: "open", merchTitle: "Shirt", userId: "m1", email: "m1@x.com", name: "Juan", mobile: "", items: [{ size: "M", qty: 1 }], total: 450, status: "pending", paymentStatus: "verified" });
+});
+const order = (merchId, extra = {}) => ({ merchId, merchTitle: "Shirt", userId: "m1", email: "m1@x.com", name: "Juan", mobile: "0917", items: [{ size: "M", qty: 2 }], total: 900, status: "pending", paymentStatus: "unpaid", createdAt: FV.serverTimestamp(), updatedAt: FV.serverTimestamp(), ...extra });
+const receipt = { url: "https://firebasestorage.googleapis.com/r.png", fileName: "r.png" };
+await ok("anyone reads published merch", () => anon().doc("merch/open").get());
+await no("draft merch hidden", () => anon().doc("merch/draft").get());
+await no("member cannot post merch", () => m1().doc("merch/x").set({ title: "X", description: "", price: 1, ordersOpen: true, published: true }));
+await ok("admin posts merch", () => admin().doc("merch/x").set({ title: "X", description: "", price: 1, ordersOpen: true, published: true, sizes: ["S"] }));
+await no("merch price must be a whole number", () => admin().doc("merch/y").set({ title: "Y", description: "", price: 1.5, ordersOpen: true, published: true }));
+await ok("member orders an open item", () => m1().collection("merchOrders").add(order("open")));
+await no("signed-out visitor cannot order", () => anon().collection("merchOrders").add(order("open")));
+await no("order for a closed item denied", () => m1().collection("merchOrders").add(order("closed")));
+await no("order for a draft item denied", () => m1().collection("merchOrders").add(order("draft")));
+await no("order as someone else denied", () => m2().collection("merchOrders").add(order("open")));
+await no("order created as paid denied", () => m1().collection("merchOrders").add(order("open", { paymentStatus: "verified" })));
+await no("order with extra fields denied", () => m1().collection("merchOrders").add(order("open", { adminNotes: "x" })));
+await ok("buyer reads own order", () => m1().doc("merchOrders/o1").get());
+await no("other member cannot read the order", () => m2().doc("merchOrders/o1").get());
+await no("buyer cannot mark own order paid", () => m1().doc("merchOrders/o1").update({ paymentStatus: "verified" }));
+await ok("buyer sends a receipt", () => m1().doc("merchOrders/o1").update({ receipt, paymentStatus: "submitted", paymentSubmittedAt: FV.serverTimestamp(), updatedAt: FV.serverTimestamp() }));
+await no("no second receipt while checking", () => m1().doc("merchOrders/o1").update({ receipt, paymentStatus: "submitted" }));
+await no("buyer cannot cancel a verified order", () => m1().doc("merchOrders/o2").update({ status: "cancelled", updatedAt: FV.serverTimestamp() }));
+await ok("buyer cancels an unverified order", () => m1().doc("merchOrders/o1").update({ status: "cancelled", updatedAt: FV.serverTimestamp() }));
+await ok("admin verifies", () => admin().doc("merchOrders/o2").update({ paymentStatus: "verified", verifiedBy: "a@x.com" }));
+await ok("member uploads own merch receipt", () => sm1().ref("merch-receipts/open/m1/1_r.png").put(png, { contentType: "image/png" }));
+await no("other member cannot read a merch receipt", () => sm2().ref("merch-receipts/open/m1/1_r.png").getMetadata());
+await no("no upload into another's merch folder", () => sm1().ref("merch-receipts/open/m2/1_r.png").put(png, { contentType: "image/png" }));
+
 console.log(`\n${pass} passed, ${fail} failed`);
 await env.cleanup();
 process.exit(fail ? 1 : 0);

@@ -44,6 +44,7 @@ Public read, admin write; replace the matching `content.ts` exports (kept as fal
 | Collection | Fields | Replaces |
 |---|---|---|
 | `announcements` | `title` ≤ 200, `summary` ≤ 2000, `category` (Climbs, Training, Outreach, Club, SART), `publishedAt`, `published` (drafts admin-only), `updatedAt?` | `announcements` |
+| `merch` | `title` ≤ 120, `description` ≤ 4000, `price` (int ₱), `ordersOpen`, `published` (drafts admin-only), `photos?`, `sizes?` (≤ 20 each), `orderDeadline?`, `climbId?`, `gcashName?`, `gcashNumber?`, `gcashQrUrl?`. Orders in private `merchOrders` (buyer + admins; receipts in `merch-receipts/`) ([ADR 0017](../adr/0017-MERCH-PRE-ORDERS.md)) | — (new) |
 | `officers` | `body` (execom, tcomm, bot), `role`, `name` ≤ 120, `order` (int), `current` (false = past, e.g. past presidents), `term?` ≤ 40, `uid?` (linked account, admin picks it), `photo?` (admin upload, or the linked member's public copy written by `syncPublicPhoto` when they tick `memberDetails.publicPhoto`; file `public-photos/{uid}/…`, public read), `updatedAt?` | `officers`, Leadership page (`/about/leadership` blocks in `subpages.ts`) |
 | `committees` | `tag`, `title`, `headTitle` (Head, Commander…), `headName` (blank until named), `headUid?` (head's linked account), `description` ≤ 1000, `order` | Committees page (`/about/committees`) |
 | `surveys` | `title`, `description`, `audience` (Members, Guests, Everyone), `status` (Open, Closed), `formUrl?` (`https://…`; left out until the form exists), `closes?`, `updatedAt?` | `surveys` |

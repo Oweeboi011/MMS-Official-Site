@@ -11,6 +11,7 @@ vi.mock('../../src/frontend/services/publicData', () => ({
   entriesLoader: () => async () => live.entries,
   loadClimbLog: async () => live.climbs,
   climbsLoader: () => async () => live.climbs,
+  loadMerch: async () => [],
   climbLoader: async () => live.climb,
   loadSurveys: async () => null,
   loadFaqs: async () => null,

@@ -7,6 +7,7 @@ import ClimbMountains from '../components/ClimbMountains';
 import ClimbPhotos from '../components/ClimbPhotos';
 import ClimbWeather from '../components/ClimbWeather';
 import ContentBlocks from '../components/ContentBlocks';
+import ClimbMerch from '../components/merch/ClimbMerch';
 import PageHero from '../components/PageHero';
 import RichText from '../components/RichText';
 import TrailMaps from '../components/TrailMaps';
@@ -126,6 +127,7 @@ export default function ClimbPage() {
               {climb.notices.length > 0 && <ul className="climb-notices" aria-label="Announcements">{climb.notices.map((n) => <li key={n.message} className={n.pinned ? 'is-pinned' : undefined}>{n.pinned && <strong>Reminder: </strong>}<RichText text={n.message} />{n.date && <small className="climb-muted"> · {n.date}</small>}</li>)}</ul>}
               <div className="climb-profile"><ContentBlocks blocks={profile(climb)} /></div>
               <Poster climb={climb} />
+              <ClimbMerch climbId={id} />
               <ContentBlocks blocks={outreach(climb)} />
               <ClimbMountains mountains={climb.mountains} />
               <ClimbPhotos photos={climb.photos} title={climb.title} />

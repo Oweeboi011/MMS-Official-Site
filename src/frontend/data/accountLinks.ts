@@ -7,6 +7,7 @@ export function accountLinks(who: { admin: boolean; officer: boolean }): Account
   return [
     { to: '/account/details', label: 'Profile' },
     { to: '/account/climbs', label: 'My climbs' },
+    { to: '/account/orders', label: 'My orders' },
     { to: '/account/activities', label: 'Activities' },
     { to: '/chat', label: 'Chats' },
     ...(staff ? [{ to: '/admin/tasks', label: 'Tasksboard' }, { to: '/content', label: 'Page content' }, { to: '/finance', label: 'Finance' }] : []),

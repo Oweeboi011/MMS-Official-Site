@@ -28,7 +28,7 @@ describe('Nav', () => {
     act(() => setSignedInHint(true));
     fireEvent.click(screen.getByRole('button', { name: 'My account' }));
     const menu = screen.getByRole('list', { name: 'My account pages' });
-    expect(within(menu).getAllByRole('link').map((a) => a.textContent)).toEqual(['Profile', 'My climbs', 'Activities', 'Chats']);
+    expect(within(menu).getAllByRole('link').map((a) => a.textContent)).toEqual(['Profile', 'My climbs', 'My orders', 'Activities', 'Chats']);
     expect(within(menu).getByRole('button', { name: 'Sign out' })).toBeInTheDocument();
     fireEvent.keyDown(window, { key: 'Escape' });
     expect(screen.queryByRole('list', { name: 'My account pages' })).toBeNull();

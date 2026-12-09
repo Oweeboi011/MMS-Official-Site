@@ -1,0 +1,43 @@
+import { canCancel, canOrder, canPay, orderDoc, orderProblem, ordersCsv, orderWindow, sizeTotals, toMerch, toOrder } from '../../src/frontend/data/merch';
+
+const item = toMerch('m1', { title: 'Climb shirt', price: 450, sizes: ['S', 'M', 'L'], ordersOpen: true, published: true, orderDeadline: '2026-12-20', photos: ['https://x/a.jpg', '/images/local.jpg'] });
+const at = (day: string) => new Date(`${day}T12:00:00+08:00`);
+
+describe('merch (ADR 0017)', () => {
+  it('reads an item, keeping https photos only', () => {
+    expect(item).toMatchObject({ price: 450, sizes: ['S', 'M', 'L'], deadline: '2026-12-20', photos: ['https://x/a.jpg'], payTo: null });
+  });
+
+  it('closes orders after the deadline day or when officers untick it', () => {
+    expect(canOrder(item, at('2026-12-20'))).toBe(true);
+    expect(canOrder(item, at('2026-12-21'))).toBe(false);
+    expect(canOrder({ ...item, ordersOpen: false }, at('2026-12-01'))).toBe(false);
+    expect(orderWindow(item, at('2026-12-01'))).toBe('Order by 2026-12-20');
+    expect(orderWindow(item, at('2026-12-25'))).toBe('Orders closed');
+  });
+
+  it('checks the order and builds the doc with only picked sizes', () => {
+    expect(orderProblem(item, [{ size: 'M', qty: 0 }])).toMatch(/at least one/);
+    expect(orderProblem(item, [{ size: 'XXL', qty: 1 }])).toMatch(/size/);
+    expect(orderProblem(item, [{ size: 'M', qty: 21 }])).toMatch(/up to 20/);
+    const d = orderDoc(item, { uid: 'u', email: 'a@b.c', name: ' Ana ', mobile: '0917' }, [{ size: 'S', qty: 0 }, { size: 'M', qty: 2 }], 'now');
+    expect(d).toMatchObject({ merchId: 'm1', name: 'Ana', items: [{ size: 'M', qty: 2 }], total: 900, status: 'pending', paymentStatus: 'unpaid' });
+  });
+
+  it('totals pieces per size for the supplier, skipping cancelled', () => {
+    const orders = [
+      toOrder('a', { items: [{ size: 'M', qty: 2 }], paymentStatus: 'verified', status: 'pending', total: 900 }),
+      toOrder('b', { items: [{ size: 'M', qty: 1 }, { size: 'L', qty: 1 }], paymentStatus: 'submitted', status: 'pending' }),
+      toOrder('c', { items: [{ size: 'S', qty: 5 }], status: 'cancelled' }),
+    ];
+    expect(sizeTotals(orders)).toEqual([{ size: 'M', all: 3, paid: 2 }, { size: 'L', all: 1, paid: 0 }]);
+    expect(ordersCsv([toOrder('d', { name: '=cmd', items: [{ size: 'M', qty: 1 }], total: 450 })]).split('\n')[1]).toMatch(/^"'=cmd"/);
+  });
+
+  it('lets the buyer pay while unpaid or rejected, and cancel until verified', () => {
+    const o = toOrder('a', { status: 'pending', paymentStatus: 'rejected' });
+    expect(canPay(o)).toBe(true);
+    expect(canPay({ ...o, paymentStatus: 'submitted' })).toBe(false);
+    expect(canCancel({ ...o, paymentStatus: 'verified' })).toBe(false);
+  });
+});

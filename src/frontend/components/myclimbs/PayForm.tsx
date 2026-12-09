@@ -9,7 +9,7 @@ import { setMyChoices } from '../../services/registrations';
 import { submitDocument, submitPayment, type OnProgress } from '../../services/uploads';
 import UploadProgress from '../UploadProgress';
 import { useUpload } from '../useUpload';
-import GcashButton from '../GcashModal';
+import PayTo from '../PayTo';
 
 const MED_CERT = REQUIRED_DOCS.find((d) => d.key === 'medicalCert')!;
 
@@ -72,14 +72,7 @@ export default function PayForm({ row, climb, uid, onDone }: Props) {
   return (
     <form className="pay-form" onSubmit={(e) => void submit(e)} noValidate>
       <h3>Pay</h3>
-      {pay ? (
-        <div className="pay-to">
-          {pay.qrUrl && <img src={pay.qrUrl} alt="MMS GCash / QR Ph code for this climb" width={180} height={180} />}
-          <p>{pay.name && <>Account name: <strong>{pay.name}</strong><br /></>}{pay.number && <>GCash number: <strong>{pay.number}</strong></>}</p>
-          <p className="climb-muted">Scan with GCash, Maya or any bank app (QR Ph), then upload the receipt here.</p>
-          {pay.qrUrl && <p><GcashButton payTo={pay} label="Enlarge the QR code" /></p>}
-        </div>
-      ) : <p className="climb-muted">Payment details for this climb aren’t posted yet. The climb officers will share them.</p>}
+      <PayTo pay={pay} what="climb" />
       <Choices climb={climb} picked={picked} onChange={setPicked} disabled={busy} />
       <label htmlFor={`amt-${row.id}`}>Amount paid (₱)</label>
       <input id={`amt-${row.id}`} inputMode="decimal" value={amount} onChange={(e) => setAmount(e.target.value)} />
