@@ -1,5 +1,6 @@
 // 1080×1920 PNG for an Instagram / Facebook story (#185). No web link opens Stories, so phones share this file.
 export interface StoryText {
+  tagline: string; // e.g. "OPEN CLIMB · GUESTS WELCOME"
   title: string;
   dates: string;
   location: string;
@@ -29,7 +30,7 @@ const loadImage = (src: string) => new Promise<HTMLImageElement>((resolve, rejec
   img.src = src;
 });
 
-export async function storyImage({ title, dates, location, url }: StoryText, logoSrc: string): Promise<Blob> {
+export async function storyImage({ tagline, title, dates, location, url }: StoryText, logoSrc: string): Promise<Blob> {
   const canvas = document.createElement('canvas');
   canvas.width = W;
   canvas.height = H;
@@ -41,7 +42,7 @@ export async function storyImage({ title, dates, location, url }: StoryText, log
   ctx.textAlign = 'center';
   ctx.fillStyle = '#f2d65d';
   ctx.font = '800 44px system-ui, sans-serif';
-  ctx.fillText('OPEN CLIMB · GUESTS WELCOME', W / 2, 640);
+  ctx.fillText(tagline, W / 2, 640);
   ctx.fillStyle = '#ffffff';
   ctx.font = '900 112px system-ui, sans-serif';
   const lines = wrap(ctx, title, W - 160).slice(0, 4);
