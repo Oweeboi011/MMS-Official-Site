@@ -41,7 +41,7 @@ function Search({ admin }: { admin: Account }) {
   return (
     <>
       <AdminStats items={[
-        ['Total', String(rows.length)], ['Confirmed', String(heads.confirmed)], ['Pending', String(heads.pending)],
+        ['People', String(heads.confirmed + heads.pending + heads.waitlisted + heads.cancelled)], ['Confirmed', String(heads.confirmed)], ['Pending', String(heads.pending)],
         ['Awaiting payment review', String(live.filter((r) => r.raw.paymentStatus === 'submitted').length), live.some((r) => r.raw.paymentStatus === 'submitted')],
         ['Missing required docs', String(rows.filter((r) => missingDocs(r, flags.get(r.climbId)).length > 0).length)],
       ]} />
