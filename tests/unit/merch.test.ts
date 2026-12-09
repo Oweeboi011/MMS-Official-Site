@@ -16,6 +16,18 @@ describe('merch (ADR 0017)', () => {
     expect(orderWindow(item, at('2026-12-25'))).toBe('Orders closed');
   });
 
+  it('reads a deadline the public reader decodes to a Date', () => {
+    const m = toMerch('m2', { title: 'Cap', price: 1, ordersOpen: true, orderDeadline: new Date('2026-12-19T16:00:00Z') });
+    expect(m.deadline).toBe('2026-12-20');
+    expect(canOrder(m, at('2026-12-21'))).toBe(false);
+  });
+
+  it('copies the GCash details onto the order', () => {
+    const m = toMerch('m3', { title: 'Cap', price: 100, gcashName: 'MMS', gcashNumber: '0917' });
+    const d = orderDoc(m, { uid: 'u', email: 'a@b.c', name: 'Ana', mobile: '' }, [{ size: '', qty: 1 }], 'now');
+    expect(toOrder('o', d).payTo).toEqual({ name: 'MMS', number: '0917', qrUrl: '' });
+  });
+
   it('checks the order and builds the doc with only picked sizes', () => {
     expect(orderProblem(item, [{ size: 'M', qty: 0 }])).toMatch(/at least one/);
     expect(orderProblem(item, [{ size: 'XXL', qty: 1 }])).toMatch(/size/);
@@ -34,10 +46,12 @@ describe('merch (ADR 0017)', () => {
     expect(ordersCsv([toOrder('d', { name: '=cmd', items: [{ size: 'M', qty: 1 }], total: 450 })]).split('\n')[1]).toMatch(/^"'=cmd"/);
   });
 
-  it('lets the buyer pay while unpaid or rejected, and cancel until verified', () => {
+  it('lets the buyer pay while unpaid or rejected, and cancel until a receipt is in', () => {
     const o = toOrder('a', { status: 'pending', paymentStatus: 'rejected' });
     expect(canPay(o)).toBe(true);
     expect(canPay({ ...o, paymentStatus: 'submitted' })).toBe(false);
+    expect(canCancel(o)).toBe(true);
+    expect(canCancel({ ...o, paymentStatus: 'submitted' })).toBe(false);
     expect(canCancel({ ...o, paymentStatus: 'verified' })).toBe(false);
   });
 });

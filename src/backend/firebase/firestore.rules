@@ -726,37 +726,57 @@ service cloud.firestore {
     }
 
     // One pre-order: private to the buyer and admins. The buyer may pay (one receipt, while unpaid or rejected)
-    // or cancel (before it is verified); status, verification and notes are admin territory.
-    function merchOpen(merchId) {
-      let m = get(/databases/$(database)/documents/merch/$(merchId)).data;
-      return m.published == true && m.ordersOpen == true;
+    // or cancel (before a receipt is in); status, verification and notes are admin territory.
+    function merchOpen(m) {
+      return m.published == true && m.ordersOpen == true &&
+        (m.get('orderDeadline', null) == null || request.time < m.orderDeadline + duration.value(1, 'd'));
+    }
+    // Rules can't loop: check up to 10 fixed slots (MAX_LINES in data/merch.ts).
+    function merchLineOk(m, items, i) {
+      return i >= items.size() || (items[i] is map && items[i].keys().hasOnly(['size', 'qty']) &&
+        items[i].size is string && items[i].size.size() <= 40 && items[i].qty is int && items[i].qty >= 1 && items[i].qty <= 20 &&
+        (m.get('sizes', []).size() == 0 || items[i].size in m.sizes));
+    }
+    function merchQty(items, i) {
+      return i < items.size() ? items[i].qty : 0;
+    }
+    function merchLinesOk(m, items) {
+      return items is list && items.size() >= 1 && items.size() <= 10 &&
+        merchLineOk(m, items, 0) && merchLineOk(m, items, 1) && merchLineOk(m, items, 2) && merchLineOk(m, items, 3) && merchLineOk(m, items, 4) &&
+        merchLineOk(m, items, 5) && merchLineOk(m, items, 6) && merchLineOk(m, items, 7) && merchLineOk(m, items, 8) && merchLineOk(m, items, 9);
+    }
+    function merchPieces(items) {
+      return merchQty(items, 0) + merchQty(items, 1) + merchQty(items, 2) + merchQty(items, 3) + merchQty(items, 4) +
+        merchQty(items, 5) + merchQty(items, 6) + merchQty(items, 7) + merchQty(items, 8) + merchQty(items, 9);
     }
     function merchOrderIsHonest() {
       let d = request.resource.data;
-      return d.keys().hasOnly(['merchId', 'merchTitle', 'userId', 'email', 'name', 'mobile', 'items', 'total', 'status', 'paymentStatus', 'createdAt', 'updatedAt']) &&
+      let m = get(/databases/$(database)/documents/merch/$(d.merchId)).data;
+      return d.keys().hasOnly(['merchId', 'merchTitle', 'userId', 'email', 'name', 'mobile', 'items', 'total', 'status', 'paymentStatus', 'payTo', 'createdAt', 'updatedAt']) &&
         d.userId == request.auth.uid && d.email == request.auth.token.email &&
         d.status == 'pending' && d.paymentStatus == 'unpaid' &&
-        d.items is list && d.items.size() >= 1 && d.items.size() <= 10 &&
-        d.total is number && d.total >= 0 &&
         text(d, 'name', 1, 120) && text(d, 'mobile', 0, 30) && text(d, 'merchTitle', 1, 120) &&
-        merchOpen(d.merchId);
+        (!('payTo' in d) || (d.payTo is map && d.payTo.keys().hasOnly(['name', 'number', 'qrUrl']))) &&
+        merchOpen(m) && merchLinesOk(m, d.items) && d.total == m.price * merchPieces(d.items);
     }
     function buyerPays() {
       return affected().hasOnly(['receipt', 'paymentStatus', 'paymentSubmittedAt', 'updatedAt']) &&
         resource.data.status == 'pending' && resource.data.paymentStatus in ['unpaid', 'rejected'] &&
         request.resource.data.paymentStatus == 'submitted' &&
         request.resource.data.receipt is map && request.resource.data.receipt.keys().hasOnly(['url', 'fileName']) &&
-        request.resource.data.receipt.url is string && request.resource.data.receipt.url.matches('https://.*');
+        request.resource.data.receipt.url is string &&
+        request.resource.data.receipt.url.matches('https://firebasestorage[.]googleapis[.]com/v0/b/[^/]+/o/merch-receipts%2F' + resource.data.merchId + '%2F' + request.auth.uid + '%2F.*');
     }
     function buyerCancels() {
       return affected().hasOnly(['status', 'updatedAt']) &&
-        resource.data.status == 'pending' && resource.data.paymentStatus != 'verified' &&
+        resource.data.status == 'pending' && resource.data.paymentStatus in ['unpaid', 'rejected'] &&
         request.resource.data.status == 'cancelled';
     }
     match /merchOrders/{id} {
       allow read: if isSignedIn() && (isOwner(resource.data.userId) || isAdmin());
       allow create: if isSignedIn() && merchOrderIsHonest();
-      allow update: if (isOwner(resource.data.userId) && (buyerPays() || buyerCancels())) || isAdmin();
+      allow update: if (isOwner(resource.data.userId) && (buyerPays() || buyerCancels())) ||
+        (isAdmin() && !(resource.data.status == 'cancelled' && affected().hasAny(['paymentStatus'])));
       allow delete: if isAdmin();
     }
 

@@ -15,10 +15,10 @@ MMS sells climb shirts and club items. Orders were collected by hand (chats, for
 ## Decision
 
 - `merch/{id}` (admin edits in /admin → Merch): `title`, `description`, `photos`, `price` (whole pesos), `sizes`, `orderDeadline?`, `climbId?`, GCash fields, `ordersOpen`, `published`. Public read once published.
-- `merchOrders/{id}`: one order per item: `items` (size × qty), `total`, `status` (pending, cancelled), `paymentStatus` (unpaid, submitted, verified, rejected), `receipt`, `adminNotes`. Buyer and admins read it. Rules: a signed-in buyer creates it for themselves only while the item is published and open; may send one receipt (again after a rejection) and cancel until verified; everything else is admin-only.
+- `merchOrders/{id}`: one order per item: `items` (size × qty), `total`, `status` (pending, cancelled), `paymentStatus` (unpaid, submitted, verified, rejected), `receipt`, `adminNotes`, `payTo` (GCash details copied at order time, so buyers can pay after the item is hidden). Buyer and admins read it. Rules: a signed-in buyer creates it for themselves only while the item is published, open and before the end of its deadline day; sizes must be on sale, quantities 1–20, at most 10 lines, and `total` must equal price × pieces. The buyer may send one receipt from their own receipts folder (again after a rejection) and cancel only before a receipt is in; admins can't change payment on a cancelled order; everything else is admin-only.
 - Receipts in Storage `merch-receipts/{merchId}/{uid}/…`, private like climb receipts.
 - Pages: `/activities/merch` (list), `/merch/:id` (item + order), `/account/orders` (pay, cancel), `/admin/merch/:id` (verify, size totals, CSV). A climb page lists merch linked to it.
-- Total is price × quantity at order time. Officers check the receipt amount by eye, as for climbs: rules cannot sum a list.
+- Total is price × quantity at order time. Officers check the receipt amount by eye, as for climbs.
 
 ## Consequences
 

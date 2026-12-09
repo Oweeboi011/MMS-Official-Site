@@ -1,9 +1,8 @@
 import { Link } from 'react-router-dom';
-import { canOrder, orderWindow, toMerch, type MerchItem } from '../../data/merch';
+import { canOrder, orderWindow, toMerch, type MerchItem, peso } from '../../data/merch';
 import { loadMerch } from '../../services/publicData';
 import { useLoaded } from '../../services/useSiteData';
 
-const peso = (n: number) => `₱${n.toLocaleString('en-PH')}`;
 
 function Card({ m }: { m: MerchItem }) {
   return (

@@ -1,5 +1,5 @@
 import { Link } from 'react-router-dom';
-import { orderWindow, toMerch } from '../../data/merch';
+import { orderWindow, peso, toMerch } from '../../data/merch';
 import { loadMerch } from '../../services/publicData';
 import { useLoaded } from '../../services/useSiteData';
 
@@ -14,7 +14,7 @@ export default function ClimbMerch({ climbId }: { climbId: string }) {
       <ul className="climb-merch">
         {items.map((m) => (
           <li key={m.id}>
-            <Link to={`/merch/${m.id}`}>{m.photos[0] && <img src={m.photos[0]} alt="" loading="lazy" />}<span><strong>{m.title}</strong><small>₱{m.price.toLocaleString('en-PH')} · {orderWindow(m)}</small></span></Link>
+            <Link to={`/merch/${m.id}`}>{m.photos[0] && <img src={m.photos[0]} alt="" loading="lazy" />}<span><strong>{m.title}</strong><small>{peso(m.price)} · {orderWindow(m)}</small></span></Link>
           </li>
         ))}
       </ul>

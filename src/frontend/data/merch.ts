@@ -15,10 +15,12 @@ export interface MerchOrder {
   id: string; merchId: string; merchTitle: string; userId: string; name: string; email: string; mobile: string;
   items: OrderLine[]; total: number; status: 'pending' | 'cancelled'; paymentStatus: MerchPayment;
   receipt: { url: string; fileName: string } | null; adminNotes: string; createdAt: number;
+  payTo: MerchItem['payTo']; // copied at order time, so the buyer can still pay if the item is later hidden
 }
 
 const MAX_LINES = 10;
 export const MAX_QTY = 20;
+export const peso = (n: number) => `₱${n.toLocaleString('en-PH')}`;
 const str = (v: unknown) => (typeof v === 'string' ? v : '');
 const https = (v: unknown) => (typeof v === 'string' && v.startsWith('https://') ? v : '');
 function list(v: unknown): string[] {
@@ -28,8 +30,15 @@ function list(v: unknown): string[] {
 const millis = (v: unknown) => (v && typeof v === 'object' && 'toMillis' in v ? (v as { toMillis: () => number }).toMillis() : 0);
 const day = (v: unknown) => {
   if (typeof v === 'string') return v.slice(0, 10);
+  if (v instanceof Date) return manilaDay(v); // REST reads decode timestamps to Date
   return v && typeof v === 'object' && 'toDate' in v ? manilaDay((v as { toDate: () => Date }).toDate()) : '';
 };
+
+function payToOf(v: unknown): MerchItem['payTo'] {
+  const p = (v ?? {}) as Doc;
+  const out = { name: str(p.name), number: str(p.number), qrUrl: https(p.qrUrl) };
+  return out.name || out.number || out.qrUrl ? out : null;
+}
 
 export function toMerch(id: string, d: Doc): MerchItem {
   const qr = https(d.gcashQrUrl);
@@ -66,6 +75,7 @@ export function orderDoc(m: MerchItem, user: { uid: string; email: string; name:
   return {
     merchId: m.id, merchTitle: m.title, userId: user.uid, email: user.email, name: user.name.trim().slice(0, 120), mobile: user.mobile.trim().slice(0, 30),
     items: picked, total: orderTotal(m.price, picked), status: 'pending', paymentStatus: 'unpaid', createdAt: now, updatedAt: now,
+    ...(m.payTo ? { payTo: m.payTo } : {}),
   };
 }
 
@@ -78,12 +88,14 @@ export function toOrder(id: string, d: Doc): MerchOrder {
     total: typeof d.total === 'number' ? d.total : 0, status: d.status === 'cancelled' ? 'cancelled' : 'pending',
     paymentStatus: PAYMENTS.includes(d.paymentStatus as MerchPayment) ? (d.paymentStatus as MerchPayment) : 'unpaid',
     receipt: r && https(r.url) ? { url: https(r.url), fileName: str(r.fileName) } : null, adminNotes: str(d.adminNotes), createdAt: millis(d.createdAt),
+    payTo: payToOf(d.payTo),
   };
 }
 
 export const PAYMENT_LABEL: Record<MerchPayment, string> = { unpaid: 'Not paid yet', submitted: 'Receipt sent, checking', verified: 'Paid', rejected: 'Receipt not accepted' };
 export const canPay = (o: MerchOrder) => o.status === 'pending' && (o.paymentStatus === 'unpaid' || o.paymentStatus === 'rejected');
-export const canCancel = (o: MerchOrder) => o.status === 'pending' && o.paymentStatus !== 'verified';
+// Not once a receipt is in: officers must check that money first (then reject it, or refund outside the site).
+export const canCancel = (o: MerchOrder) => o.status === 'pending' && (o.paymentStatus === 'unpaid' || o.paymentStatus === 'rejected');
 
 // For the supplier: pieces per size across live orders, paid and all.
 export function sizeTotals(orders: MerchOrder[]): { size: string; all: number; paid: number }[] {

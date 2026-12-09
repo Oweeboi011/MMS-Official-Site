@@ -108,7 +108,7 @@ export const climbLoader = (id: string) =>
 export const loadMerch = () => once('merch', () => query('merch', { where: [{ field: 'published', op: 'EQUAL', value: true }], limit: 50 }));
 export const merchLoader = (id: string) =>
   once(`merch:${id}`, async () => {
-    const doc = (await request(`/merch/${encodeURIComponent(id)}`)) as { fields?: Parameters<typeof decodeFields>[0] } | null;
+    const doc = (await request(`/merch/${encodeURIComponent(id)}`).catch((e: Error) => (e.message.endsWith('403') ? null : Promise.reject(e)))) as { fields?: Parameters<typeof decodeFields>[0] } | null; // draft: hidden
     return doc?.fields ? { id, ...decodeFields(doc.fields) } : null;
   });
 export const loadSettings = () =>

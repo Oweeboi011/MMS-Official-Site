@@ -1,10 +1,9 @@
 import { useState, type FormEvent } from 'react';
 import { Link } from 'react-router-dom';
-import { orderProblem, orderTotal, MAX_QTY, type MerchItem, type OrderLine } from '../../data/merch';
+import { orderProblem, orderTotal, MAX_QTY, type MerchItem, type OrderLine, peso } from '../../data/merch';
 import type { Account } from '../../services/auth';
 import { placeOrder } from '../../services/merch';
 
-const peso = (n: number) => `₱${n.toLocaleString('en-PH')}`;
 
 // Sizes and quantities for one pre-order; payment comes after, in My orders.
 export default function OrderForm({ item, account }: { item: MerchItem; account: Account }) {

@@ -1,6 +1,6 @@
 // Merch orders (ADR 0017): the buyer's own orders and an admin's view of one item's orders.
-import { addDoc, collection, doc, getDocs, query, serverTimestamp, updateDoc, where } from 'firebase/firestore/lite';
-import { orderDoc, toOrder, type MerchItem, type MerchOrder, type MerchPayment, type OrderLine } from '../data/merch';
+import { addDoc, collection, doc, getDoc, getDocs, query, serverTimestamp, updateDoc, where } from 'firebase/firestore/lite';
+import { orderDoc, toMerch, toOrder, type MerchItem, type MerchOrder, type MerchPayment, type OrderLine } from '../data/merch';
 import { logAudit } from './auditLog';
 import { firebase } from './firebase';
 import { readOnlyMessage, writesEnabled } from './firebaseEnv';
@@ -30,6 +30,12 @@ export async function payOrder(o: MerchOrder, uid: string, file: File, onProgres
 export async function cancelOrder(o: MerchOrder): Promise<void> {
   guard();
   await updateDoc(doc(orders(), o.id), { status: 'cancelled', updatedAt: serverTimestamp() });
+}
+
+// Signed-in read, so admins see drafts too.
+export async function merchItem(id: string): Promise<MerchItem | null> {
+  const snap = await getDoc(doc(firebase().db, 'merch', id));
+  return snap.exists() ? toMerch(id, snap.data()) : null;
 }
 
 export async function itemOrders(merchId: string): Promise<MerchOrder[]> {

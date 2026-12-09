@@ -4,13 +4,12 @@ import AccountNudge from '../components/AccountNudge';
 import OrderForm from '../components/merch/OrderForm';
 import PageHero from '../components/PageHero';
 import RichText from '../components/RichText';
-import { canOrder, orderWindow, toMerch, type MerchItem } from '../data/merch';
+import { canOrder, orderWindow, toMerch, type MerchItem, peso } from '../data/merch';
 import { merchLoader } from '../services/publicData';
 import { useAccount } from '../services/useAccount';
 import { useLoaded } from '../services/useSiteData';
 
 const HERO = '/images/page-surveys.webp';
-const peso = (n: number) => `₱${n.toLocaleString('en-PH')}`;
 
 function Order({ m }: { m: MerchItem }) {
   const auth = useAccount();

@@ -5,14 +5,12 @@ import { AdminGate } from '../components/admin/RegistrationTable';
 import { useAdminList } from '../components/admin/useAdminList';
 import DataTable from '../components/DataTable';
 import PageHero from '../components/PageHero';
-import { ordersCsv, PAYMENT_LABEL, sizeTotals, toMerch, type MerchOrder } from '../data/merch';
+import { ordersCsv, PAYMENT_LABEL, sizeTotals, type MerchOrder, peso } from '../data/merch';
 import { downloadCsv } from '../lib/download';
 import type { Account } from '../services/auth';
-import { itemOrders, reviewOrder, setOrderNotes } from '../services/merch';
-import { merchLoader } from '../services/publicData';
+import { itemOrders, merchItem, reviewOrder, setOrderNotes } from '../services/merch';
 import { useLoaded } from '../services/useSiteData';
 
-const peso = (n: number) => `₱${n.toLocaleString('en-PH')}`;
 type Run = (a: () => Promise<void>) => Promise<boolean>;
 
 function Row({ o, admin, run, busy }: { o: MerchOrder; admin: Account; run: Run; busy: boolean }) {
@@ -68,9 +66,9 @@ function Orders({ id, title, admin }: { id: string; title: string; admin: Accoun
 // /admin/merch/:id: one item's pre-orders, receipts and size totals (ADR 0017).
 export default function AdminMerchPage() {
   const { id = '' } = useParams();
-  const load = useCallback(() => merchLoader(id), [id]);
-  const doc = useLoaded(load);
-  const title = doc ? toMerch(id, doc).title : 'Merch';
+  const load = useCallback(() => merchItem(id).catch(() => null), [id]);
+  const item = useLoaded(load);
+  const title = item?.title || 'Merch';
   return (
     <>
       <PageHero compact crumb={{ to: '/admin', label: 'Admin' }} eyebrow="Admin · Merch orders" title={title} intro="Orders, receipts and pieces per size." image="/images/page-surveys.webp" />
