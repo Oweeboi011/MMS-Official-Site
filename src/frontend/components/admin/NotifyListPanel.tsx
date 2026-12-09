@@ -13,7 +13,8 @@ export default function NotifyListPanel({ climb }: { climb: ClimbDetail | null |
   const [copied, setCopied] = useState('');
   if (!rows?.length) return message ? <p role="status">{message}</p> : null;
   const emails = rows.map((r) => r.email).filter(Boolean).join(', ');
-  const copy = () => navigator.clipboard.writeText(emails).then(() => setCopied('Emails copied.'), () => setCopied('Copy failed: select them in the table.'));
+  const failed = () => setCopied('Copy failed: select them in the table.');
+  const copy = () => (navigator.clipboard?.writeText ? navigator.clipboard.writeText(emails).then(() => setCopied('Emails copied.'), failed) : Promise.resolve(failed()));
   return (
     <details className="register-section">
       <summary><strong>Waiting for registration</strong> · {rows.length}</summary>
