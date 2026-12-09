@@ -155,3 +155,29 @@ test('an admin opens a climb page, sees its registrants link and edits it in pla
   await expect(page).toHaveURL(new RegExp(`/climbs/${id}$`));
   await expect(editor.getByRole('button', { name: 'Delete' })).toHaveCount(0);
 });
+
+// 1×1 PNG through the real file picker and Storage emulator. No Save: emulator links are http, which the editor rejects.
+const PNG = Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mNkYAAAAAYAAjCB0C8AAAAASUVORK5CYII=', 'base64');
+test('an admin uploads a GCash QR in Edit climb and sees it', async ({ page }) => {
+  const email = await seedUser('qradmin', []);
+  const users = (await (await fetch(`${DOCS}/users?pageSize=300`, { headers: { Authorization: 'Bearer owner' } })).json()) as { documents: { name: string; fields: { email: { stringValue: string } } }[] };
+  const userPath = users.documents.find((d) => d.fields.email.stringValue === email)!.name.split('/documents/')[1];
+  await fetch(`${DOCS}/${userPath}?updateMask.fieldPaths=role`, { method: 'PATCH', headers: { 'content-type': 'application/json', Authorization: 'Bearer owner' }, body: JSON.stringify({ fields: { role: str('admin') } }) });
+  const id = `e2e-qr-${stamp}`;
+  const title = `Mt. QR ${stamp}`;
+  await fetch(`${DOCS}/climbs/${id}`, {
+    method: 'PATCH', headers: { 'content-type': 'application/json', Authorization: 'Bearer owner' },
+    body: JSON.stringify({ fields: { title: str(title), status: str('open'), type: str('minor'), location: str('Rizal'), startDate: { timestampValue: `${manilaDay(30)}T00:00:00+08:00` } } }),
+  });
+  await signIn(page, email);
+  await expect(page.getByRole('button', { name: 'My account' })).toBeVisible();
+  await page.goto(`/climbs/${id}`);
+  await page.getByRole('button', { name: 'Edit climb' }).click();
+  const editor = page.getByRole('dialog', { name: `Edit ${title}` });
+  await editor.getByRole('button', { name: /^Fees and payment/ }).click();
+  const chooser = page.waitForEvent('filechooser', { timeout: 5000 });
+  await editor.getByText('Upload QR code').click();
+  await (await chooser).setFiles({ name: 'qr.png', mimeType: 'image/png', buffer: PNG });
+  await expect(editor.getByText('QR code added. Save the form to keep it.')).toBeVisible();
+  await expect(editor.getByRole('img', { name: 'QR code preview' })).toBeVisible();
+});

@@ -6,13 +6,21 @@ const cap = (s: string) => s[0].toUpperCase() + s.slice(1);
 const linkProblem = (value: string, broken: string, noun: string) =>
   posterLinkProblem(value) || (broken === value && value ? `This link doesn’t open an image. Use a direct image link, or press Upload ${noun}.` : '');
 
+// Say why an upload failed (read-only preview, signed out, too big) instead of a bare "try again".
+export function uploadProblem(e: unknown): string {
+  const code = (e as { code?: string } | undefined)?.code ?? '';
+  if (code === 'storage/unauthorized') return 'Storage refused it: the image may be over 5 MB, or you were signed out. Sign in again or use a smaller image.';
+  if (code === 'storage/retry-limit-exceeded' || code === 'storage/canceled') return 'The connection dropped. Try again.';
+  return (e as Error)?.message || 'Try again.';
+}
+
 function useImageUpload(noun: string, onUpload: (file: File) => Promise<string>, onChange: (v: string) => void) {
   const [status, setStatus] = useState('');
   const pick = async (file: File | undefined) => {
     if (!file) return;
     if (!file.type.startsWith('image/')) { setStatus('Choose an image file (JPG, PNG or WebP).'); return; }
     setStatus('Uploading…');
-    try { onChange(await onUpload(file)); setStatus(`${cap(noun)} added.`); } catch { setStatus(`Could not upload the ${noun}. Try again.`); }
+    try { onChange(await onUpload(file)); setStatus(`${cap(noun)} added. Save the form to keep it.`); } catch (e) { setStatus(`Could not upload the ${noun}. ${uploadProblem(e)}`); }
   };
   return { status, setStatus, pick };
 }

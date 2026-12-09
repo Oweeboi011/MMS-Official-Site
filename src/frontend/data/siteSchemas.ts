@@ -26,6 +26,7 @@ export interface Field {
   cards?: boolean; // records: each row as a card of labelled fields (many columns)
   fills?: string; // account: picking one also sets this field to the account's name
   reuse?: (current: FormValues, others: FormValues[]) => { from: string; value: string }[]; // copy from other docs
+  showIf?: (values: FormValues) => boolean; // hidden (value kept) while false, e.g. training-only fields
 }
 
 export interface ListColumn { label: string; get: (doc: Doc) => string }
@@ -39,6 +40,7 @@ export interface CollectionSpec {
   readOnly?: boolean; // admins read and delete only (inquiries)
   check?: (values: FormValues) => string | null; // cross-field rules
   todo?: (values: FormValues) => string[]; // advisory checklist shown above the form (not blocking)
+  sectionNotes?: Record<string, string>; // set: sections fold, each with this line on what it is for
   orderBy?: { field: string; desc?: boolean }; // list order (default: unordered)
   columns?: ListColumn[]; // list table columns (default: just the titleField)
   rowLink?: (id: string) => { to: string; label: string }; // page for the selected row

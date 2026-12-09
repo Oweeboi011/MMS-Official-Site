@@ -10,6 +10,7 @@ import ReuseSelect from './admin/ReuseSelect';
 import RecordsInput from './RecordsInput';
 import { useCollectionRows } from './useCollectionRows';
 import RichTextArea from './admin/RichTextArea';
+import EditorSections from './admin/EditorSections';
 
 const NEW = '__new__';
 
@@ -133,19 +134,22 @@ function Todo({ items }: { items: string[] }) {
 
 function EditorForm({ spec, values, others, locked, busy, canDelete, confirmDelete, onChange, onSave, onDelete }: FormProps) {
   const readOnly = Boolean(spec.readOnly);
+  const fieldRow = (f: Field, heading: boolean) => (
+    <Fragment key={f.key}>
+      {heading && f.section && <h3 className="editor-section">{f.section}</h3>}
+      <FieldInput field={f} value={values[f.key]} readOnly={readOnly} locked={locked.includes(f.key)}
+        onChange={(v, also) => onChange({ ...values, [f.key]: v, ...also })} />
+      {f.reuse && !readOnly && !locked.includes(f.key) && (
+        <ReuseSelect id={`reuse-${f.key}`} options={f.reuse(values, others)} disabled={busy} onPick={(v) => onChange({ ...values, [f.key]: v })} />
+      )}
+    </Fragment>
+  );
   return (
     <form className="editor-form" onSubmit={(e) => { e.preventDefault(); onSave(); }}>
       <Todo items={spec.todo?.(values) ?? []} />
-      {spec.fields.map((f) => (
-        <Fragment key={f.key}>
-          {f.section && <h3 className="editor-section">{f.section}</h3>}
-          <FieldInput field={f} value={values[f.key]} readOnly={readOnly} locked={locked.includes(f.key)}
-            onChange={(v, also) => onChange({ ...values, [f.key]: v, ...also })} />
-          {f.reuse && !readOnly && !locked.includes(f.key) && (
-            <ReuseSelect id={`reuse-${f.key}`} options={f.reuse(values, others)} disabled={busy} onPick={(v) => onChange({ ...values, [f.key]: v })} />
-          )}
-        </Fragment>
-      ))}
+      {spec.sectionNotes
+        ? <EditorSections spec={spec} values={values} renderField={(f) => fieldRow(f, false)} />
+        : spec.fields.filter((f) => !f.showIf || f.showIf(values)).map((f) => fieldRow(f, true))}
       <div className="editor-actions">
         {!readOnly && <button type="submit" className="btn btn-primary" disabled={busy}>Save</button>}
         {canDelete && <button type="button" className="btn btn-dark" disabled={busy} onClick={onDelete}>{confirmDelete ? 'Confirm delete' : 'Delete'}</button>}
