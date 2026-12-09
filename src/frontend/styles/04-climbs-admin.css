@@ -214,7 +214,7 @@ label.fee-row-main { cursor: pointer; }
 .gcash { display: grid; gap: 14px; justify-items: center; text-align: center; }
 .gcash-account { display: grid; margin: 0; }
 .gcash-account span { color: var(--muted); }
-.gcash-qr { width: min(300px, 100%); height: auto; border-radius: 12px; border: 1px solid var(--line); }
+.gcash-qr { width: min(560px, 100%); height: auto; max-height: 75vh; object-fit: contain; background: #fff; border-radius: 12px; border: 1px solid var(--line); }
 .climb-payments > summary { cursor: pointer; }
 .climb-payments[open] > summary { margin-bottom: 12px; }
 .climb-payments .panel { margin-top: 12px; }
