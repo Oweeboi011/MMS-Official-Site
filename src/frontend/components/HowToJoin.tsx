@@ -1,8 +1,9 @@
 import SectionHead from './SectionHead';
-import { useSiteSettings } from '../services/useSiteData';
+import { useHeading, useSiteSettings } from '../services/useSiteData';
 
 export default function HowToJoin() {
   const { joinSteps } = useSiteSettings();
+  const note = useHeading('joinNote').intro;
   return (
     <section className="section" id="membership">
       <div className="shell">
@@ -16,7 +17,7 @@ export default function HowToJoin() {
             </li>
           ))}
         </ol>
-        <p className="fine-print">Membership and BMC fees, schedules, and requirements will be announced each season.</p>
+        {note && <p className="fine-print">{note}</p>}
       </div>
     </section>
   );

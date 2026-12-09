@@ -55,16 +55,20 @@ const standalone: SearchDoc[] = [
   { path: '/surveys', title: 'Surveys', section: 'Media', text: join(surveys.flatMap((v) => [v.title, v.description])) },
 ];
 
-const subpages: SearchDoc[] = sitemap.flatMap((section) =>
-  section.pages.map((page) => {
-    const path = subpagePath(section, page);
-    return {
-      path,
-      title: page.label,
-      section: section.label,
-      text: join([page.summary, ...(subpageContent[path] ?? []).flatMap(blockText), ...(programs.get(path) ?? []), ...(extra[path] ?? [])]),
-    };
-  }),
-);
+type BlocksOf = (path: string, sample: ContentBlock[] | undefined) => ContentBlock[] | undefined;
 
-export const searchIndex: SearchDoc[] = [...subpages, ...sections, ...standalone];
+// blocksOf swaps in published entries, so search finds what the page shows, not the sample it replaced.
+export function buildSearchIndex(blocksOf: BlocksOf = (_, sample) => sample): SearchDoc[] {
+  const subpages: SearchDoc[] = sitemap.flatMap((section) =>
+    section.pages.map((page) => {
+      const path = subpagePath(section, page);
+      return {
+        path,
+        title: page.label,
+        section: section.label,
+        text: join([page.summary, ...(blocksOf(path, subpageContent[path]) ?? []).flatMap(blockText), ...(programs.get(path) ?? []), ...(extra[path] ?? [])]),
+      };
+    }),
+  );
+  return [...subpages, ...sections, ...standalone];
+}

@@ -1,4 +1,4 @@
-import { useEffect, useState, useSyncExternalStore } from 'react';
+import { useCallback, useEffect, useState, useSyncExternalStore } from 'react';
 import { glossary } from '../data/glossary';
 import { termPattern } from '../lib/terms';
 import { announcements, faqs, gallery, officers, openClimbs, surveys, videos, type Announcement, type Faq, type Officer, type Photo, type Survey, type Video } from '../data/content';
@@ -18,7 +18,7 @@ import { mountainBlocks, mountainsPath, type MountainPage } from '../data/mounta
 import type { CalendarEvent } from '../lib/monthGrid';
 import { manilaYear } from '../lib/manila';
 import { climbLogBlocks, climbLogPath } from '../data/climbLog';
-import { entryBlocks, entryPageOf, withClimbEvents, withSampleEvents } from '../data/entryBlocks';
+import { ENTRY_PATHS, entryBlocks, entryPageOf, withClimbEvents, withSampleEvents } from '../data/entryBlocks';
 import { announcementsLoader, climbsLoader, entriesLoader, loadClimbLog, loadCommittees, loadMountainPage, loadCurrentOfficers, loadProgramPages, loadFaqs, loadGlossary, loadMedia, loadOfficers, loadReviews, loadSettings, loadSurveys, publicReadsEnabled } from './publicData';
 
 // undefined = loading or failed (show nothing); null = nothing there (not configured, no doc). `load` must be module-level.
@@ -83,6 +83,18 @@ function fromEntries(path: string, blocks: ContentBlock[] | undefined, docs: Doc
   const live = entryBlocks(path, docs ?? []);
   if (!live.length) return blocks;
   return entryPageOf(path) === 'calendar' ? withSampleEvents(live, blocks) : live;
+}
+
+// Search: every entry-fed page's published entries in one load (each entry page is read once and cached).
+const ENTRY_PAGES = [...new Set(ENTRY_PATHS.flatMap((p) => entryPageOf(p) ?? []))];
+// A page that fails to load keeps its sample; the others still show their entries.
+const loadAllEntries = () => Promise.all(ENTRY_PAGES.map(async (page) => [page, await entriesLoader(page)().catch(() => null)] as const));
+export function useEntryBlocks(): (path: string, sample: ContentBlock[] | undefined) => ContentBlock[] | undefined {
+  const loaded = useLoaded(loadAllEntries);
+  return useCallback((path, sample) => {
+    const page = entryPageOf(path);
+    return page ? fromEntries(path, sample, new Map(loaded ?? []).get(page) ?? null) : sample;
+  }, [loaded]);
 }
 
 interface LivePage { load: () => Promise<Doc[] | null | undefined>; swap: (blocks: ContentBlock[], docs: Doc[]) => ContentBlock[] }

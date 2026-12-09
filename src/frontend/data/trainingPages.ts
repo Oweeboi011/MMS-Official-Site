@@ -20,7 +20,7 @@ const amcPage: ProgramPageData = {
       { title: 'Expedition climb', description: 'A 3–4 day graduation expedition to Mt. Halcon or Mt. Guiting-Guiting.' },
     ],
   }],
-  checklist: { title: 'Who can enroll', items: ['BMC graduate in good standing', 'At least 5 major climbs logged', 'Current first aid certification', 'Endorsement from a team leader', 'Medical certificate', 'Course fee: ₱6,500'] },
+  checklist: { title: 'Who can enroll', items: ['BMC graduate in good standing', 'At least 5 major climbs logged', 'Current first aid certification', 'Endorsement from a team leader', 'Medical certificate', 'Course fee: to be announced'] },
   cta: ask('Ready for more?', 'Send us a message to ask about the next AMC batch.'),
 };
 

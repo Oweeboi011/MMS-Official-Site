@@ -94,6 +94,7 @@ const SOURCES: Record<string, Source> = {
   '/explore/destinations': { page: 'destinations', build: placeCards('Destinations', 'Where we climb.', 'region') },
 };
 
+export const ENTRY_PATHS = Object.keys(SOURCES);
 export const entryPageOf = (path: string): ContentPage | null => SOURCES[path]?.page ?? null;
 
 const updatedFmt = new Intl.DateTimeFormat('en-US', { month: 'short', day: 'numeric', year: 'numeric', timeZone: 'Asia/Manila' });

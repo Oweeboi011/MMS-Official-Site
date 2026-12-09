@@ -1,5 +1,7 @@
 import { prepare, searchDocs, type SearchDoc } from '../../src/frontend/lib/search';
-import { searchIndex } from '../../src/frontend/data/searchIndex';
+import { buildSearchIndex } from '../../src/frontend/data/searchIndex';
+
+const searchIndex = buildSearchIndex();
 import { sectionPath, sitemap, subpagePath } from '../../src/frontend/data/sitemap';
 
 const docs: SearchDoc[] = [
@@ -32,6 +34,16 @@ describe('searchDocs', () => {
     const r = searchDocs(index, 'rope', 2);
     expect(r.hits).toHaveLength(2);
     expect(r.total).toBe(3);
+  });
+});
+
+describe('buildSearchIndex with published entries', () => {
+  it('indexes the entry text instead of the sample it replaced', () => {
+    const story = (docs: ReturnType<typeof buildSearchIndex>) => docs.find((d) => d.path === '/about/our-story')?.text ?? '';
+    const sampleText = story(searchIndex);
+    const live = story(buildSearchIndex((path, sample) => (path === '/about/our-story' ? [{ type: 'text', title: 'Founded at Quiapo', paragraphs: ['Zebra crossing.'] }] : sample)));
+    expect(live).toContain('Zebra crossing.');
+    expect(live).not.toBe(sampleText);
   });
 });
 

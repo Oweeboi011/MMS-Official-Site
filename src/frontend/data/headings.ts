@@ -12,6 +12,9 @@ export const HOME_BLOCKS = {
   gallery: 'Gallery block',
   videos: 'Videos block',
   openClimbs: 'Open climbs block',
+  joinNote: 'How to join fine print (intro only)',
+  signIn: 'Member Login block',
+  related: 'More pages block (eyebrow + section name)',
   joinCta: 'Closing call to action',
 } as const;
 export type HomeBlock = keyof typeof HOME_BLOCKS;
@@ -25,6 +28,9 @@ const HOME_DEFAULTS: Record<HomeBlock, Heading> = {
   gallery: { eyebrow: 'Gallery', title: 'Moments on the trail.', intro: 'Snapshots from our climbs, trainings, and outreach.' },
   videos: { eyebrow: 'Videos', title: 'See the mountains.', intro: 'Climb highlights and event recordings from MMS will be posted here.' },
   openClimbs: { eyebrow: 'Open climbs · Guests welcome', title: 'Next open climbs.', intro: 'Open to members and non-members alike. No membership needed: join a climb, meet the community, and experience the MMS adventure firsthand.' },
+  joinNote: { eyebrow: '', title: '', intro: 'Membership and BMC fees, schedules, and requirements will be announced each season.' },
+  signIn: { eyebrow: 'Your account', title: 'Sign in to MMS.', intro: 'Members, guests and officers use one sign-in, with Google or email. See your climbs, registrations, payments and notifications in one place.' },
+  related: { eyebrow: 'More in', title: 'Keep exploring.', intro: '' },
   joinCta: { eyebrow: '', title: 'The summit starts here.', intro: 'Train with a community, explore responsibly, and contribute to the places that make every expedition possible.' },
 };
 
