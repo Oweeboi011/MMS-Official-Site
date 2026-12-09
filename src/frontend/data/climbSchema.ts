@@ -124,7 +124,7 @@ export const climbsSpec: CollectionSpec = {
     { key: 'pickupPoints', label: 'Transport pickup points (one per line, e.g. Cubao)', kind: 'lines', max: 80, hint: 'Only when a fee with "transport" in its name is sold. Assign riders under Registrations.' },
     { key: 'gcashName', label: 'GCash account name (MMS account only)', kind: 'text', max: 120, hint: 'Never a personal wallet (open item 23).' },
     { key: 'gcashNumber', label: 'GCash number', kind: 'text', max: 20, hint: 'E.g. 0917 123 4567.' },
-    { key: 'gcashQrUrl', label: 'GCash / QR Ph code', kind: 'link', upload: 'qr', hint: 'Upload the QR image, or paste its link.' },
+    { key: 'gcashQrUrl', label: 'GCash / QR Ph code', kind: 'link', upload: 'qr', hint: 'Upload the QR image (JPG, PNG or WebP, under 5 MB), or paste its link, then Save. Registrants see it in My climbs → Pay; admins on the climb’s Registrations page.' },
     { key: 'officers', label: 'Climb officers (shown on the climb page)', kind: 'records', columns: officerColumns, codec: flatCodec(officerColumns), section: 'Climb officers', hint: 'One row per officer. Picking an account fills the name.' },
     { key: 'announcements', label: 'Climb announcements (shown on the climb page)', kind: 'records', columns: noticeColumns, codec: flatCodec(noticeColumns), section: 'Announcements', hint: 'Tick Pinned for reminders that stay on top. **bold** allowed.' },
     { key: 'trailMaps', label: 'Trail routes (maps)', kind: 'records', columns: routeColumns, codec: flatCodec(routeColumns), section: 'Maps', hint: 'One row per route; the first is shown first. Replaces the single links below.' },
