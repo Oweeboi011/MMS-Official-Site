@@ -1,5 +1,6 @@
 import { Link } from 'react-router-dom';
 import { sectionPath, subpagePath, type SiteSection, type SiteSubpage } from '../data/sitemap';
+import { usePageHeadings } from '../services/useSiteData';
 
 interface Props {
   section: SiteSection;
@@ -8,6 +9,7 @@ interface Props {
 
 // Bottom-of-page links to the other pages in the same section, shown on every subpage.
 export default function RelatedPages({ section, page }: Props) {
+  const pageText = usePageHeadings(section);
   return (
     <aside className="section related" aria-label={`More in ${section.label}`}>
       <div className="shell">
@@ -18,8 +20,8 @@ export default function RelatedPages({ section, page }: Props) {
         <div className="section-grid">
           {section.pages.filter((p) => p.slug !== page.slug).map((p) => (
             <Link className="program-card" key={p.slug} to={subpagePath(section, p)}>
-              <h3>{p.label}</h3>
-              <p>{p.summary}</p>
+              <h3>{pageText(p).title}</h3>
+              <p>{pageText(p).intro}</p>
             </Link>
           ))}
         </div>

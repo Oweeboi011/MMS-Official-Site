@@ -1,3 +1,4 @@
+import { programSlug } from './pages';
 import { programPages } from './programPages';
 import { sitemap, subpagePath } from './sitemap';
 
@@ -28,7 +29,12 @@ const has = (f: PageFacts, collection: string) => (f.counts[collection] ?? 0) > 
 const hasSocial = (f: PageFacts) => Object.keys(f.settings).some((k) => k.startsWith('socials.') && f.settings[k]);
 
 // Pages whose content comes from admin-edited data, by path; every other page is sample copy.
+const programRule = (path: string): Rule => (f) => needs(has(f, `program:${programSlug(path)}`), sample('Program text not entered in /admin Program pages: sample shown.', EDIT));
+
 const RULES: Record<string, Rule> = {
+  ...Object.fromEntries(programPages.map((p) => [p.path, programRule(p.path)])),
+  '/explore/mountains': (f) => needs(has(f, 'mountains'), sample('Mountain list not loaded: the built-in fallback is shown.', '/admin')),
+  '/membership/login': live,
   '/activities/sportfest': (f) => needs(has(f, 'sportfestGames'), partial('No games entered yet. The scoreboard is for signed-in members only.', '/admin/sportfest')),
   '/explore/climb-log': (f) => needs(f.openClimbs > 0, sample('No climbs published: the sample log is shown.', '/admin')),
   '/activities/calendar': (f) => needs(has(f, 'entries:calendar'), sample('No calendar entries published: the sample calendar is shown.', SUBMIT)),

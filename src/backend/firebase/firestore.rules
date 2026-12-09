@@ -864,7 +864,8 @@ service cloud.firestore {
         socialsOk(request.resource.data) &&
         shortList(request.resource.data, 'tickerItems') && shortList(request.resource.data, 'heroMeta') &&
         shortList(request.resource.data, 'journey') && shortList(request.resource.data, 'joinSteps') &&
-        shortList(request.resource.data, 'stats') && shortList(request.resource.data, 'headings');
+        shortList(request.resource.data, 'stats') &&
+        (!('headings' in request.resource.data) || (request.resource.data.headings is list && request.resource.data.headings.size() <= 60));
       allow delete: if isAdmin();
     }
 

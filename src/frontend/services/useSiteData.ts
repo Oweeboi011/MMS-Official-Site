@@ -10,8 +10,9 @@ import { climbEvents, isTraining, splitSchedule, toClimb, type ScheduleClimb } f
 import type { ProgramPageData } from '../data/pages';
 import type { ContentBlock } from '../data/subpages';
 import type { Doc } from '../lib/firestoreRest';
-import { HOME_BLOCKS, sectionBlock, type Heading, type HomeBlock } from '../data/headings';
-import type { SiteSection } from '../data/sitemap';
+import { HOME_BLOCKS, pageHeading, sectionBlock, type Heading, type HomeBlock } from '../data/headings';
+import { programSlug } from '../data/pages';
+import type { SiteSection, SiteSubpage } from '../data/sitemap';
 import { readAttempt, subscribeReads } from './readStatus';
 import { mountainBlocks, mountainsPath, type MountainPage } from '../data/mountains';
 import type { CalendarEvent } from '../lib/monthGrid';
@@ -64,6 +65,11 @@ export function useSiteSettings(): SiteSettings {
 
 export const useHeading = (block: HomeBlock): Heading => useSiteSettings().headings[HOME_BLOCKS[block]];
 export const useSectionHeading = (section: SiteSection): Heading => useSiteSettings().headings[sectionBlock(section)];
+// Hero and card text of a section's subpages (one hook call for a whole card list).
+export function usePageHeadings(section: SiteSection): (page: SiteSubpage) => Heading {
+  const { headings } = useSiteSettings();
+  return (page) => pageHeading(headings, section, page);
+}
 
 // Nothing entered (null or empty) keeps the sample blocks; still loading ([]) shows none, so sample never flashes over real data.
 function swapIn(blocks: ContentBlock[], docs: Doc[] | null | undefined, live: (b: ContentBlock[], d: Doc[]) => ContentBlock[]): ContentBlock[] {
@@ -156,6 +162,6 @@ export function useTermIndex(): TermIndex {
 // A program page with admin-entered parts applied (matched by the last part of its path); the sample while nothing is entered.
 export function useProgramPage(page: ProgramPageData): ProgramPageData {
   const docs = useLoaded(loadProgramPages);
-  const slug = page.path.split('/').pop();
+  const slug = programSlug(page.path);
   return applyProgramPage(page, docs?.find((d) => d.slug === slug));
 }

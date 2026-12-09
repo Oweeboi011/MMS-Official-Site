@@ -1,15 +1,13 @@
 import { asset } from '../lib/asset';
 import { useVideos } from '../services/useSiteData';
+import SectionHead from './SectionHead';
 
 export default function Videos() {
   const videos = useVideos();
   return (
     <section className="section" id="videos">
       <div className="shell">
-        <div className="section-head">
-          <div><div className="eyebrow" style={{ color: 'var(--green-ink)' }}>Videos</div><h2>See the mountains.</h2></div>
-          <p>Climb highlights and event recordings from MMS will be posted here.</p>
-        </div>
+        <SectionHead block="videos" color="var(--green-ink)" />
         <div className="video-list">
           {videos.map((v) => (
             <figure className="video-card" key={v.src}>

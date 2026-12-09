@@ -185,3 +185,5 @@ export const sartPage: ProgramPageData = {
   cta: { title: 'Serve on SART.', text: 'SART is open to trained MMS members. Send us a message to learn about the next training cycle.', label: 'Ask about SART', href: '/#join' },
 };
 
+// Firestore programPages docs are keyed by the last part of the page's path.
+export const programSlug = (path: string) => path.split('/').pop() ?? '';
