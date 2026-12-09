@@ -15,7 +15,7 @@ import { savedForRegistration } from '../services/memberDetails';
 import { hasRegistered, register } from '../services/registrations';
 import { useAccount } from '../services/useAccount';
 import { useClimb } from '../services/useClimb';
-import { ASK_US } from '../data/joinLinks';
+import { SIGN_UP } from '../data/joinLinks';
 
 const HERO_IMAGE = '/images/page-open-climbs.webp';
 
@@ -135,7 +135,7 @@ export default function RegisterPage() {
   if (climb === undefined) return <Shell><p role="status">Loading…</p></Shell>;
   if (climb === null) return <Shell><p>This climb isn’t on the schedule.</p><Link className="btn" to="/activities/open-climbs">All open climbs</Link></Shell>;
   if (!registrationEnabled) {
-    return <Shell climb={climb}><p>Registration on this site opens soon. For now, send us a message to join this climb.</p><Link className="btn btn-primary" to={ASK_US}>Ask to join</Link> {climbLink(id)}</Shell>;
+    return <Shell climb={climb}><p>Online registration opens soon. Create a free account now, then press Notify me on the climb page: officers will contact you when slots open.</p><Link className="btn btn-primary" to={SIGN_UP} state={{ back: `/climbs/${id}` }}>Create a free account</Link> {climbLink(id)}</Shell>;
   }
   return <Shell climb={climb}><Gate climb={climb} /></Shell>;
 }

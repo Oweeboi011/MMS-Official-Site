@@ -28,6 +28,7 @@ New file → its folder above. Root only for files tools require there ([ADR 000
 
 - Frontend layers: `lib ← data ← (services) ← components ← pages ← App`. Inner never imports outer. `data` no React.
 - Reuse first: `src/frontend/components` (esp. `ContentBlocks` block types) before new UI.
+- Files + long actions: uploads via `putFile` (`services/uploads.ts`) + `useUpload` + `<UploadProgress>`; failures say why (`lib/uploadError.ts`), `role="alert"`; disable while running; never a silent catch.
 - SOLID + clean architecture: small single-purpose units, data apart from UI, no god files.
 - Banned: `eval`, `innerHTML`, `dangerouslySetInnerHTML`, lodash/moment/axios. Secrets never in code/chat.
 - Comments: ≤ 2 lines, why not what. No commented-out code. Long comment → shorten or move to docs.

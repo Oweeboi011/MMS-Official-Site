@@ -774,7 +774,9 @@ service cloud.firestore {
     // Membership / climb inquiries (L2): anyone may send one (with privacy consent); only admins read.
     // Spam: App Check on the client (open item 21); rules alone can't rate-limit.
     match /inquiries/{id} {
-      allow create: if hasFields(request.resource.data, ['name', 'email', 'interest', 'message', 'consent', 'createdAt'], ['phone']) &&
+      // Signed-in accounts only (owner 2026-12-09: an account comes first), under their own uid.
+      allow create: if isSignedIn() && request.resource.data.uid == request.auth.uid &&
+        hasFields(request.resource.data, ['name', 'email', 'interest', 'message', 'consent', 'createdAt', 'uid'], ['phone']) &&
         request.resource.data.interest in ['membership', 'climb', 'other'] &&
         request.resource.data.createdAt == request.time &&
         request.resource.data.email is string && request.resource.data.email.size() <= 200 &&

@@ -57,7 +57,7 @@ function Form({ account, event, entry, onDone }: { account: Account; event: Cale
   return (
     <>
       {error && <p role="alert" className="field-error">{error}</p>}
-      <ContentEntryForm person={person} entry={entry} draft={entry ? null : eventDraft(event)} busy={busy} onSave={save} onCancel={onDone} onUpload={(file) => uploadPoster(account.uid, file)} />
+      <ContentEntryForm person={person} entry={entry} draft={entry ? null : eventDraft(event)} busy={busy} onSave={save} onCancel={onDone} onUpload={(file, p) => uploadPoster(account.uid, file, p)} />
     </>
   );
 }

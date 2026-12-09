@@ -2,7 +2,10 @@ import { useState, type FormEvent } from 'react';
 import type { ClimbDetail } from '../../data/climbDetail';
 import type { MyClimb } from '../../data/myClimbs';
 import { RECEIPT_TYPES, amountProblem, parseAmount, uploadProblem } from '../../data/requiredDocs';
+import { uploadErrorText } from '../../lib/uploadError';
 import { submitPayment } from '../../services/uploads';
+import UploadProgress from '../UploadProgress';
+import { useUpload } from '../useUpload';
 import GcashButton from '../GcashModal';
 
 interface Props { row: MyClimb; climb: ClimbDetail; uid: string; onDone: () => void }
@@ -12,19 +15,20 @@ export default function PayForm({ row, climb, uid, onDone }: Props) {
   const [amount, setAmount] = useState('');
   const [note, setNote] = useState('');
   const [files, setFiles] = useState<File[]>([]);
-  const [state, setState] = useState<{ busy: boolean; message: string }>({ busy: false, message: '' });
+  const [message, setMessage] = useState('');
+  const { progress, busy, run } = useUpload();
   const pay = climb.payTo;
   const submit = async (e: FormEvent) => {
     e.preventDefault();
     const fileProblem = files.length ? files.map((f) => uploadProblem(f, 'receipt')).find(Boolean) : 'Attach your receipt (screenshot or PDF).';
     const problem = amountProblem(amount) ?? fileProblem;
-    if (problem) return setState({ busy: false, message: problem });
-    setState({ busy: true, message: 'Uploading…' });
+    if (problem) return setMessage(problem);
+    setMessage('');
     try {
-      await submitPayment({ registrationId: row.id, climbId: row.climbId, uid, amount: parseAmount(amount), previousPaid: row.paid, note, files });
+      await run((onProgress) => submitPayment({ registrationId: row.id, climbId: row.climbId, uid, amount: parseAmount(amount), previousPaid: row.paid, note, files, onProgress }));
       onDone();
     } catch (err) {
-      setState({ busy: false, message: `Not sent: ${(err as Error).message}` });
+      setMessage(`Not sent. ${uploadErrorText(err)}`);
     }
   };
   return (
@@ -44,8 +48,9 @@ export default function PayForm({ row, climb, uid, onDone }: Props) {
       <input id={`rcpt-${row.id}`} type="file" accept={RECEIPT_TYPES} multiple onChange={(e) => setFiles(Array.from(e.target.files ?? []))} />
       <label htmlFor={`note-${row.id}`}>Note (optional)</label>
       <input id={`note-${row.id}`} maxLength={500} value={note} onChange={(e) => setNote(e.target.value)} />
-      {state.message && <p role="status">{state.message}</p>}
-      <button type="submit" className="btn btn-primary" disabled={state.busy}>Send payment</button>
+      <UploadProgress value={progress} label="Uploading receipt" />
+      {message && <p className="field-error" role="alert">{message}</p>}
+      <button type="submit" className="btn btn-primary" disabled={busy}>{busy ? 'Sending…' : 'Send payment'}</button>
     </form>
   );
 }

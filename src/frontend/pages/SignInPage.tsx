@@ -10,13 +10,13 @@ import { CLIMB_FIRST } from '../data/joinLinks';
 function SignedIn({ email, admin }: { email: string; admin: boolean }) {
   const [error, setError] = useState<string | null>(null);
   const back = (useLocation().state as { back?: unknown } | null)?.back;
-  const backTo = typeof back === 'string' && back.startsWith('/climbs/') ? back : null; // only our own climb pages
+  const backTo = typeof back === 'string' && /^\/(climbs\/|membership\/join)/.test(back) ? back : null; // only our own pages
   return (
     <div className="account-card">
       <p>Signed in as <strong>{email}</strong>{admin ? ' (admin)' : ''}.</p>
       {admin ? <Link className="btn btn-primary" to="/admin">Open admin</Link> : (
         <p className="join-path-actions">
-          {backTo && <Link className="btn btn-primary" to={backTo}>Back to the climb</Link>}
+          {backTo && <Link className="btn btn-primary" to={backTo}>{backTo.startsWith('/climbs/') ? 'Back to the climb' : 'Back to your message'}</Link>}
           <Link className={backTo ? 'btn' : 'btn btn-primary'} to="/account/details">Complete your profile</Link>
           <Link className="btn" to="/activities/open-climbs">Find an open climb</Link>
         </p>
