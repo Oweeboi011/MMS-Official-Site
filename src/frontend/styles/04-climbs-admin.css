@@ -111,7 +111,19 @@
 /* Fees: compact lines, a member total, optional and guest lines apart. */
 .fee-total { display: flex; justify-content: space-between; align-items: baseline; gap: 14px; margin: 10px 0 0; padding: 10px 14px; border-radius: 12px; background: rgba(225, 184, 39, .18); font-weight: 800; }
 .fee-total small { font-weight: 600; color: var(--muted); }
-.fee-total strong { color: var(--navy-ink); font-size: 1.15rem; }
+.fee-total strong { color: inherit; font-size: 1.15rem; }
+.fee-group { margin: 14px 0 6px; font-size: .8rem; text-transform: uppercase; letter-spacing: .04em; opacity: .75; }
+.fee-group small { text-transform: none; letter-spacing: 0; font-weight: 400; }
+.fee-lines { list-style: none; margin: 0; padding: 0; display: grid; gap: 6px; }
+.fee-row { display: flex; align-items: flex-start; justify-content: space-between; gap: 16px; padding: 10px 12px; border: 1px solid var(--line); border-radius: 10px; }
+.fee-row.is-on { border-color: var(--green); }
+.fee-row-main { display: flex; gap: 10px; align-items: flex-start; min-width: 0; }
+label.fee-row-main { cursor: pointer; }
+.fee-row-main input { margin-top: 4px; flex: none; }
+.fee-row-text { display: grid; gap: 2px; }
+.fee-row-label { font-weight: 600; }
+.fee-row-text small { opacity: .75; }
+.fee-row-amount { flex: none; font-weight: 700; white-space: nowrap; }
 .aside-card h3.fee-group { margin: 16px 0 8px; color: var(--muted); font-size: .72rem; font-weight: 850; letter-spacing: .1em; text-transform: uppercase; }
 .fee-guest { margin: 12px 0 0; font-size: .9rem; color: var(--muted); }
 .fee-help { margin: 12px 0 0; font-size: .82rem; color: var(--muted); }
@@ -286,6 +298,8 @@
 .climbers-col h4 { margin: 8px 0 4px; }
 .climbers-col ul { margin: 0; padding-left: 18px; }
 .climbers-guest { font-size: .85rem; opacity: .75; }
+.guests-editor { border: 0; padding: 0; margin: 0; }
+.guests-editor legend { font-weight: 600; margin-bottom: 6px; }
 .guest-row { display: grid; grid-template-columns: repeat(auto-fill, minmax(160px, 1fr)); gap: 8px; padding: 10px 0; border-bottom: 1px solid var(--line); }
 .guest-row > :is(.guest-skips, button) { grid-column: 1 / -1; justify-self: start; }
 .balance-breakdown { margin: 6px 0 0; font-size: .85rem; } .balance-breakdown td { padding: 2px 12px 2px 0; }
