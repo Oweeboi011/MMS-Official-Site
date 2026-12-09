@@ -3,7 +3,7 @@ import { Link, useParams } from 'react-router-dom';
 import AccountNudge from '../components/AccountNudge';
 import OrderForm from '../components/merch/OrderForm';
 import PageHero from '../components/PageHero';
-import RichText from '../components/RichText';
+import RichDoc from '../components/RichDoc';
 import { canOrder, orderWindow, toMerch, type MerchItem, peso } from '../data/merch';
 import { merchLoader } from '../services/publicData';
 import { useAccount } from '../services/useAccount';
@@ -37,7 +37,7 @@ function Detail({ id }: { id: string }) {
       <main><section className="section page-section"><div className="shell merch-layout">
         <div className="merch-photos">{m.photos.map((p) => <a key={p} href={p} target="_blank" rel="noopener noreferrer"><img src={p} alt={`${m.title} (opens full size)`} loading="lazy" /></a>)}</div>
         <div>
-          {m.description && <RichText text={m.description} />}
+          {m.description && <RichDoc text={m.description} />}
           {m.climbId && <p><Link to={`/climbs/${m.climbId}`}>For this climb →</Link></p>}
           <Order m={m} />
         </div>

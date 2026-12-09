@@ -8,7 +8,7 @@ vi.mock('../../src/frontend/services/publicData', async (original) => ({
   ...(await original<object>()),
   publicReadsEnabled: true,
   loadMerch: async () => [{ id: 'm1', title: 'Trilogy shirt', price: 450, ordersOpen: true, published: true }, { id: 'm2', title: 'Old cap', price: 1, ordersOpen: false, published: true }],
-  merchLoader: async (id: string) => ({ id, title: 'Trilogy shirt', description: 'Cotton', price: 450, sizes: ['S', 'M'], ordersOpen: true, published: true }),
+  merchLoader: async (id: string) => ({ id, title: 'Trilogy shirt', description: '**Dri-fit** shirt\n\n- Cotton blend\n- Claim at the climb', price: 450, sizes: ['S', 'M'], ordersOpen: true, published: true }),
 }));
 
 describe('merch item page (ADR 0017)', () => {
@@ -23,6 +23,13 @@ describe('merch item page (ADR 0017)', () => {
     expect(svc.placed[0][1]).toMatchObject({ uid: 'u1', email: 'ana@x.com', name: 'Ana Cruz' });
     expect(svc.placed[0][2]).toEqual([{ size: 'S', qty: 0 }, { size: 'M', qty: 2 }]);
     expect(screen.getByRole('link', { name: 'My orders' })).toHaveAttribute('href', '/account/orders');
+  });
+
+  it('shows the details as rich text (bold, list)', async () => {
+    renderAt('/merch/m1');
+    expect(await screen.findByText('Dri-fit', {}, { timeout: 5000 })).toBeInTheDocument();
+    expect(screen.getByText('Dri-fit').tagName).toBe('STRONG');
+    expect(screen.getAllByRole('listitem').map((li) => li.textContent)).toEqual(expect.arrayContaining(['Cotton blend', 'Claim at the climb']));
   });
 
   it('blocks an empty order', async () => {

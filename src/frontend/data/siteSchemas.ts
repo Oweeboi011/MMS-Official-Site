@@ -109,7 +109,7 @@ export const siteCollections: CollectionSpec[] = [
     rowLink: (id) => ({ to: `/admin/merch/${id}`, label: 'Orders, sizes, CSV →' }),
     fields: [
       { key: 'title', label: 'Item', kind: 'text', required: true, max: 120, hint: 'E.g. Nasugbu Trilogy climb shirt.' },
-      { key: 'description', label: 'Details (**bold** allowed)', kind: 'longText', required: true, max: 4000, hint: 'Material, colours, size chart, when and where to claim.' },
+      { key: 'description', label: 'Details', kind: 'longText', rich: true, required: true, max: 4000, hint: 'Material, colours, size chart, when and where to claim. Use the toolbar for bold, italic, lists and links.' },
       { key: 'photos', label: 'Photos', kind: 'lines', linesAreLinks: true, max: 1000, upload: 'photos', hint: 'First photo is the cover. Up to 20.' },
       { key: 'price', label: 'Price per piece (₱)', kind: 'int', required: true, range: [0, 100000] },
       { key: 'sizes', label: 'Sizes (one per line)', kind: 'lines', max: 40, hint: 'E.g. XS, S, M, L, XL, 2XL. Blank = one size.' },
