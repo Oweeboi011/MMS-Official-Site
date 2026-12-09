@@ -7,6 +7,7 @@ import type { FeeContext } from './feeEngine';
 export type EntryStatus = 'submitted' | 'verified' | 'rejected';
 interface PaymentEntry { amount: number; proofs: { url: string; fileName: string }[]; status: EntryStatus; note: string; submittedAt: unknown; raw: Doc }
 
+import { getHeadcount } from './guests';
 import { REQUIRED_DOCS } from './requiredDocs';
 
 export interface AdminReg extends MyClimb {
@@ -64,7 +65,7 @@ export function reviewPayment(reg: AdminReg, index: number | number[], status: '
 export const REG_STATUSES = ['pending', 'confirmed', 'waitlisted', 'cancelled', 'rejected'] as const;
 
 export function summary(regs: AdminReg[]) {
-  const count = (s: string) => regs.filter((r) => r.status === s).length;
+  const count = (s: string) => regs.filter((r) => r.status === s).reduce((n, r) => n + getHeadcount(r.raw), 0); // people: guests included
   return {
     confirmed: count('confirmed'), pending: count('pending'), waitlisted: count('waitlisted'), cancelled: count('cancelled'),
     toReview: regs.filter((r) => r.payments.some((p) => p.status === 'submitted')).length,
