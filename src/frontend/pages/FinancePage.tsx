@@ -3,12 +3,14 @@ import AccountGate from '../components/AccountGate';
 import AdminStats from '../components/admin/AdminStats';
 import DataTable from '../components/DataTable';
 import PageHero from '../components/PageHero';
-import { canSeeFinance, financeFlags, financeYears, totalsOf, type Finance } from '../data/finance';
+import { CLIMB_COLUMNS, canSeeFinance, financeCsv, financeFlags, financeYears, monthly, shownColumns, totalsOf, type ClimbFinance, type Finance, type MerchFinance } from '../data/finance';
+import { peso } from '../data/merch';
 import { manilaToday } from '../data/tasks';
+import { downloadCsv } from '../lib/download';
 import { loadFinance, refreshFinance } from '../services/finance';
 
-const peso = (n: number) => `₱${n.toLocaleString('en-PH')}`;
 const when = (ms: number) => (ms ? new Date(ms).toLocaleString('en-PH', { dateStyle: 'medium', timeStyle: 'short', timeZone: 'Asia/Manila' }) : 'not yet');
+const monthName = (m: string) => (m.length === 7 ? new Date(`${m}-01T12:00:00+08:00`).toLocaleString('en-PH', { month: 'long', timeZone: 'Asia/Manila' }) : m);
 
 function Refresh({ onDone }: { onDone: () => void }) {
   const [state, setState] = useState({ busy: false, message: '' });
@@ -17,10 +19,81 @@ function Refresh({ onDone }: { onDone: () => void }) {
     refreshFinance().then(() => { setState({ busy: false, message: '' }); onDone(); }, (e: Error) => setState({ busy: false, message: `Not refreshed: ${e.message}` }));
   };
   return (
-    <p>
+    <>
       <button type="button" className="chip" disabled={state.busy} onClick={run}>{state.busy ? 'Refreshing…' : 'Refresh now'}</button>
       {state.message && <span role="alert"> {state.message}</span>}
-    </p>
+    </>
+  );
+}
+
+function cell(c: ClimbFinance, key: (typeof CLIMB_COLUMNS)[number]['key']) {
+  if (key === 'people') return c.people;
+  return key === 'net' ? <strong>{peso(c.net)}</strong> : peso(c[key]);
+}
+
+function ClimbTable({ rows }: { rows: ClimbFinance[] }) {
+  const cols = shownColumns(rows);
+  const today = manilaToday();
+  return (
+    <DataTable caption="Money per climb" className="finance-table" head={['Climb', ...cols.map((c) => c.label), 'Needs a look']}>
+      {rows.map((c) => (
+        <tr key={c.climbId}>
+          <th scope="row">{c.title}<small className="cell-note">{c.date}{c.cancelled && ' · cancelled'}</small></th>
+          {cols.map((col) => <td key={col.key} className="num">{cell(c, col.key)}</td>)}
+          <td>{financeFlags(c, today).join(' · ') || '—'}</td>
+        </tr>
+      ))}
+    </DataTable>
+  );
+}
+
+function MerchTable({ rows }: { rows: MerchFinance[] }) {
+  if (!rows.length) return null;
+  return (
+    <>
+      <h2 className="finance-heading">Merch</h2>
+      <DataTable caption="Money per merch item" className="finance-table" head={['Item', 'Orders', 'Pieces', 'Expected', 'Collected', 'In review', 'Outstanding']}>
+        {rows.map((m) => (
+          <tr key={m.merchId}>
+            <th scope="row">{m.title}<small className="cell-note">{m.date ? `Order by ${m.date}` : 'No deadline'}</small></th>
+            <td className="num">{m.orders}</td><td className="num">{m.pieces}</td><td className="num">{peso(m.expected)}</td>
+            <td className="num"><strong>{peso(m.verified)}</strong></td><td className="num">{peso(m.inReview)}</td><td className="num">{peso(m.outstanding)}</td>
+          </tr>
+        ))}
+      </DataTable>
+    </>
+  );
+}
+
+function MonthTable({ climbs, merch }: { climbs: ClimbFinance[]; merch: MerchFinance[] }) {
+  const months = monthly(climbs, merch);
+  if (months.length < 2) return null;
+  return (
+    <>
+      <h2 className="finance-heading">Per month</h2>
+      <DataTable caption="Money per month" className="finance-table" head={['Month', 'Collected', 'Refunds', 'Expenses', 'Net']}>
+        {months.map((m) => (
+          <tr key={m.month}>
+            <th scope="row">{monthName(m.month)}</th>
+            <td className="num">{peso(m.collected)}</td><td className="num">{peso(m.refunds)}</td><td className="num">{peso(m.expenses)}</td><td className="num"><strong>{peso(m.net)}</strong></td>
+          </tr>
+        ))}
+      </DataTable>
+    </>
+  );
+}
+
+function Totals({ climbs, merch }: { climbs: ClimbFinance[]; merch: MerchFinance[] }) {
+  const t = totalsOf(climbs);
+  const m = merch.reduce((s, x) => ({ verified: s.verified + x.verified, inReview: s.inReview + x.inReview, outstanding: s.outstanding + x.outstanding }), { verified: 0, inReview: 0, outstanding: 0 });
+  const review = t.inReview + m.inReview;
+  const owed = t.outstanding + m.outstanding;
+  const net = t.net + m.verified;
+  return (
+    <AdminStats items={[
+      ['Collected (verified)', peso(t.verified + m.verified)], ['Waiting for review', peso(review), review > 0], ['Outstanding', peso(owed), owed > 0],
+      ['Refunds', peso(t.refunds)], ['Expenses', peso(t.expenses)], ['Net funds', peso(net), net < 0], ['Donations pledged', peso(t.donations)],
+    ]} />
   );
 }
 
@@ -33,43 +106,29 @@ function Report({ admin }: { admin: boolean }) {
   const refresh = admin && <Refresh onDone={() => setRound((n) => n + 1)} />;
   if (error) return <p role="alert">Couldn’t load the report: {error}</p>;
   if (!data) return <p role="status">Loading…</p>;
-  if (!data.climbs.length) return <><p>No money recorded yet. The report updates every night.</p>{refresh}</>;
+  if (!data.climbs.length && !data.merch.length) return <><p>No money recorded yet. The report updates every night.</p>{refresh}</>;
   const years = financeYears(data);
   const shown = year || years[0] || '';
-  const rows = data.climbs.filter((c) => !shown || c.date.startsWith(shown));
-  const t = totalsOf(rows);
-  const today = manilaToday();
+  const inYear = <T extends { date: string }>(rows: T[]) => rows.filter((c) => !shown || c.date.startsWith(shown));
+  const climbs = inYear(data.climbs);
+  const merch = inYear(data.merch);
   return (
     <>
-      <p className="climb-muted">Updated {when(data.updatedAt)}, every night. Totals only: payments are checked by the treasurer and admins.</p>
-      {refresh}
-      {years.length > 1 && (
-        <div className="editor-field"><label htmlFor="fin-year">Year</label>
-          <select id="fin-year" value={shown} onChange={(e) => setYear(e.target.value)}>{years.map((y) => <option key={y} value={y}>{y}</option>)}</select>
-        </div>
-      )}
-      <AdminStats items={[
-        ['Collected (verified)', peso(t.verified)], ['Waiting for review', peso(t.inReview), t.inReview > 0], ['Outstanding', peso(t.outstanding), t.outstanding > 0],
-        ['Refunds', peso(t.refunds)], ['Expenses', peso(t.expenses)], ['Net funds', peso(t.net), t.net < 0], ['Donations pledged', peso(t.donations)],
-      ]} />
-      <DataTable caption="Money per climb" head={['Climb', 'People', 'Expected', 'Collected', 'In review', 'Outstanding', 'Refunds', 'Expenses', 'Net', 'Donations', 'Needs a look']}>
-        {rows.map((c) => (
-          <tr key={c.climbId}>
-            <th scope="row">{c.title}<small className="cell-note">{c.date}{c.cancelled && ' · cancelled'}</small></th>
-            <td className="num">{c.people}</td>
-            <td className="num">{peso(c.expected)}</td>
-            <td className="num">{peso(c.verified)}</td>
-            <td className="num">{peso(c.inReview)}</td>
-            <td className="num">{peso(c.outstanding)}</td>
-            <td className="num">{peso(c.refunds)}</td>
-            <td className="num">{peso(c.expenses)}</td>
-            <td className="num"><strong>{peso(c.net)}</strong></td>
-            <td className="num">{peso(c.donations)}</td>
-            <td>{financeFlags(c, today).join(' · ') || '—'}</td>
-          </tr>
-        ))}
-      </DataTable>
-      <p className="climb-muted">Net = collected − refunds − expenses. Donations are cash pledged to a climb’s outreach drive: they belong to its beneficiary, not the club; any sent with fees are also in Expected.</p>
+      <p className="climb-muted">Updated {when(data.updatedAt)}, every night. Totals only: payments are checked by the treasurer and admins.{shown && ` Showing ${shown}.`}</p>
+      <div className="finance-actions no-print">
+        {years.length > 1 && (
+          <label className="finance-year">Year <select value={shown} onChange={(e) => setYear(e.target.value)}>{years.map((y) => <option key={y} value={y}>{y}</option>)}</select></label>
+        )}
+        <button type="button" className="chip" onClick={() => downloadCsv(`MMS finance ${shown}`.trim(), financeCsv(climbs, merch))}>Download CSV</button>
+        <button type="button" className="chip" onClick={() => window.print()}>Print</button>
+        {refresh}
+      </div>
+      <Totals climbs={climbs} merch={merch} />
+      <h2 className="finance-heading">Climbs</h2>
+      <ClimbTable rows={climbs} />
+      <MerchTable rows={merch} />
+      <MonthTable climbs={climbs} merch={merch} />
+      <p className="climb-muted">Net = collected − refunds − expenses. Merch net is what was collected: supplier costs aren’t recorded yet. Donations are cash pledged to a climb’s outreach drive: they belong to its beneficiary, not the club; any sent with fees are also in Expected. Columns that are zero for every climb are hidden.</p>
     </>
   );
 }
@@ -78,8 +137,8 @@ function Report({ admin }: { admin: boolean }) {
 export default function FinancePage() {
   return (
     <>
-      <PageHero compact eyebrow="Officers" title="Financial report" intro="Money in and out per climb, for BOT, ExeCom and TCom." image="/images/page-surveys.webp" />
-      <main><section className="section page-section"><div className="shell register-shell">
+      <PageHero compact eyebrow="Officers" title="Financial report" intro="Money in and out per climb, merch item and month, for BOT, ExeCom and TCom." image="/images/page-surveys.webp" />
+      <main><section className="section page-section finance-page"><div className="shell">
         <AccountGate allow={canSeeFinance} what="the financial report" who="admins and BOT, ExeCom and TCom members">{(account) => <Report admin={account.role === 'admin'} />}</AccountGate>
       </div></section></main>
     </>

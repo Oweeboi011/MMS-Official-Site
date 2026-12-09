@@ -2,6 +2,7 @@
 // receipt, officers verify (ADR 0017). Pure: shapes, checks and the supplier's size totals. No React, no Firebase.
 import type { Doc } from '../lib/firestoreRest';
 import { manilaDay } from '../lib/manila';
+import { csvRows } from '../lib/csv';
 
 export interface MerchItem {
   id: string; title: string; description: string; photos: string[]; price: number; sizes: string[];
@@ -114,9 +115,8 @@ export function sizeTotals(orders: MerchOrder[]): { size: string; all: number; p
   return [...rows.values()];
 }
 
-const cell = (v: string) => (/^[=+\-@]/.test(v) ? `'${v}` : v).replace(/"/g, '""');
 export function ordersCsv(orders: MerchOrder[]): string {
   const head = ['Name', 'Email', 'Mobile', 'Items', 'Total', 'Payment', 'Status'];
   const rows = orders.map((o) => [o.name, o.email, o.mobile, o.items.map((l) => `${l.size} × ${l.qty}`).join('; '), String(o.total), PAYMENT_LABEL[o.paymentStatus], o.status]);
-  return [head, ...rows].map((r) => r.map((c) => `"${cell(c)}"`).join(',')).join('\n');
+  return csvRows([head, ...rows]);
 }

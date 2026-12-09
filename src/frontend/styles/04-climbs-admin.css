@@ -303,3 +303,12 @@ label.fee-row-main { cursor: pointer; }
 .guest-row { display: grid; grid-template-columns: repeat(auto-fill, minmax(160px, 1fr)); gap: 8px; padding: 10px 0; border-bottom: 1px solid var(--line); }
 .guest-row > :is(.guest-skips, button) { grid-column: 1 / -1; justify-self: start; }
 .balance-breakdown { margin: 6px 0 0; font-size: .85rem; } .balance-breakdown td { padding: 2px 12px 2px 0; }
+.finance-actions { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; margin: 12px 0 18px; }
+.finance-year { display: inline-flex; align-items: center; gap: 8px; font-weight: 700; }
+.finance-heading { margin: 30px 0 10px; font-size: 1.3rem; }
+.finance-table th[scope="row"] { position: sticky; left: 0; z-index: 1; background: var(--surface); min-width: 160px; }
+@media print {
+  .finance-page { padding: 0; }
+  .finance-page .admin-table { overflow: visible; box-shadow: none; border: 0; }
+  .finance-page, .finance-page :is(th, td, .admin-stat) { background: #fff !important; color: #000 !important; }
+}

@@ -1,4 +1,5 @@
 // financeSummary/current (refreshFinanceSummary, daily): money per climb, no names. Plain data: no Firebase here. Mirrors firestore.rules.
+import { csvRows } from '../lib/csv';
 import { isOfficer } from './contentRights';
 
 export const canSeeFinance = isOfficer; // admins and every group: BOT, ExeCom, TCom
@@ -6,23 +7,30 @@ export const canSeeFinance = isOfficer; // admins and every group: BOT, ExeCom, 
 const MONEY = ['people', 'expected', 'verified', 'inReview', 'refunds', 'expenses', 'outstanding', 'net', 'donations'] as const;
 type Money = Record<(typeof MONEY)[number], number>;
 export interface ClimbFinance extends Money { climbId: string; title: string; date: string; cancelled: boolean }
-export interface Finance { climbs: ClimbFinance[]; updatedAt: number }
+const MERCH_MONEY = ['orders', 'pieces', 'expected', 'verified', 'inReview', 'outstanding'] as const;
+type MerchMoney = Record<(typeof MERCH_MONEY)[number], number>;
+export interface MerchFinance extends MerchMoney { merchId: string; title: string; date: string }
+export interface Finance { climbs: ClimbFinance[]; merch: MerchFinance[]; updatedAt: number }
 
 const num = (v: unknown) => (typeof v === 'number' && Number.isFinite(v) ? v : 0);
 const millis = (v: unknown) => (v && typeof v === 'object' && 'toMillis' in v ? (v as { toMillis: () => number }).toMillis() : 0);
 
 export function toFinance(d: Record<string, unknown> | undefined): Finance {
-  const rows = Array.isArray(d?.climbs) ? (d.climbs as Record<string, unknown>[]) : [];
+  const list = (v: unknown) => (Array.isArray(v) ? (v as Record<string, unknown>[]) : []);
   return {
     updatedAt: millis(d?.updatedAt),
-    climbs: rows.map((r) => ({
+    climbs: list(d?.climbs).map((r) => ({
       climbId: String(r.climbId ?? ''), title: String(r.title ?? ''), date: String(r.date ?? ''), cancelled: r.cancelled === true,
       ...(Object.fromEntries(MONEY.map((k) => [k, num(r[k])])) as Money),
+    })),
+    merch: list(d?.merch).map((r) => ({
+      merchId: String(r.merchId ?? ''), title: String(r.title ?? ''), date: String(r.date ?? ''),
+      ...(Object.fromEntries(MERCH_MONEY.map((k) => [k, num(r[k])])) as MerchMoney),
     })),
   };
 }
 
-export const financeYears = (f: Finance) => [...new Set(f.climbs.map((c) => c.date.slice(0, 4)).filter(Boolean))].sort().reverse();
+export const financeYears = (f: Finance) => [...new Set([...f.climbs, ...f.merch].map((c) => c.date.slice(0, 4)).filter(Boolean))].sort().reverse();
 
 export const totalsOf = (rows: ClimbFinance[]): Money =>
   Object.fromEntries(MONEY.map((k) => [k, rows.reduce((s, r) => s + r[k], 0)])) as Money;
@@ -34,4 +42,40 @@ export function financeFlags(c: ClimbFinance, today: string): string[] {
     c.net < 0 && 'Spent more than collected',
     c.outstanding > 0 && c.date && c.date < today && !c.cancelled && 'Unpaid after the climb',
   ].filter((f): f is string => Boolean(f));
+}
+
+// Climb table columns; all-zero ones hide (except the core money) so the table fits.
+export const CLIMB_COLUMNS = [
+  { key: 'people', label: 'People', always: true }, { key: 'expected', label: 'Expected', always: true },
+  { key: 'verified', label: 'Collected', always: true }, { key: 'inReview', label: 'In review' },
+  { key: 'outstanding', label: 'Outstanding' }, { key: 'refunds', label: 'Refunds' }, { key: 'expenses', label: 'Expenses' },
+  { key: 'net', label: 'Net', always: true }, { key: 'donations', label: 'Donations' },
+] as const satisfies { key: keyof Money; label: string; always?: boolean }[];
+export const shownColumns = (rows: ClimbFinance[]) =>
+  CLIMB_COLUMNS.filter((c) => ('always' in c && c.always) || rows.some((r) => r[c.key] !== 0));
+
+// Money by the month of the climb or the merch order-by date. Merch has no recorded costs yet.
+export interface MonthMoney { month: string; collected: number; refunds: number; expenses: number; net: number }
+export function monthly(climbs: ClimbFinance[], merch: MerchFinance[]): MonthMoney[] {
+  const by = new Map<string, MonthMoney>();
+  const put = (date: string, collected: number, refunds: number, expenses: number) => {
+    const month = date.slice(0, 7) || 'No date';
+    const m = by.get(month) ?? { month, collected: 0, refunds: 0, expenses: 0, net: 0 };
+    m.collected += collected;
+    m.refunds += refunds;
+    m.expenses += expenses;
+    m.net = m.collected - m.refunds - m.expenses;
+    by.set(month, m);
+  };
+  for (const c of climbs) put(c.date, c.verified, c.refunds, c.expenses);
+  for (const m of merch) put(m.date, m.verified, 0, 0);
+  return [...by.values()].sort((a, b) => a.month.localeCompare(b.month));
+}
+
+export function financeCsv(climbs: ClimbFinance[], merch: MerchFinance[]): string {
+  return csvRows([
+    ['Type', 'Name', 'Date', 'People / orders', 'Expected', 'Collected', 'In review', 'Outstanding', 'Refunds', 'Expenses', 'Net', 'Donations'],
+    ...climbs.map((c) => ['Climb', c.title, c.date, c.people, c.expected, c.verified, c.inReview, c.outstanding, c.refunds, c.expenses, c.net, c.donations]),
+    ...merch.map((m) => ['Merch', m.title, m.date, m.orders, m.expected, m.verified, m.inReview, m.outstanding, 0, 0, m.verified, 0]),
+  ]);
 }

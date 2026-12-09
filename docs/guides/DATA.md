@@ -54,7 +54,7 @@ Public read, admin write; replace the matching `content.ts` exports (kept as fal
 | `faqs` | `q` ≤ 300, `a` ≤ 2000, `order` | `faqs` |
 | `glossary` | `term` ≤ 20, `name`, `about` ≤ 1000 | `glossary.ts` |
 | `media` | `kind` (video, photo, album), `title`, `url` (`https://` or `/images/`), `order`, `place?`, `poster?`, `credit?` | `videos`, `gallery`, album links |
-| `financeSummary/current` | `climbs[]` (`climbId`, `title`, `date`, `cancelled`, `people`, `expected`, `verified`, `inReview`, `refunds`, `expenses`, `outstanding`, `net` = verified − refunds − expenses, `donations` = cash pledged to the climb's drive, not club money), `totals`, `updatedAt`; written only by `refreshFinanceSummary`; read by admins, BOT, ExeCom, TCom. No names | `/finance` |
+| `financeSummary/current` | `climbs[]` (`climbId`, `title`, `date`, `cancelled`, `people`, `expected`, `verified`, `inReview`, `refunds`, `expenses`, `outstanding`, `net` = verified − refunds − expenses, `donations` = cash pledged to the climb's drive, not club money), `merch[]` (`merchId`, `title`, `date` = order-by, `orders`, `pieces`, `expected`, `verified`, `inReview`, `outstanding`; ADR 0017), `totals`, `updatedAt`; written only by `refreshFinanceSummary`; read by admins, BOT, ExeCom, TCom. No names | `/finance` |
 | `publicPhotos/{uid}` | `url`: the member's current public photo copy (opt-in); functions only, no client access | — |
 | `siteStats/public` | `accounts` (all sign-ups), `climbers` (distinct people on finished, non-cancelled climbs, no-shows out), `climbs` (non-cancelled), `climbsCompleted`, `updatedAt`; written only by `refreshSiteStats`. "Active members" waits on leads (item 14) | live counts on home |
 

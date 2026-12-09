@@ -1,4 +1,4 @@
-import { canSeeFinance, financeFlags, financeYears, toFinance, totalsOf } from '../../src/frontend/data/finance';
+import { canSeeFinance, financeCsv, financeFlags, financeYears, monthly, shownColumns, toFinance, totalsOf } from '../../src/frontend/data/finance';
 
 const row = { climbId: 'c1', title: 'Pulag', date: '2026-12-05', cancelled: false, people: 2, expected: 2000, verified: 1500, inReview: 0, refunds: 0, expenses: 0, outstanding: 500, net: 1500, donations: 0 };
 
@@ -13,8 +13,8 @@ describe('finance report', () => {
 
   it('reads the stored summary and drops junk', () => {
     const f = toFinance({ climbs: [{ ...row, net: 'x', extra: 1 }], updatedAt: { toMillis: () => 5 } });
-    expect(f).toEqual({ updatedAt: 5, climbs: [{ ...row, net: 0 }] });
-    expect(toFinance(undefined)).toEqual({ updatedAt: 0, climbs: [] });
+    expect(f).toEqual({ updatedAt: 5, climbs: [{ ...row, net: 0 }], merch: [] });
+    expect(toFinance(undefined)).toEqual({ updatedAt: 0, climbs: [], merch: [] });
   });
 
   it('flags what needs a look', () => {
@@ -25,8 +25,33 @@ describe('finance report', () => {
   });
 
   it('totals and lists years newest first', () => {
-    const f = { updatedAt: 0, climbs: [row, { ...row, climbId: 'c2', date: '2025-03-01' }] };
+    const f = { updatedAt: 0, climbs: [row, { ...row, climbId: 'c2', date: '2025-03-01' }], merch: [] };
     expect(financeYears(f)).toEqual(['2026', '2025']);
     expect(totalsOf(f.climbs)).toMatchObject({ verified: 3000, outstanding: 1000, people: 4 });
+  });
+
+  const shirt = { merchId: 'm1', title: 'Shirt', date: '2026-11-20', orders: 2, pieces: 3, expected: 1350, verified: 900, inReview: 450, outstanding: 450 };
+
+  it('reads merch rows', () => {
+    expect(toFinance({ merch: [{ ...shirt, orders: 'x' }] }).merch).toEqual([{ ...shirt, orders: 0 }]);
+  });
+
+  it('hides money columns that are zero for every climb, keeping the core ones', () => {
+    expect(shownColumns([row]).map((c) => c.key)).toEqual(['people', 'expected', 'verified', 'outstanding', 'net']);
+  });
+
+  it('sums money per month, climbs and merch together', () => {
+    expect(monthly([row, { ...row, date: '2026-11-02', verified: 100, expenses: 300 }], [shirt])).toEqual([
+      { month: '2026-11', collected: 1000, refunds: 0, expenses: 300, net: 700 },
+      { month: '2026-12', collected: 1500, refunds: 0, expenses: 0, net: 1500 },
+    ]);
+  });
+
+  it('exports climbs and merch as CSV', () => {
+    const lines = financeCsv([row], [shirt]).split('\r\n');
+    expect(lines).toHaveLength(3);
+    expect(lines[1]).toBe('"Climb","Pulag","2026-12-05","2","2000","1500","0","500","0","0","1500","0"');
+    expect(lines[2]).toMatch(/^"Merch","Shirt"/);
+    expect(financeCsv([{ ...row, net: -500 }], []).split('\r\n')[1]).toContain('"-500"');
   });
 });

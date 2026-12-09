@@ -32,3 +32,20 @@ describe("summarizeFinance", () => {
     await expect(refreshFinanceNow({ auth: { uid: "m1" } })).rejects.toThrow("Only admins");
   });
 });
+
+describe("merch money (ADR 0017)", () => {
+  const ts = (iso) => ({ toDate: () => new Date(iso) });
+  it("totals live orders per item; a verified then cancelled order still counts as collected", async () => {
+    const { summarizeMerch } = await import("../../../src/backend/functions/src/scheduled/financeSummary.js");
+    const items = new Map([["m1", { title: "Shirt", orderDeadline: ts("2026-12-20T00:00:00Z") }]]);
+    const orders = [
+      { merchId: "m1", status: "pending", paymentStatus: "verified", total: 900, items: [{ size: "M", qty: 2 }] },
+      { merchId: "m1", status: "pending", paymentStatus: "submitted", total: 450, items: [{ size: "L", qty: 1 }] },
+      { merchId: "m1", status: "pending", paymentStatus: "unpaid", total: 450, items: [{ size: "S", qty: 1 }] },
+      { merchId: "m1", status: "cancelled", paymentStatus: "unpaid", total: 450, items: [{ size: "S", qty: 1 }] },
+    ];
+    expect(summarizeMerch(items, orders)).toEqual([
+      { merchId: "m1", title: "Shirt", date: "2026-12-20", orders: 3, pieces: 4, expected: 1800, verified: 900, inReview: 450, outstanding: 900 },
+    ]);
+  });
+});
