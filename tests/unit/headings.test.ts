@@ -1,4 +1,5 @@
-import { defaultHeadings, HEADING_BLOCKS, headingsOf, paragraphsOf, titleLines } from '../../src/frontend/data/headings';
+import { defaultHeadings, HEADING_BLOCKS, headingsOf, pageHeading, paragraphsOf, titleLines } from '../../src/frontend/data/headings';
+import { sitemap } from '../../src/frontend/data/sitemap';
 import { toSettings } from '../../src/frontend/data/liveContent';
 
 describe('headings (Site settings → Headings)', () => {
@@ -12,6 +13,15 @@ describe('headings (Site settings → Headings)', () => {
     const h = headingsOf([{ block: 'FAQ block', title: ' Ask us. ' }, { block: 'Nope', title: 'x' }, null]);
     expect(h['FAQ block']).toEqual({ ...defaultHeadings['FAQ block'], title: 'Ask us.' });
     expect(h.Nope).toBeUndefined();
+  });
+
+  it('covers every subpage, one row each, within the rules cap of 60', () => {
+    expect(new Set(HEADING_BLOCKS).size).toBe(HEADING_BLOCKS.length);
+    expect(HEADING_BLOCKS.length).toBeLessThanOrEqual(60);
+    const [training] = sitemap.filter((s) => s.slug === 'training');
+    const bmcm = training.pages[0];
+    expect(pageHeading(defaultHeadings, training, bmcm)).toEqual({ eyebrow: 'Training', title: bmcm.label, intro: bmcm.summary });
+    expect(pageHeading(headingsOf([{ block: 'Page: Training › BMCM', intro: 'New.' }]), training, bmcm).intro).toBe('New.');
   });
 
   it('reaches the page through settings', () => {

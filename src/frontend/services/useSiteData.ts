@@ -1,4 +1,4 @@
-import { useEffect, useState, useSyncExternalStore } from 'react';
+import { useCallback, useEffect, useState, useSyncExternalStore } from 'react';
 import { glossary } from '../data/glossary';
 import { termPattern } from '../lib/terms';
 import { announcements, faqs, gallery, officers, openClimbs, surveys, videos, type Announcement, type Faq, type Officer, type Photo, type Survey, type Video } from '../data/content';
@@ -10,14 +10,15 @@ import { climbEvents, isTraining, splitSchedule, toClimb, type ScheduleClimb } f
 import type { ProgramPageData } from '../data/pages';
 import type { ContentBlock } from '../data/subpages';
 import type { Doc } from '../lib/firestoreRest';
-import { HOME_BLOCKS, sectionBlock, type Heading, type HomeBlock } from '../data/headings';
-import type { SiteSection } from '../data/sitemap';
+import { HOME_BLOCKS, pageHeading, sectionBlock, type Heading, type HomeBlock } from '../data/headings';
+import { programSlug } from '../data/pages';
+import type { SiteSection, SiteSubpage } from '../data/sitemap';
 import { readAttempt, subscribeReads } from './readStatus';
 import { mountainBlocks, mountainsPath, type MountainPage } from '../data/mountains';
 import type { CalendarEvent } from '../lib/monthGrid';
 import { manilaYear } from '../lib/manila';
 import { climbLogBlocks, climbLogPath } from '../data/climbLog';
-import { entryBlocks, entryPageOf, withClimbEvents, withSampleEvents } from '../data/entryBlocks';
+import { ENTRY_PATHS, entryBlocks, entryPageOf, withClimbEvents, withSampleEvents } from '../data/entryBlocks';
 import { announcementsLoader, climbsLoader, entriesLoader, loadClimbLog, loadCommittees, loadMountainPage, loadCurrentOfficers, loadProgramPages, loadFaqs, loadGlossary, loadMedia, loadOfficers, loadReviews, loadSettings, loadSurveys, publicReadsEnabled } from './publicData';
 
 // undefined = loading or failed (show nothing); null = nothing there (not configured, no doc). `load` must be module-level.
@@ -64,6 +65,11 @@ export function useSiteSettings(): SiteSettings {
 
 export const useHeading = (block: HomeBlock): Heading => useSiteSettings().headings[HOME_BLOCKS[block]];
 export const useSectionHeading = (section: SiteSection): Heading => useSiteSettings().headings[sectionBlock(section)];
+// Hero and card text of a section's subpages (one hook call for a whole card list).
+export function usePageHeadings(section: SiteSection): (page: SiteSubpage) => Heading {
+  const { headings } = useSiteSettings();
+  return (page) => pageHeading(headings, section, page);
+}
 
 // Nothing entered (null or empty) keeps the sample blocks; still loading ([]) shows none, so sample never flashes over real data.
 function swapIn(blocks: ContentBlock[], docs: Doc[] | null | undefined, live: (b: ContentBlock[], d: Doc[]) => ContentBlock[]): ContentBlock[] {
@@ -77,6 +83,18 @@ function fromEntries(path: string, blocks: ContentBlock[] | undefined, docs: Doc
   const live = entryBlocks(path, docs ?? []);
   if (!live.length) return blocks;
   return entryPageOf(path) === 'calendar' ? withSampleEvents(live, blocks) : live;
+}
+
+// Search: every entry-fed page's published entries in one load (each entry page is read once and cached).
+const ENTRY_PAGES = [...new Set(ENTRY_PATHS.flatMap((p) => entryPageOf(p) ?? []))];
+// A page that fails to load keeps its sample; the others still show their entries.
+const loadAllEntries = () => Promise.all(ENTRY_PAGES.map(async (page) => [page, await entriesLoader(page)().catch(() => null)] as const));
+export function useEntryBlocks(): (path: string, sample: ContentBlock[] | undefined) => ContentBlock[] | undefined {
+  const loaded = useLoaded(loadAllEntries);
+  return useCallback((path, sample) => {
+    const page = entryPageOf(path);
+    return page ? fromEntries(path, sample, new Map(loaded ?? []).get(page) ?? null) : sample;
+  }, [loaded]);
 }
 
 interface LivePage { load: () => Promise<Doc[] | null | undefined>; swap: (blocks: ContentBlock[], docs: Doc[]) => ContentBlock[] }
@@ -156,6 +174,6 @@ export function useTermIndex(): TermIndex {
 // A program page with admin-entered parts applied (matched by the last part of its path); the sample while nothing is entered.
 export function useProgramPage(page: ProgramPageData): ProgramPageData {
   const docs = useLoaded(loadProgramPages);
-  const slug = page.path.split('/').pop();
+  const slug = programSlug(page.path);
   return applyProgramPage(page, docs?.find((d) => d.slug === slug));
 }

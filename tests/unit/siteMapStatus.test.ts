@@ -22,6 +22,17 @@ describe('siteMapPages', () => {
     expect(p.find((x) => x.label === 'Register for a climb')?.state).toBe('live');
   });
 
+  it('judges program pages, mountains and sign-in by their own data', () => {
+    const before = siteMapPages(empty);
+    expect(find(before, '/training/amc')?.state).toBe('sample');
+    expect(find(before, '/explore/mountains')?.state).toBe('sample');
+    expect(find(before, '/membership/login')?.state).toBe('live');
+    const after = siteMapPages({ ...empty, counts: { 'program:amc': 1, mountains: 200 } });
+    expect(find(after, '/training/amc')?.state).toBe('live');
+    expect(find(after, '/community/sart')?.state).toBe('sample');
+    expect(find(after, '/explore/mountains')?.state).toBe('live');
+  });
+
   it('counts every page once', () => {
     const p = siteMapPages(empty);
     const c = stateCounts(p);

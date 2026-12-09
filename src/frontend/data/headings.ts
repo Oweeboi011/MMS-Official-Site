@@ -1,5 +1,5 @@
 // Headings of home blocks and section pages: admins override them in Site settings → Headings; the rest keep this copy.
-import { sitemap, type SiteSection } from './sitemap';
+import { sitemap, type SiteSection, type SiteSubpage } from './sitemap';
 
 export interface Heading { eyebrow: string; title: string; intro: string }
 
@@ -10,6 +10,11 @@ export const HOME_BLOCKS = {
   journey: 'MMS journey block',
   faq: 'FAQ block',
   gallery: 'Gallery block',
+  videos: 'Videos block',
+  openClimbs: 'Open climbs block',
+  joinNote: 'How to join fine print (intro only)',
+  signIn: 'Member Login block',
+  related: 'More pages block (eyebrow + section name)',
   joinCta: 'Closing call to action',
 } as const;
 export type HomeBlock = keyof typeof HOME_BLOCKS;
@@ -21,17 +26,27 @@ const HOME_DEFAULTS: Record<HomeBlock, Heading> = {
   journey: { eyebrow: 'The MMS journey', title: 'From first step to expedition leader.', intro: 'A clear pathway helps new members learn, participate, build experience, and give back to the outdoor community.' },
   faq: { eyebrow: 'FAQ', title: 'Before your first climb.', intro: 'Common questions from guests and new members.' },
   gallery: { eyebrow: 'Gallery', title: 'Moments on the trail.', intro: 'Snapshots from our climbs, trainings, and outreach.' },
+  videos: { eyebrow: 'Videos', title: 'See the mountains.', intro: 'Climb highlights and event recordings from MMS will be posted here.' },
+  openClimbs: { eyebrow: 'Open climbs · Guests welcome', title: 'Next open climbs.', intro: 'Open to members and non-members alike. No membership needed: join a climb, meet the community, and experience the MMS adventure firsthand.' },
+  joinNote: { eyebrow: '', title: '', intro: 'Membership and BMC fees, schedules, and requirements will be announced each season.' },
+  signIn: { eyebrow: 'Your account', title: 'Sign in to MMS.', intro: 'Members, guests and officers use one sign-in, with Google or email. See your climbs, registrations, payments and notifications in one place.' },
+  related: { eyebrow: 'More in', title: 'Keep exploring.', intro: '' },
   joinCta: { eyebrow: '', title: 'The summit starts here.', intro: 'Train with a community, explore responsibly, and contribute to the places that make every expedition possible.' },
 };
 
 export const sectionBlock = (s: Pick<SiteSection, 'label'>) => `Section: ${s.label}`;
-export const HEADING_BLOCKS: string[] = [...Object.values(HOME_BLOCKS), ...sitemap.map(sectionBlock)];
+// Subpage hero and its cards (section page, home, related pages); menu labels stay as in the site map.
+const pageBlock = (s: Pick<SiteSection, 'label'>, p: Pick<SiteSubpage, 'label'>) => `Page: ${s.label} › ${p.label}`;
+const pageRows = sitemap.flatMap((s) => s.pages.map((p) => [pageBlock(s, p), { eyebrow: s.label, title: p.label, intro: p.summary }] as const));
+export const HEADING_BLOCKS: string[] = [...Object.values(HOME_BLOCKS), ...sitemap.map(sectionBlock), ...pageRows.map(([b]) => b)];
 
 export type Headings = Record<string, Heading>;
 export const defaultHeadings: Headings = {
   ...Object.fromEntries(Object.entries(HOME_DEFAULTS).map(([k, h]) => [HOME_BLOCKS[k as HomeBlock], h])),
   ...Object.fromEntries(sitemap.map((s) => [sectionBlock(s), { eyebrow: s.label, title: s.heading, intro: s.intro }])),
+  ...Object.fromEntries(pageRows),
 };
+export const pageHeading = (h: Headings, s: SiteSection, p: SiteSubpage): Heading => h[pageBlock(s, p)];
 
 const str = (v: unknown) => (typeof v === 'string' ? v.trim() : '');
 
