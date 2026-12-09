@@ -1,6 +1,7 @@
 import { useState } from 'react';
 import { Link } from 'react-router-dom';
 import { climbFinder, type ExperienceOption } from '../data/content';
+import { CLIMB_FIRST } from '../data/joinLinks';
 import { recommendClimbs } from '../lib/recommend';
 import { useClimbSchedule } from '../services/useSiteData';
 
@@ -36,7 +37,7 @@ export default function ClimbFinder() {
               ) : (
                 <p>{climbFinder.none}</p>
               )}
-              <Link className="btn btn-primary" to="/#join">Ask to join a climb <span aria-hidden="true">→</span></Link>
+              <Link className="btn btn-primary" to={CLIMB_FIRST}>How to join a climb <span aria-hidden="true">→</span></Link>
               <p className="finder-more">After your climb, <Link to="/surveys">tell us how it went</Link>.</p>
             </>
           )}

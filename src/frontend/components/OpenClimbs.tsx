@@ -1,6 +1,7 @@
 import { useState, type FormEvent } from 'react';
 import { Link, useNavigate, useSearchParams } from 'react-router-dom';
 import type { ScheduleClimb } from '../data/climbs';
+import { CLIMB_FIRST } from '../data/joinLinks';
 import { manilaYear } from '../lib/manila';
 import { useClimbSchedule, useHeading } from '../services/useSiteData';
 
@@ -90,7 +91,7 @@ function Schedule({ year, thisYear }: { year: number | null; thisYear: number })
       <p className="event-guide">New to mountaineering? <Link to="/activities/open-climbs/guide">Read the beginner guide</Link>: ratings, what to bring, what to expect.</p>
       <SampleNote climbs={upcoming} />
       <ClimbList climbs={upcoming} empty="No upcoming climbs posted yet. Check back soon." />
-      <div className="event-cta"><Link className="btn btn-primary" to="/#join">Ask to join a climb <span aria-hidden="true">→</span></Link></div>
+      <div className="event-cta"><Link className="btn btn-primary" to={CLIMB_FIRST}>How to join a climb <span aria-hidden="true">→</span></Link></div>
       {completed.length > 0 && (
         <>
           <h3 className="event-subhead">Completed in {thisYear}</h3>

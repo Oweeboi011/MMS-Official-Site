@@ -4,6 +4,7 @@ import PageHero from '../components/PageHero';
 import SignInForm from '../components/SignInForm';
 import { signOut } from '../services/auth';
 import { useAccount } from '../services/useAccount';
+import { CLIMB_FIRST } from '../data/joinLinks';
 
 export default function SignInPage() {
   const state = useAccount();
@@ -23,11 +24,17 @@ export default function SignInPage() {
                 {error && <p className="account-message" role="alert">{error}</p>}
               </div>
             )}
-            {state.status === 'signedOut' && <SignInForm />}
+            {state.status === 'signedOut' && <><SignInForm /><p className="guest-note">New to MMS? <Link to={CLIMB_FIRST}>How guests join a climb</Link>.</p></>}
             {state.status === 'signedIn' && (
               <div className="account-card">
                 <p>Signed in as <strong>{state.account.email}</strong>{state.account.role === 'admin' ? ' (admin)' : ''}.</p>
                 {state.account.role === 'admin' && <Link className="btn btn-primary" to="/admin">Open admin</Link>}
+                {state.account.role !== 'admin' && (
+                  <p className="join-path-actions">
+                    <Link className="btn btn-primary" to="/account/details">Complete your profile</Link>
+                    <Link className="btn" to="/activities/open-climbs">Find an open climb</Link>
+                  </p>
+                )}
                 <button type="button" className="btn btn-dark"
                   onClick={() => signOut().catch(() => setError('Sign-out failed. Check your connection and try again.'))}>Sign out</button>
                 {error && <p className="account-message" role="alert">{error}</p>}

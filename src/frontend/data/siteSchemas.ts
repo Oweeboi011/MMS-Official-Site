@@ -199,6 +199,7 @@ export const siteCollections: CollectionSpec[] = [
       { key: 'stats', label: 'Home page numbers (up to 6)', kind: 'records', columns: statColumns, codec: flatCodec(statColumns), hint: 'Leave empty to show the sample numbers. Only enter figures MMS has confirmed.' },
       { key: 'heroMeta', label: 'Home top highlights (up to 4)', kind: 'records', columns: statColumns, codec: flatCodec(statColumns) },
       { key: 'tickerItems', label: 'Home scrolling banner (one phrase per line)', kind: 'lines', max: 80 },
+      { key: 'guestSteps', label: 'Guest steps: first climb (up to 6, Join MMS page)', kind: 'records', columns: stepColumns, codec: flatCodec(stepColumns) },
       { key: 'joinSteps', label: 'How to join steps (up to 6)', kind: 'records', columns: stepColumns, codec: flatCodec(stepColumns) },
       { key: 'journey', label: 'MMS journey cards (up to 4)', kind: 'records', columns: stepColumns, codec: flatCodec(stepColumns) },
       { key: 'headings', label: 'Headings (home blocks and section pages)', kind: 'records', columns: headingColumns, codec: flatCodec(headingColumns), hint: 'One row per block. A part left blank keeps the current text.' },

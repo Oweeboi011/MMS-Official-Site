@@ -1,4 +1,5 @@
 import { useState, type FormEvent } from 'react';
+import { useSearchParams } from 'react-router-dom';
 import { resetPassword, signInWithEmail, signInWithGoogle, signUpWithEmail } from '../services/auth';
 
 type Mode = 'signIn' | 'signUp';
@@ -25,7 +26,8 @@ const friendly = (e: unknown, context: 'signIn' | 'reset' = 'signIn'): string =>
 };
 
 export default function SignInForm() {
-  const [mode, setMode] = useState<Mode>('signIn');
+  const [params] = useSearchParams();
+  const [mode, setMode] = useState<Mode>(params.get('new') === '1' ? 'signUp' : 'signIn'); // ?new=1: from "Create a free account"
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
   const [message, setMessage] = useState<string | null>(null);

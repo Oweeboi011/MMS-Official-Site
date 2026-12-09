@@ -1,6 +1,6 @@
 // Search index built from site data: subpages (+ blocks, program pages, page-body content), sections, surveys.
 import type { SearchDoc } from '../lib/search';
-import { announcements, faqs, gallery, joinSteps, journey, officers, openClimbs, surveys, videos } from './content';
+import { announcements, faqs, gallery, guestSteps, joinSteps, journey, officers, openClimbs, surveys, videos } from './content';
 import { glossary } from './glossary';
 import type { ProgramPageData } from './pages';
 import { programPages } from './programPages';
@@ -43,7 +43,7 @@ const extra: Record<string, string[]> = {
   '/media/news': announcements.flatMap((a) => [a.category, a.title, a.summary]),
   '/media/photos': gallery.map((p) => p.alt),
   '/media/videos': videos.flatMap((v) => [v.title, v.place]),
-  '/membership/join': [...steps(joinSteps), ...faqs.flatMap((f) => [f.q, f.a])],
+  '/membership/join': [...steps(guestSteps), ...steps(joinSteps), ...faqs.flatMap((f) => [f.q, f.a])],
 };
 
 const join = (parts: (string | undefined)[]) => parts.filter(Boolean).join(' · ');

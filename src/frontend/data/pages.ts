@@ -1,3 +1,4 @@
+import { ASK_US, CLIMB_FIRST } from './joinLinks';
 import type { Stat } from './content.ts';
 import type { ContentBlock } from './subpages.ts';
 
@@ -87,7 +88,7 @@ export const bmcPage: ProgramPageData = {
     title: 'Requirements',
     items: ['At least 18 years old (or with guardian consent)', 'Completed application form', 'Medical certificate', 'Signed waiver', 'Course fee (announced per batch)'],
   },
-  cta: { title: 'Ready to start?', text: 'BMC batches open each season. Send us a message to reserve a slot in the next batch.', label: 'Ask about the next batch', href: '/#join' },
+  cta: { title: 'Ready to start?', text: 'BMC batches open each season. Send us a message to reserve a slot in the next batch.', label: 'Ask about the next batch', href: ASK_US },
 };
 
 export const openClimbsPage: ProgramPageData = {
@@ -120,7 +121,7 @@ export const openClimbsPage: ProgramPageData = {
     title: 'Before you register',
     items: ['Check the climb difficulty and distance', 'Read the itinerary and gear list', 'Prepare requirements (waiver, med cert for major climbs)', 'Settle the climb fee before the cut-off'],
   },
-  cta: { title: 'Find your climb.', text: 'Message us to reserve a slot, ask about fees, or get the itinerary for any climb.', label: 'Ask to join a climb', href: '/#join' },
+  cta: { title: 'Find your climb.', text: 'Message us to reserve a slot, ask about fees, or get the itinerary for any climb.', label: 'How to join a climb', href: CLIMB_FIRST },
 };
 
 export const outreachPage: ProgramPageData = {
@@ -149,7 +150,7 @@ export const outreachPage: ProgramPageData = {
       ],
     },
   ],
-  cta: { title: 'Volunteer with us.', text: 'Members and guests can join outreach activities. Send us a message to get involved or donate.', label: 'Get involved', href: '/#join' },
+  cta: { title: 'Volunteer with us.', text: 'Members and guests can join outreach activities. Send us a message to get involved or donate.', label: 'Get involved', href: ASK_US },
 };
 
 export const sartPage: ProgramPageData = {
@@ -182,7 +183,7 @@ export const sartPage: ProgramPageData = {
     title: 'Joining SART',
     items: ['Active MMS member', 'Completed the Basic Mountaineering Course', 'Wilderness first aid training', 'Commitment to regular drills'],
   },
-  cta: { title: 'Serve on SART.', text: 'SART is open to trained MMS members. Send us a message to learn about the next training cycle.', label: 'Ask about SART', href: '/#join' },
+  cta: { title: 'Serve on SART.', text: 'SART is open to trained MMS members. Send us a message to learn about the next training cycle.', label: 'Ask about SART', href: ASK_US },
 };
 
 // Firestore programPages docs are keyed by the last part of the page's path.
