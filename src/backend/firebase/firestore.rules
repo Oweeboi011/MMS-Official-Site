@@ -476,7 +476,9 @@ service cloud.firestore {
         payments.size() <= 1 &&
         (payments.size() == 0 ||
           (isMemberPaymentEntry(payments[0]) && d.get('amountPaid', 0) == payments[0].amount)) &&
-        (payments.size() == 1 || d.get('amountPaid', null) in [null, 0]);
+        (payments.size() == 1 || d.get('amountPaid', null) in [null, 0]) &&
+        // Guests take seats on the member's registration, so the list is bounded.
+        (!('guests' in d) || (d.guests is list && d.guests.size() <= 10));
     }
 
     // A member's document fields hold files they uploaded. Only an admin may

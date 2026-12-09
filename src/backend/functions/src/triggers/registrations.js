@@ -6,6 +6,7 @@ import { REQUIRED_DOC_TYPES } from "../requiredDocTypes.js";
 import { sendEmail } from "../email/sendEmail.js";
 import { tplRegistrationConfirmation, tplStatusUpdate, tplOfficerNewRegistration, tplOfficerStatusUpdate } from "../email/templates.js";
 import { updateRoster, syncParticipantList, SEAT_HOLDING_STATUSES, isClimbFull, promoteFromWaitlist, findOtherActiveRegistration, getNotifyLists, createNotification, logFailedRequest, regDocsComplete } from "../shared/registrationOps.js";
+import { regHeadcount } from "../shared/guests.js";
 import { db } from "../shared/admin.js";
 import { remindOutstandingPaperwork, clearPaperworkReminders } from "../shared/paperworkReminders.js";
 
@@ -47,7 +48,7 @@ async function dropIfDuplicate(reg, regId) {
 // Past maxParticipants a new pending registration goes to the waitlist; the status change sends the waitlist
 // email (onRegistrationUpdated), so the "received" email is skipped. The client only warns; this enforces.
 async function waitlistIfFull(reg, regId, climb) {
-  if (reg.status !== "pending" || !(await isClimbFull(climb, reg.climbId, regId))) return false;
+  if (reg.status !== "pending" || !(await isClimbFull(climb, reg.climbId, regId, regHeadcount(reg)))) return false;
   await db.doc(`registrations/${regId}`).update({ status: "waitlisted", autoWaitlisted: true, updatedAt: FieldValue.serverTimestamp() });
   return true;
 }
@@ -90,7 +91,7 @@ async function handleNewRegistration(reg, regId) {
   }
   const climb = climbSnap.data();
   // Unconditional: the app always creates "pending"; update/delete keep it to non-cancelled from here.
-  await bump(reg.climbId, "registrationCount", 1);
+  await bump(reg.climbId, "registrationCount", regHeadcount(reg));
   if (await dropIfDuplicate(reg, regId)) return;
   const waitlisted = await waitlistIfFull(reg, regId, climb);
   const isActive = reg.status !== "cancelled";
@@ -255,9 +256,12 @@ async function syncClimbDenorm(before, after) {
   const wasActive = ACTIVE.includes(before.status);
   const isActive = ACTIVE.includes(after.status);
   if (wasActive !== isActive && after.userId) await updateRoster(after.climbId, after.userId, isActive);
-  const wasCounted = before.status !== "cancelled";
-  const isCounted = after.status !== "cancelled";
-  if (wasCounted !== isCounted && after.climbId) await bump(after.climbId, "registrationCount", isCounted ? 1 : -1);
+  // Cancel/reinstate moves the count by the whole party; an officer editing guests moves it by the difference.
+  const counted = (r) => (r.status !== "cancelled" ? regHeadcount(r) : 0);
+  const delta = counted(after) - counted(before);
+  if (delta && after.climbId) await bump(after.climbId, "registrationCount", delta);
+  const holds = (r) => SEAT_HOLDING_STATUSES.includes(r.status);
+  if (holds(before) && holds(after) && regHeadcount(after) < regHeadcount(before)) await promoteFromWaitlist(after.climbId);
   await syncDocsComplete(before, after, wasActive, isActive);
 }
 
@@ -346,7 +350,7 @@ export const onRegistrationDeleted = onDocumentDeleted(
     if (SEAT_HOLDING_STATUSES.includes(reg.status)) await promoteFromWaitlist(reg.climbId);
     try {
       // A cancelled registration was already decremented when it was cancelled.
-      if (reg.status !== "cancelled") await bump(reg.climbId, "registrationCount", -1);
+      if (reg.status !== "cancelled") await bump(reg.climbId, "registrationCount", -regHeadcount(reg));
       await releaseRoster(reg, event.params.regId);
     } catch (err) {
       logger.error("[onRegistrationDeleted] Failed to sync climb denorm fields", { err: err.message, climbId: reg.climbId });

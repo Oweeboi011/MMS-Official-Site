@@ -7,6 +7,8 @@
 // balance must mean the same thing in the admin table and in the reminder
 // that chases them for it.
 
+import { guestOwesFee } from "./shared/guests.js";
+
 function parseAmount(amount) {
   const n = parseFloat(String(amount).replace(/[^0-9.]/g, ""));
   return isNaN(n) ? 0 : n;
@@ -73,8 +75,15 @@ function getFeeItems(reg, climb) {
         return fee.isGuestFee && reg.memberType === "joiner";
       })
     : savedFees(reg);
+  const stored = (label) => (reg.feeBreakdown || []).find((f) => f.label === label);
+  const guestItems = hasFees && Array.isArray(reg?.guests)
+    ? reg.guests.flatMap((g) => climb.fees.filter((fee) => guestOwesFee(g, fee, climb, Boolean(stored(fee.label)?.selected))))
+    : [];
   const donation = getDonationFeeItem(reg, climb);
-  return donation ? [...fees, donation] : fees;
+  const all = [...fees, ...guestItems, ...(donation ? [donation] : [])];
+  // Fees the party pays the venue or locals directly aren't owed to MMS.
+  const own = Array.isArray(reg?.selfPaidFees) ? reg.selfPaidFees : [];
+  return own.length ? all.filter((item) => !own.includes(item.label)) : all;
 }
 
 // A cash donation pledge the member chose to send with their GCash payment

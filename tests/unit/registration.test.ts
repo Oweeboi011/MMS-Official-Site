@@ -35,3 +35,18 @@ describe('registration', () => {
     expect(doc.feeBreakdown).toHaveLength(4);
   });
 });
+
+describe('registering with guests', () => {
+  const ok = { ...initialForm(), fullName: 'Ana', mobile: '1', ecName: 'B', ecMobile: '2', ecRelationship: 'Sister', waiverAgreed: true, sigName: 'Ana', privacyConsent: true };
+  it('needs each guest’s name and birthdate', () => {
+    expect(validateRegistration({ ...ok, guests: [{ name: 'Mia' }] }, '2026-12-12').guests).toMatch(/date of birth/);
+    expect(validateRegistration({ ...ok, guests: [{ name: 'Mia', dateOfBirth: '2018-01-01' }] }, '2026-12-12')).toEqual({});
+  });
+  it('stores trimmed guests only when there are any', () => {
+    const climb = { id: 'c', title: 'T', dateLabel: '', location: '' };
+    const user = { uid: 'u', email: 'a@b.c' };
+    expect(buildRegistrationDoc(climb, user, ok, [], 0)).not.toHaveProperty('guests');
+    expect(buildRegistrationDoc(climb, user, { ...ok, guests: [{ name: ' Mia ', dateOfBirth: '2018-01-01', relationship: 'Daughter' }] }, [], 0).guests)
+      .toEqual([{ name: 'Mia', dateOfBirth: '2018-01-01', relationship: 'Daughter' }]);
+  });
+});
