@@ -645,6 +645,12 @@ await no("score rejects fifth place", () => admin().collection("sportfestScores"
 await no("score rejects unknown fields", () => admin().collection("sportfestScores").add({ ...sfScore, extra: 1 }));
 await ok("admin deletes a score", () => admin().doc("sportfestScores/s1").delete());
 
+console.log("Announcement links (ADR 0018)");
+const annLink = (link) => ({ title: "T", summary: "S", category: "Club", publishedAt: ts, published: true, link });
+await ok("admin links an announcement to a site page", () => admin().doc("announcements/l1").set(annLink("/climbs/c1")));
+await no("announcement link to another site denied", () => admin().doc("announcements/l2").set(annLink("https://evil.example")));
+await no("protocol-relative link denied", () => admin().doc("announcements/l3").set(annLink("//evil.example")));
+
 console.log("Merch (ADR 0017)");
 await seed();
 await env.withSecurityRulesDisabled(async (c) => {

@@ -784,8 +784,9 @@ service cloud.firestore {
       // Drafts stay hidden until published.
       allow read: if resource.data.published == true || isAdmin();
       allow create, update: if isAdmin() &&
-        siteDoc(request.resource.data, ['title', 'summary', 'category', 'publishedAt', 'published'], []) &&
+        siteDoc(request.resource.data, ['title', 'summary', 'category', 'publishedAt', 'published'], ['link']) &&
         request.resource.data.category in ['Climbs', 'Training', 'Outreach', 'Club', 'SART'] &&
+        (!('link' in request.resource.data) || (request.resource.data.link is string && request.resource.data.link.matches('(/[A-Za-z0-9_-][A-Za-z0-9/_-]{0,199})?'))) &&
         request.resource.data.published is bool &&
         request.resource.data.publishedAt is timestamp &&
         text(request.resource.data, 'title', 1, 200) &&

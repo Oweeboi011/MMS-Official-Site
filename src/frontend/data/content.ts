@@ -167,6 +167,7 @@ export interface Announcement {
   category: 'Climbs' | 'Training' | 'Outreach' | 'Club' | 'SART';
   title: string;
   summary: string;
+  link?: string; // a page on this site, e.g. /climbs/<id> (auto posts, ADR 0018)
 }
 
 export interface Survey {

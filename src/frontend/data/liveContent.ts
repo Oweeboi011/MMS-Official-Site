@@ -19,6 +19,7 @@ export function toAnnouncement(d: Doc): Announcement {
     category: str(d.category) as Announcement['category'],
     title: str(d.title),
     summary: str(d.summary),
+    ...(/^\/[\w-]/.test(str(d.link)) ? { link: str(d.link) } : {}),
   };
 }
 

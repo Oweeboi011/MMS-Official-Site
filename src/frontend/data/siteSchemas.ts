@@ -98,8 +98,10 @@ export const siteCollections: CollectionSpec[] = [
       { key: 'title', label: 'Title', kind: 'text', required: true, max: 200 },
       { key: 'summary', label: 'Summary (**bold** allowed)', kind: 'longText', required: true, max: 2000 },
       { key: 'category', label: 'Category', kind: 'select', required: true, options: ['Climbs', 'Training', 'Outreach', 'Club', 'SART'] },
+      { key: 'link', label: 'Link on this site (optional)', kind: 'text', max: 200, hint: 'A page path like /climbs/abc or /merch/abc. New climbs and merch fill it in.' },
       ...published,
     ],
+    check: (v) => (/^(\/[\w-][\w/-]*)?$/.test(String(v.link ?? '').trim()) ? null : 'Link must be a page path like /climbs/abc.'),
   },
   {
     id: 'merch', label: 'Merch', titleField: 'title', // ADR 0017: pre-orders, paid by GCash receipt

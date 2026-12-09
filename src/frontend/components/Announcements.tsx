@@ -22,6 +22,7 @@ export default function Announcements({ limit }: Props) {
               <div className="news-meta"><span className={`news-tag tag-${a.category.toLowerCase()}`}>{a.category}</span><time>{a.date}</time></div>
               <h3>{a.title}</h3>
               <p><RichText text={a.summary} /></p>
+              {a.link && <Link className="text-link" to={a.link}>See details →</Link>}
             </article>
           ))}
         </div>

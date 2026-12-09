@@ -39,6 +39,7 @@ export const billingHardStop = onMessagePublished('billing-budget', async (event
 export { onRegistrationCreated, onRegistrationUpdated, onRegistrationDeleted } from './triggers/registrations.js';
 export { onRegistrationDetailsWritten } from './triggers/memberDetails.js';
 export { onClimbUpdated } from './triggers/climbs.js';
+export { announceClimb, announceMerch } from './triggers/autoAnnounce.js';
 export { sendReminderNotifications } from './scheduled/reminders.js';
 export { refreshSiteStats } from './scheduled/siteStats.js';
 export { refreshMountains } from './scheduled/mountains.js';
