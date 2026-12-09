@@ -253,3 +253,5 @@ footer { padding: 44px 0 95px; color: rgba(255,255,255,.72); background: #09121b
 .notify-me { display: grid; gap: 6px; margin-top: 8px; }
 .notify-me .is-on { border-color: var(--green); }
 .notify-me p { margin: 0; font-size: .85rem; }
+.upload-progress { display: flex; align-items: center; gap: 10px; margin: 8px 0; font-size: .85rem; }
+.upload-progress progress { flex: 1; max-width: 260px; height: 10px; accent-color: var(--green); }

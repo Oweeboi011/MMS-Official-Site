@@ -1,5 +1,6 @@
 // L2 membership / climb inquiry: what the public form sends to `inquiries` (rules: text lengths, interest list, consent).
-export const INTERESTS = [['membership', 'Becoming a member'], ['climb', 'Joining a climb'], ['other', 'Something else']] as const;
+// Joining a climb needs no message: a free account and the climb's page (or Notify me) do it.
+export const INTERESTS = [['membership', 'Becoming a member'], ['other', 'Something else']] as const;
 export type Interest = (typeof INTERESTS)[number][0];
 
 export interface InquiryForm { name: string; email: string; phone: string; interest: Interest; message: string; consent: boolean }
@@ -21,11 +22,11 @@ export function inquiryProblem(f: InquiryForm): string | null {
   return null;
 }
 
-// Firestore REST field values for the create (phone only when given; rules allow it as optional).
-export function inquiryFields(f: InquiryForm): Record<string, { stringValue: string } | { booleanValue: boolean }> {
-  const text = (v: string, max: number) => ({ stringValue: v.trim().slice(0, max) });
+// The stored inquiry, tied to the sender's account (rules: uid must be theirs; phone only when given).
+export function inquiryDoc(f: InquiryForm, uid: string): Record<string, string | boolean> {
+  const text = (v: string, max: number) => v.trim().slice(0, max);
   return {
-    name: text(f.name, 120), email: text(f.email, 200), interest: { stringValue: f.interest }, message: text(f.message, 2000), consent: { booleanValue: true },
+    name: text(f.name, 120), email: text(f.email, 200), interest: f.interest, message: text(f.message, 2000), consent: true, uid,
     ...(f.phone.trim() ? { phone: text(f.phone, 40) } : {}),
   };
 }

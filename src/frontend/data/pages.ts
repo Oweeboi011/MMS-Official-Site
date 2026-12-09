@@ -1,4 +1,4 @@
-import { ASK_US, CLIMB_FIRST } from './joinLinks';
+import { ASK_US, SIGN_UP } from './joinLinks';
 import type { Stat } from './content.ts';
 import type { ContentBlock } from './subpages.ts';
 
@@ -121,7 +121,7 @@ export const openClimbsPage: ProgramPageData = {
     title: 'Before you register',
     items: ['Check the climb difficulty and distance', 'Read the itinerary and gear list', 'Prepare requirements (waiver, med cert for major climbs)', 'Settle the climb fee before the cut-off'],
   },
-  cta: { title: 'Find your climb.', text: 'Message us to reserve a slot, ask about fees, or get the itinerary for any climb.', label: 'How to join a climb', href: CLIMB_FIRST },
+  cta: { title: 'Find your climb.', text: 'Create a free account, then register for any open climb, or press Notify me until online registration opens.', label: 'Create a free account', href: SIGN_UP },
 };
 
 export const outreachPage: ProgramPageData = {
