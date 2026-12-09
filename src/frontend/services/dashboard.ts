@@ -6,6 +6,7 @@ import { contextOf } from '../data/feeEngine';
 import { mapClimb } from '../data/climbs';
 import type { DashboardData, DashboardRow } from '../data/dashboardModel';
 import { feeItemsFromDoc, feeModel, pesoLabel } from '../data/feeModel';
+import { allGroups } from './feeContext';
 import { firebase } from './firebase';
 
 // The member total for a dense list: "₱3,590", "₱3,590+" when some fee is still TBA, or "TBA".
@@ -35,7 +36,8 @@ export async function loadDashboard(now = new Date()): Promise<DashboardData> {
       fee: feeLabel(model),
     };
   }));
-  const ctxOf = new Map(climbSnap.docs.map((c) => [c.id, contextOf(c.data())]));
+  const priv = await allGroups();
+  const ctxOf = new Map(climbSnap.docs.map((c) => [c.id, contextOf(c.data(), priv.get(c.id))]));
   return {
     rows, totals: { climbs: rows.length, registrations, toReview, unpaid, pending },
     recent: recentSnap.docs.map((d) => toAdminReg(d.id, d.data(), ctxOf.get(String(d.data().climbId ?? '')))),

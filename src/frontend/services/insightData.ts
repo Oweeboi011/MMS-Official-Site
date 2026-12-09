@@ -4,6 +4,7 @@ import { collection, getDocs, limit, orderBy, query } from 'firebase/firestore/l
 import { toAdminReg, type AdminReg } from '../data/adminRegistrations';
 import { contextOf } from '../data/feeEngine';
 import { toClimbFacts, type ClimbFacts, type Failure } from '../data/insightStats';
+import { allGroups } from './feeContext';
 import { firebase } from './firebase';
 import { listUsers } from './users';
 
@@ -21,7 +22,8 @@ export async function loadInsightData(): Promise<InsightData> {
     settled(getDocs(query(collection(db, 'notifications'), orderBy('createdAt', 'desc'), limit(500))), null),
     settled(listUsers(), []),
   ]);
-  const ctxOf = new Map(climbSnap.docs.map((c) => [c.id, contextOf(c.data())])); // fees only: sharing groups are per-climb reads
+  const priv = await allGroups();
+  const ctxOf = new Map(climbSnap.docs.map((c) => [c.id, contextOf(c.data(), priv.get(c.id))]));
   return {
     regs: regSnap.docs.map((d) => toAdminReg(d.id, d.data(), ctxOf.get(String(d.data().climbId ?? '')))),
     climbs: climbSnap.docs.map((d) => toClimbFacts(d.id, d.data())),
