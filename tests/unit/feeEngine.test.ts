@@ -1,0 +1,82 @@
+// Ported from mms-open-climbs tests/unit/registrationFees, guests and selfPaid tests: same money, same answers.
+import { expectedFees, feeItems, groupsFromDoc, groupsToDoc, itemLabel, selfPaidItems, type FeeContext, type FeeReg } from '../../src/frontend/data/feeEngine';
+import { ageOn, guestOwesFee, seatsFor } from '../../src/frontend/data/guests';
+import type { FeeItem } from '../../src/frontend/data/registration';
+
+const fee = (label: string, amount: string, extra: Partial<FeeItem> = {}): FeeItem => ({ label, amount, note: '', optional: false, isGuestFee: false, ...extra });
+const base = [fee('Registration Fee', '500'), fee('Transportation Fee', '300', { optional: true }), fee('Guest Fee', '450', { optional: true, isGuestFee: true })];
+const ctx = (fees = base, groups = {}): FeeContext => ({ fees, startIso: '2026-12-12', groups });
+const total = (reg: Partial<FeeReg>, c = ctx()) => expectedFees({ id: 'r', ...reg }, c).total;
+const picked = (...labels: string[]) => labels.map((label) => ({ label, selected: true }));
+
+describe('expected fees (current climb fees)', () => {
+  it('counts required fees, ticked extras at today’s amounts, and the guest fee for joiners only', () => {
+    expect(total({ memberType: 'member' })).toBe(500);
+    expect(total({ memberType: 'joiner' })).toBe(950);
+    expect(total({ memberType: 'member', feeBreakdown: picked('Transportation Fee') })).toBe(800);
+    expect(total({ feeBreakdown: [{ label: 'Registration Fee', amount: 'TBA', selected: true }] })).toBe(500); // TBA filled in later
+    expect(total({}, ctx([...base, fee('Environmental Fee', '100')]))).toBe(600); // fee added after sign-up
+  });
+
+  it('sums the stored snapshot when the climb has no fees (deleted climb)', () => {
+    expect(total({ feeBreakdown: [{ label: 'A', amount: '200', selected: true }, { label: 'B', amount: '50', selected: false }] }, ctx([]))).toBe(200);
+  });
+});
+
+describe('guests', () => {
+  const kid = { name: 'Mia', dateOfBirth: '2023-01-01' };
+  const fees = [fee('Climb', '500'), fee('Transportation', '300', { optional: true, guestFreeUpToAge: 4 }), fee('Porter', '800', { optional: true, shareable: true })];
+
+  it('owe per-person fees, skip ones free for their age, never shared units', () => {
+    expect(ageOn('2023-01-01', '2026-12-12')).toBe(3);
+    const reg = { id: 'r', memberType: 'member', guests: [kid, { name: 'Ben', age: 30 }], feeBreakdown: picked('Transportation', 'Porter') };
+    expect(feeItems(reg, ctx(fees)).map(itemLabel)).toEqual(['Climb', 'Transportation', 'Porter', 'Climb — Mia', 'Climb — Ben', 'Transportation — Ben']);
+    expect(guestOwesFee({ name: 'X' }, fees[1], '2026-12-12', true)).toBe(true); // unknown age: no exemption
+  });
+
+  it('skip fees an admin took off them', () => {
+    const reg = { id: 'r', guests: [{ name: 'Ben', age: 30, excludedFees: ['Climb'] }] };
+    expect(feeItems(reg, ctx(fees)).filter((i) => i.guestName)).toEqual([]);
+  });
+
+  it('take a seat each once confirmed', () => {
+    expect(seatsFor({ status: 'confirmed', guests: [kid, kid] })).toBe(3);
+    expect(seatsFor({ status: 'pending', guests: [kid] })).toBe(1);
+  });
+});
+
+describe('service sharing', () => {
+  const fees = [fee('Registration Fee', '500'), fee('Porter', '800', { optional: true, shareable: true })];
+  const avail = (id: string) => ({ id, feeBreakdown: picked('Porter') });
+  const groups = { Porter: [['a', 'b', 'c']] };
+
+  it('splits one unit across the group to the centavo; solo pays it whole', () => {
+    const porter = feeItems(avail('a'), ctx(fees, groups)).find((i) => i.label === 'Porter')!;
+    expect(porter).toMatchObject({ amount: '266.67', unitAmount: '800', groupSize: 3 });
+    expect(feeItems(avail('solo'), ctx(fees, groups)).find((i) => i.label === 'Porter')!.amount).toBe('800');
+    expect(expectedFees(avail('a'), ctx(fees, groups)).total).toBeCloseTo(766.67, 2);
+  });
+
+  it('shares add back up to exactly the unit price', () => {
+    const c = ctx([fee('Porter', '3500', { optional: true, shareable: true })], { Porter: [['x', 'y', 'z']] });
+    const shares = ['x', 'y', 'z'].map((id) => Number(feeItems(avail(id), c)[0].amount));
+    expect(shares).toEqual([1166.67, 1166.67, 1166.66]);
+  });
+
+  it('stores groups without nested arrays and reads both shapes', () => {
+    expect(groupsToDoc([['a', 'b']])).toEqual([{ ids: ['a', 'b'] }]);
+    expect(groupsFromDoc({ Porter: [{ ids: ['a', 'b'] }, ['c', 'd']] })).toEqual({ Porter: [['a', 'b'], ['c', 'd']] });
+    expect(groupsFromDoc(undefined)).toEqual({});
+  });
+});
+
+describe('fees paid directly (not to MMS)', () => {
+  const fees = [fee('Climb', '100'), fee('Accomodation (Tent)', '300')];
+  const reg = { id: 'r', selfPaidFees: ['Accomodation (Tent)'] };
+  it('are not owed, but listed separately and kept for who takes part', () => {
+    expect(expectedFees(reg, ctx(fees)).total).toBe(100);
+    expect(expectedFees({ ...reg, selfPaidFees: [] }, ctx(fees)).total).toBe(400);
+    expect(selfPaidItems(reg, ctx(fees)).map((i) => i.label)).toEqual(['Accomodation (Tent)']);
+    expect(feeItems(reg, ctx(fees), true)).toHaveLength(2);
+  });
+});

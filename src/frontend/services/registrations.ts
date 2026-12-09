@@ -3,6 +3,7 @@ import { addDoc, collection, doc, getDoc, getDocs, limit, query, serverTimestamp
 import type { Pledge } from '../data/donations';
 import { newestFirst, toMyClimb, type Details, type MyClimb } from '../data/myClimbs';
 import { buildRegistrationDoc, type ClimbRef, type FeeItem, type RegistrationForm } from '../data/registration';
+import { feeContext, feeContexts } from './feeContext';
 import { firebase } from './firebase';
 import { readOnlyMessage, writesEnabled } from './firebaseEnv';
 
@@ -22,12 +23,15 @@ export async function register(climb: ClimbRef, user: { uid: string; email: stri
 // One of your own registrations (rules: owner or admin reads); null when missing.
 export async function myRegistration(id: string): Promise<MyClimb | null> {
   const snap = await getDoc(doc(firebase().db, 'registrations', id));
-  return snap.exists() ? toMyClimb(snap.id, snap.data()) : null;
+  if (!snap.exists()) return null;
+  const ctx = await feeContext(String(snap.data().climbId ?? '')).catch(() => undefined);
+  return toMyClimb(snap.id, snap.data(), ctx);
 }
 
 export async function myRegistrations(uid: string): Promise<MyClimb[]> {
   const snap = await getDocs(query(collection(firebase().db, 'registrations'), where('userId', '==', uid), limit(100)));
-  return newestFirst(snap.docs.map((d) => toMyClimb(d.id, d.data())));
+  const ctx = await feeContexts(snap.docs.map((d) => String(d.data().climbId ?? '')));
+  return newestFirst(snap.docs.map((d) => toMyClimb(d.id, d.data(), ctx.get(String(d.data().climbId ?? '')))));
 }
 
 // Exactly the fields the rules allow a member to change when withdrawing.
