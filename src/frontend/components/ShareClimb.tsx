@@ -7,13 +7,14 @@ import { storyImage } from '../lib/storyImage';
 const FILE_NAME = 'mms-climb-story.png';
 
 // Drawn ahead of time: browsers open the share sheet only right after a tap, and drawing first used that up (iPhone).
-function useStoryFile({ title, dates, location, type }: ClimbDetail, url: string): File | null {
-  const [file, setFile] = useState<File | null>(null);
+// null while drawing; 'failed' when the logo or canvas let it down.
+function useStoryFile({ title, dates, location, type }: ClimbDetail, url: string): File | null | 'failed' {
+  const [file, setFile] = useState<File | null | 'failed'>(null);
   useEffect(() => {
     let live = true;
     const tagline = isTraining({ type }) ? 'TRAINING CLIMB · MEMBERS ONLY' : 'OPEN CLIMB · GUESTS WELCOME';
     storyImage({ tagline, title, dates, location, url }, asset('/mms-logo.png'))
-      .then((blob) => { if (live) setFile(new File([blob], FILE_NAME, { type: 'image/png' })); }, () => undefined);
+      .then((blob) => { if (live) setFile(new File([blob], FILE_NAME, { type: 'image/png' })); }, () => { if (live) setFile('failed'); });
     return () => { live = false; };
   }, [title, dates, location, type, url]);
   return file;
@@ -38,6 +39,7 @@ export default function ShareClimb({ climb }: { climb: ClimbDetail }) {
   const share = () => navigator.share({ title: climb.title, text, url }).catch(() => undefined);
   const copy = () => navigator.clipboard.writeText(url).then(() => setStatus('Link copied.'), () => setStatus(`Copy this link: ${url}`));
   const story = () => {
+    if (file === 'failed') return setStatus('Couldn’t make the story image on this device. Use Share… or Copy link instead.');
     if (!file) return setStatus('Preparing the image… tap again in a moment.');
     // Files only: with a title or text some apps (Instagram) share the text and drop the picture.
     if (!canShare || !navigator.canShare?.({ files: [file] })) {

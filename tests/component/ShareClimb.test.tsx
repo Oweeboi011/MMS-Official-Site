@@ -53,4 +53,15 @@ describe('ShareClimb Instagram story', () => {
     expect(screen.getByText(/Image saved/)).toBeInTheDocument();
     click.mockRestore();
   });
+
+  it('says so when the image cannot be drawn', async () => {
+    storyImage.mockRejectedValueOnce(new Error('no canvas'));
+    stubShare(async () => undefined);
+    render(<ShareClimb climb={climb} />);
+    await vi.waitFor(() => expect(storyImage).toHaveBeenCalled());
+    await new Promise((r) => setTimeout(r, 0));
+    fireEvent.click(screen.getByRole('button', { name: 'Instagram story' }));
+    expect(screen.getByText(/Couldn’t make the story image/)).toBeInTheDocument();
+    expect(navigator.share).not.toHaveBeenCalled();
+  });
 });
