@@ -10,6 +10,9 @@ import ClimbContactsPanel from '../components/admin/ClimbContactsPanel';
 import DonationsPanel from '../components/admin/DonationsPanel';
 import FeedbackPanel from '../components/admin/FeedbackPanel';
 import NotifyListPanel from '../components/admin/NotifyListPanel';
+import ClimbersPanel from '../components/admin/ClimbersPanel';
+import SharingPanel from '../components/admin/SharingPanel';
+import SelfPaidPanel from '../components/admin/SelfPaidPanel';
 import ExpensesPanel from '../components/admin/ExpensesPanel';
 import MeetingsEditor from '../components/admin/MeetingsEditor';
 import WalkInForm from '../components/admin/WalkInForm';
@@ -52,6 +55,9 @@ function Registrations({ climbId, climb, admin }: { climbId: string; climb: Clim
       <ClimbPayments climb={climb} regs={rows} />
       <DonationsPanel drive={climb?.drive} regs={rows} />
       <TransportPanel regs={rows} points={climb?.pickupPoints} run={run} busy={busy} />
+      <ClimbersPanel regs={rows} />
+      <SharingPanel climbId={climbId} regs={rows} run={run} busy={busy} />
+      <SelfPaidPanel regs={rows} />
       <ClimbContactsPanel climbId={climbId} title={ref.title} run={run} busy={busy} />
       <FeedbackPanel climbId={climbId} climbTitle={ref.title} />
       <WalkInForm busy={busy} onAdd={(w) => run(() => addWalkIn(ref, w, admin.email))} />

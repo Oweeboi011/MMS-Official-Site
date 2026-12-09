@@ -251,3 +251,9 @@
 .profile-facts { display: grid; grid-template-columns: repeat(auto-fit, minmax(180px, 1fr)); gap: 8px 20px; margin: 0; flex: 1; }
 .profile-facts dt { font-size: .8rem; color: var(--muted); }
 .profile-facts dd { margin: 0; }
+.climbers-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(200px, 1fr)); gap: 12px 20px; }
+.climbers-col h4 { margin: 8px 0 4px; }
+.climbers-col ul { margin: 0; padding-left: 18px; }
+.climbers-guest { font-size: .85rem; opacity: .75; }
+.guest-row { display: grid; grid-template-columns: repeat(auto-fill, minmax(160px, 1fr)); gap: 8px; padding: 10px 0; border-bottom: 1px solid var(--line); }
+.guest-row > :is(.guest-skips, button) { grid-column: 1 / -1; justify-self: start; }

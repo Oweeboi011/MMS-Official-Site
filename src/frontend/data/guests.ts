@@ -50,3 +50,28 @@ export function guestOwesFee(guest: Guest, fee: FeeItem, startIso: string, membe
   const age = guestAge(guest, startIso);
   return age === null || age > freeUpTo; // an unknown age can't earn the exemption
 }
+
+const MAX_GUESTS = 10;
+
+// What the guest list still needs before saving (old validateGuests); byAge: admins may give an age instead of a birthdate.
+export function guestsProblem(guests: Guest[], onIso = todayIso(), byAge = false): string {
+  if (guests.length > MAX_GUESTS) return `You can add up to ${MAX_GUESTS} guests.`;
+  for (const [i, g] of guests.entries()) {
+    const label = `Guest ${i + 1}`;
+    if (!String(g.name ?? '').trim()) return `${label}: enter their name.`;
+    if (parseIso(g.dateOfBirth)) {
+      if (ageOn(g.dateOfBirth, onIso) === null) return `${label}: the date of birth can't be in the future.`;
+    } else if (!(byAge && validAge(g.age))) {
+      return byAge ? `${label}: enter their age on the climb (it decides some fees).` : `${label}: enter their date of birth (their age decides some fees).`;
+    }
+  }
+  return '';
+}
+
+// Trimmed copies safe to store (old cleanGuests).
+export const cleanGuests = (guests: Guest[]): Guest[] => guests.map((g) => ({
+  name: String(g.name ?? '').trim(),
+  ...(parseIso(g.dateOfBirth) ? { dateOfBirth: g.dateOfBirth } : { age: g.age }),
+  relationship: String(g.relationship ?? '').trim(),
+  ...(g.excludedFees?.length ? { excludedFees: g.excludedFees } : {}),
+}));
