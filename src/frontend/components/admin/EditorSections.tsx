@@ -22,7 +22,11 @@ export default function EditorSections({ spec, values, renderField }: { spec: Co
   const step = steps[at];
   const go = (i: number) => {
     setCurrent(steps[i].title);
-    requestAnimationFrame(() => pane.current?.scrollIntoView({ block: 'start' })); // top of the new section
+    requestAnimationFrame(() => { // top of the new section; in a modal scroll only its body, or the dialog shifts
+      const body = pane.current?.closest('.modal-body');
+      if (body) body.scrollTop = 0;
+      else pane.current?.scrollIntoView({ block: 'start' });
+    });
   };
   if (!step) return null;
   const complete = steps.filter(done).length;
