@@ -3,12 +3,13 @@ import { Timestamp, addDoc, collection, doc, getDoc, getDocs, limit, orderBy, qu
 import { noShowPatch, refundPatch, reviewPayment, splitPatches, toAdminReg, walkInDoc, type AdminReg, type Expense, type WalkIn } from '../data/adminRegistrations';
 import type { BulkAction, BulkStep } from '../data/bulkRegs';
 import { logAudit } from './auditLog';
+import { feeContext, feeContexts } from './feeContext';
 import { firebase } from './firebase';
 import { readOnlyMessage, writesEnabled } from './firebaseEnv';
 
 export async function climbRegistrations(climbId: string): Promise<AdminReg[]> {
-  const snap = await getDocs(query(collection(firebase().db, 'registrations'), where('climbId', '==', climbId), limit(500)));
-  return snap.docs.map((d) => toAdminReg(d.id, d.data())).sort((a, b) => a.createdAt - b.createdAt);
+  const [snap, ctx] = await Promise.all([getDocs(query(collection(firebase().db, 'registrations'), where('climbId', '==', climbId), limit(500))), feeContext(climbId)]);
+  return snap.docs.map((d) => toAdminReg(d.id, d.data(), ctx)).sort((a, b) => a.createdAt - b.createdAt);
 }
 
 async function patch(id: string, data: Record<string, unknown>) {
@@ -49,7 +50,8 @@ export async function addWalkIn(climb: { id: string; title: string; dateLabel: s
 // Newest 300 across all climbs, for search (old app AllRegistrations).
 export async function recentRegistrations(): Promise<AdminReg[]> {
   const snap = await getDocs(query(collection(firebase().db, 'registrations'), orderBy('createdAt', 'desc'), limit(300)));
-  return snap.docs.map((d) => toAdminReg(d.id, d.data()));
+  const ctx = await feeContexts(snap.docs.map((d) => String(d.data().climbId ?? '')));
+  return snap.docs.map((d) => toAdminReg(d.id, d.data(), ctx.get(String(d.data().climbId ?? ''))));
 }
 
 export async function recordRefund(reg: AdminReg, amount: number, note: string, by: string) {

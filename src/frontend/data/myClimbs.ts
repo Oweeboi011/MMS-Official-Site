@@ -3,6 +3,8 @@ import type { Doc } from '../lib/firestoreRest';
 import { feeTotal, type FeeLine } from './registration';
 import { pledgeInBalance, pledgeOf, type Pledge } from './donations';
 import { REQUIRED_DOCS } from './requiredDocs';
+import { feeItems, itemLabel, selfPaidItems, sumFeeAmounts, type FeeContext, type OwedItem } from './feeEngine';
+import { getHeadcount } from './guests';
 
 export interface MyClimb {
   id: string;
@@ -25,7 +27,9 @@ export interface MyClimb {
   pickup: string; // transport pickup point an admin assigned ('' = none)
   noShow: boolean; // confirmed but didn't come (admin flag)
   paymentStatus: string;
-  fees: FeeLine[]; // the fee lines this registration owes (selected ones)
+  fees: FeeLine[]; // the fee lines this registration owes (guests' lines included, shared services split)
+  selfPaid: FeeLine[]; // fees paid directly to the venue or locals, not owed to MMS
+  headcount: number; // the member plus their guests
   refunded: number;
   verifiedAt: number;
   payments: { amount: number; status: string; note: string }[];
@@ -64,15 +68,26 @@ export function detailsProblem(x: Details): string | null {
   return null;
 }
 
-export function toMyClimb(id: string, d: Doc): MyClimb {
+const asLine = (i: OwedItem): FeeLine => ({ label: itemLabel(i), amount: i.amount, optional: i.optional, selected: true });
+
+// With the climb's fee context: what is owed today (old app getExpectedTotal); without: the stored snapshot.
+function owed(id: string, d: Doc, ctx?: FeeContext) {
+  if (!ctx) return { ...feeTotal(lines(d.feeBreakdown)), list: lines(d.feeBreakdown).filter((l) => l.selected), self: [] };
+  const reg = { id, ...d };
+  const items = feeItems(reg, ctx);
+  return { ...sumFeeAmounts(items), list: items.map(asLine), self: selfPaidItems(reg, ctx).map(asLine) };
+}
+
+export function toMyClimb(id: string, d: Doc, ctx?: FeeContext): MyClimb {
   const status = str(d.status) || 'pending';
-  const { total: fees, tba } = feeTotal(lines(d.feeBreakdown));
+  const money = owed(id, d, ctx);
+  const { total: fees, tba } = money;
   const pledge = pledgeOf(d.donation);
   const total = fees + pledgeInBalance(pledge);
   return {
     id, climbId: str(d.climbId), title: str(d.climbTitle) || 'Climb', date: str(d.climbDate),
     status, statusLabel: STATUS[status] ?? status, paymentLabel: PAYMENT[str(d.paymentStatus)] ?? 'Not paid yet',
-    paymentStatus: str(d.paymentStatus) || 'unpaid', fees: lines(d.feeBreakdown).filter((l) => l.selected), verifiedAt: millis(d.verifiedAt),
+    paymentStatus: str(d.paymentStatus) || 'unpaid', fees: money.list, selfPaid: money.self, headcount: getHeadcount(d), verifiedAt: millis(d.verifiedAt),
     refunded: (Array.isArray(d.refunds) ? d.refunds : []).reduce((t: number, r) => t + (Number(((r ?? {}) as Doc).amount) || 0), 0),
     pledge, total, tba, paid: typeof d.amountPaid === 'number' ? d.amountPaid : 0, createdAt: millis(d.createdAt),
     uploaded: REQUIRED_DOCS.map((t) => t.uploadField).filter((f) => d[f] && typeof d[f] === 'object'),

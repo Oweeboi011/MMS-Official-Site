@@ -2,6 +2,7 @@
 // aggregate queries (one read per 1,000 matches), so the whole page stays cheap.
 import { collection, getCount, getDocs, limit, orderBy, query, where, type QueryConstraint } from 'firebase/firestore/lite';
 import { toAdminReg } from '../data/adminRegistrations';
+import { contextOf } from '../data/feeEngine';
 import { mapClimb } from '../data/climbs';
 import type { DashboardData, DashboardRow } from '../data/dashboardModel';
 import { feeItemsFromDoc, feeModel, pesoLabel } from '../data/feeModel';
@@ -34,8 +35,9 @@ export async function loadDashboard(now = new Date()): Promise<DashboardData> {
       fee: feeLabel(model),
     };
   }));
+  const ctxOf = new Map(climbSnap.docs.map((c) => [c.id, contextOf(c.data())]));
   return {
     rows, totals: { climbs: rows.length, registrations, toReview, unpaid, pending },
-    recent: recentSnap.docs.map((d) => toAdminReg(d.id, d.data())),
+    recent: recentSnap.docs.map((d) => toAdminReg(d.id, d.data(), ctxOf.get(String(d.data().climbId ?? '')))),
   };
 }
