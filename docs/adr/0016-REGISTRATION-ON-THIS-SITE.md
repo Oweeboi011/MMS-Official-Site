@@ -4,7 +4,7 @@
 > - **For:** Owner · Officers and leads · Members and guests · Admins · Developers
 > - **In short:** From now on people register for climbs, pay and upload documents on www.metropolitanms.org, not on the old Open Climbs app. Signed in, the climb page shows Register; signed out, How to join.
 
-- **Status:** Proposed
+- **Status:** Accepted (2026-12-09). Old app frozen the same day: final copy of data and files (183 registrations, 344 files), and `mms-open-climbs.web.app` redirects every old link here (301; `/event/:id` → `/climbs/:id`). Config: `tools/admin/old-app-redirect.json`.
 - **Date:** 2026-12-09
 - **Deciders:** Owee (2026-12-09: "we will using this site moving forward"; "if im already signed-in, register button should be there already")
 
