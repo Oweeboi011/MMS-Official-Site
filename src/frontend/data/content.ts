@@ -155,8 +155,8 @@ export const climbFinder = {
   ] satisfies ExperienceOption[],
 };
 
-// Site-wide notice while sample content is live. Set to '' once officers confirm the real data.
-export const previewNotice = 'Preview: some pages still show sample text.';
+// Optional site-wide banner; off since 2026-12-09 (main site). Admins can set one in /admin → Site settings.
+export const previewNotice = '';
 
 export const membershipEmail = 'membership@example.com';
 export const contactName = 'Admer Dablio';

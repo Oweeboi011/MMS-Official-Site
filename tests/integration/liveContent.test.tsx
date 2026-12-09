@@ -1,6 +1,5 @@
 import { fireEvent, screen, within } from '@testing-library/react';
 import { renderAt } from '../helpers';
-import { previewNotice } from '../../src/frontend/data/content';
 
 // Firestore answers are injected; the REST client itself is covered in unit/liveContent.
 const live = vi.hoisted(() => ({ entries: null as Record<string, unknown>[] | null, settings: null as Record<string, unknown> | null, announcements: null as Record<string, unknown>[] | null, climbs: null as Record<string, unknown>[] | null, climb: null as Record<string, unknown> | null }));
@@ -38,7 +37,7 @@ describe('pages read site content from Firestore', () => {
 
   it('keeps sample content while Firestore has nothing', async () => {
     renderAt('/media/news');
-    expect(await screen.findByText(previewNotice)).toBeInTheDocument();
+    expect(await screen.findByText('Mt. Marami open climb this weekend')).toBeInTheDocument();
   });
 
   it('keeps the sample calendar while nothing is published', async () => {
@@ -99,10 +98,10 @@ describe('pages read site content from Firestore', () => {
 
   it('shows published announcements and the saved settings', async () => {
     live.announcements = [{ title: 'Live climb news', summary: 'S', category: 'Climbs', publishedAt: new Date('2026-11-09T02:00:00Z') }];
-    live.settings = { previewNotice: '', membershipEmail: 'join@mms.org', socials: { facebook: 'https://facebook.com/mms' } };
+    live.settings = { previewNotice: 'Banner from settings', membershipEmail: 'join@mms.org', socials: { facebook: 'https://facebook.com/mms' } };
     renderAt('/media/news');
     expect(await screen.findByRole('heading', { name: 'Live climb news' })).toBeInTheDocument();
-    expect(screen.queryByText(previewNotice)).not.toBeInTheDocument();
+    expect(screen.getByRole('note')).toHaveTextContent('Banner from settings');
     const footer = screen.getByRole('contentinfo');
     expect(within(footer).getByRole('link', { name: 'join@mms.org' })).toHaveAttribute('href', 'mailto:join@mms.org');
     expect(within(footer).getByRole('link', { name: 'Facebook' })).toHaveAttribute('href', 'https://facebook.com/mms');
@@ -118,7 +117,6 @@ describe('pages read site content from Firestore', () => {
   it('shows no sample contact while Firestore is still answering', () => {
     live.settings = { membershipEmail: 'join@mms.org' };
     renderAt('/');
-    expect(screen.queryByText(previewNotice)).not.toBeInTheDocument();
     expect(screen.queryByRole('link', { name: 'membership@example.com' })).not.toBeInTheDocument();
   });
 
