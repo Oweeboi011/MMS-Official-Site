@@ -1,5 +1,6 @@
 import { useState, type FormEvent } from 'react';
 import { Link } from 'react-router-dom';
+import { SIGN_UP } from '../data/joinLinks';
 import { INTERESTS, emptyInquiry, inquiryProblem, type Interest, type InquiryForm as Form } from '../data/inquiry';
 import { inquiriesOpen, sendInquiry } from '../services/inquiry';
 
@@ -7,6 +8,7 @@ import { inquiriesOpen, sendInquiry } from '../services/inquiry';
 export default function InquiryForm() {
   const [form, setForm] = useState<Form>(emptyInquiry);
   const [state, setState] = useState<{ busy: boolean; sent: boolean; message: string }>({ busy: false, sent: false, message: '' });
+  const [sentFrom, setSentFrom] = useState('');
   if (!inquiriesOpen) return null;
   const set = <K extends keyof Form>(key: K, value: Form[K]) => setForm((f) => ({ ...f, [key]: value }));
   const submit = async (e: FormEvent) => {
@@ -16,6 +18,7 @@ export default function InquiryForm() {
     setState({ busy: true, sent: false, message: 'Sending…' });
     try {
       await sendInquiry(form);
+      setSentFrom(form.email.trim());
       setForm(emptyInquiry);
       setState({ busy: false, sent: true, message: 'Thank you. An officer will reply to your email.' });
     } catch (err) {
@@ -40,6 +43,9 @@ export default function InquiryForm() {
         <textarea id="inq-message" rows={5} maxLength={2000} value={form.message} onChange={(e) => set('message', e.target.value)} />
         <label className="check"><input type="checkbox" checked={form.consent} onChange={(e) => set('consent', e.target.checked)} /> <span>I agree MMS may use these details to reply (<Link to="/privacy">privacy notice</Link>).</span></label>
         {state.message && <p role={state.sent ? 'status' : 'alert'}>{state.message}</p>}
+        {state.sent && (
+          <p className="guest-note">Want to join a climb while you wait? <Link to={SIGN_UP} state={{ email: sentFrom }}>Create a free account</Link> with the same email, then register when slots open.</p>
+        )}
         <button type="submit" className="btn btn-primary" disabled={state.busy}>Send</button>
       </form>
     </section>

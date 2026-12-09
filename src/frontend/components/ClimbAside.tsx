@@ -10,6 +10,9 @@ import AddToCalendar from './AddToCalendar';
 import ClimbOfficers from './ClimbOfficers';
 import FeeSchedule from './FeeSchedule';
 import ShareClimb from './ShareClimb';
+import AccountNudge from './AccountNudge';
+import NotifyMe from './NotifyMe';
+import { canAskToNotify } from '../data/eventRsvp';
 
 const ClimbEditModal = lazy(() => import('./ClimbEditModal')); // admin only: keeps the editor out of the climb page
 const ClimbContacts = lazy(() => import('./ClimbContacts')); // admins and members: needs the Firebase SDK
@@ -80,10 +83,18 @@ function MemberContacts({ id }: { id: string }) {
   return signedIn ? <Suspense fallback={null}><ClimbContacts id={id} /></Suspense> : null;
 }
 
+// Not registered: signed out → why a free account (back to this climb after); signed in, not open yet → notify me.
+function GetReady({ climb, id }: { climb: ClimbDetail; id: string }) {
+  const signedIn = useSyncExternalStore(subscribeSignedInHint, readSignedInHint, () => false);
+  if (!canAskToNotify(climb)) return null;
+  if (!signedIn) return <AccountNudge back={`/climbs/${id}`} />;
+  return registrationEnabled ? null : <NotifyMe climb={climb} />;
+}
+
 function Actions({ climb, id, registered }: { climb: ClimbDetail; id: string; registered: MyClimb | null }) {
   return (
     <div className="aside-actions">
-      {registered ? <Registered row={registered} /> : <JoinButton climb={climb} id={id} />}
+      {registered ? <Registered row={registered} /> : <><JoinButton climb={climb} id={id} /><GetReady climb={climb} id={id} /></>}
       {!climb.over && !climb.cancelled && <AddToCalendar climb={climb} />}
       <Link className="btn" to={SCHEDULE}>All open climbs</Link>
       <AdminLinks id={id} title={climb.title} />
