@@ -76,7 +76,7 @@ export const loadFaqs = () => once('faqs', () => query('faqs', { orderBy: { fiel
 export const loadCommittees = () => once('committees', () => query('committees', { orderBy: { field: 'order' }, limit: 50 }));
 export const loadGlossary = () => once('glossary', () => query('glossary', { limit: 200 }));
 export const loadMedia = () => once('media', () => query('media', { orderBy: { field: 'order' }, limit: 100 }));
-export const loadProgramPages = () => once('programPages', () => query('programPages', { limit: 10 }));
+export const loadProgramPages = () => once('programPages', () => query('programPages', { limit: 20 }));
 export const loadSurveys = () => once('surveys', () => query('surveys', { limit: 50 }));
 export const loadCurrentOfficers = () => once('officers:current', () => query('officers', { where: [{ field: 'current', op: 'EQUAL', value: true }], limit: 50 }));
 // Leadership lists every term; current officers sort first so the cap never drops them.

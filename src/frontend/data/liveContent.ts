@@ -3,9 +3,10 @@ import type { Doc } from '../lib/firestoreRest';
 import { surveyState } from '../lib/survey';
 import {
   contactName, contactPhone, membershipEmail, motto, photoAlbumsUrl, previewNotice, socials,
-  heroMeta, joinSteps, journey, stats, tickerItems,
+  guestSteps, heroMeta, joinSteps, journey, stats, tickerItems,
   type Announcement, type Faq, type JourneyStep, type NavLink, type Officer, type Photo, type Stat, type Survey, type Video,
 } from './content';
+import { defaultHeadings, headingsOf, type Headings } from './headings';
 import type { ProgramPageData } from './pages';
 import type { ContentBlock } from './subpages';
 
@@ -99,12 +100,14 @@ export interface SiteSettings {
   heroMeta: Stat[];
   tickerItems: string[];
   joinSteps: JourneyStep[];
+  guestSteps: JourneyStep[];
   journey: JourneyStep[];
+  headings: Headings; // home blocks and section pages; defaults for anything not overridden
 }
 
 // While Firestore answers: show nothing rather than sample contacts someone might use.
-export const pendingSettings: SiteSettings = { previewNotice: '', motto: '', membershipEmail: '', contactName: '', contactPhone: '', photoAlbumsUrl: '', socials: [], stats: [], heroMeta: [], tickerItems: [], joinSteps: [], journey: [] };
-export const sampleSettings: SiteSettings = { previewNotice, motto, membershipEmail, contactName, contactPhone, photoAlbumsUrl, socials, stats, heroMeta, tickerItems, joinSteps, journey };
+export const pendingSettings: SiteSettings = { previewNotice: '', motto: '', membershipEmail: '', contactName: '', contactPhone: '', photoAlbumsUrl: '', socials: [], stats: [], heroMeta: [], tickerItems: [], joinSteps: [], guestSteps: [], journey: [], headings: defaultHeadings };
+export const sampleSettings: SiteSettings = { previewNotice, motto, membershipEmail, contactName, contactPhone, photoAlbumsUrl, socials, stats, heroMeta, tickerItems, joinSteps, guestSteps, journey, headings: defaultHeadings };
 
 const socialLabels: Record<string, string> = { facebook: 'Facebook', instagram: 'Instagram', youtube: 'YouTube', tiktok: 'TikTok' };
 
@@ -137,7 +140,9 @@ export function toSettings(d: Doc): SiteSettings {
     heroMeta: statsOf(d.heroMeta, heroMeta),
     tickerItems: phrasesOf(d.tickerItems, tickerItems),
     joinSteps: stepsOf(d.joinSteps, joinSteps),
+    guestSteps: stepsOf(d.guestSteps, guestSteps),
     journey: stepsOf(d.journey, journey),
+    headings: headingsOf(d.headings),
   };
 }
 

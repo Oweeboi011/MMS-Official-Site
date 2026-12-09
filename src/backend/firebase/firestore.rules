@@ -854,7 +854,7 @@ service cloud.firestore {
       allow read: if true;
       allow create, update: if isAdmin() && id == 'site' &&
         siteDoc(request.resource.data, [], ['previewNotice', 'motto', 'membershipEmail', 'contactName', 'contactPhone',
-          'photoAlbumsUrl', 'socials', 'tickerItems', 'heroMeta', 'journey', 'joinSteps', 'stats']) &&
+          'photoAlbumsUrl', 'socials', 'tickerItems', 'heroMeta', 'journey', 'joinSteps', 'guestSteps', 'stats', 'headings']) &&
         shortText(request.resource.data, 'previewNotice', 300) &&
         shortText(request.resource.data, 'motto', 200) &&
         shortText(request.resource.data, 'membershipEmail', 200) &&
@@ -863,8 +863,9 @@ service cloud.firestore {
         link(request.resource.data, 'photoAlbumsUrl', '^(https://.*)?$') &&
         socialsOk(request.resource.data) &&
         shortList(request.resource.data, 'tickerItems') && shortList(request.resource.data, 'heroMeta') &&
-        shortList(request.resource.data, 'journey') && shortList(request.resource.data, 'joinSteps') &&
-        shortList(request.resource.data, 'stats');
+        shortList(request.resource.data, 'journey') && shortList(request.resource.data, 'joinSteps') && shortList(request.resource.data, 'guestSteps') &&
+        shortList(request.resource.data, 'stats') &&
+        (!('headings' in request.resource.data) || (request.resource.data.headings is list && request.resource.data.headings.size() <= 80));
       allow delete: if isAdmin();
     }
 

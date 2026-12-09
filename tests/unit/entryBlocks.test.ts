@@ -38,9 +38,9 @@ describe('entryBlocks', () => {
   it('builds trail and destination cards, and ignores entries without a title or unknown pages', () => {
     expect(entryBlocks('/explore/trails', [doc('T', { mountain: 'Mt. X', region: 'Benguet', details: 'Easy' })])[0]).toMatchObject({ items: [{ tag: 'Benguet', title: 'Mt. X', description: 'Easy' }] });
     expect(entryBlocks('/explore/destinations', [doc('', { region: 'Bohol' })])).toEqual([]);
-    expect(entryBlocks('/about/our-story', [doc('X', {})])).toEqual([]);
+    expect(entryBlocks('/media/stories', [doc('X', {})])).toEqual([]);
     expect(entryPageOf('/explore/trails')).toBe('trails');
-    expect(entryPageOf('/about/our-story')).toBeNull();
+    expect(entryPageOf('/media/stories')).toBeNull();
   });
 
   it('carries an https poster onto the calendar event, and drops anything else', () => {

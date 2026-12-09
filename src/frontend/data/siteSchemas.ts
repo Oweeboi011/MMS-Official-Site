@@ -1,4 +1,5 @@
 // Admin editor fields per site collection. Mirrors src/backend/firebase/firestore.rules (rules are the real check).
+import { HEADING_BLOCKS } from './headings';
 import { flatCodec, groupedCodec, rowsFromForm, rowsProblem, rowsToForm, type Column, type RecordsCodec } from './records';
 
 type FieldKind = 'text' | 'longText' | 'lines' | 'records' | 'int' | 'bool' | 'select' | 'date' | 'link' | 'account';
@@ -25,6 +26,7 @@ export interface Field {
   cards?: boolean; // records: each row as a card of labelled fields (many columns)
   fills?: string; // account: picking one also sets this field to the account's name
   reuse?: (current: FormValues, others: FormValues[]) => { from: string; value: string }[]; // copy from other docs
+  showIf?: (values: FormValues) => boolean; // hidden (value kept) while false, e.g. training-only fields
 }
 
 export interface ListColumn { label: string; get: (doc: Doc) => string }
@@ -38,6 +40,7 @@ export interface CollectionSpec {
   readOnly?: boolean; // admins read and delete only (inquiries)
   check?: (values: FormValues) => string | null; // cross-field rules
   todo?: (values: FormValues) => string[]; // advisory checklist shown above the form (not blocking)
+  sectionNotes?: Record<string, string>; // set: sections fold, each with this line on what it is for
   orderBy?: { field: string; desc?: boolean }; // list order (default: unordered)
   columns?: ListColumn[]; // list table columns (default: just the titleField)
   rowLink?: (id: string) => { to: string; label: string }; // page for the selected row
@@ -72,6 +75,13 @@ const stepColumns: Column[] = [
   { key: 'tag', label: 'Tag (e.g. 01 / TRAIN)', required: true, max: 30 },
   { key: 'title', label: 'Title', required: true, max: 80 },
   { key: 'description', label: 'Description', required: true, max: 200 },
+];
+
+const headingColumns: Column[] = [
+  { key: 'block', label: 'Block or section', kind: 'select', required: true, options: HEADING_BLOCKS },
+  { key: 'eyebrow', label: 'Small label above', max: 60 },
+  { key: 'title', label: 'Title (" / " starts a new line on Home: top)', max: 120 },
+  { key: 'intro', label: 'Intro text', max: 600 },
 ];
 
 const sectionColumns: Column[] = [
@@ -189,8 +199,10 @@ export const siteCollections: CollectionSpec[] = [
       { key: 'stats', label: 'Home page numbers (up to 6)', kind: 'records', columns: statColumns, codec: flatCodec(statColumns), hint: 'Leave empty to show the sample numbers. Only enter figures MMS has confirmed.' },
       { key: 'heroMeta', label: 'Home top highlights (up to 4)', kind: 'records', columns: statColumns, codec: flatCodec(statColumns) },
       { key: 'tickerItems', label: 'Home scrolling banner (one phrase per line)', kind: 'lines', max: 80 },
+      { key: 'guestSteps', label: 'Guest steps: first climb (up to 6, Join MMS page)', kind: 'records', columns: stepColumns, codec: flatCodec(stepColumns) },
       { key: 'joinSteps', label: 'How to join steps (up to 6)', kind: 'records', columns: stepColumns, codec: flatCodec(stepColumns) },
       { key: 'journey', label: 'MMS journey cards (up to 4)', kind: 'records', columns: stepColumns, codec: flatCodec(stepColumns) },
+      { key: 'headings', label: 'Headings (home blocks and section pages)', kind: 'records', columns: headingColumns, codec: flatCodec(headingColumns), hint: 'One row per block. A part left blank keeps the current text.' },
     ],
   },
   {

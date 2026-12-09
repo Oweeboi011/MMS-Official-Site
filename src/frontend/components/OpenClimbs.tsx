@@ -1,8 +1,9 @@
 import { useState, type FormEvent } from 'react';
 import { Link, useNavigate, useSearchParams } from 'react-router-dom';
 import type { ScheduleClimb } from '../data/climbs';
+import { CLIMB_FIRST } from '../data/joinLinks';
 import { manilaYear } from '../lib/manila';
-import { useClimbSchedule } from '../services/useSiteData';
+import { useClimbSchedule, useHeading } from '../services/useSiteData';
 
 const FIRST_YEAR = 1994; // MMS founded
 const DONE_SHOWN = 3; // the rest of this year's finished climbs open on request
@@ -90,7 +91,7 @@ function Schedule({ year, thisYear }: { year: number | null; thisYear: number })
       <p className="event-guide">New to mountaineering? <Link to="/activities/open-climbs/guide">Read the beginner guide</Link>: ratings, what to bring, what to expect.</p>
       <SampleNote climbs={upcoming} />
       <ClimbList climbs={upcoming} empty="No upcoming climbs posted yet. Check back soon." />
-      <div className="event-cta"><Link className="btn btn-primary" to="/#join">Ask to join a climb <span aria-hidden="true">→</span></Link></div>
+      <div className="event-cta"><Link className="btn btn-primary" to={CLIMB_FIRST}>How to join a climb <span aria-hidden="true">→</span></Link></div>
       {completed.length > 0 && (
         <>
           <h3 className="event-subhead">Completed in {thisYear}</h3>
@@ -122,15 +123,16 @@ function Preview({ limit }: { limit: number }) {
 export default function OpenClimbs({ limit }: Props) {
   const thisYear = manilaYear(new Date());
   const year = useArchiveYear(thisYear);
+  const h = useHeading('openClimbs');
   let heading = 'Upcoming climbs.';
-  if (limit) heading = 'Next open climbs.'; // the Activities banner above already says "Climb with us."
+  if (limit) heading = h.title; // the Activities banner above already says "Climb with us."
   else if (year !== null) heading = `Climbs in ${year}.`;
   return (
     <section className="section open-climbs" id="open-climbs">
       <div className="shell">
         <div className="section-head">
-          <div><div className="eyebrow" style={{ color: '#f2d65d' }}>Open climbs · Guests welcome</div><h2>{heading}</h2></div>
-          {limit && <p>Open to members and non-members alike. No membership needed: join a climb, meet the community, and experience the MMS adventure firsthand.</p>}
+          <div>{h.eyebrow && <div className="eyebrow" style={{ color: '#f2d65d' }}>{h.eyebrow}</div>}<h2>{heading}</h2></div>
+          {limit && h.intro && <p>{h.intro}</p>}
         </div>
         {limit ? <Preview limit={limit} /> : <Schedule year={year} thisYear={thisYear} />}
       </div>

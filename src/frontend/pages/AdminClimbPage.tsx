@@ -9,6 +9,7 @@ import TransportPanel from '../components/admin/TransportPanel';
 import ClimbContactsPanel from '../components/admin/ClimbContactsPanel';
 import DonationsPanel from '../components/admin/DonationsPanel';
 import FeedbackPanel from '../components/admin/FeedbackPanel';
+import NotifyListPanel from '../components/admin/NotifyListPanel';
 import ExpensesPanel from '../components/admin/ExpensesPanel';
 import MeetingsEditor from '../components/admin/MeetingsEditor';
 import WalkInForm from '../components/admin/WalkInForm';
@@ -47,6 +48,7 @@ function Registrations({ climbId, climb, admin }: { climbId: string; climb: Clim
         <EditClimb id={climbId} title={ref.title} />
         <Link className="btn" to={`/climbs/${climbId}`}>View page</Link>
       </div>
+      <NotifyListPanel climb={climb} />
       <ClimbPayments climb={climb} regs={rows} />
       <DonationsPanel drive={climb?.drive} regs={rows} />
       <TransportPanel regs={rows} points={climb?.pickupPoints} run={run} busy={busy} />

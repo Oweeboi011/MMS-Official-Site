@@ -1,4 +1,6 @@
 import { useState, type FormEvent } from 'react';
+import { useLocation, useSearchParams } from 'react-router-dom';
+import AccountNudge from './AccountNudge';
 import { resetPassword, signInWithEmail, signInWithGoogle, signUpWithEmail } from '../services/auth';
 
 type Mode = 'signIn' | 'signUp';
@@ -25,8 +27,11 @@ const friendly = (e: unknown, context: 'signIn' | 'reset' = 'signIn'): string =>
 };
 
 export default function SignInForm() {
-  const [mode, setMode] = useState<Mode>('signIn');
-  const [email, setEmail] = useState('');
+  const [params] = useSearchParams();
+  const handedEmail = (useLocation().state as { email?: unknown } | null)?.email; // from the inquiry form, never the URL
+  // ?new=1 ("Create a free account") or an email handed over: start on Create account.
+  const [mode, setMode] = useState<Mode>(params.get('new') === '1' || typeof handedEmail === 'string' ? 'signUp' : 'signIn');
+  const [email, setEmail] = useState(typeof handedEmail === 'string' ? handedEmail : '');
   const [password, setPassword] = useState('');
   const [message, setMessage] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
@@ -51,6 +56,7 @@ export default function SignInForm() {
 
   return (
     <div className="account-card">
+      {mode === 'signUp' && <AccountNudge compact />}
       <button type="button" className="btn btn-dark" disabled={busy} onClick={() => run(signInWithGoogle)}>Continue with Google</button>
       <p className="account-or">or with email</p>
       <form className="account-form" onSubmit={submit}>
