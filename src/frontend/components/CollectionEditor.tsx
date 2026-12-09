@@ -145,7 +145,7 @@ function EditorForm({ spec, values, others, locked, busy, canDelete, confirmDele
     </Fragment>
   );
   return (
-    <form className="editor-form" onSubmit={(e) => { e.preventDefault(); onSave(); }}>
+    <form className={spec.sectionNotes ? 'editor-form is-stepped' : 'editor-form'} onSubmit={(e) => { e.preventDefault(); onSave(); }}>
       <Todo items={spec.todo?.(values) ?? []} />
       {spec.sectionNotes
         ? <EditorSections spec={spec} values={values} renderField={(f) => fieldRow(f, false)} />

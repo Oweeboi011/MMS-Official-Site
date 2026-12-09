@@ -4,14 +4,13 @@ import { Link } from 'react-router-dom';
 import { dueLabel, type ClimbDetail } from '../data/climbDetail';
 import type { MyClimb } from '../data/myClimbs';
 import { readAdminHint, readSignedInHint, subscribeSignedInHint } from '../lib/signedInHint';
-import { registrationEnabled } from '../services/firebaseEnv';
 import AddToCalendar from './AddToCalendar';
 import ClimbOfficers from './ClimbOfficers';
 import FeeSchedule from './FeeSchedule';
 import ShareClimb from './ShareClimb';
 import AccountNudge from './AccountNudge';
-import NotifyMe from './NotifyMe';
 import { canAskToNotify } from '../data/eventRsvp';
+import { CLIMB_FIRST } from '../data/joinLinks';
 
 const ClimbEditModal = lazy(() => import('./ClimbEditModal')); // admin only: keeps the editor out of the climb page
 const ClimbContacts = lazy(() => import('./ClimbContacts')); // admins and members: needs the Firebase SDK
@@ -56,10 +55,13 @@ function Registered({ row }: { row: MyClimb }) {
   );
 }
 
+// Signed in → Register (the form, or Notify me while online registration is off); signed out → how to join,
+// plus why a free account helps (back to this climb after sign-up).
 function JoinButton({ climb, id }: { climb: ClimbDetail; id: string }) {
-  if (climb.over || climb.cancelled || climb.status !== 'Open') return null;
-  if (registrationEnabled) return <Link className="btn btn-primary" to={`/climbs/${id}/register`}>Register <span aria-hidden="true">→</span></Link>;
-  return null; // not open online yet: GetReady below asks for an account, then offers Notify me
+  const signedIn = useSyncExternalStore(subscribeSignedInHint, readSignedInHint, () => false);
+  if (!canAskToNotify(climb)) return null;
+  if (signedIn) return <Link className="btn btn-primary" to={`/climbs/${id}/register`}>Register <span aria-hidden="true">→</span></Link>;
+  return <><Link className="btn btn-primary" to={CLIMB_FIRST}>How to join this climb <span aria-hidden="true">→</span></Link><AccountNudge back={`/climbs/${id}`} /></>;
 }
 
 // Admins (session hint; the pages check the real role): straight to this climb's registrants or its edit form.
@@ -82,18 +84,10 @@ function MemberContacts({ id }: { id: string }) {
   return signedIn ? <Suspense fallback={null}><ClimbContacts id={id} /></Suspense> : null;
 }
 
-// Not registered: signed out → why a free account (back to this climb after); signed in, not open yet → notify me.
-function GetReady({ climb, id }: { climb: ClimbDetail; id: string }) {
-  const signedIn = useSyncExternalStore(subscribeSignedInHint, readSignedInHint, () => false);
-  if (!canAskToNotify(climb)) return null;
-  if (!signedIn) return <AccountNudge back={`/climbs/${id}`} />;
-  return registrationEnabled ? null : <NotifyMe climb={climb} />;
-}
-
 function Actions({ climb, id, registered }: { climb: ClimbDetail; id: string; registered: MyClimb | null }) {
   return (
     <div className="aside-actions">
-      {registered ? <Registered row={registered} /> : <><JoinButton climb={climb} id={id} /><GetReady climb={climb} id={id} /></>}
+      {registered ? <Registered row={registered} /> : <JoinButton climb={climb} id={id} />}
       {!climb.over && !climb.cancelled && <AddToCalendar climb={climb} />}
       <Link className="btn" to={SCHEDULE}>All open climbs</Link>
       <AdminLinks id={id} title={climb.title} />

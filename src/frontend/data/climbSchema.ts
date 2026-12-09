@@ -86,7 +86,6 @@ export const climbsSpec: CollectionSpec = {
   rowLink: (id) => ({ to: `/admin/climbs/${id}`, label: 'Registrations, payments, CSV →' }),
   columns: [dayColumn('Date', 'startDate'), column('Climb', 'title'), column('Type', 'type'), column('Status', 'status'), column('Slots', 'maxParticipants')],
   fields: [
-    { key: 'poster', label: 'Poster (climb page and calendar)', kind: 'link', upload: 'poster' },
     { key: 'title', label: 'Climb name (e.g. Bakun Trilogy)', kind: 'text', required: true, max: 200, section: 'Basics' },
     { key: 'location', label: 'Location (town, province)', kind: 'text', required: true, max: 200, hint: 'E.g. Kabayan, Benguet. Also used for the weather forecast.' },
     { key: 'type', label: 'Type', kind: 'select', required: true, options: ['minor', 'major', 'special', 'training'], hint: 'Minor: day hike. Major: overnight or harder. Special: anniversary, expedition. Training: BMCM, members only (listed on the BMCM page).' },
@@ -97,6 +96,7 @@ export const climbsSpec: CollectionSpec = {
     { key: 'endDate', label: 'End date (multi-day)', kind: 'date', hint: 'Blank for a day hike.' },
     { key: 'dateLabel', label: 'Date label override (e.g. "Nov 20–22")', kind: 'text', max: 60, hint: 'Rarely needed: replaces the dates shown, e.g. "Nov 20–22 (tentative)".' },
     { key: 'description', label: 'About the climb', kind: 'longText', max: 4000, section: 'About and photos', hint: 'A few sentences for guests: what makes this climb worth it, who it suits.' },
+    { key: 'poster', label: 'Poster (climb page and calendar)', kind: 'link', upload: 'poster' },
     { key: 'features', label: 'Features', kind: 'text', max: 600, hint: 'Short highlights, comma-separated: e.g. sea of clouds, mossy forest, river crossing.' },
     { key: 'trailImages', label: 'Photos', kind: 'lines', linesAreLinks: true, max: 1000, upload: 'photos', hint: 'Upload several at once, or paste https:// links, one per line.' },
     { key: 'peaksFormat', label: 'Peaks', kind: 'select', options: PEAKS, section: 'Mountains and route', hint: 'How many summits this climb covers.' },

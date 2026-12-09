@@ -20,3 +20,17 @@ describe('ClimbAside admin links', () => {
     expect(screen.getByRole('button', { name: 'Edit climb' })).toHaveAttribute('aria-haspopup', 'dialog');
   });
 });
+
+describe('ClimbAside join button', () => {
+  afterEach(() => setSignedInHint(false));
+
+  it('signed in: Register; signed out: How to join + free account', () => {
+    renderAside();
+    expect(screen.getByRole('link', { name: /How to join this climb/ })).toHaveAttribute('href', '/membership/join#climb-first');
+    expect(screen.getByRole('link', { name: 'Create a free account' })).toBeInTheDocument();
+    expect(screen.queryByRole('link', { name: /^Register/ })).toBeNull();
+    act(() => setSignedInHint(true, 'member'));
+    expect(screen.getByRole('link', { name: /^Register/ })).toHaveAttribute('href', '/climbs/c 1/register');
+    expect(screen.queryByRole('link', { name: /How to join/ })).toBeNull();
+  });
+});

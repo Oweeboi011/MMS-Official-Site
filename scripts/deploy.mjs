@@ -8,14 +8,14 @@ if (branch !== 'preview' && branch !== 'main') {
   process.exit(1);
 }
 
-// Preview shares prod Firebase: build it read-only, but show the registration screens (build only, so the tests
-// that assume registration is off still pass) for officers to review.
+// Preview shares prod Firebase: build it read-only. Registration is on for both (ADR 0016); set at build only, so the
+// tests that assume it is off still pass.
 const preview = branch === 'preview';
 const env = { ...process.env, VITE_WRITES_ENABLED: preview ? 'false' : 'true' };
 const run = (cmd, extra = {}) => execSync(cmd, { stdio: 'inherit', env: { ...env, ...extra } });
 
 run('npm run check');
-run('npm run build', preview ? { VITE_REGISTRATION_ENABLED: 'true' } : {});
+run('npm run build', { VITE_REGISTRATION_ENABLED: 'true' });
 run('node scripts/snapshot.mjs'); // R5c: last good public content for when Firestore can't be read
 run('npm run test:perf');
 run(`npx wrangler pages deploy dist --project-name mms-official-site --branch ${branch}`);
