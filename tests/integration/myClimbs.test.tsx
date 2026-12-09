@@ -11,6 +11,7 @@ vi.mock('../../src/frontend/services/registrations', () => ({
   cancelRegistration: async (id: string, reason: string) => { svc.cancelled.push([id, reason]); },
   updateMyDetails: async (id: string, x: unknown) => { svc.details.push([id, x]); },
   setMyPledge: async (id: string, p: unknown) => { svc.details.push(['pledge', id, p]); },
+  setMyChoices: async (id: string, lines: unknown) => { svc.details.push(['choices', id, lines]); },
 }));
 vi.mock('../../src/frontend/services/notifications', () => ({
   myNotifications: async () => [{ id: 'n1', title: 'Payment verified', message: '₱800 for Mt. Pulag', link: '/climbs/soon', read: false, createdAt: 0 },
@@ -28,7 +29,7 @@ vi.mock('../../src/frontend/services/uploads', () => ({
 vi.mock('../../src/frontend/services/publicData', () => ({
   publicReadsEnabled: true,
   climbLoader: async (id: string) => ({ id, title: id, status: 'open', startDate: new Date(Date.now() + (id === 'past' ? -864e6 : 864e6)),
-    gcashName: 'MMS Treasury', gcashNumber: '0917 000 0000', requiresMedicalCert: id === 'soon', donationDrive: { enabled: id === 'soon', beneficiary: 'Sitio School', suggestedItems: 'Notebooks' } }),
+    gcashName: 'MMS Treasury', gcashNumber: '0917 000 0000', requiresMedicalCert: id === 'soon', fees: [{ label: 'Guide', amount: '1500' }, { label: 'Van', amount: '600', optional: true }], donationDrive: { enabled: id === 'soon', beneficiary: 'Sitio School', suggestedItems: 'Notebooks' } }),
   climbsLoader: () => async () => null, announcementsLoader: () => async () => null, loadSettings: async () => null,
   loadSurveys: async () => null, loadOfficers: async () => null, loadCurrentOfficers: async () => null,
 }));
@@ -68,8 +69,21 @@ describe('My Climbs (switch on)', () => {
     fireEvent.change(screen.getByLabelText('Amount paid (₱)'), { target: { value: '1,300' } });
     fireEvent.change(screen.getByLabelText(/^Receipt/), { target: { files: [receipt] } });
     fireEvent.click(screen.getByRole('button', { name: 'Send payment' }));
+    expect(await screen.findByText(/Attach your medical certificate/)).toBeInTheDocument(); // the climb needs one, none on file
+    fireEvent.change(screen.getByLabelText(/^Medical certificate \(required/), { target: { files: [receipt] } });
+    fireEvent.click(screen.getByRole('button', { name: 'Send payment' }));
     await vi.waitFor(() => expect(svc.payments).toHaveLength(1));
+    expect(svc.docs[0]?.slice(3, 5)).toEqual(['medical-cert-uploads', 'medicalCertUpload']);
     expect(svc.payments[0]).toMatchObject({ registrationId: 'r1', climbId: 'soon', uid: 'u1', amount: 1300, previousPaid: 200, files: [receipt] });
+  });
+
+  it('saves what you are paying for as a draft, no receipt', async () => {
+    renderAt('/account/climbs');
+    fireEvent.click(await screen.findByLabelText(/^Van/, {}, { timeout: 5000 }));
+    fireEvent.click(screen.getByRole('button', { name: 'Save draft' }));
+    await vi.waitFor(() => expect(svc.details[0]).toEqual(['choices', 'r1', [
+      { label: 'Guide', amount: '1500', optional: false, selected: true }, { label: 'Van', amount: '600', optional: true, selected: true }]]));
+    expect(svc.payments).toEqual([]);
   });
 
   it('uploads a required document', async () => {

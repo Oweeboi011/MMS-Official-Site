@@ -2,7 +2,7 @@
 import { addDoc, collection, doc, getDoc, getDocs, limit, query, serverTimestamp, updateDoc, where } from 'firebase/firestore/lite';
 import type { Pledge } from '../data/donations';
 import { newestFirst, toMyClimb, type Details, type MyClimb } from '../data/myClimbs';
-import { buildRegistrationDoc, type ClimbRef, type FeeItem, type RegistrationForm } from '../data/registration';
+import { buildRegistrationDoc, type ClimbRef, type FeeItem, type FeeLine, type RegistrationForm } from '../data/registration';
 import { feeContext, feeContexts } from './feeContext';
 import { firebase } from './firebase';
 import { readOnlyMessage, writesEnabled } from './firebaseEnv';
@@ -51,6 +51,12 @@ export async function updateMyDetails(id: string, x: Details): Promise<void> {
     emergencyContact: { name: x.ecName.trim(), mobile: x.ecMobile.trim(), relationship: x.ecRelationship.trim() },
     updatedAt: serverTimestamp(),
   });
+}
+
+// What a member is paying for, saved without a receipt (old app Save draft); officers see the balance. Rules: owner payment list.
+export async function setMyChoices(id: string, feeBreakdown: FeeLine[]): Promise<void> {
+  if (!writesEnabled) throw new Error(readOnlyMessage);
+  await updateDoc(doc(firebase().db, 'registrations', id), { feeBreakdown, updatedAt: serverTimestamp() });
 }
 
 // Rules: memberIsUpdatingOwnPledge (donation + updatedAt only; null clears it).

@@ -8,7 +8,7 @@ import FeeBreakdown from '../components/register/FeeBreakdown';
 import RegisterFields from '../components/register/RegisterFields';
 import WaiverConsent from '../components/register/WaiverConsent';
 import type { ClimbDetail } from '../data/climbDetail';
-import { manilaDay } from '../data/guests';
+import { manilaDay } from '../lib/manila';
 import { initialForm, prefillForm, validateRegistration, type FormErrors, type RegistrationForm } from '../data/registration';
 import { isTraining } from '../data/climbs';
 import type { Account } from '../services/auth';
@@ -65,7 +65,7 @@ function Form({ climb, account }: { climb: ClimbDetail; account: Account }) {
     setErrors((e) => ({ ...e, [key]: undefined }));
   };
   const membersOnly = isTraining(climb);
-  const startIso = manilaDay(climb.start);
+  const startIso = climb.start ? manilaDay(climb.start) : '';
   const submit = async (e: FormEvent) => {
     e.preventDefault();
     const found = validateRegistration(form, startIso);

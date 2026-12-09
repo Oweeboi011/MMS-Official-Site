@@ -1,6 +1,6 @@
 // A member's registrations (old Open Climbs shape) → My Climbs rows.
 import type { Doc } from '../lib/firestoreRest';
-import { feeTotal, type FeeLine } from './registration';
+import { feeTotal, type FeeLine, type MemberType } from './registration';
 import { pledgeInBalance, pledgeOf, type Pledge } from './donations';
 import { REQUIRED_DOCS } from './requiredDocs';
 import { feeItems, itemLabel, selfPaidItems, sumFeeAmounts, type FeeContext, type OwedItem } from './feeEngine';
@@ -30,6 +30,8 @@ export interface MyClimb {
   fees: FeeLine[]; // the fee lines this registration owes (guests' lines included, shared services split)
   selfPaid: FeeLine[]; // fees paid directly to the venue or locals, not owed to MMS
   headcount: number; // the member plus their guests
+  participant: MemberType; // member or joiner (guest fee)
+  choices: string[]; // optional services ticked (feeBreakdown), changeable before paying
   refunded: number;
   verifiedAt: number;
   payments: { amount: number; status: string; note: string }[];
@@ -87,7 +89,8 @@ export function toMyClimb(id: string, d: Doc, ctx?: FeeContext): MyClimb {
   return {
     id, climbId: str(d.climbId), title: str(d.climbTitle) || 'Climb', date: str(d.climbDate),
     status, statusLabel: STATUS[status] ?? status, paymentLabel: PAYMENT[str(d.paymentStatus)] ?? 'Not paid yet',
-    paymentStatus: str(d.paymentStatus) || 'unpaid', fees: money.list, selfPaid: money.self, headcount: getHeadcount(d), verifiedAt: millis(d.verifiedAt),
+    paymentStatus: str(d.paymentStatus) || 'unpaid', fees: money.list, selfPaid: money.self, headcount: getHeadcount(d), participant: d.memberType === 'member' ? 'member' : 'joiner',
+    choices: lines(d.feeBreakdown).filter((l) => l.optional && l.selected).map((l) => l.label), verifiedAt: millis(d.verifiedAt),
     refunded: (Array.isArray(d.refunds) ? d.refunds : []).reduce((t: number, r) => t + (Number(((r ?? {}) as Doc).amount) || 0), 0),
     pledge, total, tba, paid: typeof d.amountPaid === 'number' ? d.amountPaid : 0, createdAt: millis(d.createdAt),
     uploaded: REQUIRED_DOCS.map((t) => t.uploadField).filter((f) => d[f] && typeof d[f] === 'object'),

@@ -5,6 +5,7 @@ import { difficultyText, trailClassText } from './scales';
 import type { Coords } from '../lib/trailEmbeds';
 import { isPublic, mapClimb, type ScheduleClimb } from './climbs';
 import type { Stat } from './content';
+import { feeItemsFromDoc } from './feeModel';
 import type { FeeItem } from './registration';
 import { driveOf, type Drive } from './donations';
 import { REQUIRED_DOCS, type DocType } from './requiredDocs';
@@ -154,9 +155,7 @@ export function toClimbDetail(d: Doc, now: Date): ClimbDetail | null {
     drive: driveOf(d),
     notices: noticesOf(d.announcements),
     requiredDocs: REQUIRED_DOCS.filter((t) => d[t.requiresField] === true).map((t) => ({ ...t, sampleUrl: https(d[t.sampleUrlField]) })),
-    feeItems: (Array.isArray(d.fees) ? d.fees.map(record) : []).filter((f) => str(f.label)).map((f) => ({
-      label: str(f.label), amount: text(f.amount) || 'TBA', note: str(f.note), optional: f.optional === true, isGuestFee: f.isGuestFee === true,
-    })),
+    feeItems: feeItemsFromDoc(d.fees),
     officers: (Array.isArray(d.officers) ? d.officers.map(record) : []).map((o) => ({ role: str(o.role), name: str(o.name), uid: str(o.uid) })).filter((o) => o.name),
     paymentDue: paymentDueOf(d, climb.start),
     pickupPoints: strings(d.pickupPoints),

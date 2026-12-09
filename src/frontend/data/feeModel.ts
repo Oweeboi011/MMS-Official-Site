@@ -30,6 +30,7 @@ export function feeItemsFromDoc(fees: unknown): FeeItem[] {
   return (Array.isArray(fees) ? fees : []).map((f) => (f ?? {}) as Record<string, unknown>).filter((f) => typeof f.label === 'string' && f.label).map((f) => ({
     label: String(f.label), amount: String(f.amount ?? '').trim() || 'TBA', note: typeof f.note === 'string' ? f.note : '', optional: f.optional === true, isGuestFee: f.isGuestFee === true,
     ...(f.shareable === true && { shareable: true }),
+    ...(f.requiresMedCert === true && { requiresMedCert: true }),
     ...(Number.isFinite(Number.parseFloat(String(f.guestFreeUpToAge ?? ''))) && { guestFreeUpToAge: Number.parseFloat(String(f.guestFreeUpToAge)) }),
   }));
 }
