@@ -18,7 +18,7 @@ export const helpTopics: HelpTopic[] = [
     id: 'climb-page', title: 'Reading a climb’s page',
     steps: [
       { text: 'Everyone can see:', details: ['Stats: elevation, difficulty, trail class, jump-off, distances, elevation gain', '**Fees**, including optional extras and the guest fee', '**Photos** (tap for full screen; ← → to browse), **Trail map**, **Itinerary**', '**Weather** from 16 days before the climb, plus PAGASA and Windy links', '**Things to bring**, **Leave No Trace**, and any water-source warning'] },
-      '**Share this climb**: on a phone, **Share…** opens Messenger, Viber and others, and **Instagram story** makes a story image; anywhere, **Facebook** or **Copy link**.',
+      '**Share this climb**: on a phone, **Share…** opens Messenger, Viber and others, and **Instagram story** shares a ready-made story image (if sharing doesn’t open, the image is saved to post from your photos); on a computer, **Story image** saves it; anywhere, **Facebook** or **Copy link**.',
     ],
   },
   {
