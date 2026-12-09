@@ -46,10 +46,11 @@ describe('About MMS entries (mission and history)', () => {
 });
 
 describe('Entries for the formerly hardcoded pages', () => {
-  it('sends story, conservation and volunteer sections to their own pages', () => {
-    const docs = [doc('Founding', { section: 'story', body: 'S' }), doc('Trees', { section: 'conservation', body: 'C' }), doc('Help out', { section: 'volunteer', body: 'V' })];
+  it('sends story, members, conservation and volunteer sections to their own pages', () => {
+    const docs = [doc('Founding', { section: 'story', body: 'S' }), doc('Trees', { section: 'conservation', body: 'C' }), doc('Help out', { section: 'volunteer', body: 'V' }), doc('Team MMS', { section: 'members', body: 'M' })];
     expect(entryBlocks('/about/our-story', docs)).toEqual([{ type: 'text', eyebrow: 'Our Story', title: 'Founding', paragraphs: ['S'] }]);
     expect(entryBlocks('/community/conservation', docs)).toEqual([{ type: 'text', eyebrow: 'Conservation', title: 'Trees', paragraphs: ['C'] }]);
+    expect(entryBlocks('/community/members', docs)).toEqual([{ type: 'text', eyebrow: 'Members', title: 'Team MMS', paragraphs: ['M'] }]);
     expect(entryBlocks('/community/volunteer', docs)).toEqual([{ type: 'text', eyebrow: 'Volunteer', title: 'Help out', paragraphs: ['V'] }]);
   });
 

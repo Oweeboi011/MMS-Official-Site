@@ -39,7 +39,7 @@ export const FIELDS: Record<ContentPage, FieldDef[]> = {
     { key: 'body', label: 'Text', type: 'textarea', max: 2000, required: true },
   ],
   about: [
-    { key: 'section', label: 'Page', type: 'select', max: 20, required: true, options: [['story', 'Our Story'], ['mission', 'Mission, values and creed'], ['history', 'History'], ['conservation', 'Conservation'], ['volunteer', 'Volunteer']] },
+    { key: 'section', label: 'Page', type: 'select', max: 20, required: true, options: [['story', 'Our Story'], ['mission', 'Mission, values and creed'], ['history', 'History'], ['members', 'Members'], ['conservation', 'Conservation'], ['volunteer', 'Volunteer']] },
     { key: 'body', label: 'Text', type: 'textarea', max: 2000, required: true },
   ],
   trails: [
