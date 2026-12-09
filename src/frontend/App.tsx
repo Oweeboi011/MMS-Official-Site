@@ -15,7 +15,6 @@ import PageViews from './components/PageViews';
 import Faq from './components/Faq';
 import Journey from './components/Journey';
 import HowToJoin from './components/HowToJoin';
-import JoinCta from './components/JoinCta';
 import OpenClimbs from './components/OpenClimbs';
 import RelatedPages from './components/RelatedPages';
 import HomePage from './pages/HomePage';
@@ -74,6 +73,8 @@ const Gallery = lazyPage(() => import('./components/Gallery'));
 const Videos = lazyPage(() => import('./components/Videos'));
 const Passport = lazyPage(() => import('./components/Passport'));
 const InquiryForm = lazyPage(() => import('./components/InquiryForm'));
+const JoinPaths = lazyPage(() => import('./components/JoinPaths'));
+const GuestGuide = lazyPage(() => import('./components/GuestGuide'));
 const ClimbFinder = lazyPage(() => import('./components/ClimbFinder'));
 
 // Subpages with their own full page layout.
@@ -93,7 +94,7 @@ const pageBodies: Record<string, ReactNode> = {
   '/activities/upcoming': <OpenClimbs />,
   '/media/photos': <Gallery />,
   '/media/videos': <Videos />,
-  '/membership/join': <><HowToJoin /><Faq /><InquiryForm /><JoinCta /></>,
+  '/membership/join': <><JoinPaths /><GuestGuide /><HowToJoin /><Faq /><InquiryForm /></>,
   '/membership/login': <Passport />,
   '/activities/sportfest': <Suspense fallback={<p role="status">Loading…</p>}><SportfestBoard /></Suspense>,
 };

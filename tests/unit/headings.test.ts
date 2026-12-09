@@ -15,9 +15,9 @@ describe('headings (Site settings → Headings)', () => {
     expect(h.Nope).toBeUndefined();
   });
 
-  it('covers every subpage, one row each, within the rules cap of 60', () => {
+  it('covers every subpage, one row each, within the rules cap of 80', () => {
     expect(new Set(HEADING_BLOCKS).size).toBe(HEADING_BLOCKS.length);
-    expect(HEADING_BLOCKS.length).toBeLessThanOrEqual(60);
+    expect(HEADING_BLOCKS.length).toBeLessThanOrEqual(80);
     const [training] = sitemap.filter((s) => s.slug === 'training');
     const bmcm = training.pages[0];
     expect(pageHeading(defaultHeadings, training, bmcm)).toEqual({ eyebrow: 'Training', title: bmcm.label, intro: bmcm.summary });

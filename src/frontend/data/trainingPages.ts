@@ -1,9 +1,10 @@
 // Training course pages (program layout, editable under Admin → Program pages). Session dates live in the Calendar of Activities.
+import { ASK_US } from './joinLinks';
 import { leaveNoTrace } from './leaveNoTrace.ts';
 import type { ProgramPageData } from './pages.ts';
 
 const training = { eyebrow: 'Training', image: '/images/section-training.webp', accent: 'var(--navy)' };
-const ask = (title: string, text: string) => ({ title, text, label: 'Send us a message', href: '/#join' });
+const ask = (title: string, text: string) => ({ title, text, label: 'Send us a message', href: ASK_US });
 
 const amcPage: ProgramPageData = {
   ...training, path: '/training/amc', title: 'Advanced Mountaineering Course',

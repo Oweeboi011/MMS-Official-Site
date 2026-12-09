@@ -185,7 +185,7 @@ describe('pages read site content from Firestore', () => {
       const share = screen.getByRole('group', { name: 'Share this climb' });
       expect(within(share).getByRole('link', { name: 'Facebook' }).getAttribute('href')).toContain(encodeURIComponent('/climbs/pulag'));
       expect(within(share).getByRole('button', { name: 'Copy link' })).toBeInTheDocument();
-      expect(screen.getByRole('link', { name: /Ask to join this climb/ })).toBeInTheDocument();
+      expect(screen.getByRole('link', { name: /How to join this climb/ })).toHaveAttribute('href', '/membership/join#climb-first');
     });
 
     it('shows weather, trail maps and photos with a lightbox (arrows browse, Close closes)', async () => {
@@ -238,7 +238,7 @@ describe('pages read site content from Firestore', () => {
       renderAt('/climbs/x');
       expect(await screen.findByText('This climb was cancelled.')).toBeInTheDocument();
       expect(screen.queryByRole('group', { name: 'Share this climb' })).not.toBeInTheDocument();
-      expect(screen.queryByRole('link', { name: /Ask to join/ })).not.toBeInTheDocument();
+      expect(screen.queryByRole('link', { name: /How to join/ })).not.toBeInTheDocument();
     });
 
     it('says when a climb does not exist', async () => {

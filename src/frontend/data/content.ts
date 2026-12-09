@@ -61,6 +61,15 @@ export const officers: Officer[] = [
   { role: 'PRO', name: 'Raven Arguelles' },
 ];
 
+// A guest's path to their first climb (Join MMS page); admins replace it in Site settings → Guest steps.
+export const guestSteps: JourneyStep[] = [
+  { tag: '01', title: 'Create a free account', description: 'Sign in with Google or your email. No membership or fee needed.' },
+  { tag: '02', title: 'Complete your profile', description: 'Add your name, mobile and emergency contact so climb leaders can reach you and your family.' },
+  { tag: '03', title: 'Pick an open climb', description: 'Open climbs welcome guests. Check the difficulty, itinerary, fees and what to bring, then register.' },
+  { tag: '04', title: 'Pay and upload your receipt', description: 'Pay the MMS GCash shown on the climb, then upload the receipt in My climbs. Officers confirm your slot.' },
+  { tag: '05', title: 'Climb with us', description: 'Meet the group at the jump-off and follow your team leader. Enjoyed it? Ask us about membership.' },
+];
+
 export const joinSteps: JourneyStep[] = [
   { tag: '01', title: 'Join an open climb', description: 'Climb with us as a guest. No commitment, just the trail and the team.' },
   { tag: '02', title: 'Apply & orientation', description: 'Submit your application and attend the new-member orientation.' },

@@ -2,6 +2,7 @@ import { isTraining } from '../data/climbs';
 import { lazy, Suspense, useState, useSyncExternalStore } from 'react';
 import { Link } from 'react-router-dom';
 import { dueLabel, type ClimbDetail } from '../data/climbDetail';
+import { CLIMB_FIRST } from '../data/joinLinks';
 import type { MyClimb } from '../data/myClimbs';
 import { readAdminHint, readSignedInHint, subscribeSignedInHint } from '../lib/signedInHint';
 import { registrationEnabled } from '../services/firebaseEnv';
@@ -56,7 +57,7 @@ function Registered({ row }: { row: MyClimb }) {
 function JoinButton({ climb, id }: { climb: ClimbDetail; id: string }) {
   if (climb.over || climb.cancelled || climb.status !== 'Open') return null;
   if (registrationEnabled) return <Link className="btn btn-primary" to={`/climbs/${id}/register`}>Register <span aria-hidden="true">→</span></Link>;
-  return <Link className="btn btn-primary" to="/#join">Ask to join this climb <span aria-hidden="true">→</span></Link>;
+  return <Link className="btn btn-primary" to={CLIMB_FIRST}>How to join this climb <span aria-hidden="true">→</span></Link>;
 }
 
 // Admins (session hint; the pages check the real role): straight to this climb's registrants or its edit form.
