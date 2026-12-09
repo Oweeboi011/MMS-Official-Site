@@ -54,6 +54,21 @@ function profile(climb: ClimbDetail): ContentBlock[] {
   return [
     ...training(climb),
     ...(about ? [{ type: 'text' as const, eyebrow: 'About the climb', paragraphs: paras(about) }] : []),
+  ];
+}
+
+// The climb's poster, after About the climb (owner ask 2026-12-09); full size in a new tab.
+function Poster({ climb }: { climb: ClimbDetail }) {
+  if (!climb.poster) return null;
+  return (
+    <section className="section page-section climb-poster" aria-label="Poster">
+      <a href={climb.poster} target="_blank" rel="noopener noreferrer"><img src={climb.poster} alt={`Poster: ${climb.title} (opens full size in a new tab)`} loading="lazy" /></a>
+    </section>
+  );
+}
+
+function outreach(climb: ClimbDetail): ContentBlock[] {
+  return [
     ...(climb.drive && active(climb) ? [{ type: 'text' as const, eyebrow: 'Outreach', title: climb.drive.beneficiary ? `Donation drive for ${climb.drive.beneficiary}.` : 'Donation drive.', paragraphs: [climb.drive.description || 'This climb collects donations for a community on the trail. Registrants can pledge cash or items on My Climbs.', ...(climb.drive.items.length ? [`Needed: ${climb.drive.items.join(', ')}.`] : [])] }] : []),
   ];
 }
@@ -110,6 +125,8 @@ export default function ClimbPage() {
               {note && <p className="climb-notice" role="note">{note}</p>}
               {climb.notices.length > 0 && <ul className="climb-notices" aria-label="Announcements">{climb.notices.map((n) => <li key={n.message} className={n.pinned ? 'is-pinned' : undefined}>{n.pinned && <strong>Reminder: </strong>}<RichText text={n.message} />{n.date && <small className="climb-muted"> · {n.date}</small>}</li>)}</ul>}
               <div className="climb-profile"><ContentBlocks blocks={profile(climb)} /></div>
+              <Poster climb={climb} />
+              <ContentBlocks blocks={outreach(climb)} />
               <ClimbMountains mountains={climb.mountains} />
               <ClimbPhotos photos={climb.photos} title={climb.title} />
               {(registrationEnabled || signedIn) && !climb.cancelled && <Suspense fallback={null}><RegistrantArea climb={climb} /></Suspense>}
