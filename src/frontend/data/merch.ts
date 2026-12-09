@@ -53,9 +53,12 @@ export function toMerch(id: string, d: Doc): MerchItem {
 // Orders close when officers untick "Orders open" or the deadline day has passed (Manila).
 export const canOrder = (m: MerchItem, now = new Date()) => m.ordersOpen && (!m.deadline || manilaDay(now) <= m.deadline);
 
+const shortDay = new Intl.DateTimeFormat('en-PH', { timeZone: 'Asia/Manila', month: 'short', day: 'numeric' });
+
 export function orderWindow(m: MerchItem, now = new Date()): string {
   if (!canOrder(m, now)) return 'Orders closed';
-  return m.deadline ? `Order by ${m.deadline}` : 'Pre-order';
+  if (!m.deadline) return 'Pre-order';
+  return `Order by ${shortDay.format(new Date(m.deadline + 'T12:00:00+08:00'))}`;
 }
 
 export const orderTotal = (price: number, items: OrderLine[]) => items.reduce((n, l) => n + price * l.qty, 0);

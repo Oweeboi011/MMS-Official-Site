@@ -7,7 +7,7 @@ import MerchCard from './MerchCard';
 // Home "What's new": merch open for orders; nothing when none (ADR 0017).
 export default function HomeMerch() {
   const docs = useLoaded(loadMerch);
-  const items = (docs ?? []).map((d) => toMerch(String(d.id), d)).filter((m) => canOrder(m)).slice(0, 4);
+  const items = (docs ?? []).map((d) => toMerch(String(d.id), d)).filter((m) => canOrder(m)).slice(0, 5); // one desktop row
   if (!items.length) return null;
   return (
     <section className="section" id="merch">

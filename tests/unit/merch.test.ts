@@ -12,7 +12,7 @@ describe('merch (ADR 0017)', () => {
     expect(canOrder(item, at('2026-12-20'))).toBe(true);
     expect(canOrder(item, at('2026-12-21'))).toBe(false);
     expect(canOrder({ ...item, ordersOpen: false }, at('2026-12-01'))).toBe(false);
-    expect(orderWindow(item, at('2026-12-01'))).toBe('Order by 2026-12-20');
+    expect(orderWindow(item, at('2026-12-01'))).toBe('Order by Dec 20');
     expect(orderWindow(item, at('2026-12-25'))).toBe('Orders closed');
   });
 
