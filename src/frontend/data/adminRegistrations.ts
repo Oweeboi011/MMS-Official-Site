@@ -17,6 +17,7 @@ export interface AdminReg extends MyClimb {
   notes: string;
   payments: PaymentEntry[];
   raw: Doc;
+  ctx?: FeeContext; // the climb's fees and sharing groups this row was priced with
 }
 
 const str = (v: unknown) => (typeof v === 'string' ? v : '');
@@ -35,7 +36,7 @@ function entriesOf(d: Doc): PaymentEntry[] {
 }
 
 export function toAdminReg(id: string, d: Doc, ctx?: FeeContext): AdminReg {
-  return { ...toMyClimb(id, d, ctx), name: str(d.name), email: str(d.email), mobile: str(d.mobile), memberType: str(d.memberType) === 'member' ? 'Member' : 'Guest', notes: str(d.adminNotes), payments: entriesOf(d), raw: d };
+  return { ...toMyClimb(id, d, ctx), name: str(d.name), email: str(d.email), mobile: str(d.mobile), memberType: str(d.memberType) === 'member' ? 'Member' : 'Guest', notes: str(d.adminNotes), payments: entriesOf(d), raw: d, ctx };
 }
 
 export function derivePaymentStatus(entries: { status: EntryStatus }[]): string {

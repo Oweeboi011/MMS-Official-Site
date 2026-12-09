@@ -2,6 +2,7 @@ import { useState } from 'react';
 import { refundedTotal } from '../../data/adminRegistrations';
 import { recordRefund, setNoShow } from '../../services/adminRegistrations';
 import { linkWalkIn } from '../../services/users';
+import EditRegistration from './EditRegistration';
 import type { RowProps } from './rowProps';
 
 const peso = (n: number) => `₱${n.toLocaleString('en-PH')}`;
@@ -42,6 +43,7 @@ export default function RowExtras(props: RowProps) {
   return (
     <div className="admin-extras">
       {refunded > 0 && <small>Refunded {peso(refunded)} · </small>}
+      <EditRegistration {...props} />
       <Refund {...props} />
       {reg.raw.addedByAdmin === true && !reg.raw.userId && <LinkWalkIn {...props} />}
       {reg.status === 'confirmed' && (

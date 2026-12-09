@@ -82,6 +82,8 @@ await no("reject someone else's email", () => m1().collection("registrations").a
 await no("reject pre-verified payment entry", () => m1().collection("registrations").add({ ...baseReg, paymentStatus: "submitted", amountPaid: 800, payments: [newPay(800, { status: "verified" })] }));
 await no("reject amountPaid above payment", () => m1().collection("registrations").add({ ...baseReg, paymentStatus: "submitted", amountPaid: 9000, payments: [newPay(800)] }));
 await no("reject bad memberType", () => m1().collection("registrations").add({ ...baseReg, memberType: "vip" }));
+await ok("member registers with guests", () => m1().collection("registrations").add({ ...baseReg, guests: [{ name: "Mia", dateOfBirth: "2018-01-01", relationship: "Daughter" }] }));
+await no("more than 10 guests denied", () => m1().collection("registrations").add({ ...baseReg, guests: Array.from({ length: 11 }, () => ({ name: "G" })) }));
 await no("reject registering as another user", () => m2().collection("registrations").add({ ...baseReg }));
 await ok("admin creates walk-in", () => admin().collection("registrations").add({ ...baseReg, email: "walkin@x.com", status: "confirmed" }));
 
