@@ -7,6 +7,7 @@ vi.mock('../../src/frontend/services/merch', () => ({ placeOrder: async (...args
 vi.mock('../../src/frontend/services/publicData', async (original) => ({
   ...(await original<object>()),
   publicReadsEnabled: true,
+  loadMerch: async () => [{ id: 'm1', title: 'Trilogy shirt', price: 450, ordersOpen: true, published: true }, { id: 'm2', title: 'Old cap', price: 1, ordersOpen: false, published: true }],
   merchLoader: async (id: string) => ({ id, title: 'Trilogy shirt', description: 'Cotton', price: 450, sizes: ['S', 'M'], ordersOpen: true, published: true }),
 }));
 
@@ -29,6 +30,13 @@ describe('merch item page (ADR 0017)', () => {
     fireEvent.click(await screen.findByRole('button', { name: 'Place order' }, { timeout: 5000 }));
     expect(await screen.findByRole('alert')).toHaveTextContent(/at least one size/);
     expect(svc.placed).toEqual([]);
+  });
+
+  it('markets open merch on the home page', async () => {
+    renderAt('/');
+    expect(await screen.findByRole('heading', { name: 'Order now.' }, { timeout: 5000 })).toBeInTheDocument();
+    expect(screen.getByRole('link', { name: /Trilogy shirt/ })).toHaveAttribute('href', '/merch/m1');
+    expect(screen.queryByText('Old cap')).not.toBeInTheDocument();
   });
 
   it('asks signed-out visitors for an account', async () => {
