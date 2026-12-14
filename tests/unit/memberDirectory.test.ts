@@ -29,6 +29,6 @@ describe('members directory', () => {
     expect(filterDirectory(rows, { text: '', view: 'officers' }).map((r) => r.uid)).toEqual(['ana']);
     expect(filterDirectory(rows, { text: 'BEN@', view: 'all' }).map((r) => r.uid)).toEqual(['ben']);
     expect(filterDirectory(rows, { text: '2015', view: 'committee' }).map((r) => r.uid)).toEqual(['ana']);
-    expect(directoryCsv(rows).split('\r\n')[1]).toBe('"ana","ana@x.com","Standard","ExeCom","","Full-fledged member","2015","—","1","c1","1","Team Leader: Pulag","","",""');
+    expect(directoryCsv(rows).split('\r\n')[1]).toBe('"ana","ana@x.com","Standard","ExeCom","","Full-fledged member","2015","—","1","c1","1","Team Leader: Pulag","",""');
   });
 });

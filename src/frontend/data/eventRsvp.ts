@@ -1,4 +1,4 @@
-// Going / Interested on calendar activities (eventRsvps, ADR 0013). One doc per person per activity: `${eventId}__${uid}`.
+// Notify me on climbs (eventRsvps, ADR 0013/0017); calendar activity ids. One doc per person per activity: `${eventId}__${uid}`.
 import type { CalendarEvent } from '../lib/monthGrid';
 import { climbEvents, isTraining, type ScheduleClimb } from './climbs';
 
@@ -12,7 +12,6 @@ const slug = (s: string) => s.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(
 type EventLike = Pick<CalendarEvent, 'start' | 'title'> & Partial<Pick<CalendarEvent, 'course' | 'kind' | 'climbId'>>;
 const MEMBERS = 'm--'; // a slug never holds '--', so no title can fake it
 const membersOnly = (e: Partial<Pick<CalendarEvent, 'course' | 'kind' | 'climbId'>>) => e.course === 'bmcm' || (Boolean(e.climbId) && e.kind === 'Training');
-export const isMembersOnlyId = (id: string) => id.slice(11).startsWith(MEMBERS);
 
 // Stable while the date and title stay the same; the rules check this exact shape.
 export const eventId = (e: EventLike) => `${e.start}-${membersOnly(e) ? MEMBERS : ''}${slug(e.title)}`;
@@ -32,7 +31,7 @@ export function tallyOf(rsvps: readonly Rsvp[], id: string, myUid: string | null
 // Pressing the button you already chose clears it, like Facebook.
 export const nextRsvp = (current: RsvpStatus | null, pressed: RsvpStatus): RsvpStatus | null => (current === pressed ? null : pressed);
 
-// A climb's answer shares its calendar entry's id, so the climb page and the calendar count the same people.
+// A climb's Notify me answer uses its calendar entry's id (the rules check that shape).
 export function climbRsvpId(c: ScheduleClimb): string | null {
   const e = climbEvents([c])[0];
   return e ? eventId(e) : null;

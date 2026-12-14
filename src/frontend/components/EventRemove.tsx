@@ -26,7 +26,7 @@ export default function EventRemove({ event, onBack }: { event: CalendarEvent; o
   return (
     <div className="event-sheet">
       <h2 className="event-title">Remove “{event.title}”?</h2>
-      <p>It disappears from the calendar for everyone. Going and Interested answers are not kept.</p>
+      <p>It disappears from the calendar for everyone.</p>
       {error && <p role="alert" className="field-error">{error}</p>}
       <div className="editor-actions">
         <button type="button" className="btn btn-danger" disabled={busy} onClick={() => void remove()}>{busy ? 'Removing…' : 'Remove event'}</button>

@@ -4,7 +4,7 @@
 > - **For:** Owner · Officers and leads · Members and guests · Admins · Developers · DPO
 > - **In short:** Like Facebook events, signed-in people can mark a calendar activity Going or Interested and see how many others did. Only counts are shown; no names are stored with the answer.
 
-- **Status:** Proposed
+- **Status:** Superseded by [ADR 0017](0017-REMOVE-CALENDAR-RSVPS.md) (posters stay)
 - **Date:** 2026-12-01
 - **Deciders:** Owee (asked 2026-12-01: "calendar of activities should have like events in facebook", calendar first)
 

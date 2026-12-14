@@ -47,7 +47,6 @@ function Profile({ uid }: { uid: string }) {
         <Section title="Climbs led" count={r.officerOn.length}>{r.officerOn.map((c, i) => <li key={c.climbId + i}><Link to={`/admin/climbs/${c.climbId}`}>{c.title}</Link>{c.date && ` · ${c.date}`} · {c.role}</li>)}</Section>
         <Section title="Training attended" count={r.trained.length}><Events items={r.trained} /></Section>
         <Section title="Talks given" count={r.speaker.length}><Events items={r.speaker} /></Section>
-        <Section title="Going to" count={r.going.length}><Events items={r.going} /></Section>
       </div>
       <p className="climb-muted"><Link to="/admin/users">Manage accounts</Link> (role, committee, membership).</p>
     </>

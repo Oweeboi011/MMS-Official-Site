@@ -12,7 +12,7 @@ import { TRAINING_COURSES } from '../data/trainingCourses';
 import { eventKey } from '../data/eventPaths';
 import { eventWhen } from '../data/trainingSessions';
 import type { CalendarEvent } from '../lib/monthGrid';
-import { useEventRsvps } from '../services/useEventRsvps';
+import { useSignedIn } from '../services/useSignedIn';
 import { useLiveBlocks } from '../services/useSiteData';
 
 const EventEditor = lazy(() => import('../components/EventEditor'));
@@ -28,7 +28,7 @@ const withSample = (e: CalendarEvent): CalendarEvent => (e.entryId ? e : { ...SA
 function Event({ event: given }: { event: CalendarEvent }) {
   const event = withSample(given);
   const id = eventId(event);
-  const rsvps = useEventRsvps([id]);
+  const who = useSignedIn();
   const course = courseName(event.course);
   const [editing, setEditing] = useState(false);
   return (
@@ -37,11 +37,11 @@ function Event({ event: given }: { event: CalendarEvent }) {
       <main>
         <section className="section page-section climb-page">
           <div className="shell climb-layout">
-            <EventAside event={event} id={id} course={course} rsvps={rsvps} onEdit={() => setEditing(true)} />
+            <EventAside event={event} course={course} who={who} onEdit={() => setEditing(true)} />
             <div className="climb-main">
               {!event.entryId && <p className="climb-notice" role="note">Sample event: the organizers will post the real details.</p>}
               <div className="climb-profile"><ContentBlocks blocks={eventPageBlocks(event)} /></div>
-              {event.course === 'bmcm' && <Suspense fallback={null}><TrainingParticipants eventId={id} version={rsvps.tally(id).mine ?? ''} /></Suspense>}
+              {event.course === 'bmcm' && <Suspense fallback={null}><TrainingParticipants eventId={id} /></Suspense>}
             </div>
           </div>
         </section>

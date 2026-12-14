@@ -101,7 +101,7 @@ function Tracker({ account, events }: { account: Account; events: CalendarEvent[
       {data && <p role="status">{rows.length} trainees · {rows.filter((r) => r.ready).length} ready · {rows.filter((r) => r.oathEventId).length} scheduled for oath taking</p>}
       {error && <p role="alert">{error}</p>}
       {!data && !error && <p role="status">Loading…</p>}
-      {data && rows.length === 0 && <p>No trainees on {year} sessions yet. Members appear when they press Going on a session; organizers add others on the session’s page.</p>}
+      {data && rows.length === 0 && <p>No trainees on {year} sessions yet. Organizers add trainees on each session’s page.</p>}
       {rows.length > 0 && (
         <div className="table-wrap admin-table">
           <table className="data-table tracker">
