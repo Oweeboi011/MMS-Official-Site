@@ -1,7 +1,7 @@
 // Quotes a CSV cell and defuses spreadsheet formulas (a leading = + - @ would run in Excel).
 const csvCell = (v: unknown): string => {
   const text = String(v ?? '');
-  const safe = /^[=+\-@\t\r]/.test(text) ? `'${text}` : text;
+  const safe = typeof v === 'string' && /^[=+\-@\t\r]/.test(text) ? `'${text}` : text; // numbers stay numbers (-500)
   return `"${safe.replace(/"/g, '""')}"`;
 };
 

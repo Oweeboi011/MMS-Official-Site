@@ -1,5 +1,6 @@
 // Guests a member registers under their own account (old app utils/guests.js, ported as is): each takes a seat and
 // owes per-person fees, except fees an admin took off them and fees free up to an age (`guestFreeUpToAge`).
+import { manilaDay } from '../lib/manila';
 // Fee fields guest pricing reads (a FeeItem fits); local so registration.ts can import this file.
 interface GuestFee { label: string; optional: boolean; isGuestFee: boolean; shareable?: boolean; guestFreeUpToAge?: number }
 
@@ -32,8 +33,6 @@ export const getHeadcount = (reg: Reg | null | undefined) => 1 + getGuests(reg).
 export const seatsFor = (reg: Reg & { status?: unknown }) => (reg.status === 'confirmed' ? getHeadcount(reg) : 1);
 
 const validAge = (age: unknown): age is number => Number.isInteger(age) && (age as number) >= 0 && (age as number) <= 120;
-// YYYY-MM-DD in Manila ('' without a date).
-export const manilaDay = (d?: Date) => (d ? d.toLocaleDateString('en-CA', { timeZone: 'Asia/Manila' }) : '');
 const todayIso = () => manilaDay(new Date());
 
 // Age on the climb's first day (YYYY-MM-DD); an admin may record just an age instead of a birthdate.

@@ -3,7 +3,7 @@ import { cleanGuests, guestsProblem, type Guest } from './guests';
 import { PRIVACY_NOTICE_VERSION } from './privacyNotice';
 
 // shareable: one unit split by a group (porter); guestFreeUpToAge: guests that age or younger skip it (old app fee flags).
-export interface FeeItem { label: string; amount: string; note: string; optional: boolean; isGuestFee: boolean; shareable?: boolean; guestFreeUpToAge?: number }
+export interface FeeItem { label: string; amount: string; note: string; optional: boolean; isGuestFee: boolean; shareable?: boolean; guestFreeUpToAge?: number; requiresMedCert?: boolean }
 export type MemberType = 'member' | 'joiner'; // joiner = guest (CONTEXT.md)
 
 export interface RegistrationForm {

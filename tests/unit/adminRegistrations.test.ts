@@ -28,6 +28,7 @@ describe('admin registrations', () => {
 
   it('summarises statuses and open reviews', () => {
     expect(summary([reg])).toMatchObject({ pending: 1, toReview: 1, collected: 1300 });
+    expect(summary([{ ...reg, raw: { ...reg.raw, guests: [{ name: 'Mia' }, { name: 'Leo' }] } }]).pending).toBe(3); // people, guests included
   });
 
   it('exports CSV with quotes escaped and formulas neutralised', () => {

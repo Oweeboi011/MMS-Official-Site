@@ -4,7 +4,7 @@ import AdminStats from '../components/admin/AdminStats';
 import PageHero from '../components/PageHero';
 import RegistrationTable, { AdminGate } from '../components/admin/RegistrationTable';
 import { useAdminList } from '../components/admin/useAdminList';
-import { NO_FILTER, REG_STATUSES, filterRegs, missingDocs, toCsv, type RegFilter } from '../data/adminRegistrations';
+import { NO_FILTER, REG_STATUSES, filterRegs, missingDocs, summary, toCsv, type RegFilter } from '../data/adminRegistrations';
 import type { ClimbFacts } from '../data/insightStats';
 import { downloadCsv } from '../lib/download';
 import type { Account } from '../services/auth';
@@ -37,10 +37,11 @@ function Search({ admin }: { admin: Account }) {
   if (!rows) return <p role="status">{message || 'Loading registrations…'}</p>;
   const shown = filterRegs(rows, f, flags);
   const live = rows.filter((r) => r.status !== 'cancelled');
+  const heads = summary(rows); // people, guests included (old app)
   return (
     <>
       <AdminStats items={[
-        ['Total', String(rows.length)], ['Confirmed', String(rows.filter((r) => r.status === 'confirmed').length)], ['Pending', String(rows.filter((r) => r.status === 'pending').length)],
+        ['People', String(heads.confirmed + heads.pending + heads.waitlisted + heads.cancelled)], ['Confirmed', String(heads.confirmed)], ['Pending', String(heads.pending)],
         ['Awaiting payment review', String(live.filter((r) => r.raw.paymentStatus === 'submitted').length), live.some((r) => r.raw.paymentStatus === 'submitted')],
         ['Missing required docs', String(rows.filter((r) => missingDocs(r, flags.get(r.climbId)).length > 0).length)],
       ]} />

@@ -50,3 +50,15 @@ describe('registering with guests', () => {
       .toEqual([{ name: 'Mia', dateOfBirth: '2018-01-01', relationship: 'Daughter' }]);
   });
 });
+
+describe('med cert when paying (old app medCertNeededForPayment)', () => {
+  it('asks only who owes a flagged climbing fee, and only without one on file', async () => {
+    const { medCertNeededForPayment: need } = await import('../../src/frontend/data/requiredDocs');
+    const fees = [{ label: 'Climb', requiresMedCert: true }, { label: 'Van' }];
+    expect(need(['medicalCert'], fees, [], ['Van'])).toBe(false);
+    expect(need(['medicalCert'], fees, [], ['Climb'])).toBe(true);
+    expect(need(['medicalCert'], fees, ['medicalCertUpload'], ['Climb'])).toBe(false);
+    expect(need(['medicalCert'], [{ label: 'Van' }], [], ['Van'])).toBe(true); // none flagged: everyone
+    expect(need([], fees, [], ['Climb'])).toBe(false);
+  });
+});

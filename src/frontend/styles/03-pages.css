@@ -92,6 +92,8 @@ a.program-card:hover { transform: translateY(-3px); }
 /* Content blocks */
 .prose { max-width: 760px; font-size: 1.06rem; }
 .prose p { margin: 0 0 16px; }
+.prose ul { margin: 0 0 16px; padding-left: 1.3em; list-style: disc; }
+.prose li + li { margin-top: 6px; }
 .card-meta { color: var(--navy-ink); font-size: .8rem; font-weight: 800; }
 .card-link { color: var(--green-ink); font-weight: 800; margin-top: auto; }
 .people .officer small { display: block; margin-top: 4px; color: var(--muted); font-size: .8rem; }

@@ -16,6 +16,14 @@ export const REQUIRED_DOCS: DocType[] = [
   { key: 'waiverDoc', requiresField: 'requiresWaiverDoc', sampleUrlField: 'waiverDocSampleUrl', uploadField: 'waiverDocUpload', prefix: 'waiver-doc-uploads', label: 'Signed waiver of responsibility', hint: 'Download the waiver, sign it, then upload your copy.' },
 ];
 
+// Paying needs the medical certificate on file when the climb asks for one (old app). If officers flagged some fees
+// "Climbing fee (med cert)", only people who owe one of those must attach it (not transport- or homestay-only payers).
+export function medCertNeededForPayment(requiredKeys: string[], fees: { label: string; requiresMedCert?: boolean }[], uploaded: string[], owedLabels: string[]): boolean {
+  if (!requiredKeys.includes('medicalCert') || uploaded.includes('medicalCertUpload')) return false;
+  const flagged = fees.filter((f) => f.requiresMedCert);
+  return !flagged.length || flagged.some((f) => owedLabels.includes(f.label));
+}
+
 const MAX_UPLOAD_BYTES = 10 * 1024 * 1024; // storage.rules underLimit()
 export const RECEIPT_TYPES = 'image/*,application/pdf';
 export const DOC_TYPES = 'image/*,application/pdf,.doc,.docx';

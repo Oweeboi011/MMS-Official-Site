@@ -26,9 +26,9 @@ describe('climb registration (switch on)', () => {
     renderAt('/climbs/c1/register');
     fireEvent.click(await screen.findByRole('button', { name: 'Register' }));
     expect(await screen.findByRole('alert')).toHaveTextContent(/Please fix 8 item/);
-    expect(screen.getByText('Total: ₱1,950')).toBeInTheDocument();
+    expect(document.querySelector('.fee-total')).toHaveTextContent('Total₱1,950');
     fireEvent.click(screen.getByLabelText('MMS member'));
-    expect(screen.getByText('Total: ₱1,500')).toBeInTheDocument();
+    expect(document.querySelector('.fee-total')).toHaveTextContent('Total₱1,500');
     fireEvent.click(screen.getByLabelText(/Guest \(not an MMS member\)/));
     type('reg-fullName', 'Ana Cruz');
     type('reg-mobile', '0917');
@@ -77,6 +77,6 @@ describe('climb registration (switch on)', () => {
     renderAt('/climbs/c1/register');
     await screen.findByRole('button', { name: 'Register' });
     expect(screen.queryByLabelText(/Guest \(not an MMS member\)/)).not.toBeInTheDocument();
-    expect(screen.getByText('Total: ₱1,500')).toBeInTheDocument(); // guest fee never applies
+    expect(document.querySelector('.fee-total')).toHaveTextContent('Total₱1,500'); // guest fee never applies
   });
 });
