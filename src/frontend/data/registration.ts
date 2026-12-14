@@ -1,4 +1,5 @@
 // Climb registration: form, checks and the Firestore doc (same shape as mms-open-climbs, so its functions and rules apply).
+import { cleanGuests, guestsProblem, type Guest } from './guests';
 import { PRIVACY_NOTICE_VERSION } from './privacyNotice';
 
 // shareable: one unit split by a group (porter); guestFreeUpToAge: guests that age or younger skip it (old app fee flags).
@@ -20,6 +21,7 @@ export interface RegistrationForm {
   privacyConsent: boolean;
   sigName: string;
   extras: Record<string, boolean>; // optional fees ticked, by label
+  guests: Guest[]; // family registered under this account (old app): each takes a slot
 }
 
 export const EXPERIENCE_LEVELS = [
@@ -30,7 +32,7 @@ export const EXPERIENCE_LEVELS = [
 
 export const initialForm = (): RegistrationForm => ({
   fullName: '', mobile: '', dateOfBirth: '', address: '', ecName: '', ecMobile: '', ecRelationship: '', medicalConditions: '',
-  experienceLevel: 'beginner', memberType: 'joiner', waiverAgreed: false, privacyConsent: false, sigName: '', extras: {},
+  experienceLevel: 'beginner', memberType: 'joiner', waiverAgreed: false, privacyConsent: false, sigName: '', extras: {}, guests: [],
 });
 
 export type FormErrors = Partial<Record<keyof RegistrationForm, string>>;
@@ -44,12 +46,14 @@ const REQUIRED: [keyof RegistrationForm, string][] = [
 ];
 
 // Field problems that block submitting, in page order.
-export function validateRegistration(form: RegistrationForm): FormErrors {
+export function validateRegistration(form: RegistrationForm, startIso = ''): FormErrors {
   const errors: FormErrors = {};
   for (const [key, message] of REQUIRED) if (!String(form[key]).trim()) errors[key] = message;
   if (form.fullName.trim().length > 120) errors.fullName = 'At most 120 characters.';
   if (!form.waiverAgreed) errors.waiverAgreed = 'You must agree to the Waiver and Release of Liability.';
   if (form.sigName.trim().length < 3) errors.sigName = 'Type your full name (at least 3 characters) to sign the waiver.';
+  const guests = guestsProblem(form.guests, startIso || undefined);
+  if (guests) errors.guests = guests;
   if (!form.privacyConsent) errors.privacyConsent = 'Please agree to the Privacy Notice so we can process your registration.';
   return errors;
 }
@@ -94,6 +98,7 @@ export function buildRegistrationDoc(climb: ClimbRef, user: { uid: string; email
     waiverSigned: true, waiverSignedAt: now, waiverSignedName: t(form.sigName),
     paymentProofs: [], payments: [], paymentStatus: 'unpaid', amountPaid: null, paymentSubmittedAt: null,
     feeBreakdown: feeLines(fees, form.memberType, form.extras),
+    ...(form.guests.length ? { guests: cleanGuests(form.guests) } : {}),
     status: 'pending', createdAt: now,
   };
 }
