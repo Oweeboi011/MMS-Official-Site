@@ -636,6 +636,18 @@ service cloud.firestore {
       allow write: if false;
     }
 
+    // Club gear: count owned and who holds it (holders: [{name, qty, note}]; rules can't check list items).
+    function gearIsValid(d) {
+      return d.keys().hasAll(['name', 'total']) && d.keys().hasOnly(['name', 'total', 'holders', 'notes', 'updatedAt']) &&
+        text(d, 'name', 1, 120) && d.total is int && d.total >= 0 && d.total <= 999 &&
+        (!('holders' in d) || (d.holders is list && d.holders.size() <= 50)) && shortText(d, 'notes', 1000) &&
+        (!('updatedAt' in d) || d.updatedAt is timestamp);
+    }
+    match /gear/{id} {
+      allow read, delete: if isOfficer();
+      allow create, update: if isOfficer() && gearIsValid(request.resource.data);
+    }
+
     match /climbContacts/{climbId} {
       // Guides, LGU, homestays, transport per climb, reused on later climbs to the same mountain.
       // Third parties' numbers: admins and MMS members (owner ask 2026-12-03), never on the public climb doc.
