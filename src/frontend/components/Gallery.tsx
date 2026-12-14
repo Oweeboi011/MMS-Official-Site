@@ -1,3 +1,4 @@
+import SectionHead from './SectionHead';
 import { asset } from '../lib/asset';
 import { useGallery, useSiteSettings } from '../services/useSiteData';
 
@@ -7,10 +8,7 @@ export default function Gallery() {
   return (
     <section className="section" id="gallery">
       <div className="shell">
-        <div className="section-head">
-          <div><div className="eyebrow" style={{ color: 'var(--green-ink)' }}>Gallery</div><h2>Moments on the trail.</h2></div>
-          <p>Snapshots from our climbs, trainings, and outreach.</p>
-        </div>
+        <SectionHead block="gallery" color="var(--green-ink)" />
         <div className="gallery">
           {gallery.map((photo) => (
             <img

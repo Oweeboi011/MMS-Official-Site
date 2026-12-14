@@ -1,10 +1,10 @@
 import { useMemo } from 'react';
 import { Link, useSearchParams } from 'react-router-dom';
 import PageHero from '../components/PageHero';
-import { searchIndex } from '../data/searchIndex';
+import { buildSearchIndex } from '../data/searchIndex';
 import { liveSearchDocs } from '../data/liveSearch';
 import { prepare, searchDocs } from '../lib/search';
-import { useAnnouncements, useClimbSchedule } from '../services/useSiteData';
+import { useAnnouncements, useClimbSchedule, useEntryBlocks } from '../services/useSiteData';
 
 const countLabel = (shown: number, total: number) => {
   if (!total) return 'No results. Try another word.';
@@ -18,7 +18,9 @@ export default function SearchPage() {
   const query = params.get('q') ?? '';
   const announcements = useAnnouncements();
   const { upcoming, completed } = useClimbSchedule(null, 'all');
-  const index = useMemo(() => prepare([...searchIndex, ...liveSearchDocs(announcements, [...upcoming, ...completed], searchIndex)]), [announcements, upcoming, completed]);
+  const blocksOf = useEntryBlocks();
+  const pages = useMemo(() => buildSearchIndex(blocksOf), [blocksOf]);
+  const index = useMemo(() => prepare([...pages, ...liveSearchDocs(announcements, [...upcoming, ...completed], pages)]), [pages, announcements, upcoming, completed]);
   const { hits, total } = useMemo(() => searchDocs(index, query), [index, query]);
 
   return (

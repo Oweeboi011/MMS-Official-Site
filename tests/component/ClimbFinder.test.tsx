@@ -16,7 +16,7 @@ describe('ClimbFinder', () => {
     const expected = recommendClimbs(openClimbs, climbFinder.options[0].difficulties).map((c) => c.title);
     const items = screen.queryAllByRole('listitem').map((li) => li.querySelector('strong')?.textContent);
     expect(items).toEqual(expected);
-    expect(screen.getByRole('link', { name: /ask to join a climb/i })).toHaveAttribute('href', '/#join');
+    expect(screen.getByRole('link', { name: /how to join a climb/i })).toHaveAttribute('href', '/membership/join#climb-first');
     expect(screen.getByRole('link', { name: 'tell us how it went' })).toHaveAttribute('href', '/surveys');
   });
 });

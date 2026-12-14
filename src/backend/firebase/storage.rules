@@ -82,8 +82,8 @@ service firebase.storage {
       allow delete: if isOwner(userId) || isAdmin();
     }
 
-    // Leadership card photos: syncOfficerPhoto copies an officer's own photo here once they pick their card. Public.
-    match /officer-photos/{officerId}/{fileName} {
+    // Public copy of a member's own photo, made by syncPublicPhoto only when they opt in on My details.
+    match /public-photos/{userId}/{fileName} {
       allow read: if true;
       allow write: if false;
     }

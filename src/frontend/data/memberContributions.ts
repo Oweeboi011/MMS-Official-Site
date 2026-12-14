@@ -8,13 +8,13 @@ import { LEVELS } from './memberDetails';
 import { rowsFromForm } from './records';
 
 export interface EventItem { id: string; title: string; date: string; to: string; note?: string }
-export interface Post { name: string; role: string; body: string; term: string; current: boolean }
+export interface Post { name: string; role: string; body: string; term: string; current: boolean; uid?: string }
 export interface ContributionSources {
   events: CalendarEvent[]; // the calendar: titles, dates and speakers
   participants: { eventId: string; uid: string; attended: boolean }[];
   going: { eventId: string; uid: string }[];
   experience: Map<string, string>; // uid → level the member gave on My details
-  posts: Post[]; // Leadership page (current and past), matched by name: officers there have no account link
+  posts: Post[]; // Leadership (current and past) and committee heads: by linked account, else by a unique name
 }
 export interface Contributions { posts: string[]; experience: string; trained: EventItem[]; speaker: EventItem[]; going: EventItem[] }
 
@@ -54,13 +54,17 @@ function byEvent(s: ContributionSources) {
 
 export function contributions(users: { uid: string; name: string }[], s: ContributionSources): Map<string, Contributions> {
   const { trained, speaker, going } = byEvent(s);
-  const posts = new Map<string, string[]>();
-  for (const p of s.posts) push(posts, nameKey(p.name), postLabel(p));
+  const linked = new Map<string, string[]>();
+  const byName = new Map<string, string[]>();
+  for (const p of s.posts) {
+    if (p.uid) push(linked, p.uid, postLabel(p));
+    else push(byName, nameKey(p.name), postLabel(p));
+  }
   const named = new Map<string, number>();
   for (const u of users) named.set(nameKey(u.name), (named.get(nameKey(u.name)) ?? 0) + 1);
-  const postsOf = (name: string) => (name && named.get(nameKey(name)) === 1 ? posts.get(nameKey(name)) ?? [] : []); // a shared name: nobody's
+  const postsByName = (name: string) => (name && named.get(nameKey(name)) === 1 ? byName.get(nameKey(name)) ?? [] : []); // a shared name: nobody's
   return new Map(users.map((u) => [u.uid, {
-    posts: postsOf(u.name), experience: LEVEL.get(s.experience.get(u.uid) ?? '') ?? '—',
+    posts: [...(linked.get(u.uid) ?? []), ...postsByName(u.name)], experience: LEVEL.get(s.experience.get(u.uid) ?? '') ?? '—',
     trained: trained.get(u.uid) ?? [], speaker: speaker.get(u.uid) ?? [], going: going.get(u.uid) ?? [],
   }]));
 }

@@ -1,3 +1,4 @@
+import SectionHead from './SectionHead';
 import { useSiteSettings } from '../services/useSiteData';
 
 export default function Journey() {
@@ -5,10 +6,7 @@ export default function Journey() {
   return (
     <section className="section journey" id="journey">
       <div className="shell">
-        <div className="section-head">
-          <div><div className="eyebrow">The MMS journey</div><h2>From first step to expedition leader.</h2></div>
-          <p>A clear pathway helps new members learn, participate, build experience, and give back to the outdoor community.</p>
-        </div>
+        <SectionHead block="journey" />
         <div className="journey-grid">
           {journey.map((step) => (
             <article className="journey-card" key={step.tag}>

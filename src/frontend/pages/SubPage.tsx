@@ -5,7 +5,7 @@ import PageHero from '../components/PageHero';
 import RelatedPages from '../components/RelatedPages';
 import { subpagePath, type SiteSection, type SiteSubpage } from '../data/sitemap';
 import { subpageContent } from '../data/subpages';
-import { useLiveBlocks } from '../services/useSiteData';
+import { useLiveBlocks, usePageHeadings } from '../services/useSiteData';
 
 interface Props {
   section: SiteSection;
@@ -17,9 +17,10 @@ interface Props {
 export default function SubPage({ section, page, children }: Props) {
   const path = subpagePath(section, page);
   const blocks = useLiveBlocks(path, subpageContent[path]);
+  const h = usePageHeadings(section)(page);
   return (
     <>
-      <PageHero eyebrow={section.label} title={page.label} intro={page.summary} image={page.image ?? section.image} />
+      <PageHero eyebrow={h.eyebrow} title={h.title} intro={h.intro} image={page.image ?? section.image} />
       <main style={accentVars(section.accent) as CSSProperties}>
         {children}
         {blocks && <ContentBlocks blocks={blocks} />}

@@ -2,29 +2,28 @@ import { useState } from 'react';
 import type { ClimbDetail } from '../../data/climbDetail';
 import type { MyClimb } from '../../data/myClimbs';
 import { DOC_TYPES, uploadProblem } from '../../data/requiredDocs';
+import { uploadErrorText } from '../../lib/uploadError';
 import { submitDocument } from '../../services/uploads';
+import UploadProgress from '../UploadProgress';
+import { useUpload } from '../useUpload';
 
 interface Props { row: MyClimb; climb: ClimbDetail; uid: string; onDone: () => void }
 
 // Required documents can come after registering; each is uploaded once (an officer replaces it if needed).
 export default function DocUploads({ row, climb, uid, onDone }: Props) {
   const [message, setMessage] = useState('');
-  const [busy, setBusy] = useState(false);
+  const { progress, busy, run } = useUpload();
   if (!climb.requiredDocs.length) return null;
   const send = async (prefix: string, field: string, file: File | undefined) => {
     if (!file) return;
     const problem = uploadProblem(file, 'document');
     if (problem) return setMessage(problem);
-    setBusy(true);
-    setMessage('Uploading…');
+    setMessage('');
     try {
-      await submitDocument(row.id, row.climbId, uid, prefix, field, file);
-      setMessage('');
+      await run((p) => submitDocument(row.id, row.climbId, uid, prefix, field, file, p));
       onDone();
     } catch (err) {
-      setMessage(`Not uploaded: ${(err as Error).message}`);
-    } finally {
-      setBusy(false);
+      setMessage(`Upload failed. ${uploadErrorText(err)}`);
     }
   };
   return (
@@ -45,7 +44,8 @@ export default function DocUploads({ row, climb, uid, onDone }: Props) {
           </li>
         ))}
       </ul>
-      {message && <p role="status">{message}</p>}
+      <UploadProgress value={progress} label="Uploading document" />
+      {message && <p className="field-error" role="alert">{message}</p>}
     </div>
   );
 }

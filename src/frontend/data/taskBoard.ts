@@ -49,12 +49,6 @@ export function boardLanes(tasks: Task[], groupBy: GroupBy, projects: Record<str
 export const laneColumns = (tasks: Task[]): Column[] =>
   STATUSES.map(([status, label]) => ({ status, label, tasks: tasks.filter((t) => t.status === status).sort(byDue) }));
 
-// A steady colour per person for the avatar chip (0-359).
-export const hueOf = (key: string): number => [...key].reduce((h, c) => (h * 31 + c.charCodeAt(0)) % 360, 7);
-
-export const initials = (name: string): string =>
-  name.split(/\s+/).filter(Boolean).slice(0, 2).map((w) => w[0].toUpperCase()).join('') || '?';
-
 // What the workspace shows: the filters, then the search, then (board only) without tasks finished long ago.
 export function shownTasks(visible: Task[], view: TaskView, q: string, hideOldDone: boolean, nowMs: number): { shown: Task[]; hidden: number } {
   const found = searchTasks(viewTasks(visible, view), q);

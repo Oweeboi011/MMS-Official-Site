@@ -1,9 +1,10 @@
 // Training course pages (program layout, editable under Admin → Program pages). Session dates live in the Calendar of Activities.
+import { ASK_US } from './joinLinks';
 import { leaveNoTrace } from './leaveNoTrace.ts';
 import type { ProgramPageData } from './pages.ts';
 
 const training = { eyebrow: 'Training', image: '/images/section-training.webp', accent: 'var(--navy)' };
-const ask = (title: string, text: string) => ({ title, text, label: 'Send us a message', href: '/#join' });
+const ask = (title: string, text: string) => ({ title, text, label: 'Send us a message', href: ASK_US });
 
 const amcPage: ProgramPageData = {
   ...training, path: '/training/amc', title: 'Advanced Mountaineering Course',
@@ -20,7 +21,7 @@ const amcPage: ProgramPageData = {
       { title: 'Expedition climb', description: 'A 3–4 day graduation expedition to Mt. Halcon or Mt. Guiting-Guiting.' },
     ],
   }],
-  checklist: { title: 'Who can enroll', items: ['BMC graduate in good standing', 'At least 5 major climbs logged', 'Current first aid certification', 'Endorsement from a team leader', 'Medical certificate', 'Course fee: ₱6,500'] },
+  checklist: { title: 'Who can enroll', items: ['BMC graduate in good standing', 'At least 5 major climbs logged', 'Current first aid certification', 'Endorsement from a team leader', 'Medical certificate', 'Course fee: to be announced'] },
   cta: ask('Ready for more?', 'Send us a message to ask about the next AMC batch.'),
 };
 

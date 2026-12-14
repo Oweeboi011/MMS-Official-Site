@@ -1,3 +1,4 @@
+import Avatar from '../components/Avatar';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import PageHero from '../components/PageHero';
 import { rightsFor } from '../data/contentRights';
@@ -50,7 +51,7 @@ function Row({ row, sessions, oaths, busy, onTick, onRecord }: {
   const record = { key: row.key, ready: row.marked, oathEventId: row.oathEventId };
   return (
     <tr>
-      <th scope="row">{row.name}{!row.uid && <small className="climb-muted"> · no account</small>}</th>
+      <th scope="row"><Avatar uid={row.uid} name={row.name} photo={Boolean(row.uid)} /> {row.name}{!row.uid && <small className="climb-muted"> · no account</small>}</th>
       {sessions.map((s) => {
         const id = eventId(s);
         const entry = row.entries[id];

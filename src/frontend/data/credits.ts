@@ -20,15 +20,6 @@ export const photoCredits: PhotoCredit[] = [
     "source": "https://commons.wikimedia.org/wiki/File:Mount_Pulag_Summit.jpg"
   },
   {
-    "src": "/images/pulag-sea-of-clouds.webp",
-    "place": "Mt. Pulag, Benguet",
-    "title": "Mount Pulag, Kabayan, Philippines (Unsplash)",
-    "author": "Joanne Caselyn Suarez joannecaselynsuarez",
-    "license": "CC0",
-    "licenseUrl": "http://creativecommons.org/publicdomain/zero/1.0/deed.en",
-    "source": "https://commons.wikimedia.org/wiki/File:Mount_Pulag,_Kabayan,_Philippines_(Unsplash).jpg"
-  },
-  {
     "src": "/images/apo.webp",
     "place": "Mt. Apo, Mindanao",
     "title": "The Ring of Mt. Apo",

@@ -1,5 +1,8 @@
 import { useEffect, useState, type ChangeEvent } from 'react';
+import { uploadErrorText } from '../lib/uploadError';
 import { myPhoto, removePhoto, savePhoto, type MyPhoto } from '../services/profilePhoto';
+import UploadProgress from './UploadProgress';
+import { useUpload } from './useUpload';
 
 // Saves at once, apart from the details form. Signed-in members see a new photo in chats and tasks.
 // `forMember`: an admin adding or changing someone else's photo (users list).
@@ -8,6 +11,7 @@ export default function ProfilePhoto({ uid, forMember = false }: { uid: string; 
   const [photo, setPhoto] = useState<MyPhoto>({ url: '', shared: false });
   const { url } = photo;
   const [state, setState] = useState({ busy: false, message: '' });
+  const upload = useUpload();
   useEffect(() => {
     myPhoto(uid).then(setPhoto, () => setPhoto({ url: '', shared: false }));
   }, [uid]);
@@ -18,7 +22,7 @@ export default function ProfilePhoto({ uid, forMember = false }: { uid: string; 
       setPhoto(await task());
       setState({ busy: false, message: '' });
     } catch (err) {
-      setState({ busy: false, message: `Not saved: ${(err as Error).message}` });
+      setState({ busy: false, message: `Not saved. ${uploadErrorText(err)}` });
     }
   };
   const pick = (e: ChangeEvent<HTMLInputElement>) => {
@@ -26,7 +30,7 @@ export default function ProfilePhoto({ uid, forMember = false }: { uid: string; 
     e.target.value = '';
     if (!file) return;
     if (!file.type.startsWith('image/')) return setState({ busy: false, message: 'Choose an image file.' });
-    void run(() => savePhoto(uid, file));
+    void run(() => upload.run((p) => savePhoto(uid, file, p)));
   };
 
   return (
@@ -39,6 +43,7 @@ export default function ProfilePhoto({ uid, forMember = false }: { uid: string; 
         {!forMember && <p className="climb-muted">{url && !photo.shared
           ? 'Only you and the officers see this photo. Upload it again to show it beside your name in chats and tasks.'
           : 'Signed-in members see your photo beside your name in chats and tasks. It is never shown on public pages.'}</p>}
+        <UploadProgress value={upload.progress} label="Uploading photo" />
         {state.message && <p role="alert" className="field-error">{state.message}</p>}
       </div>
     </div>

@@ -3,12 +3,14 @@ import { Link } from 'react-router-dom';
 import { listColumns, lockedKeys, toForm, validate, type CollectionSpec, type Field, type FormValues } from '../data/siteSchemas';
 import { MAX_ROWS, removeRow, saveRow, type Row } from '../services/siteData';
 import { uploadMyPoster } from '../services/uploads';
+import AccountSelect from './admin/AccountSelect';
 import PhotosField from './admin/PhotosField';
 import PosterField from './admin/PosterField';
 import ReuseSelect from './admin/ReuseSelect';
 import RecordsInput from './RecordsInput';
 import { useCollectionRows } from './useCollectionRows';
 import RichTextArea from './admin/RichTextArea';
+import EditorSections from './admin/EditorSections';
 
 const NEW = '__new__';
 
@@ -20,7 +22,8 @@ const failure = (action: 'saved' | 'deleted', e: unknown) => {
     : 'Not deleted: the database refused. Check that you may still edit this.';
 };
 
-interface InputProps { field: Field; value: string | boolean; disabled: boolean; onChange: (v: string | boolean) => void }
+type OnField = (v: string | boolean, also?: FormValues) => void; // also: other fields set with it (an account fills a name)
+interface InputProps { field: Field; value: string | boolean; disabled: boolean; onChange: OnField }
 
 function Control({ field, value, disabled, onChange }: InputProps) {
   const id = `field-${field.key}`;
@@ -48,19 +51,25 @@ function Control({ field, value, disabled, onChange }: InputProps) {
   }
 }
 
+// Picking an account also fills its name field.
+function AccountControl({ field, value, disabled, onChange }: InputProps) {
+  return <AccountSelect id={`field-${field.key}`} label={field.label} value={String(value)} disabled={disabled} onChange={(uid, name) => onChange(uid, field.fills && name ? { [field.fills]: name } : undefined)} />;
+}
+
 // Poster: the editor's banner; QR: a plain image field.
 const imageKind = (upload: Field['upload']) => (upload === 'qr' ? { noun: 'QR code' } : { banner: true });
 
-function FieldInput({ field, value, readOnly, locked, onChange }: { field: Field; value: string | boolean; readOnly: boolean; locked: boolean; onChange: (v: string | boolean) => void }) {
+function FieldInput({ field, value, readOnly, locked, onChange }: { field: Field; value: string | boolean; readOnly: boolean; locked: boolean; onChange: OnField }) {
   if (field.upload && !readOnly && !locked) {
     return field.upload === 'photos'
       ? <PhotosField id={`field-${field.key}`} label={field.label} hint={field.hint} value={String(value)} onChange={onChange} onUpload={uploadMyPoster} />
       : <PosterField def={{ key: field.key, label: field.label, type: 'image', max: 500 }} value={String(value)} onChange={onChange} onUpload={uploadMyPoster} {...imageKind(field.upload)} />;
   }
+  const Input = field.kind === 'account' ? AccountControl : Control;
   return (
     <div className={`editor-field editor-${field.kind}`}>
       <label htmlFor={`field-${field.key}`}>{field.label}{field.required ? ' *' : ''}</label>
-      <Control field={field} value={value} disabled={readOnly || locked} onChange={onChange} />
+      <Input field={field} value={value} disabled={readOnly || locked} onChange={onChange} />
       {field.hint && <small>{field.hint}</small>}
       {locked && <small>Stored in another format: kept as is (edit in the Firebase console).</small>}
     </div>
@@ -125,19 +134,22 @@ function Todo({ items }: { items: string[] }) {
 
 function EditorForm({ spec, values, others, locked, busy, canDelete, confirmDelete, onChange, onSave, onDelete }: FormProps) {
   const readOnly = Boolean(spec.readOnly);
+  const fieldRow = (f: Field, heading: boolean) => (
+    <Fragment key={f.key}>
+      {heading && f.section && <h3 className="editor-section">{f.section}</h3>}
+      <FieldInput field={f} value={values[f.key]} readOnly={readOnly} locked={locked.includes(f.key)}
+        onChange={(v, also) => onChange({ ...values, [f.key]: v, ...also })} />
+      {f.reuse && !readOnly && !locked.includes(f.key) && (
+        <ReuseSelect id={`reuse-${f.key}`} options={f.reuse(values, others)} disabled={busy} onPick={(v) => onChange({ ...values, [f.key]: v })} />
+      )}
+    </Fragment>
+  );
   return (
-    <form className="editor-form" onSubmit={(e) => { e.preventDefault(); onSave(); }}>
+    <form className={spec.sectionNotes ? 'editor-form is-stepped' : 'editor-form'} onSubmit={(e) => { e.preventDefault(); onSave(); }}>
       <Todo items={spec.todo?.(values) ?? []} />
-      {spec.fields.map((f) => (
-        <Fragment key={f.key}>
-          {f.section && <h3 className="editor-section">{f.section}</h3>}
-          <FieldInput field={f} value={values[f.key]} readOnly={readOnly} locked={locked.includes(f.key)}
-            onChange={(v) => onChange({ ...values, [f.key]: v })} />
-          {f.reuse && !readOnly && !locked.includes(f.key) && (
-            <ReuseSelect id={`reuse-${f.key}`} options={f.reuse(values, others)} disabled={busy} onPick={(v) => onChange({ ...values, [f.key]: v })} />
-          )}
-        </Fragment>
-      ))}
+      {spec.sectionNotes
+        ? <EditorSections spec={spec} values={values} renderField={(f) => fieldRow(f, false)} />
+        : spec.fields.filter((f) => !f.showIf || f.showIf(values)).map((f) => fieldRow(f, true))}
       <div className="editor-actions">
         {!readOnly && <button type="submit" className="btn btn-primary" disabled={busy}>Save</button>}
         {canDelete && <button type="button" className="btn btn-dark" disabled={busy} onClick={onDelete}>{confirmDelete ? 'Confirm delete' : 'Delete'}</button>}

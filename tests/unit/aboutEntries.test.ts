@@ -44,3 +44,29 @@ describe('About MMS entries (mission and history)', () => {
     expect(entryBlocks('/about/mission', docs)[0]?.updated).toBe('Updated Nov 1, 2026');
   });
 });
+
+describe('Entries for the formerly hardcoded pages', () => {
+  it('sends story, members, conservation and volunteer sections to their own pages', () => {
+    const docs = [doc('Founding', { section: 'story', body: 'S' }), doc('Trees', { section: 'conservation', body: 'C' }), doc('Help out', { section: 'volunteer', body: 'V' }), doc('Team MMS', { section: 'members', body: 'M' })];
+    expect(entryBlocks('/about/our-story', docs)).toEqual([{ type: 'text', eyebrow: 'Our Story', title: 'Founding', paragraphs: ['S'] }]);
+    expect(entryBlocks('/community/conservation', docs)).toEqual([{ type: 'text', eyebrow: 'Conservation', title: 'Trees', paragraphs: ['C'] }]);
+    expect(entryBlocks('/community/members', docs)).toEqual([{ type: 'text', eyebrow: 'Members', title: 'Team MMS', paragraphs: ['M'] }]);
+    expect(entryBlocks('/community/volunteer', docs)).toEqual([{ type: 'text', eyebrow: 'Volunteer', title: 'Help out', paragraphs: ['V'] }]);
+  });
+
+  it('lists archive items apart from other media', () => {
+    const docs = [doc('Constitution', { kind: 'archive', url: 'https://x.org/c', details: '1994' }), doc('Recap', { kind: 'video', url: 'https://x.org/v' })];
+    expect(entryBlocks('/media/archives', docs)).toEqual([{ type: 'cards', eyebrow: 'Archives', title: 'From the vault.', items: [{ title: 'Constitution', description: '1994', href: 'https://x.org/c', linkLabel: 'Open' }] }]);
+  });
+
+  it('shows special calendar events as dated cards, oldest first, without removed ones', () => {
+    const docs = [
+      doc('Party', { date: '2026-12-12', kind: 'special', place: 'Manila' }),
+      doc('Anniversary', { date: '2026-03-16', kind: 'special', url: 'javascript:x' }),
+      doc('Gone', { date: '2026-05-01', kind: 'special', removed: '1' }),
+      doc('Climb', { date: '2026-04-01', kind: 'climb' }),
+    ];
+    const [block] = entryBlocks('/activities/special-events', docs);
+    expect(block).toMatchObject({ type: 'cards', items: [{ tag: 'Mar 16', title: 'Anniversary', href: undefined }, { tag: 'Dec 12', title: 'Party', meta: 'Manila' }] });
+  });
+});

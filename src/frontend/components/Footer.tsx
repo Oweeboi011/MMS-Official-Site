@@ -10,7 +10,7 @@ export default function Footer() {
         <div>
           <div className="footer-title">Metropolitan Mountaineering Society</div>
           {motto && <p className="motto">{motto}</p>}
-          <p>A concept prototype for a modern Philippine mountaineering organization.</p>
+          <p>{sitemap[0].intro}</p>
           <div className="footer-contact">
             {contactPhone ? <a href={`tel:${contactPhone.replace(/\s/g, '')}`}>{[contactName, contactPhone].filter(Boolean).join(' · ')}</a> : contactName && <span>{contactName}</span>}
             {membershipEmail && <a href={`mailto:${membershipEmail}`}>{membershipEmail}</a>}
@@ -30,7 +30,7 @@ export default function Footer() {
             </div>
           ))}
         </div>
-        <div className="footer-note">Prototype content and event details are illustrative. Photos via Wikimedia Commons, mountain data via Wikipedia — <Link to="/credits">credits</Link> · <Link to="/privacy">privacy notice</Link> · <Link to="/help">help</Link>.</div>
+        <div className="footer-note">Photos via Wikimedia Commons, mountain data via Wikipedia — <Link to="/credits">credits</Link> · <Link to="/privacy">privacy notice</Link> · <Link to="/help">help</Link>.</div>
       </div>
     </footer>
   );

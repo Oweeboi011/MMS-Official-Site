@@ -3,6 +3,7 @@ import PageHero from '../components/PageHero';
 import RichText from '../components/RichText';
 import { helpTopics, type HelpStep } from '../data/helpGuide';
 import { registrationEnabled } from '../services/firebaseEnv';
+import { ASK_US } from '../data/joinLinks';
 
 function Step({ step }: { step: string | HelpStep }) {
   if (typeof step === 'string') return <li><RichText text={step} /></li>;
@@ -27,7 +28,7 @@ export default function HelpPage() {
                 <ol>{t.steps.map((s) => <Step key={typeof s === 'string' ? s : s.text} step={s} />)}</ol>
               </section>
             ))}
-            <p>Still stuck? <Link to="/#join">Send us a message</Link>. New to climbing? Read the <Link to="/activities/open-climbs/guide">beginner guide</Link>. Privacy: <Link to="/privacy">privacy notice</Link>.</p>
+            <p>Still stuck? <Link to={ASK_US}>Send us a message</Link>. New to climbing? Read the <Link to="/activities/open-climbs/guide">beginner guide</Link>. Privacy: <Link to="/privacy">privacy notice</Link>.</p>
           </div>
         </section>
       </main>

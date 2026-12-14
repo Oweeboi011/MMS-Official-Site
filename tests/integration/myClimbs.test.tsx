@@ -75,7 +75,7 @@ describe('My Climbs (switch on)', () => {
   it('uploads a required document', async () => {
     renderAt('/account/climbs');
     fireEvent.change(await screen.findByLabelText('Upload Medical certificate', {}, { timeout: 5000 }), { target: { files: [receipt] } });
-    await vi.waitFor(() => expect(svc.docs).toEqual([['r1', 'soon', 'u1', 'medical-cert-uploads', 'medicalCertUpload', receipt]]));
+    await vi.waitFor(() => expect(svc.docs[0]?.slice(0, 6)).toEqual(['r1', 'soon', 'u1', 'medical-cert-uploads', 'medicalCertUpload', receipt])); // 7th: progress callback
   });
 
   it('edits details after registering', async () => {

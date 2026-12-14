@@ -1,5 +1,6 @@
 // Going / Interested on calendar activities (eventRsvps, ADR 0013). One doc per person per activity: `${eventId}__${uid}`.
 import type { CalendarEvent } from '../lib/monthGrid';
+import { climbEvents, isTraining, type ScheduleClimb } from './climbs';
 
 export type RsvpStatus = 'going' | 'interested';
 export interface Rsvp { eventId: string; uid: string; status: RsvpStatus }
@@ -30,3 +31,11 @@ export function tallyOf(rsvps: readonly Rsvp[], id: string, myUid: string | null
 
 // Pressing the button you already chose clears it, like Facebook.
 export const nextRsvp = (current: RsvpStatus | null, pressed: RsvpStatus): RsvpStatus | null => (current === pressed ? null : pressed);
+
+// A climb's answer shares its calendar entry's id, so the climb page and the calendar count the same people.
+export function climbRsvpId(c: ScheduleClimb): string | null {
+  const e = climbEvents([c])[0];
+  return e ? eventId(e) : null;
+}
+// "Notify me when registration opens": guests and members on open climbs (training climbs are members-only).
+export const canAskToNotify = (c: ScheduleClimb & { cancelled?: boolean }) => !c.over && !c.cancelled && c.status === 'Open' && !isTraining(c);

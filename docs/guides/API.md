@@ -21,7 +21,7 @@ Firestore database `openclimbs`. Emails only when `EMAILS_ENABLED=true`, and the
 | Group | Functions | Code |
 |-------|-----------|------|
 | Registration triggers | `onRegistrationCreated`, `onRegistrationUpdated`, `onRegistrationDeleted`, `onRegistrationDetailsWritten` | `triggers/registrations.js`, `triggers/memberDetails.js` |
-| Climb + admin triggers | `onClimbUpdated`, `syncAdminClaim`, `syncOfficerPhoto` (`memberDetails.leadershipCard` → public card photo; only the officer who owns a card's photo can clear it), `dropOfficerPhoto` (deleted card → its photo), `onReleaseNoteEmailJobCreated` | `triggers/` |
+| Climb + admin triggers | `onClimbUpdated`, `syncAdminClaim`, `syncPublicPhoto` (runs only when `memberDetails.publicPhoto`, `hasPhoto`, `photoShared` or `photoAt` (new upload) change: public copy on Leadership cards linked to the member that are blank or on their old copy; off → removed; admin uploads never touched), `linkPublicPhoto` (card's `uid` changed → new member's copy, old one dropped), `onReleaseNoteEmailJobCreated` | `triggers/` |
 | Scheduled | `sendReminderNotifications` (payment, paperwork, no-show) · `refreshSiteStats` (daily 03:00 Manila → `siteStats/public`: accounts, distinct climbers, climbs, completed) · `refreshFinanceSummary` (daily 03:15 Manila → `financeSummary/current`: money per climb, no names) | `scheduled/` |
 | Callables (admin) | `ensureAdminClaim`, `refreshFinanceNow` (rebuild `financeSummary` now), `createUser`, `updateUserProfile`, `deleteUserAccount`, release notes ×4, insights ×4 | `callables/` |
 

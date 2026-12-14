@@ -3,9 +3,10 @@ import type { Doc } from '../lib/firestoreRest';
 import { surveyState } from '../lib/survey';
 import {
   contactName, contactPhone, membershipEmail, motto, photoAlbumsUrl, previewNotice, socials,
-  heroMeta, joinSteps, journey, stats, tickerItems,
+  guestSteps, heroMeta, joinSteps, journey, stats, tickerItems,
   type Announcement, type Faq, type JourneyStep, type NavLink, type Officer, type Photo, type Stat, type Survey, type Video,
 } from './content';
+import { defaultHeadings, headingsOf, type Headings } from './headings';
 import type { ProgramPageData } from './pages';
 import type { ContentBlock } from './subpages';
 
@@ -41,12 +42,12 @@ export function toSurveys(docs: Doc[], now: Date): Survey[] {
 interface OfficerDoc extends Officer { body: string; current: boolean; term: string; order: number }
 
 function toOfficer(d: Doc): OfficerDoc {
-  return { body: str(d.body), role: str(d.role), name: str(d.name), current: d.current === true, term: str(d.term), order: Number(d.order) || 0, photo: str(d.photo), batch: str(d.batch) };
+  return { body: str(d.body), role: str(d.role), name: str(d.name), current: d.current === true, term: str(d.term), order: Number(d.order) || 0, photo: str(d.photo), batch: str(d.batch), uid: str(d.uid) };
 }
 
 const byOrder = (a: OfficerDoc, b: OfficerDoc) => a.order - b.order;
-// Photo and batch only when officers entered them.
-const roleAndName = ({ role, name, photo, batch }: OfficerDoc): Officer => ({ role, name, ...(photo && { photo }), ...(batch && { batch }) });
+// Photo, batch and account only when entered.
+const roleAndName = ({ role, name, photo, batch, uid }: OfficerDoc): Officer => ({ role, name, ...(photo && { photo }), ...(batch && { batch }), ...(uid && { uid }) });
 
 function currentOf(docs: Doc[], body: string): Officer[] {
   return docs.map(toOfficer).filter((o) => o.current && o.body === body).sort(byOrder).map(roleAndName);
@@ -99,12 +100,14 @@ export interface SiteSettings {
   heroMeta: Stat[];
   tickerItems: string[];
   joinSteps: JourneyStep[];
+  guestSteps: JourneyStep[];
   journey: JourneyStep[];
+  headings: Headings; // home blocks and section pages; defaults for anything not overridden
 }
 
 // While Firestore answers: show nothing rather than sample contacts someone might use.
-export const pendingSettings: SiteSettings = { previewNotice: '', motto: '', membershipEmail: '', contactName: '', contactPhone: '', photoAlbumsUrl: '', socials: [], stats: [], heroMeta: [], tickerItems: [], joinSteps: [], journey: [] };
-export const sampleSettings: SiteSettings = { previewNotice, motto, membershipEmail, contactName, contactPhone, photoAlbumsUrl, socials, stats, heroMeta, tickerItems, joinSteps, journey };
+export const pendingSettings: SiteSettings = { previewNotice: '', motto: '', membershipEmail: '', contactName: '', contactPhone: '', photoAlbumsUrl: '', socials: [], stats: [], heroMeta: [], tickerItems: [], joinSteps: [], guestSteps: [], journey: [], headings: defaultHeadings };
+export const sampleSettings: SiteSettings = { previewNotice, motto, membershipEmail, contactName, contactPhone, photoAlbumsUrl, socials, stats, heroMeta, tickerItems, joinSteps, guestSteps, journey, headings: defaultHeadings };
 
 const socialLabels: Record<string, string> = { facebook: 'Facebook', instagram: 'Instagram', youtube: 'YouTube', tiktok: 'TikTok' };
 
@@ -137,7 +140,9 @@ export function toSettings(d: Doc): SiteSettings {
     heroMeta: statsOf(d.heroMeta, heroMeta),
     tickerItems: phrasesOf(d.tickerItems, tickerItems),
     joinSteps: stepsOf(d.joinSteps, joinSteps),
+    guestSteps: stepsOf(d.guestSteps, guestSteps),
     journey: stepsOf(d.journey, journey),
+    headings: headingsOf(d.headings),
   };
 }
 

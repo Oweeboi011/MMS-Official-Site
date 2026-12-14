@@ -1,3 +1,4 @@
+import Avatar from './Avatar';
 import { useCallback, useEffect, useState } from 'react';
 import { rightsFor } from '../data/contentRights';
 import type { Account } from '../services/auth';
@@ -29,7 +30,7 @@ function Roster({ account, eventId, version }: { account: Account; eventId: stri
       {list && list.length > 0 && (
         <ol className="participant-list">
           {list.map((p) => (
-            <li key={p.id}>{p.name}{!p.uid && <span className="climb-muted"> · added by organizers</span>}
+            <li key={p.id}><Avatar uid={p.uid} name={p.name} photo={Boolean(p.uid)} /> {p.name}{!p.uid && <span className="climb-muted"> · added by organizers</span>}
               {(editor || p.uid === account.uid) && <button type="button" className="link-button" aria-label={`Remove ${p.name}`} onClick={() => run(removeParticipant(p))}>Remove</button>}
             </li>
           ))}

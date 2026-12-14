@@ -1,8 +1,8 @@
+import PersonFace from './PersonFace';
 import { Link } from 'react-router-dom';
 import { Suspense, lazy, useState } from 'react';
 import ActivityCalendar from './ActivityCalendar';
 import GlossaryText from './GlossaryText';
-import { imageSrc } from '../lib/asset';
 import type { ContentBlock } from '../data/subpages';
 import type { CalendarEvent } from '../lib/monthGrid';
 import { useCalendarEvents } from '../services/useSiteData';
@@ -136,7 +136,7 @@ function Block({ block }: { block: ContentBlock }) {
         <div className="officers people">
           {block.items.map((p) => (
             <div className="officer" key={p.role + p.name}>
-              {p.photo && <img className="officer-photo" src={imageSrc(p.photo)} alt="" loading="lazy" />}
+              <PersonFace photo={p.photo} uid={p.uid} name={p.name} />
               <span>{p.role}</span>
               <strong>{p.name}</strong>
               {p.batch && <small>Batch {p.batch}</small>}

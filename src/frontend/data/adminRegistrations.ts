@@ -2,6 +2,7 @@
 import { csvRows } from '../lib/csv';
 import type { Doc } from '../lib/firestoreRest';
 import { toMyClimb, type MyClimb } from './myClimbs';
+import type { FeeContext } from './feeEngine';
 
 export type EntryStatus = 'submitted' | 'verified' | 'rejected';
 interface PaymentEntry { amount: number; proofs: { url: string; fileName: string }[]; status: EntryStatus; note: string; submittedAt: unknown; raw: Doc }
@@ -33,8 +34,8 @@ function entriesOf(d: Doc): PaymentEntry[] {
   });
 }
 
-export function toAdminReg(id: string, d: Doc): AdminReg {
-  return { ...toMyClimb(id, d), name: str(d.name), email: str(d.email), mobile: str(d.mobile), memberType: str(d.memberType) === 'member' ? 'Member' : 'Guest', notes: str(d.adminNotes), payments: entriesOf(d), raw: d };
+export function toAdminReg(id: string, d: Doc, ctx?: FeeContext): AdminReg {
+  return { ...toMyClimb(id, d, ctx), name: str(d.name), email: str(d.email), mobile: str(d.mobile), memberType: str(d.memberType) === 'member' ? 'Member' : 'Guest', notes: str(d.adminNotes), payments: entriesOf(d), raw: d };
 }
 
 export function derivePaymentStatus(entries: { status: EntryStatus }[]): string {

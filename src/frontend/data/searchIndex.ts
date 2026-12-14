@@ -1,6 +1,6 @@
 // Search index built from site data: subpages (+ blocks, program pages, page-body content), sections, surveys.
 import type { SearchDoc } from '../lib/search';
-import { announcements, faqs, gallery, joinSteps, journey, mountains, officers, openClimbs, surveys, videos } from './content';
+import { announcements, faqs, gallery, guestSteps, joinSteps, journey, officers, openClimbs, surveys, videos } from './content';
 import { glossary } from './glossary';
 import type { ProgramPageData } from './pages';
 import { programPages } from './programPages';
@@ -39,12 +39,11 @@ const extra: Record<string, string[]> = {
   '/about/our-story': officers.flatMap((o) => [o.role, o.name]),
   '/about/mission': steps(journey),
   '/about/glossary': glossary.flatMap((g) => [g.term, g.name, g.about]),
-  '/explore/mountains': mountains.flatMap((m) => [m.name, m.region, m.description]),
   '/activities/upcoming': openClimbs.flatMap((c) => [c.title, c.location, c.dates, c.difficulty, c.type]),
   '/media/news': announcements.flatMap((a) => [a.category, a.title, a.summary]),
   '/media/photos': gallery.map((p) => p.alt),
   '/media/videos': videos.flatMap((v) => [v.title, v.place]),
-  '/membership/join': [...steps(joinSteps), ...faqs.flatMap((f) => [f.q, f.a])],
+  '/membership/join': [...steps(guestSteps), ...steps(joinSteps), ...faqs.flatMap((f) => [f.q, f.a])],
 };
 
 const join = (parts: (string | undefined)[]) => parts.filter(Boolean).join(' · ');
@@ -56,16 +55,20 @@ const standalone: SearchDoc[] = [
   { path: '/surveys', title: 'Surveys', section: 'Media', text: join(surveys.flatMap((v) => [v.title, v.description])) },
 ];
 
-const subpages: SearchDoc[] = sitemap.flatMap((section) =>
-  section.pages.map((page) => {
-    const path = subpagePath(section, page);
-    return {
-      path,
-      title: page.label,
-      section: section.label,
-      text: join([page.summary, ...(subpageContent[path] ?? []).flatMap(blockText), ...(programs.get(path) ?? []), ...(extra[path] ?? [])]),
-    };
-  }),
-);
+type BlocksOf = (path: string, sample: ContentBlock[] | undefined) => ContentBlock[] | undefined;
 
-export const searchIndex: SearchDoc[] = [...subpages, ...sections, ...standalone];
+// blocksOf swaps in published entries, so search finds what the page shows, not the sample it replaced.
+export function buildSearchIndex(blocksOf: BlocksOf = (_, sample) => sample): SearchDoc[] {
+  const subpages: SearchDoc[] = sitemap.flatMap((section) =>
+    section.pages.map((page) => {
+      const path = subpagePath(section, page);
+      return {
+        path,
+        title: page.label,
+        section: section.label,
+        text: join([page.summary, ...(blocksOf(path, subpageContent[path]) ?? []).flatMap(blockText), ...(programs.get(path) ?? []), ...(extra[path] ?? [])]),
+      };
+    }),
+  );
+  return [...subpages, ...sections, ...standalone];
+}

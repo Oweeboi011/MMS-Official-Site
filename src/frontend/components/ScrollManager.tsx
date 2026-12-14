@@ -10,7 +10,16 @@ export default function ScrollManager() {
   useEffect(() => {
     if (keepScroll) return;
     if (hash) {
-      requestAnimationFrame(() => document.getElementById(hash.slice(1))?.scrollIntoView?.());
+      // Lazy sections (e.g. the inquiry form) may mount a moment later: retry for about a second.
+      let tries = 0;
+      let frame = 0;
+      const find = () => {
+        const el = document.getElementById(hash.slice(1));
+        if (el) el.scrollIntoView?.();
+        else if (tries++ < 60) frame = requestAnimationFrame(find);
+      };
+      frame = requestAnimationFrame(find);
+      return () => cancelAnimationFrame(frame);
     } else {
       window.scrollTo(0, 0);
     }

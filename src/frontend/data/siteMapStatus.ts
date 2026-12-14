@@ -1,3 +1,4 @@
+import { programSlug } from './pages';
 import { programPages } from './programPages';
 import { sitemap, subpagePath } from './sitemap';
 
@@ -28,7 +29,12 @@ const has = (f: PageFacts, collection: string) => (f.counts[collection] ?? 0) > 
 const hasSocial = (f: PageFacts) => Object.keys(f.settings).some((k) => k.startsWith('socials.') && f.settings[k]);
 
 // Pages whose content comes from admin-edited data, by path; every other page is sample copy.
+const programRule = (path: string): Rule => (f) => needs(has(f, `program:${programSlug(path)}`), sample('Program text not entered in /admin Program pages: sample shown.', EDIT));
+
 const RULES: Record<string, Rule> = {
+  ...Object.fromEntries(programPages.map((p) => [p.path, programRule(p.path)])),
+  '/explore/mountains': (f) => needs(has(f, 'mountains'), sample('Mountain list not loaded: the built-in fallback is shown.', '/admin')),
+  '/membership/login': live,
   '/activities/sportfest': (f) => needs(has(f, 'sportfestGames'), partial('No games entered yet. The scoreboard is for signed-in members only.', '/admin/sportfest')),
   '/explore/climb-log': (f) => needs(f.openClimbs > 0, sample('No climbs published: the sample log is shown.', '/admin')),
   '/activities/calendar': (f) => needs(has(f, 'entries:calendar'), sample('No calendar entries published: the sample calendar is shown.', SUBMIT)),
@@ -36,6 +42,12 @@ const RULES: Record<string, Rule> = {
   '/media/publications': (f) => needs(has(f, 'entries:media'), sample('No publications published yet.', SUBMIT)),
   '/membership/benefits': (f) => needs(has(f, 'entries:membership'), sample('No membership entries published: sample benefits and fees are shown.', SUBMIT)),
   '/about/mission': (f) => needs(has(f, 'entries:about'), sample('No mission text published: the sample mission is shown.', SUBMIT)),
+  '/about/our-story': (f) => needs(has(f, 'entries:about'), sample('No story text published: the sample story is shown.', SUBMIT)),
+  '/community/members': (f) => needs(has(f, 'entries:about'), sample('No members text published: sample figures and names are shown.', SUBMIT)),
+  '/community/conservation': (f) => needs(has(f, 'entries:about'), sample('No conservation text published: sample programs and figures are shown.', SUBMIT)),
+  '/community/volunteer': (f) => needs(has(f, 'entries:about'), sample('No volunteer text published: sample roles are shown.', SUBMIT)),
+  '/activities/special-events': (f) => needs(has(f, 'entries:calendar'), sample('No special events published: sample traditions are shown.', SUBMIT)),
+  '/media/archives': (f) => needs(has(f, 'entries:media'), sample('No archive items published: the sample list is shown.', SUBMIT)),
   '/about/history': (f) => needs(has(f, 'entries:about'), sample('No history text published: the sample history is shown.', SUBMIT)),
   '/explore/trails': (f) => needs(has(f, 'entries:trails'), sample('No trails published: sample itineraries are shown.', SUBMIT)),
   '/explore/destinations': (f) => needs(has(f, 'entries:destinations'), sample('No destinations published: sample regions are shown.', SUBMIT)),
