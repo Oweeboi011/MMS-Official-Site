@@ -6,7 +6,7 @@ export default function AnnouncementsPage() {
   return (
     <>
       <PageHero
-        eyebrow="Club news"
+        eyebrow="Organization news"
         title="Announcements"
         intro="Updates on climbs, training, outreach, and SART. Check here before every climb."
         image="/images/page-announcements.webp"

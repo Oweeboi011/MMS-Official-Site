@@ -4,7 +4,7 @@ import { listColumns, toForm, validate } from '../../src/frontend/data/siteSchem
 const doc = { name: 'Tent 4p', total: 3, holders: [{ name: 'Ana', qty: '2' }] };
 const form = (holders: unknown[], total = '3') => ({ ...toForm(gearSpec, doc), total, holders: JSON.stringify(holders) });
 
-describe('club gear', () => {
+describe('MMS gear', () => {
   it('is for officers only', () => {
     expect(canSeeGear({ role: 'member', groups: ['tcom'] })).toBe(true);
     expect(canSeeGear({ role: 'member', groups: [] })).toBe(false);

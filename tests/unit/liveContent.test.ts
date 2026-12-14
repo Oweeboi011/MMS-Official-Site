@@ -48,8 +48,8 @@ describe('Firestore REST decoding', () => {
 describe('live content mapping', () => {
   it('dates announcements in Manila time', () => {
     // 16:30 UTC on Nov 8 is already Nov 9 in Manila.
-    const a = toAnnouncement({ title: 'T', summary: 'S', category: 'Club', publishedAt: new Date('2026-11-08T16:30:00Z') });
-    expect(a).toEqual({ date: 'Nov 9, 2026', category: 'Club', title: 'T', summary: 'S' });
+    const a = toAnnouncement({ title: 'T', summary: 'S', category: 'Organization', publishedAt: new Date('2026-11-08T16:30:00Z') });
+    expect(a).toEqual({ date: 'Nov 9, 2026', category: 'Organization', title: 'T', summary: 'S' });
   });
 
   it('defaults a survey without a form to "coming soon" and lists open ones first', () => {

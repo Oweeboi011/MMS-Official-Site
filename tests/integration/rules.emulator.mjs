@@ -208,8 +208,8 @@ console.log("Firestore: site content (announcements, officers, surveys, settings
 await seed();
 await env.withSecurityRulesDisabled(async (c) => {
   const db = c.firestore();
-  await db.doc("announcements/pub").set({ title: "T", summary: "S", category: "Club", publishedAt: ts, published: true });
-  await db.doc("announcements/draft").set({ title: "T", summary: "S", category: "Club", publishedAt: ts, published: false });
+  await db.doc("announcements/pub").set({ title: "T", summary: "S", category: "Organization", publishedAt: ts, published: true });
+  await db.doc("announcements/draft").set({ title: "T", summary: "S", category: "Organization", publishedAt: ts, published: false });
   await db.doc("siteStats/public").set({ accounts: 1, climbers: 0, climbs: 0, climbsCompleted: 0 });
   await db.doc("mountains/apo").set({ name: "Mt. Apo", elevationM: 2954, rank: 1, provinces: "Davao del Sur" });
 });
@@ -224,7 +224,7 @@ await no("member cannot create an announcement", () => m1().collection("announce
 await no("reject unknown category", () => admin().collection("announcements").add({ ...ann, category: "Party" }));
 await no("reject extra field", () => admin().collection("announcements").add({ ...ann, html: "<b>x</b>" }));
 await no("reject oversized summary", () => admin().collection("announcements").add({ ...ann, summary: "x".repeat(2001) }));
-await no("reject missing publishedAt", () => admin().collection("announcements").add({ title: "T", summary: "S", category: "Club", published: true }));
+await no("reject missing publishedAt", () => admin().collection("announcements").add({ title: "T", summary: "S", category: "Organization", published: true }));
 const officer = { body: "execom", role: "President", name: "Juan Cruz", order: 1, current: true };
 await ok("guest reads officers", () => anon().collection("officers").get());
 await ok("admin adds an officer with term", () => admin().collection("officers").add({ ...officer, term: "2026-2027" }));
@@ -520,7 +520,7 @@ await no("guest account cannot read the finance summary", () => m2().doc("financ
 await no("visitor cannot read the finance summary", () => anon().doc("financeSummary/current").get());
 await no("admin cannot forge the finance summary", () => admin().doc("financeSummary/current").set({ totals: { net: 1 } }));
 
-console.log("Firestore: club gear (officers)");
+console.log("Firestore: MMS gear (officers)");
 const gear = (extra = {}) => ({ name: "Tent 4p", total: 3, holders: [{ name: "Ana", qty: "2", note: "" }], notes: "", updatedAt: FV.serverTimestamp(), ...extra });
 for (const who of ["tcom1", "exec1", "bot1"]) await ok(`${who} adds gear`, () => as(who).collection("gear").add(gear()));
 await ok("officer reads gear", () => as("bot1").collection("gear").get());

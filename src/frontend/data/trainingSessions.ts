@@ -16,7 +16,7 @@ const GAP_DAYS = 120; // a longer break between sessions starts a new season (ba
 const daysBetween = (a: string, b: string) => (Date.parse(b) - Date.parse(a)) / 86_400_000;
 
 // The season (batch) holding the next session, else the last one: sessions with no break over GAP_DAYS, plus the
-// club's Organization events in between (anniversary, sportsfest...). It can run across a new year.
+// MMS's own Organization events in between (anniversary, sportsfest...). It can run across a new year.
 export function seasonSessions(events: CalendarEvent[], course: string, today: string): CalendarEvent[] {
   const all = events.filter((e) => live(e, course)).sort(byDate);
   const seasons: CalendarEvent[][] = [];
@@ -28,8 +28,8 @@ export function seasonSessions(events: CalendarEvent[], course: string, today: s
   const season = seasons.find((s) => (s.at(-1)!.end ?? s.at(-1)!.start) >= today) ?? seasons.at(-1) ?? [];
   if (!season.length) return [];
   const [from, to] = [season[0].start, season.at(-1)!.end ?? season.at(-1)!.start];
-  const club = events.filter((e) => e.kind === 'Organization' && !e.removed && !e.course && e.start >= from && e.start <= to);
-  return [...season, ...club].sort(byDate);
+  const own = events.filter((e) => e.kind === 'Organization' && !e.removed && !e.course && e.start >= from && e.start <= to);
+  return [...season, ...own].sort(byDate);
 }
 
 const when = (e: CalendarEvent) => `${dateLabel(e.start, e.end)}, ${e.start.slice(0, 4)}`;

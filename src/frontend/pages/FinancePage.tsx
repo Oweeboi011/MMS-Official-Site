@@ -71,12 +71,12 @@ function Report({ admin }: { admin: boolean }) {
           </tr>
         ))}
       </DataTable>
-      <p className="climb-muted">Net = collected − refunds − expenses. Donations are cash pledged to a climb’s outreach drive: they belong to its beneficiary, not the club; any sent with fees are also in Expected.</p>
+      <p className="climb-muted">Net = collected − refunds − expenses. Donations are cash pledged to a climb’s outreach drive: they belong to its beneficiary, not the organization; any sent with fees are also in Expected.</p>
     </>
   );
 }
 
-// BOT, ExeCom and TCom watch club money here; the per-person detail stays with admins (/admin/treasurer).
+// BOT, ExeCom and TCom watch organization money here; the per-person detail stays with admins (/admin/treasurer).
 export default function FinancePage() {
   return (
     <>

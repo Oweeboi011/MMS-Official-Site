@@ -1,4 +1,4 @@
-// Members directory, beyond climbs (owner ask 2026-12-05): committees, club posts, experience, training attended,
+// Members directory, beyond climbs (owner ask 2026-12-05): committees, organization posts, experience, training attended,
 // and talks given. Plain data: the page loads each source, this joins them per account.
 import type { CalendarEvent } from '../lib/monthGrid';
 import { dateLabel } from './entryBlocks';

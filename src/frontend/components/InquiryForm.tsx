@@ -7,7 +7,7 @@ import AccountNudge from './AccountNudge';
 
 const BACK = '/membership/join#inquiry';
 
-// L2: ask the club about membership; officers read it in Admin. An account comes first (owner 2026-12-09), so the
+// L2: ask the organization about membership; officers read it in Admin. An account comes first (owner 2026-12-09), so the
 // message is tied to someone officers can find; name and email start from the account. Hidden where writes are off.
 export default function InquiryForm() {
   const account = useAccount();

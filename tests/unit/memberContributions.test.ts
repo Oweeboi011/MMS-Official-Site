@@ -20,7 +20,7 @@ describe('member contributions and leaderboards', () => {
     posts: [{ name: ' ana  CRUZ ', role: 'President', body: 'execom', term: '', current: true }, { name: 'Ana Cruz', role: 'Trustee', body: 'bot', term: '2020–2022', current: false }],
   });
 
-  it('joins club posts by name, experience, training attended, and talks', () => {
+  it('joins organization posts by name, experience, training attended, and talks', () => {
     expect(more.get('ana')).toMatchObject({ posts: ['ExeCom President (current)', 'BOT Trustee, 2020–2022'], experience: 'Experienced', trained: [] });
     expect(more.get('ana')?.speaker).toEqual([expect.objectContaining({ title: 'BMC Proper', note: 'Knots', to: expect.stringMatching(/^\/events\//) })]);
     expect(more.get('ben')).toMatchObject({ posts: [], experience: '—', speaker: [] });

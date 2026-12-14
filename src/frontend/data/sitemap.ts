@@ -62,7 +62,7 @@ export const sitemap: SiteSection[] = [
     accent: 'var(--green)',
     pages: [
       { slug: 'upcoming', label: 'Upcoming Climbs/Hikes', summary: 'The next climbs and hikes on the schedule.' },
-      { slug: 'calendar', label: 'Calendar of Activities', summary: 'The full-year view of climbs, trainings, and club events.' },
+      { slug: 'calendar', label: 'Calendar of Activities', summary: 'The full-year view of climbs, trainings, and organization events.' },
       { slug: 'open-climbs', label: 'Open Climbs/Hikes', summary: 'Climbs open to members and guests alike. No membership needed.' },
       { slug: 'sportfest', label: 'Sportfest Scoreboard', summary: 'Tribe standings and game results for Sportfest and Beachineering. Members only.' },
       { slug: 'special-events', label: 'Special Events', summary: 'Anniversary climbs, expeditions abroad, and signature events.' },
@@ -110,7 +110,7 @@ export const sitemap: SiteSection[] = [
     image: '/images/section-media.webp',
     accent: 'var(--red)',
     pages: [
-      { slug: 'news', label: 'News', summary: 'Club announcements and updates on climbs, training, and outreach.' },
+      { slug: 'news', label: 'News', summary: 'Organization announcements and updates on climbs, training, and outreach.' },
       { slug: 'stories', label: 'Stories and Testimonials', summary: 'Climb stories and testimonials from members and guests.' },
       { slug: 'photos', label: 'Photos', summary: 'Moments from our climbs, trainings, and outreach.' },
       { slug: 'videos', label: 'Videos', summary: 'Climb videos, highlights, and event recordings.' },

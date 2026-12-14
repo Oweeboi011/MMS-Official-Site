@@ -35,7 +35,7 @@ export function summarizeFinance(climbs, regs, expenses) {
     if (LIVE.has(r.status)) {
       x.people += 1;
       x.expected += getExpectedTotal(r, climbs.get(r.climbId));
-      x.donations += Number(r.donation?.cashPledge) || 0; // for the drive's beneficiary, not club money
+      x.donations += Number(r.donation?.cashPledge) || 0; // for the drive's beneficiary, not the organization's money
     }
     x.verified += paid(r, "verified");
     x.inReview += paid(r, "submitted");
