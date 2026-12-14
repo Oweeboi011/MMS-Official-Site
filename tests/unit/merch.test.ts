@@ -28,6 +28,13 @@ describe('merch (ADR 0017)', () => {
     expect(toOrder('o', d).payTo).toEqual({ name: 'MMS', number: '0917', qrUrl: '' });
   });
 
+  it('copies the MMS QR onto the order when the item has no GCash of its own', () => {
+    const mms = { name: 'MMS', number: '', qrUrl: 'https://x/mms-qr.png' };
+    const own = toMerch('m4', { title: 'Cap', price: 100, gcashNumber: '0918' });
+    expect(orderDoc(toMerch('m5', { title: 'Cap', price: 100 }), { uid: 'u', email: 'a@b.c', name: 'Ana', mobile: '' }, [{ size: '', qty: 1 }], 'now', mms).payTo).toEqual(mms);
+    expect(orderDoc(own, { uid: 'u', email: 'a@b.c', name: 'Ana', mobile: '' }, [{ size: '', qty: 1 }], 'now', mms).payTo).toEqual(own.payTo);
+  });
+
   it('checks the order and builds the doc with only picked sizes', () => {
     expect(orderProblem(item, [{ size: 'M', qty: 0 }])).toMatch(/at least one/);
     expect(orderProblem(item, [{ size: 'XXL', qty: 1 }])).toMatch(/size/);

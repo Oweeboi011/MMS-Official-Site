@@ -260,6 +260,9 @@ await no("reject javascript: social link", () => admin().doc("siteSettings/site"
 await no("reject unknown social", () => admin().doc("siteSettings/site").set({ socials: { myspace: "https://x.com" } }));
 await ok("admin writes headings", () => admin().doc("siteSettings/site").set({ headings: [{ block: "FAQ block", title: "Ask us." }] }));
 await ok("admin writes 80 heading rows", () => admin().doc("siteSettings/site").set({ headings: Array.from({ length: 80 }, () => ({ block: "x" })) }));
+await ok("admin sets the MMS payment QR", () => admin().doc("siteSettings/site").set({ gcashName: "MMS", gcashNumber: "0917", gcashQrUrl: "https://firebasestorage.googleapis.com/qr.png" }));
+await no("reject a non-https MMS QR", () => admin().doc("siteSettings/site").set({ gcashQrUrl: "javascript:alert(1)" }));
+await no("member can't change the MMS QR", () => as("m1").doc("siteSettings/site").set({ gcashQrUrl: "https://evil.example/qr.png" }));
 await ok("admin writes guest steps", () => admin().doc("siteSettings/site").set({ guestSteps: [{ tag: "01", title: "Create a free account" }] }));
 await no("reject over 80 heading rows", () => admin().doc("siteSettings/site").set({ headings: Array.from({ length: 81 }, () => ({ block: "x" })) }));
 await no("reject ticker as text", () => admin().doc("siteSettings/site").set({ tickerItems: "Climb" }));

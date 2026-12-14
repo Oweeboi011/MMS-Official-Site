@@ -7,6 +7,7 @@ import {
   type Announcement, type Faq, type JourneyStep, type NavLink, type Officer, type Photo, type Stat, type Survey, type Video,
 } from './content';
 import { defaultHeadings, headingsOf, type Headings } from './headings';
+import { payToOf, type PayTo } from './payTo';
 import type { ProgramPageData } from './pages';
 import type { ContentBlock } from './subpages';
 
@@ -104,11 +105,12 @@ export interface SiteSettings {
   guestSteps: JourneyStep[];
   journey: JourneyStep[];
   headings: Headings; // home blocks and section pages; defaults for anything not overridden
+  payTo: PayTo | null; // the MMS GCash / QR Ph for every payment (ADR 0019); never a sample
 }
 
 // While Firestore answers: show nothing rather than sample contacts someone might use.
-export const pendingSettings: SiteSettings = { previewNotice: '', motto: '', membershipEmail: '', contactName: '', contactPhone: '', photoAlbumsUrl: '', socials: [], stats: [], heroMeta: [], tickerItems: [], joinSteps: [], guestSteps: [], journey: [], headings: defaultHeadings };
-export const sampleSettings: SiteSettings = { previewNotice, motto, membershipEmail, contactName, contactPhone, photoAlbumsUrl, socials, stats, heroMeta, tickerItems, joinSteps, guestSteps, journey, headings: defaultHeadings };
+export const pendingSettings: SiteSettings = { previewNotice: '', motto: '', membershipEmail: '', contactName: '', contactPhone: '', photoAlbumsUrl: '', socials: [], stats: [], heroMeta: [], tickerItems: [], joinSteps: [], guestSteps: [], journey: [], headings: defaultHeadings, payTo: null };
+export const sampleSettings: SiteSettings = { previewNotice, motto, membershipEmail, contactName, contactPhone, photoAlbumsUrl, socials, stats, heroMeta, tickerItems, joinSteps, guestSteps, journey, headings: defaultHeadings, payTo: null };
 
 const socialLabels: Record<string, string> = { facebook: 'Facebook', instagram: 'Instagram', youtube: 'YouTube', tiktok: 'TikTok' };
 
@@ -144,6 +146,7 @@ export function toSettings(d: Doc): SiteSettings {
     guestSteps: stepsOf(d.guestSteps, guestSteps),
     journey: stepsOf(d.journey, journey),
     headings: headingsOf(d.headings),
+    payTo: payToOf(d),
   };
 }
 

@@ -8,6 +8,7 @@ import type { Stat } from './content';
 import { feeItemsFromDoc } from './feeModel';
 import type { FeeItem } from './registration';
 import { driveOf, type Drive } from './donations';
+import { payToOf, type PayTo } from './payTo';
 import { REQUIRED_DOCS, type DocType } from './requiredDocs';
 
 const https = (v: unknown) => (typeof v === 'string' && v.startsWith('https://') ? v : '');
@@ -19,11 +20,6 @@ function noticesOf(v: unknown) {
     .filter((n) => str(n.message))
     .sort((a, b) => Number(b.pinned === true) - Number(a.pinned === true) || (Number(b.createdAt) || 0) - (Number(a.createdAt) || 0))
     .map((n) => ({ message: str(n.message), pinned: n.pinned === true, date: noticeDay(n.createdAt) }));
-}
-
-function payToOf(d: Doc) {
-  const payTo = { name: str(d.gcashName), number: str(d.gcashNumber), qrUrl: https(d.gcashQrUrl) };
-  return payTo.name || payTo.number || payTo.qrUrl ? payTo : null;
 }
 
 const str = (v: unknown) => (typeof v === 'string' ? v : '');
@@ -52,7 +48,7 @@ export interface ClimbDetail extends ScheduleClimb {
   itinerary: ItineraryDay[];
   fees: string[][]; // Fee, Amount, Who pays (table rows)
   feeItems: FeeItem[]; // raw, for registration
-  payTo: { name: string; number: string; qrUrl: string } | null; // GCash / QR Ph details (ADR 0007)
+  payTo: PayTo | null; // the climb's own GCash; blank → the MMS QR (ADR 0019)
   drive: Drive | null; // outreach donation drive
   notices: { message: string; pinned: boolean; date: string }[]; // per-climb announcements, pinned first
   requiredDocs: (DocType & { sampleUrl: string })[];
