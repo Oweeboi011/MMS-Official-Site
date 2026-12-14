@@ -30,6 +30,13 @@ describe('sign-in and admin pages', () => {
     expect(screen.getByLabelText('Email')).toBeInTheDocument();
   });
 
+  it('signed in: sign-in page goes home', async () => {
+    state = { status: 'signedIn', account: { uid: 'm1', email: 'm@x.com', role: 'member', emailVerified: true } };
+    renderAt('/account/sign-in');
+    expect(await screen.findByRole('heading', { level: 1 })).not.toHaveTextContent('Sign in');
+    expect(screen.queryByLabelText('Email')).toBeNull();
+  });
+
   it('admin page asks a signed-out visitor to sign in', async () => {
     state = { status: 'signedOut' };
     renderAt('/admin');
