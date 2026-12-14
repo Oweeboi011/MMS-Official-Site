@@ -8,10 +8,9 @@ const msg = (id: string, uid: string, at: number, extra: Partial<Message> = {}):
 const T = Date.UTC(2026, 11, 1, 2, 0); // 10:00 Manila
 
 describe('chat rooms', () => {
-  it('gives committee members their committee rooms, and admins all three', () => {
-    expect(committeeRooms({ uid: 'u', role: 'member', groups: ['tcom'] }).map((r) => r.id)).toEqual(['tcom']);
-    expect(committeeRooms({ uid: 'u', role: 'admin', groups: [] }).map((r) => r.name)).toEqual(['BOT', 'ExeCom', 'TCom']);
-    expect(committeeRooms({ uid: 'u', role: 'member', groups: [] })).toEqual([]);
+  it('gives committee rooms only to that committee, admins included', () => {
+    expect(committeeRooms({ groups: ['tcom'] }).map((r) => r.id)).toEqual(['tcom']);
+    expect(committeeRooms({ groups: [] })).toEqual([]); // admins too: no committee, no committee room
   });
   it('previews the last message with who said it', () => {
     const room = { id: 'g', name: 'Pulag team', kind: 'group' as const, memberUids: [] };

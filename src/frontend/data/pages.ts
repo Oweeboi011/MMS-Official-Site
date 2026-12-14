@@ -173,7 +173,7 @@ export const sartPage: ProgramPageData = {
       variant: 'cards',
       items: [
         { title: 'Emergency response', description: 'Responds to incidents on MMS climbs and supports search and rescue operations.' },
-        { title: 'Climb safety', description: 'Reviews routes, weather, and risk plans for club climbs.' },
+        { title: 'Climb safety', description: 'Reviews routes, weather, and risk plans for organization climbs.' },
         { title: 'Training', description: 'Runs first aid, rope work, and rescue drills for members.' },
         { title: 'Coordination', description: 'Works with local guides, LGUs, and rescue units on the ground.' },
       ],

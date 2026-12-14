@@ -1,4 +1,4 @@
-// Group chat (ADR 0014): committee rooms (bot, execom, tcom) plus groups an admin makes. Limits mirror firestore.rules.
+// Group chat (ADR 0014, 0018): committee rooms (bot, execom, tcom) plus groups an admin makes; each only for its people. Limits mirror firestore.rules.
 import { GROUPS } from './contentRights';
 
 export const MAX_TEXT = 2000;
@@ -11,11 +11,11 @@ export interface Message {
   id: string; uid: string; name: string; text: string; at: number; changed: number; edited: boolean; removed: boolean;
   reactions: Record<string, string>; // uid → emoji, one per person, like Messenger
 }
-interface Person { uid: string; role: string; groups: string[] }
+interface Person { groups: string[] }
 
 // Committee rooms need no document: their id is the group key, and the rules check the group.
 export const committeeRooms = (p: Person): Room[] =>
-  GROUPS.filter(([key]) => p.role === 'admin' || p.groups.includes(key)).map(([key, label]) => ({ id: key, name: label, kind: 'committee', memberUids: [] }));
+  GROUPS.filter(([key]) => p.groups.includes(key)).map(([key, label]) => ({ id: key, name: label, kind: 'committee', memberUids: [] }));
 
 export function validateText(text: string): string {
   const t = text.trim();

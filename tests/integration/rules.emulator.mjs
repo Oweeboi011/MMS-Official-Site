@@ -208,8 +208,8 @@ console.log("Firestore: site content (announcements, officers, surveys, settings
 await seed();
 await env.withSecurityRulesDisabled(async (c) => {
   const db = c.firestore();
-  await db.doc("announcements/pub").set({ title: "T", summary: "S", category: "Club", publishedAt: ts, published: true });
-  await db.doc("announcements/draft").set({ title: "T", summary: "S", category: "Club", publishedAt: ts, published: false });
+  await db.doc("announcements/pub").set({ title: "T", summary: "S", category: "Organization", publishedAt: ts, published: true });
+  await db.doc("announcements/draft").set({ title: "T", summary: "S", category: "Organization", publishedAt: ts, published: false });
   await db.doc("siteStats/public").set({ accounts: 1, climbers: 0, climbs: 0, climbsCompleted: 0 });
   await db.doc("mountains/apo").set({ name: "Mt. Apo", elevationM: 2954, rank: 1, provinces: "Davao del Sur" });
 });
@@ -224,7 +224,7 @@ await no("member cannot create an announcement", () => m1().collection("announce
 await no("reject unknown category", () => admin().collection("announcements").add({ ...ann, category: "Party" }));
 await no("reject extra field", () => admin().collection("announcements").add({ ...ann, html: "<b>x</b>" }));
 await no("reject oversized summary", () => admin().collection("announcements").add({ ...ann, summary: "x".repeat(2001) }));
-await no("reject missing publishedAt", () => admin().collection("announcements").add({ title: "T", summary: "S", category: "Club", published: true }));
+await no("reject missing publishedAt", () => admin().collection("announcements").add({ title: "T", summary: "S", category: "Organization", published: true }));
 const officer = { body: "execom", role: "President", name: "Juan Cruz", order: 1, current: true };
 await ok("guest reads officers", () => anon().collection("officers").get());
 await ok("admin adds an officer with term", () => admin().collection("officers").add({ ...officer, term: "2026-2027" }));
@@ -520,7 +520,7 @@ await no("guest account cannot read the finance summary", () => m2().doc("financ
 await no("visitor cannot read the finance summary", () => anon().doc("financeSummary/current").get());
 await no("admin cannot forge the finance summary", () => admin().doc("financeSummary/current").set({ totals: { net: 1 } }));
 
-console.log("Firestore: club gear (officers)");
+console.log("Firestore: MMS gear (officers)");
 const gear = (extra = {}) => ({ name: "Tent 4p", total: 3, holders: [{ name: "Ana", qty: "2", note: "" }], notes: "", updatedAt: FV.serverTimestamp(), ...extra });
 for (const who of ["tcom1", "exec1", "bot1"]) await ok(`${who} adds gear`, () => as(who).collection("gear").add(gear()));
 await ok("officer reads gear", () => as("bot1").collection("gear").get());
@@ -608,7 +608,7 @@ await ok("ExeCom member posts in the ExeCom room", () => as("exec1").doc("chatRo
 await ok("ExeCom member reads the ExeCom room", () => as("exec1").collection("chatRooms/execom/messages").get());
 await no("TCom member cannot read the ExeCom room", () => as("tcom1").collection("chatRooms/execom/messages").get());
 await no("plain member cannot post in a committee room", () => m1().doc("chatRooms/tcom/messages/x2").set(chatMsg("m1")));
-await ok("admin reads any committee room", () => admin().collection("chatRooms/execom/messages").get());
+await no("admin outside a committee cannot read its room", () => admin().collection("chatRooms/execom/messages").get());
 await no("cannot post under someone else's name", () => as("exec1").doc("chatRooms/execom/messages/x7").set(chatMsg("exec1", { name: "MMS President" })));
 await no("cannot post as someone else", () => as("exec1").doc("chatRooms/execom/messages/x3").set(chatMsg("tcom1")));
 await no("message rejects a missing expiry", () => as("exec1").doc("chatRooms/execom/messages/x4").set({ ...chatMsg("exec1"), expireAt: null }));
@@ -632,7 +632,11 @@ await no("cannot react for someone else", () => as("exec1").doc("chatRooms/g1/me
 await no("reaction must be from the list", () => as("exec1").doc("chatRooms/g1/messages/y1").update(upd({ "reactions.exec1": "🍕" })));
 await ok("member takes their reaction back", () => as("exec1").doc("chatRooms/g1/messages/y1").update(upd({ "reactions.exec1": FV.delete() })));
 await no("member cannot remove someone else's message", () => as("exec1").doc("chatRooms/g1/messages/y1").update(upd({ text: "", removed: true })));
-await ok("admin removes a message", () => admin().doc("chatRooms/g1/messages/y1").update(upd({ text: "", removed: true })));
+await no("admin outside the group cannot read it", () => admin().doc("chatRooms/g1").get());
+await no("admin outside the group cannot read its messages", () => admin().collection("chatRooms/g1/messages").get());
+await no("admin outside the group cannot remove a message", () => admin().doc("chatRooms/g1/messages/y1").update(upd({ text: "", removed: true })));
+await ok("admin adds themselves to the group", () => admin().doc("chatRooms/g1").set(room({ memberUids: ["m1", "exec1", "admin"] })));
+await ok("admin in the group removes a message", () => admin().doc("chatRooms/g1/messages/y1").update(upd({ text: "", removed: true })));
 await no("author cannot bring back a removed message", () => m1().doc("chatRooms/g1/messages/y1").update(upd({ text: "back", edited: true, removed: false })));
 await no("nobody deletes a message outright", () => admin().doc("chatRooms/g1/messages/y1").delete());
 await ok("admin deletes the group", () => admin().doc("chatRooms/g1").delete());

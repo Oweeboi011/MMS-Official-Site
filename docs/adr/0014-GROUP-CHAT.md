@@ -4,7 +4,7 @@
 > - **For:** Owner · Officers and leads · Members and guests · Admins · Developers · DPO
 > - **In short:** Signed-in people chat in their committee's room (BOT, ExeCom, TCom) and in groups an admin makes, like Messenger. Text and emoji reactions; messages are deleted after a year.
 
-- **Status:** Proposed
+- **Status:** Superseded in part by [ADR 0018](0018-CHATS-MEMBERS-ONLY.md) (admins no longer see every chat)
 - **Date:** 2026-12-01
 - **Deciders:** Owee (asked 2026-12-01: "lets create like a messenger groupchat in this web site"; chose committee chats + admin-made groups; keep 1 year and text with reactions were the recommended defaults)
 

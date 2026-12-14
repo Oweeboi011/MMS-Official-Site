@@ -1,4 +1,4 @@
-// Club gear: how many MMS owns and who holds them now. Officers read and edit (firestore.rules gear).
+// MMS gear: how many MMS owns and who holds them now. Officers read and edit (firestore.rules gear).
 import { isOfficer } from './contentRights';
 import { flatCodec, rowsFromForm, type Column } from './records';
 import { column, type CollectionSpec, type Doc, type FormValues } from './siteSchemas';
@@ -8,7 +8,8 @@ const MAX_GEAR = 999; // rules: gearIsValid
 const MAX_HOLDERS = 50;
 
 const holderColumns: Column[] = [
-  { key: 'name', label: 'Held by', required: true, max: 120 },
+  { key: 'uid', label: 'Held by (account)', kind: 'account', fills: 'name', required: true },
+  { key: 'name', label: 'Name (filled from the account)', required: true, max: 120 },
   { key: 'qty', label: 'How many', required: true, max: 3 },
   { key: 'note', label: 'Since / note (e.g. after Mt. Pulag climb)', max: 120 },
 ];
@@ -26,7 +27,7 @@ function check(values: FormValues): string | null {
   if (rows.some((r) => Number.isNaN(qtyOf(r.qty)) || qtyOf(r.qty) < 1)) return 'How many: a whole number, 1 or more, on every holder row.';
   const held = rows.reduce((t, r) => t + qtyOf(r.qty), 0);
   const owned = Number(values.total);
-  return held > owned ? `Holders have ${held} but the club owns ${owned}. Raise Total owned or fix the counts.` : null;
+  return held > owned ? `Holders have ${held} but the organization owns ${owned}. Raise Total owned or fix the counts.` : null;
 }
 
 export const gearSpec: CollectionSpec = {

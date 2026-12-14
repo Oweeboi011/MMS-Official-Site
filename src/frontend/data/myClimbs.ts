@@ -106,7 +106,7 @@ export const newestFirst = (rows: MyClimb[]) => [...rows].sort((a, b) => b.creat
 // Members may withdraw until the climb is over (old app registrationPolicy); later, an admin handles it.
 export const canCancel = (row: MyClimb, climbOver: boolean) => ['pending', 'confirmed', 'waitlisted'].includes(row.status) && !climbOver;
 
-// DRAFT club-wide refund policy from mms-open-climbs: the windows and percentages are for officers to confirm (#125).
+// DRAFT organization-wide refund policy from mms-open-climbs: the windows and percentages are for officers to confirm (#125).
 export const draftCancellationPolicy = [
   'To cancel, use Cancel registration here (or message the climb officers).',
   '15 days or more before the climb: full refund of fees paid, less anything already paid out on your behalf (permits, guide or porter fees, bookings).',

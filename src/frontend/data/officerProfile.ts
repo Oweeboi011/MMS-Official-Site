@@ -17,6 +17,6 @@ export function officerClimbs(name: string, docs: Doc[], exceptId: string, now: 
     .sort((a, b) => b.start - a.start);
 }
 
-// Club posts from the Leadership list, e.g. "Treasurer (2026) · current".
+// Organization posts from the Leadership list, e.g. "Treasurer (2026) · current".
 const post = (d: Doc) => [String(d.role), d.term ? `(${String(d.term)})` : '', d.current === true ? '· current' : ''].filter(Boolean).join(' ');
 export const clubRoles = (name: string, docs: Doc[]): string[] => docs.filter((d) => key(d.name) === key(name)).map(post);

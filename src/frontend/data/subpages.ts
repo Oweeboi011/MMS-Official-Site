@@ -147,7 +147,7 @@ export const subpageContent: Record<string, ContentBlock[]> = {
         { tag: 'Outreach', title: 'Outreach & Conservation', meta: 'Head: Tess Navarro', description: 'School drives, tree planting, trail clean-ups, and partner LGU programs.' },
         { tag: 'Media', title: 'Media & Publications', meta: 'Head: Ivan Cruz', description: 'Newsletter, social media, photo archives, and the coffee table book.' },
         { tag: 'Membership', title: 'Membership Committee', meta: 'Head: Joanna Mercado', description: 'Applications, member records, dues, and new-member orientation.' },
-        { tag: 'Logistics', title: 'Equipment & Logistics', meta: 'Head: Rex Bautista', description: 'Club gear inventory, rentals, and transport coordination.' },
+        { tag: 'Logistics', title: 'Equipment & Logistics', meta: 'Head: Rex Bautista', description: 'MMS gear inventory, rentals, and transport coordination.' },
         { tag: 'Finance', title: 'Ways & Means', meta: 'Head: Paolo Sison', description: 'Budgets, fundraising, and sponsorship partnerships.' },
       ],
     },
@@ -490,7 +490,7 @@ export const subpageContent: Record<string, ContentBlock[]> = {
       type: 'cards', eyebrow: 'Why join', title: 'Member benefits.',
       items: [
         { title: 'Priority slots', description: 'First access to major and special climbs before they open to guests.' },
-        { title: 'Member rates', description: 'Discounted climb fees, training fees, and club gear rentals.' },
+        { title: 'Member rates', description: 'Discounted climb fees, training fees, and MMS gear rentals.' },
         { title: 'Advanced training', description: 'Access to AMC, TL seminars, and SART training.' },
         { title: 'Member profile', description: 'Your climbs, certificates, and volunteer hours logged in one place.' },
         { title: 'Partner discounts', description: 'Discounts at partner outdoor stores, once partners are confirmed.' },
