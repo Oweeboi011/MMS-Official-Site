@@ -1,11 +1,11 @@
-// financeSummary/current (refreshFinanceSummary, daily): money per climb, no names. Plain data: no Firebase here. Mirrors firestore.rules.
+// financeSummary/current (refreshFinanceSummary, daily): money per climb and its team leader, no registrant names. Plain data: no Firebase here. Mirrors firestore.rules.
 import { isOfficer } from './contentRights';
 
 export const canSeeFinance = isOfficer; // admins and every group: BOT, ExeCom, TCom
 
 const MONEY = ['people', 'expected', 'verified', 'inReview', 'refunds', 'expenses', 'outstanding', 'net', 'donations'] as const;
 type Money = Record<(typeof MONEY)[number], number>;
-export interface ClimbFinance extends Money { climbId: string; title: string; date: string; cancelled: boolean }
+export interface ClimbFinance extends Money { climbId: string; title: string; date: string; cancelled: boolean; teamLeader: string }
 export interface Finance { climbs: ClimbFinance[]; updatedAt: number }
 
 const num = (v: unknown) => (typeof v === 'number' && Number.isFinite(v) ? v : 0);
@@ -16,7 +16,7 @@ export function toFinance(d: Record<string, unknown> | undefined): Finance {
   return {
     updatedAt: millis(d?.updatedAt),
     climbs: rows.map((r) => ({
-      climbId: String(r.climbId ?? ''), title: String(r.title ?? ''), date: String(r.date ?? ''), cancelled: r.cancelled === true,
+      climbId: String(r.climbId ?? ''), title: String(r.title ?? ''), date: String(r.date ?? ''), cancelled: r.cancelled === true, teamLeader: String(r.teamLeader ?? ''),
       ...(Object.fromEntries(MONEY.map((k) => [k, num(r[k])])) as Money),
     })),
   };

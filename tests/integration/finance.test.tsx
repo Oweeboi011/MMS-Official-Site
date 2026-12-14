@@ -5,7 +5,7 @@ const who = vi.hoisted(() => ({ groups: ['execom'] as string[], role: 'member', 
 vi.mock('../../src/frontend/services/useAccount', () => ({ useAccount: () => ({ status: 'signedIn', account: { uid: 'u1', email: 'e@x.com', role: who.role, emailVerified: true, groups: who.groups } }) }));
 vi.mock('../../src/frontend/services/finance', () => ({
   loadFinance: async () => ({ updatedAt: Date.parse('2026-12-07T19:15:00Z'), climbs: [
-    { climbId: 'c1', title: 'Mt. Pulag', date: '2026-12-05', cancelled: false, people: 2, expected: 2000, verified: 1500, inReview: 400, refunds: 0, expenses: 300, outstanding: 500, net: 1200, donations: 250 },
+    { climbId: 'c1', title: 'Mt. Pulag', date: '2026-12-05', cancelled: false, teamLeader: 'Cara Reyes', people: 2, expected: 2000, verified: 1500, inReview: 400, refunds: 0, expenses: 300, outstanding: 500, net: 1200, donations: 250 },
   ] }),
   refreshFinance: async () => { who.refreshed += 1; },
 }));
@@ -17,13 +17,16 @@ describe('financial report', () => {
     expect(within(row).getByText('₱1,200')).toBeInTheDocument();
     expect(within(row).getByText(/Payments to review/)).toBeInTheDocument();
     expect(within(row).getByText('₱250')).toBeInTheDocument();
+    expect(within(row).getByText('Cara Reyes')).toBeInTheDocument();
+    expect(within(row).queryByRole('link', { name: 'Mt. Pulag' })).toBeNull(); // the climb's admin page is admins only
     expect(screen.queryByRole('button', { name: 'Refresh now' })).not.toBeInTheDocument();
   });
 
   it('lets an admin refresh it now', async () => {
     who.role = 'admin';
     renderAt('/finance');
-    fireEvent.click(await screen.findByRole('button', { name: 'Refresh now' }, { timeout: 5000 }));
+    expect(await screen.findByRole('link', { name: 'Mt. Pulag' }, { timeout: 5000 })).toHaveAttribute('href', '/admin/climbs/c1');
+    fireEvent.click(await screen.findByRole('button', { name: 'Refresh now' }));
     await screen.findByRole('button', { name: 'Refresh now' });
     expect(who.refreshed).toBe(1);
     who.role = 'member';

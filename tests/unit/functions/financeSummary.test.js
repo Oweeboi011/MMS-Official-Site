@@ -7,7 +7,7 @@ vi.mock("../../../src/backend/functions/src/callables/users.js", () => ({ requir
 vi.mock("../../../src/backend/functions/src/shared/admin.js", () => ({ db: {} }));
 const { refreshFinanceNow, summarizeFinance } = await import("../../../src/backend/functions/src/scheduled/financeSummary.js");
 
-const climb = { title: "Pulag", startDate: { toDate: () => new Date("2026-12-05T00:00:00Z") }, fees: [{ label: "Fee", amount: 1000 }] };
+const climb = { title: "Pulag", officers: [{ role: "Senior Team Leader", name: "Ben" }, { role: "Team Leader", name: "Cara" }], startDate: { toDate: () => new Date("2026-12-05T00:00:00Z") }, fees: [{ label: "Fee", amount: 1000 }] };
 
 describe("summarizeFinance", () => {
   it("totals money per climb with no personal data", () => {
@@ -17,9 +17,11 @@ describe("summarizeFinance", () => {
       { climbId: "c1", status: "cancelled", payments: [{ amount: 1000, status: "verified" }], refunds: [{ amount: 800 }] },
     ];
     const { climbs, totals } = summarizeFinance(new Map([["c1", climb]]), regs, new Map([["c1", [{ label: "Van", amount: 300 }]], ["c9", [{ amount: 50 }]]]));
-    expect(climbs[0]).toEqual({ climbId: "c1", title: "Pulag", date: "2026-12-05", cancelled: false, people: 2, expected: 2000, verified: 2000,
+    expect(climbs[0]).toEqual({ climbId: "c1", title: "Pulag", date: "2026-12-05", cancelled: false, teamLeader: "Cara", people: 2, expected: 2000, verified: 2000,
       inReview: 400, refunds: 800, expenses: 300, donations: 250, outstanding: 0, net: 900 });
-    expect(climbs[1]).toMatchObject({ climbId: "c9", title: "Unknown climb", expenses: 50, net: -50 });
+    expect(climbs[1]).toMatchObject({ climbId: "c9", title: "Unknown climb", teamLeader: "", expenses: 50, net: -50 });
+    const senior = summarizeFinance(new Map([["c2", { officers: [{ role: "Senior Team Leader", name: "Ben" }] }]]), [{ climbId: "c2", status: "confirmed" }], new Map());
+    expect(senior.climbs[0].teamLeader).toBe("Ben"); // no Team Leader: the Senior Team Leader
     expect(totals).toMatchObject({ verified: 2000, expenses: 350, net: 850 });
     expect(JSON.stringify(climbs)).not.toMatch(/Ana|a@x\.com/);
   });
