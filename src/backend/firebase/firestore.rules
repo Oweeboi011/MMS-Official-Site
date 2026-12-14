@@ -900,8 +900,9 @@ service cloud.firestore {
     }
 
     // Group chat (ADR 0014). Committee rooms have no document: the room id is the group. Admin-made groups list their members.
+    // Only the people in a chat see it, admins included (owner 2026-12-14, ADR 0018).
     function chatRoomOpen(roomId) {
-      return isAdmin() || (roomId in ['bot', 'execom', 'tcom'] && hasGroup(roomId)) ||
+      return (roomId in ['bot', 'execom', 'tcom'] && hasGroup(roomId)) ||
         (exists(/databases/$(database)/documents/chatRooms/$(roomId)) &&
           request.auth.uid in get(/databases/$(database)/documents/chatRooms/$(roomId)).data.memberUids);
     }
@@ -912,7 +913,7 @@ service cloud.firestore {
         (profile == '' && request.auth.token.email is string && name == request.auth.token.email.split('@')[0]));
     }
     match /chatRooms/{roomId} {
-      allow read: if isSignedIn() && (isAdmin() || request.auth.uid in resource.data.memberUids);
+      allow read: if isSignedIn() && request.auth.uid in resource.data.memberUids;
       allow create, update: if isAdmin() && !(roomId in ['bot', 'execom', 'tcom']) &&
         request.resource.data.keys().hasOnly(['name', 'memberUids', 'createdBy', 'updatedAt']) &&
         text(request.resource.data, 'name', 1, 80) && request.resource.data.memberUids is list &&

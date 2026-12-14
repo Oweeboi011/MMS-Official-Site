@@ -21,7 +21,7 @@ function toMessage(id: string, d: Record<string, unknown>): Message {
 const uidList = (v: unknown) => (Array.isArray(v) ? v.filter((u): u is string => typeof u === 'string') : []);
 
 export async function loadGroupRooms(account: Account): Promise<Room[]> {
-  const q = account.role === 'admin' ? query(rooms(), limit(200)) : query(rooms(), where('memberUids', 'array-contains', account.uid), limit(200));
+  const q = query(rooms(), where('memberUids', 'array-contains', account.uid), limit(200)); // admins too: only their chats
   return (await getDocs(q)).docs
     .map((d): Room => ({ id: d.id, name: str(d.data().name), kind: 'group', memberUids: uidList(d.data().memberUids) }))
     .sort((a, b) => a.name.localeCompare(b.name));
