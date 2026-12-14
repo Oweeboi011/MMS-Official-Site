@@ -24,7 +24,7 @@
 - Access control in Firestore/Storage rules + functions, never only UI ([roles](ARCHITECTURE.md#roles-planned)). Rules live since 2026-11-08; emulator tests (`npm run test:rules`) required in Quality Gates.
 - Internal pages (`/admin/*`, `/content`, `/finance`, `/gear`) show a notice to visitors and guest accounts (no group, not admin); their data is gated by the rules. Officer guide text ships in the JS bundle: how-tos only, never data.
 - Public photos: a member ticking **Show my photo on public pages** on My details (consent) publishes a copy of their own photo (`public-photos/{uid}`, public read, function-only write) on Leadership cards an admin linked to their account; unticking or removing the photo takes it off.
-- Finance: BOT, ExeCom and TCom read only `financeSummary` totals; per-person payments stay admin-only.
+- Finance: BOT, ExeCom and TCom read only `financeSummary` totals plus each climb's team leader (already public); per-person payments stay admin-only.
 - Function secrets in Secret Manager; set from your own terminal at the prompt, never as a command argument (lands in shell history) or in chat. `GITHUB_TOKEN`: fine-grained, read-only, one repo, expiring.
 
 ## Accounts

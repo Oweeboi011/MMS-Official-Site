@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react';
+import { Link } from 'react-router-dom';
 import AccountGate from '../components/AccountGate';
 import AdminStats from '../components/admin/AdminStats';
 import DataTable from '../components/DataTable';
@@ -52,10 +53,11 @@ function Report({ admin }: { admin: boolean }) {
         ['Collected (verified)', peso(t.verified)], ['Waiting for review', peso(t.inReview), t.inReview > 0], ['Outstanding', peso(t.outstanding), t.outstanding > 0],
         ['Refunds', peso(t.refunds)], ['Expenses', peso(t.expenses)], ['Net funds', peso(t.net), t.net < 0], ['Donations pledged', peso(t.donations)],
       ]} />
-      <DataTable caption="Money per climb" head={['Climb', 'People', 'Expected', 'Collected', 'In review', 'Outstanding', 'Refunds', 'Expenses', 'Net', 'Donations', 'Needs a look']}>
+      <DataTable caption="Money per climb" head={['Climb', 'Team leader', 'People', 'Expected', 'Collected', 'In review', 'Outstanding', 'Refunds', 'Expenses', 'Net', 'Donations', 'Needs a look']}>
         {rows.map((c) => (
           <tr key={c.climbId}>
-            <th scope="row">{c.title}<small className="cell-note">{c.date}{c.cancelled && ' · cancelled'}</small></th>
+            <th scope="row">{admin ? <Link to={`/admin/climbs/${c.climbId}`}>{c.title}</Link> : c.title}<small className="cell-note">{c.date}{c.cancelled && ' · cancelled'}</small></th>
+            <td>{c.teamLeader || '—'}</td>
             <td className="num">{c.people}</td>
             <td className="num">{peso(c.expected)}</td>
             <td className="num">{peso(c.verified)}</td>
