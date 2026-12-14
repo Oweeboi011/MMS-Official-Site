@@ -1,6 +1,7 @@
 // Merch orders (ADR 0017): the buyer's own orders and an admin's view of one item's orders.
 import { addDoc, collection, doc, getDoc, getDocs, query, serverTimestamp, updateDoc, where } from 'firebase/firestore/lite';
 import { orderDoc, toMerch, toOrder, type MerchItem, type MerchOrder, type MerchPayment, type OrderLine } from '../data/merch';
+import type { PayTo } from '../data/payTo';
 import { logAudit } from './auditLog';
 import { firebase } from './firebase';
 import { readOnlyMessage, writesEnabled } from './firebaseEnv';
@@ -10,9 +11,9 @@ const orders = () => collection(firebase().db, 'merchOrders');
 const guard = () => { if (!writesEnabled) throw new Error(readOnlyMessage); };
 const newest = (list: MerchOrder[]) => list.sort((a, b) => b.createdAt - a.createdAt);
 
-export async function placeOrder(m: MerchItem, buyer: { uid: string; email: string; name: string; mobile: string }, items: OrderLine[]): Promise<string> {
+export async function placeOrder(m: MerchItem, buyer: { uid: string; email: string; name: string; mobile: string }, items: OrderLine[], mms: PayTo | null): Promise<string> {
   guard();
-  return (await addDoc(orders(), orderDoc(m, buyer, items, serverTimestamp()))).id;
+  return (await addDoc(orders(), orderDoc(m, buyer, items, serverTimestamp(), mms))).id;
 }
 
 export async function myOrders(uid: string): Promise<MerchOrder[]> {

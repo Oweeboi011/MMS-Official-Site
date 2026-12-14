@@ -3,10 +3,12 @@ import { Link } from 'react-router-dom';
 import { orderProblem, orderTotal, MAX_QTY, type MerchItem, type OrderLine, peso } from '../../data/merch';
 import type { Account } from '../../services/auth';
 import { placeOrder } from '../../services/merch';
+import { useSiteSettings } from '../../services/useSiteData';
 
 
 // Sizes and quantities for one pre-order; payment comes after, in My orders.
 export default function OrderForm({ item, account }: { item: MerchItem; account: Account }) {
+  const mms = useSiteSettings().payTo;
   const sizes = item.sizes.length ? item.sizes : ['One size'];
   const [qty, setQty] = useState<Record<string, number>>({});
   const [name, setName] = useState(account.profileName || account.name || '');
@@ -21,7 +23,7 @@ export default function OrderForm({ item, account }: { item: MerchItem; account:
     setState('saving');
     setMessage('');
     try {
-      await placeOrder(item, { uid: account.uid, email: account.email, name, mobile }, lines);
+      await placeOrder(item, { uid: account.uid, email: account.email, name, mobile }, lines, mms);
       setState('done');
     } catch (err) {
       setState('idle');

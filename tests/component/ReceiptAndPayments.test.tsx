@@ -6,6 +6,9 @@ import ReceiptButton from '../../src/frontend/components/ReceiptModal';
 import { toAdminReg } from '../../src/frontend/data/adminRegistrations';
 import { toMyClimb } from '../../src/frontend/data/myClimbs';
 
+const settings = vi.hoisted(() => ({ payTo: null as null | { name: string; number: string; qrUrl: string } }));
+vi.mock('../../src/frontend/services/useSiteData', () => ({ useSiteSettings: () => settings }));
+
 const reg = {
   climbId: 'c1', climbTitle: 'Mt. Pulag', name: 'Ana Cruz', status: 'confirmed', paymentStatus: 'verified', amountPaid: 1000,
   feeBreakdown: [{ label: 'Guide Fee', amount: '1500', selected: true }, { label: 'Van', amount: '800', optional: true, selected: false }],
@@ -59,5 +62,12 @@ describe('climb payments panel', () => {
     expect(within(balances).queryByText('Cy')).not.toBeInTheDocument();
     expect(screen.getByText('Member total').closest('p')).toHaveTextContent('₱1,500');
     expect(screen.getByRole('button', { name: 'View GCash QR' })).toBeInTheDocument();
+  });
+
+  it('falls back to the MMS QR from Site settings when the climb has none (ADR 0019)', () => {
+    settings.payTo = { name: 'MMS', number: '', qrUrl: 'https://x/mms.png' };
+    render(<MemoryRouter><ClimbPayments climb={{ ...climb, payTo: null } as never} regs={regs} /></MemoryRouter>);
+    expect(screen.getByText('MMS (MMS QR)')).toBeInTheDocument();
+    settings.payTo = null;
   });
 });

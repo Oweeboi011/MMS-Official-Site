@@ -935,12 +935,15 @@ service cloud.firestore {
       allow delete: if isAdmin();
     }
 
-    // One doc per concern (e.g. siteSettings/site): contact, socials, notices.
+    // One doc per concern (e.g. siteSettings/site): contact, socials, notices, the MMS payment QR (ADR 0019).
     match /siteSettings/{id} {
       allow read: if true;
       allow create, update: if isAdmin() && id == 'site' &&
         siteDoc(request.resource.data, [], ['previewNotice', 'motto', 'membershipEmail', 'contactName', 'contactPhone',
-          'photoAlbumsUrl', 'socials', 'tickerItems', 'heroMeta', 'journey', 'joinSteps', 'guestSteps', 'stats', 'headings']) &&
+          'photoAlbumsUrl', 'socials', 'tickerItems', 'heroMeta', 'journey', 'joinSteps', 'guestSteps', 'stats', 'headings',
+          'gcashName', 'gcashNumber', 'gcashQrUrl']) &&
+        shortText(request.resource.data, 'gcashName', 120) && shortText(request.resource.data, 'gcashNumber', 20) &&
+        link(request.resource.data, 'gcashQrUrl', '^(https://.*)?$') &&
         shortText(request.resource.data, 'previewNotice', 300) &&
         shortText(request.resource.data, 'motto', 200) &&
         shortText(request.resource.data, 'membershipEmail', 200) &&

@@ -1,9 +1,9 @@
 import { useState } from 'react';
-import type { ClimbDetail } from '../data/climbDetail';
+import type { PayTo } from '../data/payTo';
 import Modal from './Modal';
 
 // The climb's GCash / QR Ph details, with the QR large enough to scan from another phone (old app GcashQrModal).
-export default function GcashButton({ payTo, label = 'View GCash QR' }: { payTo: ClimbDetail['payTo']; label?: string }) {
+export default function GcashButton({ payTo, label = 'View GCash QR' }: { payTo: PayTo | null; label?: string }) {
   const [open, setOpen] = useState(false);
   return (
     <>
