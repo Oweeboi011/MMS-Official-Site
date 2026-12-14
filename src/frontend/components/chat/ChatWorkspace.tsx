@@ -15,7 +15,7 @@ export default function ChatWorkspace({ account }: { account: Account }) {
   const [error, setError] = useState('');
   const [editing, setEditing] = useState<Room | 'new' | null>(null);
   const [params, setParams] = useSearchParams();
-  const rooms = [...committeeRooms({ uid: account.uid, role: account.role, groups: account.groups ?? [] }), ...groups];
+  const rooms = [...committeeRooms({ groups: account.groups ?? [] }), ...groups];
   const previews = useRoomPreviews(rooms);
   const openId = params.get('room') ?? '';
   const open = rooms.find((r) => r.id === openId);
