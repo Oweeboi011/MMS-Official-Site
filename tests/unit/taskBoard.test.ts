@@ -1,4 +1,4 @@
-import { boardLanes, laneColumns, shownTasks } from '../../src/frontend/data/taskBoard';
+import { boardLanes, laneColumns, projectName, shownTasks } from '../../src/frontend/data/taskBoard';
 import { initials } from '../../src/frontend/lib/personBadge';
 import { parseStoredView } from '../../src/frontend/data/taskExtras';
 import { isStaleDone, searchTasks, type Task, type TaskView } from '../../src/frontend/data/tasks';
@@ -97,6 +97,13 @@ describe('project lanes', () => {
 
   it('groups tasks by what they link to, earliest project first, no project last, named from the climb list', () => {
     const lanes = boardLanes(linked, 'project', { '/climbs/pulag': 'Mt. Pulag (Dec 10-12)' });
-    expect(lanes.map((l) => [l.label, l.tasks.length])).toEqual([['/climbs/marami', 1], ['Mt. Pulag (Dec 10-12)', 2], ['No project', 1]]);
+    expect(lanes.map((l) => [l.label, l.tasks.length])).toEqual([['Climb: Marami', 1], ['Mt. Pulag (Dec 10-12)', 2], ['No project', 1]]);
+  });
+});
+
+describe('project names', () => {
+  it('reads a climb link as a name, and leaves other pages as their path', () => {
+    expect(projectName('/climbs/mt-pulag-2026')).toBe('Climb: Mt pulag 2026');
+    expect(projectName('/activities/open-climbs')).toBe('/activities/open-climbs');
   });
 });

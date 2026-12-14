@@ -16,7 +16,7 @@ function Dock({ account }: { account: Account }) {
   const [roomId, setRoomId] = useState('');
   const [groups, setGroups] = useState<Room[]>([]);
   useEffect(() => { loadGroupRooms(account).then(setGroups, () => setGroups([])); }, [account]);
-  const rooms = [...committeeRooms({ uid: account.uid, role: account.role, groups: account.groups ?? [] }), ...groups];
+  const rooms = [...committeeRooms({ groups: account.groups ?? [] }), ...groups];
   const previews = useRoomPreviews(rooms, open ? OPEN_MS : CLOSED_MS);
   const { markRead } = previews;
   const seen = useCallback((newest: Message) => { if (roomId) markRead(roomId, newest); }, [roomId, markRead]);

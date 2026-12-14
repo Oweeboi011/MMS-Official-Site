@@ -14,7 +14,7 @@ export default function Announcements({ limit }: Props) {
       <div className="shell">
         <div className="section-head">
           <div><div className="eyebrow" style={{ color: 'var(--red-ink)' }}>Announcements</div><h2>{limit ? 'Latest from MMS.' : 'All announcements.'}</h2></div>
-          <p>Climb updates, training schedules, outreach calls, and club news.</p>
+          <p>Climb updates, training schedules, outreach calls, and organization news.</p>
         </div>
         <div className="news-grid">
           {items.map((a) => (

@@ -1,5 +1,5 @@
-// Members directory, beyond climbs (owner ask 2026-12-05): committees, club posts, experience, training attended,
-// talks given and events going. Plain data: the page loads each source, this joins them per account.
+// Members directory, beyond climbs (owner ask 2026-12-05): committees, organization posts, experience, training attended,
+// and talks given. Plain data: the page loads each source, this joins them per account.
 import type { CalendarEvent } from '../lib/monthGrid';
 import { dateLabel } from './entryBlocks';
 import { eventId } from './eventRsvp';
@@ -12,11 +12,10 @@ export interface Post { name: string; role: string; body: string; term: string; 
 export interface ContributionSources {
   events: CalendarEvent[]; // the calendar: titles, dates and speakers
   participants: { eventId: string; uid: string; attended: boolean }[];
-  going: { eventId: string; uid: string }[];
   experience: Map<string, string>; // uid → level the member gave on My details
   posts: Post[]; // Leadership (current and past) and committee heads: by linked account, else by a unique name
 }
-export interface Contributions { posts: string[]; experience: string; trained: EventItem[]; speaker: EventItem[]; going: EventItem[] }
+export interface Contributions { posts: string[]; experience: string; trained: EventItem[]; speaker: EventItem[] }
 
 const BODY: Record<string, string> = { execom: 'ExeCom', tcomm: 'TCom', bot: 'BOT' };
 const LEVEL = new Map<string, string>(LEVELS);
@@ -32,28 +31,23 @@ function item(e: CalendarEvent, note?: string): EventItem {
   return { id: eventId(e), title: e.title, date: dateLabel(e.start, e.end), to: eventPath(e), ...(note ? { note } : {}) };
 }
 
-// Per account: who attended which session (TCom's tick), spoke where, and pressed Going.
+// Per account: who attended which session (TCom's tick), and spoke where.
 function byEvent(s: ContributionSources) {
   const events = new Map(s.events.filter((e) => !e.removed).map((e) => [eventId(e), e]));
   const trained = new Map<string, EventItem[]>();
   const speaker = new Map<string, EventItem[]>();
-  const going = new Map<string, EventItem[]>();
   for (const p of s.participants) {
     const e = events.get(p.eventId);
     if (p.uid && p.attended && e) push(trained, p.uid, item(e));
   }
-  for (const g of s.going) {
-    const e = events.get(g.eventId);
-    if (e) push(going, g.uid, item(e));
-  }
   for (const e of events.values()) {
     for (const r of rowsFromForm(e.speakers)) if (typeof r.uid === 'string' && r.uid) push(speaker, r.uid, item(e, String(r.topic ?? '')));
   }
-  return { trained, speaker, going };
+  return { trained, speaker };
 }
 
 export function contributions(users: { uid: string; name: string }[], s: ContributionSources): Map<string, Contributions> {
-  const { trained, speaker, going } = byEvent(s);
+  const { trained, speaker } = byEvent(s);
   const linked = new Map<string, string[]>();
   const byName = new Map<string, string[]>();
   for (const p of s.posts) {
@@ -65,6 +59,6 @@ export function contributions(users: { uid: string; name: string }[], s: Contrib
   const postsByName = (name: string) => (name && named.get(nameKey(name)) === 1 ? byName.get(nameKey(name)) ?? [] : []); // a shared name: nobody's
   return new Map(users.map((u) => [u.uid, {
     posts: [...(linked.get(u.uid) ?? []), ...postsByName(u.name)], experience: LEVEL.get(s.experience.get(u.uid) ?? '') ?? '—',
-    trained: trained.get(u.uid) ?? [], speaker: speaker.get(u.uid) ?? [], going: going.get(u.uid) ?? [],
+    trained: trained.get(u.uid) ?? [], speaker: speaker.get(u.uid) ?? [],
   }]));
 }

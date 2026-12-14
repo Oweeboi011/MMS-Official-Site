@@ -30,7 +30,7 @@
 .news-tag.tag-training { background: var(--navy); }
 .news-tag.tag-outreach { color: #171913; background: var(--gold); }
 .news-tag.tag-sart { background: var(--red); }
-.news-tag.tag-club { background: var(--ink-solid); }
+.news-tag.tag-organization { background: var(--ink-solid); }
 .section-actions { display: flex; flex-wrap: wrap; gap: 24px; margin-top: 26px; }
 
 /* Surveys */

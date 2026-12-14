@@ -164,7 +164,7 @@ export const contactPhone = '+63 945 683 1874';
 
 export interface Announcement {
   date: string;
-  category: 'Climbs' | 'Training' | 'Outreach' | 'Club' | 'SART';
+  category: 'Climbs' | 'Training' | 'Outreach' | 'Organization' | 'SART';
   title: string;
   summary: string;
   link?: string; // a page on this site, e.g. /climbs/<id> (auto posts, ADR 0018)
@@ -185,7 +185,7 @@ export const announcements: Announcement[] = [
   { date: 'Oct 6, 2026', category: 'Climbs', title: 'Mt. Marami open climb this weekend', summary: 'Final briefing on Thursday night. Guests, bring your signed waiver and settle fees before the cut-off.' },
   { date: 'Oct 1, 2026', category: 'Training', title: 'BMC batch registration now open', summary: 'Slots for the next Basic Mountaineering Course batch are open. Lectures start in November.' },
   { date: 'Sep 28, 2026', category: 'Climbs', title: 'Medical certificates due for Pulag and Kibungan', summary: 'Major climb participants must submit a medical certificate before the deadline to keep their slot.' },
-  { date: 'Sep 23, 2026', category: 'Club', title: 'Congratulations, Mt. Apo team!', summary: 'Our special climb to Mt. Apo is complete. Thank you to the team leaders and everyone who joined.' },
+  { date: 'Sep 23, 2026', category: 'Organization', title: 'Congratulations, Mt. Apo team!', summary: 'Our special climb to Mt. Apo is complete. Thank you to the team leaders and everyone who joined.' },
   { date: 'Sep 15, 2026', category: 'SART', title: 'SART first aid refresher', summary: 'Wilderness first aid and rope work drills for SART members and BMC graduates.' },
   { date: 'Sep 5, 2026', category: 'Outreach', title: 'School supply drive: call for donations', summary: 'Help us bring school supplies to a partner mountain community. Drop-off details to follow.' },
 ];
@@ -196,7 +196,7 @@ export const surveys: Survey[] = [
   { title: 'Post-climb feedback: Mt. Apo', description: 'Tell us how the climb went: logistics, team leaders, and what we can improve.', audience: 'Everyone', closes: 'Oct 15, 2026', status: 'Open' },
   { title: '2027 climb wishlist', description: 'Which mountains should be on next year’s open climb calendar?', audience: 'Everyone', closes: 'Oct 31, 2026', status: 'Open' },
   { title: 'BMC interest check', description: 'Planning to take the Basic Mountaineering Course? Help us schedule the next batch.', audience: 'Guests', closes: 'Nov 7, 2026', status: 'Open' },
-  { title: 'Member satisfaction survey', description: 'Annual survey on club activities, programs, and member experience.', audience: 'Members', closes: 'Sep 30, 2026', status: 'Closed' },
+  { title: 'Member satisfaction survey', description: 'Annual survey on organization activities, programs, and member experience.', audience: 'Members', closes: 'Sep 30, 2026', status: 'Closed' },
 ];
 
 export interface Video {

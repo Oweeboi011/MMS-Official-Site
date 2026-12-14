@@ -468,7 +468,7 @@ service cloud.firestore {
         pledgeIsValid(d.get('donation', null)) &&
         d.get('memberType', 'joiner') in ['member', 'joiner'] &&
         // Confirmation emails go to this address, so it must be the
-        // account's own — otherwise the club's mail server sends to anyone.
+        // account's own — otherwise the organization's mail server sends to anyone.
         d.email == request.auth.token.email &&
         d.name is string && d.name.size() > 0 && d.name.size() <= 120 &&
         (d.get('waiverSigned', false) != true ||
@@ -638,6 +638,18 @@ service cloud.firestore {
       allow write: if false;
     }
 
+    // MMS gear: count owned and who holds it (holders: [{name, qty, note}]; rules can't check list items).
+    function gearIsValid(d) {
+      return d.keys().hasAll(['name', 'total']) && d.keys().hasOnly(['name', 'total', 'holders', 'notes', 'updatedAt']) &&
+        text(d, 'name', 1, 120) && d.total is int && d.total >= 0 && d.total <= 999 &&
+        (!('holders' in d) || (d.holders is list && d.holders.size() <= 50)) && shortText(d, 'notes', 1000) &&
+        (!('updatedAt' in d) || d.updatedAt is timestamp);
+    }
+    match /gear/{id} {
+      allow read, delete: if isOfficer();
+      allow create, update: if isOfficer() && gearIsValid(request.resource.data);
+    }
+
     match /climbContacts/{climbId} {
       // Guides, LGU, homestays, transport per climb, reused on later climbs to the same mountain.
       // Third parties' numbers: admins and MMS members (owner ask 2026-12-03), never on the public climb doc.
@@ -652,7 +664,7 @@ service cloud.firestore {
       // Cost line items (permits, guide fees, etc.) an admin logs against a
       // climb, tallied against verified collections for a net-funds figure.
       // Admin-only both ways — unlike climbPrivate, registrants never read
-      // this: it's the club's internal cost breakdown, not something a
+      // this: it's the organization's internal cost breakdown, not something a
       // registrant's fee/outstanding view needs to disclose.
       allow read, write: if isAdmin();
     }
@@ -785,7 +797,7 @@ service cloud.firestore {
       allow read: if resource.data.published == true || isAdmin();
       allow create, update: if isAdmin() &&
         siteDoc(request.resource.data, ['title', 'summary', 'category', 'publishedAt', 'published'], ['link']) &&
-        request.resource.data.category in ['Climbs', 'Training', 'Outreach', 'Club', 'SART'] &&
+        request.resource.data.category in ['Climbs', 'Training', 'Outreach', 'Organization', 'SART'] &&
         (!('link' in request.resource.data) || (request.resource.data.link is string && request.resource.data.link.matches('(/[A-Za-z0-9_-][A-Za-z0-9/_-]{0,199})?'))) &&
         request.resource.data.published is bool &&
         request.resource.data.publishedAt is timestamp &&
@@ -960,8 +972,9 @@ service cloud.firestore {
     }
 
     // Group chat (ADR 0014). Committee rooms have no document: the room id is the group. Admin-made groups list their members.
+    // Only the people in a chat see it, admins included (owner 2026-12-14, ADR 0018).
     function chatRoomOpen(roomId) {
-      return isAdmin() || (roomId in ['bot', 'execom', 'tcom'] && hasGroup(roomId)) ||
+      return (roomId in ['bot', 'execom', 'tcom'] && hasGroup(roomId)) ||
         (exists(/databases/$(database)/documents/chatRooms/$(roomId)) &&
           request.auth.uid in get(/databases/$(database)/documents/chatRooms/$(roomId)).data.memberUids);
     }
@@ -972,7 +985,7 @@ service cloud.firestore {
         (profile == '' && request.auth.token.email is string && name == request.auth.token.email.split('@')[0]));
     }
     match /chatRooms/{roomId} {
-      allow read: if isSignedIn() && (isAdmin() || request.auth.uid in resource.data.memberUids);
+      allow read: if isSignedIn() && request.auth.uid in resource.data.memberUids;
       allow create, update: if isAdmin() && !(roomId in ['bot', 'execom', 'tcom']) &&
         request.resource.data.keys().hasOnly(['name', 'memberUids', 'createdBy', 'updatedAt']) &&
         text(request.resource.data, 'name', 1, 80) && request.resource.data.memberUids is list &&

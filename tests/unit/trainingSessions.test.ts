@@ -23,7 +23,7 @@ describe('training sessions from the calendar', () => {
     expect(sessionsBlocks([])).toMatchObject([{ type: 'text' }]);
   });
 
-  it('builds the season (batch) of the next session across a new year, with club events in between', () => {
+  it('builds the season (batch) of the next session across a new year, with organization events in between', () => {
     const events = [ev('Old batch', '2026-03-01', { course: 'bmcm' }), ev('Orientation', '2026-10-17', { course: 'bmcm' }), ev('Proper', '2027-01-16', { course: 'bmcm' }),
       ev('Sportsfest', '2027-01-20', { kind: 'Organization' }), ev('Graduation', '2027-02-06', { course: 'bmcm' }), ev('Party', '2027-12-01', { kind: 'Organization' }), ev('AMC', '2027-01-05', { course: 'amc' })];
     const season = seasonSessions(events, 'bmcm', '2026-10-01');

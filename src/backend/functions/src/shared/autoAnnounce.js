@@ -31,7 +31,7 @@ export function merchAnnouncement(id, m) {
   return {
     title: clip(`New merch: ${m.title || "MMS merch"}`, 200),
     summary: clip(`${lead(price)}${order}; pay by GCash on the site.`, 2000),
-    category: "Club",
+    category: "Organization",
     link: `/merch/${id}`,
     published: true,
   };

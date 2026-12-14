@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react';
+import { Link } from 'react-router-dom';
 import AccountGate from '../components/AccountGate';
 import AdminStats from '../components/admin/AdminStats';
 import DataTable from '../components/DataTable';
@@ -31,14 +32,15 @@ function cell(c: ClimbFinance, key: (typeof CLIMB_COLUMNS)[number]['key']) {
   return key === 'net' ? <strong>{peso(c.net)}</strong> : peso(c[key]);
 }
 
-function ClimbTable({ rows }: { rows: ClimbFinance[] }) {
+function ClimbTable({ rows, admin }: { rows: ClimbFinance[]; admin: boolean }) {
   const cols = shownColumns(rows);
   const today = manilaToday();
   return (
-    <DataTable caption="Money per climb" className="finance-table" head={['Climb', ...cols.map((c) => c.label), 'Needs a look']}>
+    <DataTable caption="Money per climb" className="finance-table" head={['Climb', 'Team leader', ...cols.map((c) => c.label), 'Needs a look']}>
       {rows.map((c) => (
         <tr key={c.climbId}>
-          <th scope="row">{c.title}<small className="cell-note">{c.date}{c.cancelled && ' · cancelled'}</small></th>
+          <th scope="row">{admin ? <Link to={`/admin/climbs/${c.climbId}`}>{c.title}</Link> : c.title}<small className="cell-note">{c.date}{c.cancelled && ' · cancelled'}</small></th>
+          <td>{c.teamLeader || '—'}</td>
           {cols.map((col) => <td key={col.key} className="num">{cell(c, col.key)}</td>)}
           <td>{financeFlags(c, today).join(' · ') || '—'}</td>
         </tr>
@@ -125,15 +127,15 @@ function Report({ admin }: { admin: boolean }) {
       </div>
       <Totals climbs={climbs} merch={merch} />
       <h2 className="finance-heading">Climbs</h2>
-      <ClimbTable rows={climbs} />
+      <ClimbTable rows={climbs} admin={admin} />
       <MerchTable rows={merch} />
       <MonthTable climbs={climbs} merch={merch} />
-      <p className="climb-muted">Net = collected − refunds − expenses. Merch net is what was collected: supplier costs aren’t recorded yet. Donations are cash pledged to a climb’s outreach drive: they belong to its beneficiary, not the club; any sent with fees are also in Expected. Columns that are zero for every climb are hidden.</p>
+      <p className="climb-muted">Net = collected − refunds − expenses. Merch net is what was collected: supplier costs aren’t recorded yet. Donations are cash pledged to a climb’s outreach drive: they belong to its beneficiary, not the organization; any sent with fees are also in Expected. Columns that are zero for every climb are hidden.</p>
     </>
   );
 }
 
-// BOT, ExeCom and TCom watch club money here; the per-person detail stays with admins (/admin/treasurer).
+// BOT, ExeCom and TCom watch organization money here; the per-person detail stays with admins (/admin/treasurer).
 export default function FinancePage() {
   return (
     <>

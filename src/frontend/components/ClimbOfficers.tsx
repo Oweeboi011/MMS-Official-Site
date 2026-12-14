@@ -29,7 +29,7 @@ function OfficerCard({ officer, climb, onClose }: { officer: Officer; climb: Cli
       </div>
       {!signedIn && officer.uid && <p className="climb-muted">Sign in to see their photo.</p>}
       {!about && <p role="status" className="climb-muted">Loading…</p>}
-      {about && about.posts.length > 0 && <><h3>With the club</h3><ul>{about.posts.map((p) => <li key={p}>{p}</li>)}</ul></>}
+      {about && about.posts.length > 0 && <><h3>With the organization</h3><ul>{about.posts.map((p) => <li key={p}>{p}</li>)}</ul></>}
       {about && (
         <>
           <h3>Other MMS climbs ({about.climbs.length})</h3>

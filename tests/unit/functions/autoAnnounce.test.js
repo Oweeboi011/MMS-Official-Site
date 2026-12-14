@@ -19,7 +19,7 @@ describe("auto announcements (ADR 0018)", () => {
     expect(merchWentPublic({ published: false }, { published: true })).toBe(true);
     expect(merchWentPublic({ published: true }, { published: true })).toBe(false);
     const a = merchAnnouncement("m1", { title: "Climb shirt", price: 450, orderDeadline: { toDate: () => new Date("2026-12-20T00:00:00+08:00") } });
-    expect(a).toMatchObject({ title: "New merch: Climb shirt", category: "Club", link: "/merch/m1" });
+    expect(a).toMatchObject({ title: "New merch: Climb shirt", category: "Organization", link: "/merch/m1" });
     expect(a.summary).toContain("₱450");
     expect(a.summary).toContain("Order by Sun, Dec 20");
   });

@@ -49,6 +49,7 @@ const AdminSportfestPage = lazy(() => import('./pages/AdminSportfestPage'));
 const ContentEntriesPage = lazy(() => import('./pages/ContentEntriesPage'));
 const ChatPage = lazy(() => import('./pages/ChatPage'));
 const FinancePage = lazy(() => import('./pages/FinancePage'));
+const GearPage = lazy(() => import('./pages/GearPage'));
 const WhatsNewPage = lazy(() => import('./pages/WhatsNewPage'));
 const AdminRegistrationsPage = lazy(() => import('./pages/AdminRegistrationsPage'));
 const AdminAuditPage = lazy(() => import('./pages/AdminAuditPage'));
@@ -156,6 +157,7 @@ export default function App() {
         <Route path="/content" element={<RouteErrorBoundary key="content"><Suspense fallback={loading}><ContentEntriesPage /></Suspense></RouteErrorBoundary>} />
         <Route path="/chat" element={<RouteErrorBoundary key="chat"><Suspense fallback={loading}><ChatPage /></Suspense></RouteErrorBoundary>} />
         <Route path="/finance" element={<RouteErrorBoundary key="finance"><Suspense fallback={loading}><FinancePage /></Suspense></RouteErrorBoundary>} />
+        <Route path="/gear" element={<RouteErrorBoundary key="gear"><Suspense fallback={loading}><GearPage /></Suspense></RouteErrorBoundary>} />
         <Route path="/account/whats-new" element={<RouteErrorBoundary key="whats-new"><Suspense fallback={loading}><WhatsNewPage /></Suspense></RouteErrorBoundary>} />
         <Route path="/help" element={<RouteErrorBoundary key="help"><Suspense fallback={loading}><HelpPage /></Suspense></RouteErrorBoundary>} />
         <Route path="/privacy" element={<RouteErrorBoundary key="privacy"><Suspense fallback={loading}><PrivacyPage /></Suspense></RouteErrorBoundary>} />

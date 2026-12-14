@@ -1,6 +1,6 @@
-// eventParticipants: a training session's trainees (rules: firestore.rules). Members join with Going on BMCM
-// sessions (eventRsvps.saveRsvp); calendar editors add anyone by name, with or without an account.
-import { collection, doc, getDoc, getDocs, query, serverTimestamp, setDoc, where, writeBatch } from 'firebase/firestore/lite';
+// eventParticipants: a training session's trainees (rules: firestore.rules). Calendar editors add anyone by name,
+// with or without an account.
+import { collection, deleteDoc, doc, getDoc, getDocs, query, serverTimestamp, setDoc, where } from 'firebase/firestore/lite';
 import { firebase } from './firebase';
 
 export interface Participant { id: string; uid: string; name: string }
@@ -14,10 +14,10 @@ export async function loadParticipants(eventId: string): Promise<Participant[]> 
 
 const suffix = () => Array.from(crypto.getRandomValues(new Uint8Array(4)), (b) => b.toString(16).padStart(2, '0')).join('');
 
-// Added by an organizer: an account (same id as the member's own Going entry, so no doubles) or just a name.
+// Added by an organizer: an account (fixed id per person, so no doubles) or just a name.
 export async function addParticipant(eventId: string, name: string, by: string, uid = ''): Promise<void> {
   const ref = doc(firebase().db, 'eventParticipants', uid ? `${eventId}__${uid}` : `${eventId}__o-${suffix()}`);
-  if (uid && (await getDoc(ref)).exists()) return; // already listed (e.g. pressed Going meanwhile): nothing to add
+  if (uid && (await getDoc(ref)).exists()) return; // already listed: nothing to add
   await setDoc(ref, { eventId, uid, name: name.trim(), addedBy: by, updatedAt: serverTimestamp() });
 }
 
@@ -32,11 +32,6 @@ export function accountNames(): Promise<AccountName[]> {
   return names;
 }
 
-// A member's row goes with their Going answer, so the list and the count agree.
 export async function removeParticipant(p: Participant): Promise<void> {
-  const { db } = firebase();
-  const batch = writeBatch(db);
-  batch.delete(doc(db, 'eventParticipants', p.id));
-  if (p.uid) batch.delete(doc(db, 'eventRsvps', p.id));
-  await batch.commit();
+  await deleteDoc(doc(firebase().db, 'eventParticipants', p.id));
 }

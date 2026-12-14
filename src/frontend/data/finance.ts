@@ -1,4 +1,4 @@
-// financeSummary/current (refreshFinanceSummary, daily): money per climb, no names. Plain data: no Firebase here. Mirrors firestore.rules.
+// financeSummary/current (refreshFinanceSummary, daily): money per climb and its team leader, per merch item; no registrant names. Plain data: no Firebase here. Mirrors firestore.rules.
 import { csvRows } from '../lib/csv';
 import { isOfficer } from './contentRights';
 
@@ -6,7 +6,7 @@ export const canSeeFinance = isOfficer; // admins and every group: BOT, ExeCom, 
 
 const MONEY = ['people', 'expected', 'verified', 'inReview', 'refunds', 'expenses', 'outstanding', 'net', 'donations'] as const;
 type Money = Record<(typeof MONEY)[number], number>;
-export interface ClimbFinance extends Money { climbId: string; title: string; date: string; cancelled: boolean }
+export interface ClimbFinance extends Money { climbId: string; title: string; date: string; cancelled: boolean; teamLeader: string }
 const MERCH_MONEY = ['orders', 'pieces', 'expected', 'verified', 'inReview', 'outstanding'] as const;
 type MerchMoney = Record<(typeof MERCH_MONEY)[number], number>;
 export interface MerchFinance extends MerchMoney { merchId: string; title: string; date: string }
@@ -20,7 +20,7 @@ export function toFinance(d: Record<string, unknown> | undefined): Finance {
   return {
     updatedAt: millis(d?.updatedAt),
     climbs: list(d?.climbs).map((r) => ({
-      climbId: String(r.climbId ?? ''), title: String(r.title ?? ''), date: String(r.date ?? ''), cancelled: r.cancelled === true,
+      climbId: String(r.climbId ?? ''), title: String(r.title ?? ''), date: String(r.date ?? ''), cancelled: r.cancelled === true, teamLeader: String(r.teamLeader ?? ''),
       ...(Object.fromEntries(MONEY.map((k) => [k, num(r[k])])) as Money),
     })),
     merch: list(d?.merch).map((r) => ({
@@ -74,8 +74,8 @@ export function monthly(climbs: ClimbFinance[], merch: MerchFinance[]): MonthMon
 
 export function financeCsv(climbs: ClimbFinance[], merch: MerchFinance[]): string {
   return csvRows([
-    ['Type', 'Name', 'Date', 'People / orders', 'Expected', 'Collected', 'In review', 'Outstanding', 'Refunds', 'Expenses', 'Net', 'Donations'],
-    ...climbs.map((c) => ['Climb', c.title, c.date, c.people, c.expected, c.verified, c.inReview, c.outstanding, c.refunds, c.expenses, c.net, c.donations]),
-    ...merch.map((m) => ['Merch', m.title, m.date, m.orders, m.expected, m.verified, m.inReview, m.outstanding, 0, 0, m.verified, 0]),
+    ['Type', 'Name', 'Date', 'Team leader', 'People / orders', 'Expected', 'Collected', 'In review', 'Outstanding', 'Refunds', 'Expenses', 'Net', 'Donations'],
+    ...climbs.map((c) => ['Climb', c.title, c.date, c.teamLeader, c.people, c.expected, c.verified, c.inReview, c.outstanding, c.refunds, c.expenses, c.net, c.donations]),
+    ...merch.map((m) => ['Merch', m.title, m.date, '', m.orders, m.expected, m.verified, m.inReview, m.outstanding, 0, 0, m.verified, 0]),
   ]);
 }

@@ -7,10 +7,16 @@ import { db } from "../shared/admin.js";
 import { isClimbCancelled } from "../shared/climbStatus.js";
 import { getExpectedTotal, getPaymentEntries, getRefundedTotal } from "../paymentMath.js";
 
-// Money per climb and merch item for BOT, ExeCom and TCom: totals only, no names, so they never need registrations access (RA 10173).
+// Money per climb and merch item for BOT, ExeCom and TCom: totals only, no registrant names, so they never need
+// registrations access (RA 10173). The team leader (who remits) is already public on the climb page.
 const LIVE = new Set(["pending", "confirmed", "waitlisted"]);
 const paid = (reg, status) => getPaymentEntries(reg).filter((e) => e.status === status).reduce((s, e) => s + e.amount, 0);
 const dateOf = (c) => (c?.startDate?.toDate ? c.startDate.toDate().toISOString().slice(0, 10) : String(c?.date ?? ""));
+const leadersAs = (c, role) => (Array.isArray(c?.officers) ? c.officers : []).filter((o) => o?.role === role).map((o) => String(o.name ?? "").trim()).filter(Boolean);
+function teamLeaderOf(c) {
+  const tl = leadersAs(c, "Team Leader");
+  return (tl.length ? tl : leadersAs(c, "Senior Team Leader")).join(", ");
+}
 const costOf = (items) => (Array.isArray(items) ? items : []).reduce((s, i) => s + (Number(i?.amount) || 0), 0);
 
 export function summarizeFinance(climbs, regs, expenses) {
@@ -18,7 +24,7 @@ export function summarizeFinance(climbs, regs, expenses) {
   const row = (id) => {
     if (!rows.has(id)) {
       const c = climbs.get(id);
-      rows.set(id, { climbId: id, title: String(c?.title ?? "Unknown climb"), date: dateOf(c), cancelled: c ? isClimbCancelled(c) : false,
+      rows.set(id, { climbId: id, title: String(c?.title ?? "Unknown climb"), date: dateOf(c), cancelled: c ? isClimbCancelled(c) : false, teamLeader: teamLeaderOf(c),
         people: 0, expected: 0, verified: 0, inReview: 0, refunds: 0, expenses: 0, donations: 0 });
     }
     return rows.get(id);
@@ -29,7 +35,7 @@ export function summarizeFinance(climbs, regs, expenses) {
     if (LIVE.has(r.status)) {
       x.people += 1;
       x.expected += getExpectedTotal(r, climbs.get(r.climbId));
-      x.donations += Number(r.donation?.cashPledge) || 0; // for the drive's beneficiary, not club money
+      x.donations += Number(r.donation?.cashPledge) || 0; // for the drive's beneficiary, not the organization's money
     }
     x.verified += paid(r, "verified");
     x.inReview += paid(r, "submitted");

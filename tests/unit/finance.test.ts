@@ -1,6 +1,6 @@
 import { canSeeFinance, financeCsv, financeFlags, financeYears, monthly, shownColumns, toFinance, totalsOf } from '../../src/frontend/data/finance';
 
-const row = { climbId: 'c1', title: 'Pulag', date: '2026-12-05', cancelled: false, people: 2, expected: 2000, verified: 1500, inReview: 0, refunds: 0, expenses: 0, outstanding: 500, net: 1500, donations: 0 };
+const row = { climbId: 'c1', title: 'Pulag', date: '2026-12-05', cancelled: false, teamLeader: 'Cara', people: 2, expected: 2000, verified: 1500, inReview: 0, refunds: 0, expenses: 0, outstanding: 500, net: 1500, donations: 0 };
 
 describe('finance report', () => {
   it('is for admins, BOT, ExeCom and TCom only', () => {
@@ -50,7 +50,7 @@ describe('finance report', () => {
   it('exports climbs and merch as CSV', () => {
     const lines = financeCsv([row], [shirt]).split('\r\n');
     expect(lines).toHaveLength(3);
-    expect(lines[1]).toBe('"Climb","Pulag","2026-12-05","2","2000","1500","0","500","0","0","1500","0"');
+    expect(lines[1]).toBe('"Climb","Pulag","2026-12-05","Cara","2","2000","1500","0","500","0","0","1500","0"');
     expect(lines[2]).toMatch(/^"Merch","Shirt"/);
     expect(financeCsv([{ ...row, net: -500 }], []).split('\r\n')[1]).toContain('"-500"');
   });

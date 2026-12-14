@@ -4,16 +4,13 @@ import { eventPath } from '../data/eventPaths';
 import { membershipEmail as SAMPLE_EMAIL } from '../data/content';
 import { calendarFileName, eventCalendar } from '../data/calendar';
 import { dateLabel } from '../data/entryBlocks';
-import { eventId } from '../data/eventRsvp';
 import { downloadIcs } from '../lib/downloadIcs';
 import type { CalendarEvent } from '../lib/monthGrid';
-import type { EventRsvps } from '../services/useEventRsvps';
 import { useSiteSettings } from '../services/useSiteData';
 import { eventImage } from '../data/samplePoster';
 import EventShare from './EventShare';
 import Modal from './Modal';
 import EventRemove from './EventRemove';
-import RsvpButtons from './RsvpButtons';
 
 const RichDoc = lazy(() => import('./RichDoc')); // officer text: bold, lists, links
 
@@ -64,11 +61,8 @@ function Contact({ event }: { event: CalendarEvent }) {
   );
 }
 
-const countLine = (going: number, interested: number) =>
-  [going && `${going} going`, interested && `${interested} interested`].filter(Boolean).join(' · ') || 'Be the first to say you’re going';
-
 type Mode = 'view' | 'edit' | 'remove';
-interface Props { event: CalendarEvent; rsvps: EventRsvps | null; canEdit?: boolean; canRemove?: boolean; onClose: () => void }
+interface Props { event: CalendarEvent; canEdit?: boolean; canRemove?: boolean; onClose: () => void }
 
 // Every event has a page: a climb's, a training session's or any other event's.
 function PageLink({ event }: { event: CalendarEvent }) {
@@ -79,16 +73,13 @@ function PageLink({ event }: { event: CalendarEvent }) {
   return <Link className="btn btn-primary" to={eventPath(event)}>{label}</Link>;
 }
 
-function EventView({ event, rsvps, canEdit, canRemove, setMode }: Omit<Props, 'onClose'> & { setMode: (m: Mode) => void }) {
-  const id = eventId(event);
-  const tally = rsvps?.signedIn ? rsvps.tally(id) : null;
+function EventView({ event, canEdit, canRemove, setMode }: Omit<Props, 'onClose'> & { setMode: (m: Mode) => void }) {
   return (
     <div className="event-sheet">
       <p className="event-when">{whenLine(event)}</p>
       <h2 className="event-title">{event.title}</h2>
       {event.detail && <p className="event-where">{event.detail}</p>}
       <div className="event-bar">
-        {rsvps && <RsvpButtons id={id} title={event.title} rsvps={rsvps} roster={event.course === 'bmcm' && !event.climbId} />}
         <div className="event-bar-actions">
           <button type="button" className="btn" onClick={() => downloadIcs(eventCalendar(event, new Date()), calendarFileName(event.title))}>Add to calendar</button>
           <EventShare event={event} />
@@ -99,7 +90,6 @@ function EventView({ event, rsvps, canEdit, canRemove, setMode }: Omit<Props, 'o
       </div>
       <h3 className="event-sub">Details</h3>
       <ul className="event-rows">
-        {tally && <Row icon="people">{countLine(tally.going, tally.interested)}</Row>}
         <Row icon="tag">{event.kind}</Row>
         {event.detail && <Row icon="pin">{event.detail}</Row>}
         {event.url && <Row icon="link"><a href={event.url} target="_blank" rel="noopener noreferrer">More info (opens in new tab)</a></Row>}

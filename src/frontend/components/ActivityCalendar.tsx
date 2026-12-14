@@ -1,10 +1,9 @@
 import { lazy, Suspense, useState } from 'react';
 import { dateLabel } from '../data/entryBlocks';
 import { manilaDay } from '../lib/manila';
-import { eventId } from '../data/eventRsvp';
 import { eventImage } from '../data/samplePoster';
-import { eventKey, eventsOnDay, firstEventDay, initialMonth, isPast, shiftMonth, type CalendarEvent, type Month } from '../lib/monthGrid';
-import { useEventRsvps } from '../services/useEventRsvps';
+import { eventKey, eventsOnDay, firstEventDay, initialMonth, shiftMonth, type CalendarEvent, type Month } from '../lib/monthGrid';
+import { useSignedIn } from '../services/useSignedIn';
 import ActivityTimeline from './ActivityTimeline';
 import CalendarGrid, { dayTitle, kindClass } from './CalendarGrid';
 import EventCards from './EventCards';
@@ -34,13 +33,12 @@ export default function ActivityCalendar({ events }: { events: CalendarEvent[] }
     setSelected(firstEventDay(events, next));
   };
   const onDay = selected ? eventsOnDay(events, selected) : [];
-  // One answer state for the cards and the open event, so Going in either shows in both.
-  const rsvps = useEventRsvps(events.filter((e) => !isPast(e, today) && !e.climbId).map(eventId)); // climbs: sign up on the climb page
+  const who = useSignedIn();
   return (
     <>
-      {rsvps.signedIn && <Suspense fallback={null}><AddEvent day={selected ?? today} /></Suspense>}
+      {who.uid && <Suspense fallback={null}><AddEvent day={selected ?? today} /></Suspense>}
       <h3 className="cal-heading">Upcoming events</h3>
-      <EventCards events={events} today={today} rsvps={rsvps} onOpen={setOpen} />
+      <EventCards events={events} today={today} onOpen={setOpen} />
       <h3 className="cal-heading">Calendar</h3>
       <CalendarGrid events={events} month={month} today={today} selected={selected} onSelect={setSelected} onMonth={goTo} onOpen={setOpen} />
       <div className="cal-day" aria-live="polite">
@@ -65,7 +63,7 @@ export default function ActivityCalendar({ events }: { events: CalendarEvent[] }
         <summary>Show all {events.length} activities</summary>
         <ActivityTimeline events={events} today={today} onOpen={setOpen} />
       </details>
-      {open && <EventDetails event={open} rsvps={isPast(open, today) || open.climbId ? null : rsvps} canEdit={rsvps.signedIn && !open.climbId /* the editor checks the real rights */} canRemove={rsvps.admin && !open.climbId} onClose={close} />}
+      {open && <EventDetails event={open} canEdit={Boolean(who.uid) && !open.climbId /* the editor checks the real rights */} canRemove={who.admin && !open.climbId} onClose={close} />}
     </>
   );
 }

@@ -1,4 +1,4 @@
-// Merch (climb shirts, club items): officers post an item, signed-in people pre-order sizes, pay by GCash with a
+// Merch (climb shirts, MMS items): officers post an item, signed-in people pre-order sizes, pay by GCash with a
 // receipt, officers verify (ADR 0017). Pure: shapes, checks and the supplier's size totals. No React, no Firebase.
 import type { Doc } from '../lib/firestoreRest';
 import { manilaDay } from '../lib/manila';

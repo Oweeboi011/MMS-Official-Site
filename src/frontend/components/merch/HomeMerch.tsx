@@ -14,7 +14,7 @@ export default function HomeMerch() {
       <div className="shell">
         <div className="section-head">
           <div><div className="eyebrow" style={{ color: 'var(--red-ink)' }}>Merch</div><h2>Order now.</h2></div>
-          <p>Climb shirts and club items. Pre-order, pay by GCash, claim on the climb.</p>
+          <p>Climb shirts and MMS items. Pre-order, pay by GCash, claim on the climb.</p>
         </div>
         <div className="merch-grid">{items.map((m) => <MerchCard key={m.id} m={m} />)}</div>
         <div className="section-actions"><Link className="text-link" to="/activities/merch">All merch →</Link></div>

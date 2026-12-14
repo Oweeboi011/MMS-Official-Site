@@ -26,6 +26,7 @@ const RegistrationProbe = lazy(() => import('../components/RegistrationProbe'));
 
 const SCHEDULE = '/activities/open-climbs';
 const HERO_IMAGE = '/images/page-open-climbs.webp';
+const heroOf = (c: { poster?: string }) => c.poster ?? HERO_IMAGE; // the poster is the banner, like event pages
 
 const active = (climb: ClimbDetail) => !climb.over && !climb.cancelled;
 
@@ -115,7 +116,7 @@ export default function ClimbPage() {
   const note = notice(climb);
   return (
     <>
-      <PageHero eyebrow={eyebrow(climb)} title={climb.title} intro={[climb.dates, climb.location].filter(Boolean).join(' · ')} image={HERO_IMAGE} />
+      <PageHero eyebrow={eyebrow(climb)} title={climb.title} intro={[climb.dates, climb.location].filter(Boolean).join(' · ')} image={heroOf(climb)} />
       <main>
         <section className="section page-section climb-page">
           <div className="shell climb-layout">

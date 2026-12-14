@@ -141,6 +141,7 @@ export default function ClimbAside({ climb, id, registered }: { climb: ClimbDeta
         <Tags climb={climb} />
         <p className="aside-when"><strong>{climb.dates}</strong>{climb.location && <span>{climb.location}</span>}</p>
         <Actions climb={climb} id={id} registered={registered} />
+        {climb.poster && <p><a href={climb.poster} target="_blank" rel="noopener noreferrer">View full poster<span className="sr-only"> (opens in new tab)</span></a></p>}
       </div>
       <Facts climb={climb} />
       <Fees climb={climb} />
