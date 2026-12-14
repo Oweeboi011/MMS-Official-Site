@@ -17,7 +17,7 @@ interface DirectoryRow {
 }
 export type FullRow = DirectoryRow & Contributions;
 export const profilePath = (uid: string) => `/admin/members/${encodeURIComponent(uid)}`;
-const NONE: Contributions = { posts: [], experience: '—', trained: [], speaker: [], going: [] };
+const NONE: Contributions = { posts: [], experience: '—', trained: [], speaker: [] };
 
 const dayFmt = new Intl.DateTimeFormat('en-US', { month: 'short', day: 'numeric', year: 'numeric', timeZone: 'Asia/Manila' });
 function dateOf(c: DirectoryClimb) {
@@ -69,7 +69,7 @@ export function filterDirectory(rows: FullRow[], f: DirectoryFilter): FullRow[] 
 const titles = (items: { title: string }[]) => items.map((c) => c.title).join('; ');
 export const directoryCsv = (rows: FullRow[]) => csvRows([
   ['Name', 'Email', 'Site role', 'Committee', 'Club posts', 'Stage', 'Batch', 'Experience', 'Climbs joined', 'Joined climbs', 'Officer on', 'Officer climbs',
-    'Training attended', 'Speaker at', 'Events going'],
+    'Training attended', 'Speaker at'],
   ...rows.map((r) => [r.name, r.email, r.role, r.committee, r.posts.join('; '), r.stage, r.batch, r.experience, r.joined.length, titles(r.joined),
-    r.officerOn.length, r.officerOn.map((c) => `${c.role}: ${c.title}`).join('; '), titles(r.trained), r.speaker.map((e) => [e.title, e.note].filter(Boolean).join(': ')).join('; '), titles(r.going)]),
+    r.officerOn.length, r.officerOn.map((c) => `${c.role}: ${c.title}`).join('; '), titles(r.trained), r.speaker.map((e) => [e.title, e.note].filter(Boolean).join(': ')).join('; ')]),
 ]);

@@ -4,20 +4,19 @@ import { dateLabel } from '../data/entryBlocks';
 import { rowsFromForm } from '../data/records';
 import { downloadIcs } from '../lib/downloadIcs';
 import type { CalendarEvent } from '../lib/monthGrid';
-import type { EventRsvps } from '../services/useEventRsvps';
-import RsvpButtons from './RsvpButtons';
+import type { Who } from '../services/useSignedIn';
 
-interface Props { event: CalendarEvent; id: string; course: string; rsvps: EventRsvps; onEdit: () => void }
+interface Props { event: CalendarEvent; course: string; who: Who; onEdit: () => void }
 
 // Back to the course, jump to the trainees, edit in place (the editor checks the real rights).
-function Actions({ event, course, rsvps, onEdit }: Omit<Props, 'id'>) {
+function Actions({ event, course, who, onEdit }: Props) {
   return (
     <div className="aside-actions">
       <button type="button" className="btn" onClick={() => downloadIcs(eventCalendar(event, new Date()), calendarFileName(event.title))}>Add to calendar</button>
       {course ? <Link className="btn" to={`/training/${event.course}`}>All training courses</Link> : <Link className="btn" to="/activities/calendar">Calendar of activities</Link>}
-      {event.course === 'bmcm' && rsvps.editor && <Link className="btn" to="/training/trainees">Trainee tracker</Link>}
-      {event.course === 'bmcm' && (rsvps.member || rsvps.admin) && <a className="btn" href="#trainees">Trainees</a>}
-      {rsvps.editor && <button type="button" className="btn" onClick={onEdit}>{event.course ? 'Edit course' : 'Edit event'}</button>}
+      {event.course === 'bmcm' && who.editor && <Link className="btn" to="/training/trainees">Trainee tracker</Link>}
+      {event.course === 'bmcm' && (who.member || who.admin) && <a className="btn" href="#trainees">Trainees</a>}
+      {who.editor && <button type="button" className="btn" onClick={onEdit}>{event.course ? 'Edit course' : 'Edit event'}</button>}
     </div>
   );
 }
@@ -33,8 +32,8 @@ function Glance({ event }: { event: CalendarEvent }) {
   );
 }
 
-// An event's summary card column, like a climb's: when and where, Going / Interested, and what to do next.
-export default function EventAside({ event, id, course, rsvps, onEdit }: Props) {
+// An event's summary card column, like a climb's: when and where, and what to do next.
+export default function EventAside({ event, course, who, onEdit }: Props) {
   return (
     <aside className="climb-aside" aria-label="Event summary">
       <div className="aside-card is-primary">
@@ -43,9 +42,7 @@ export default function EventAside({ event, id, course, rsvps, onEdit }: Props) 
           {event.course === 'bmcm' && <span className="aside-tag is-muted">MMS members only</span>}
         </p>
         <p className="aside-when"><strong>{`${dateLabel(event.start, event.end)}, ${(event.end ?? event.start).slice(0, 4)}`}</strong>{event.detail && <span>{event.detail}</span>}</p>
-        <RsvpButtons id={id} title={event.title} rsvps={rsvps} roster={event.course === 'bmcm'} />
-        {rsvps.error && <p role="alert">{rsvps.error}</p>}
-        <Actions event={event} course={course} rsvps={rsvps} onEdit={onEdit} />
+        <Actions event={event} course={course} who={who} onEdit={onEdit} />
       </div>
       <Glance event={event} />
     </aside>
