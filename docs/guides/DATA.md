@@ -54,7 +54,7 @@ Public read, admin write; replace the matching `content.ts` exports (kept as fal
 | `glossary` | `term` ≤ 20, `name`, `about` ≤ 1000 | `glossary.ts` |
 | `media` | `kind` (video, photo, album), `title`, `url` (`https://` or `/images/`), `order`, `place?`, `poster?`, `credit?` | `videos`, `gallery`, album links |
 | `financeSummary/current` | `climbs[]` (`climbId`, `title`, `date`, `cancelled`, `people`, `expected`, `verified`, `inReview`, `refunds`, `expenses`, `outstanding`, `net` = verified − refunds − expenses, `donations` = cash pledged to the climb's drive, not club money), `totals`, `updatedAt`; written only by `refreshFinanceSummary`; read by admins, BOT, ExeCom, TCom. No names | `/finance` |
-| `gear` | `name` 1–120, `total` 0–999, `holders?` ≤ 50 (`name`, `qty`, `note`; held ≤ total checked in the form), `notes?` ≤ 1000, `updatedAt`; officers (admins, BOT, ExeCom, TCom) read and write | `/gear` |
+| `gear` | `name` 1–120, `total` 0–999, `holders?` ≤ 50 (`uid` = an existing account, `name` filled from it, `qty`, `note`; held ≤ total checked in the form), `notes?` ≤ 1000, `updatedAt`; officers (admins, BOT, ExeCom, TCom) read and write | `/gear` |
 | `publicPhotos/{uid}` | `url`: the member's current public photo copy (opt-in); functions only, no client access | — |
 | `siteStats/public` | `accounts` (all sign-ups), `climbers` (distinct people on finished, non-cancelled climbs, no-shows out), `climbs` (non-cancelled), `climbsCompleted`, `updatedAt`; written only by `refreshSiteStats`. "Active members" waits on leads (item 14) | live counts on home |
 

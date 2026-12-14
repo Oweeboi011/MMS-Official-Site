@@ -8,7 +8,8 @@ const MAX_GEAR = 999; // rules: gearIsValid
 const MAX_HOLDERS = 50;
 
 const holderColumns: Column[] = [
-  { key: 'name', label: 'Held by', required: true, max: 120 },
+  { key: 'uid', label: 'Held by (account)', kind: 'account', fills: 'name', required: true },
+  { key: 'name', label: 'Name (filled from the account)', required: true, max: 120 },
   { key: 'qty', label: 'How many', required: true, max: 3 },
   { key: 'note', label: 'Since / note (e.g. after Mt. Pulag climb)', max: 120 },
 ];
