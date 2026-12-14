@@ -508,6 +508,25 @@ await no("guest account cannot read the finance summary", () => m2().doc("financ
 await no("visitor cannot read the finance summary", () => anon().doc("financeSummary/current").get());
 await no("admin cannot forge the finance summary", () => admin().doc("financeSummary/current").set({ totals: { net: 1 } }));
 
+console.log("Firestore: club gear (officers)");
+const gear = (extra = {}) => ({ name: "Tent 4p", total: 3, holders: [{ name: "Ana", qty: "2", note: "" }], notes: "", updatedAt: FV.serverTimestamp(), ...extra });
+for (const who of ["tcom1", "exec1", "bot1"]) await ok(`${who} adds gear`, () => as(who).collection("gear").add(gear()));
+await ok("officer reads gear", () => as("bot1").collection("gear").get());
+await ok("admin adds gear", () => admin().collection("gear").add(gear()));
+await no("plain member cannot read gear", () => m2().collection("gear").get());
+await no("plain member cannot add gear", () => m2().collection("gear").add(gear()));
+await no("guest cannot read gear", () => anon().collection("gear").get());
+await no("gear rejects a non-integer total", () => as("exec1").collection("gear").add(gear({ total: "3" })));
+await no("gear rejects a negative total", () => as("exec1").collection("gear").add(gear({ total: -1 })));
+await no("gear rejects a blank name", () => as("exec1").collection("gear").add(gear({ name: " " })));
+await no("gear rejects unknown fields", () => as("exec1").collection("gear").add(gear({ extra: 1 })));
+await env.withSecurityRulesDisabled(async (c) => { await c.firestore().doc("gear/g1").set(gear({ updatedAt: new Date() })); });
+await ok("officer clears gear holders and notes", () => as("tcom1").doc("gear/g1").set({ holders: FV.delete(), notes: FV.delete(), updatedAt: FV.serverTimestamp() }, { merge: true }));
+await no("plain member cannot edit gear", () => m2().doc("gear/g1").set({ total: 9 }, { merge: true }));
+await no("plain member cannot delete gear", () => m2().doc("gear/g1").delete());
+await no("gear rejects more than 50 holders", () => as("exec1").collection("gear").add(gear({ holders: Array.from({ length: 51 }, () => ({ name: "A", qty: "1" })) })));
+await ok("officer deletes gear", () => as("bot1").doc("gear/g1").delete());
+
 console.log("Firestore: event RSVPs (own answer only)");
 await seed();
 const rsvp = (uid, extra = {}) => ({ eventId: "2026-12-12-nasugbu-trilogy", uid, status: "going", updatedAt: FV.serverTimestamp(), ...extra });
