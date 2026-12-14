@@ -34,3 +34,12 @@ describe('ClimbAside join button', () => {
     expect(screen.queryByRole('link', { name: /How to join/ })).toBeNull();
   });
 });
+
+describe('ClimbAside poster', () => {
+  it('links the full poster instead of a side thumbnail (the poster is the page banner)', () => {
+    const withPoster = toClimbDetail({ title: 'Mt. Pulag', status: 'open', type: 'major', poster: 'https://x.test/p.jpg' }, new Date('2026-11-01T00:00:00Z'))!;
+    render(<MemoryRouter><ClimbAside climb={withPoster} id="c1" registered={null} /></MemoryRouter>);
+    expect(screen.getByRole('link', { name: /View full poster/ })).toHaveAttribute('href', 'https://x.test/p.jpg');
+    expect(screen.queryByRole('img', { name: /Poster:/ })).toBeNull();
+  });
+});
