@@ -178,6 +178,6 @@ test('an admin uploads a GCash QR in Edit climb and sees it', async ({ page }) =
   const chooser = page.waitForEvent('filechooser', { timeout: 5000 });
   await editor.getByText('Upload QR code').click();
   await (await chooser).setFiles({ name: 'qr.png', mimeType: 'image/png', buffer: PNG });
-  await expect(editor.getByText('QR code added. Save the form to keep it.')).toBeVisible();
+  await expect(editor.getByText('✓ QR code uploaded. Save the form to keep it.')).toBeVisible();
   await expect(editor.getByRole('img', { name: 'QR code preview' })).toBeVisible();
 });

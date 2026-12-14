@@ -18,8 +18,8 @@ const NEW = '__new__';
 const failure = (action: 'saved' | 'deleted', e: unknown) => {
   if ((e as { code?: string }).code !== 'permission-denied') return `Not ${action}: ${(e as Error).message}`;
   return action === 'saved'
-    ? 'Not saved: the database rejected it. Check required fields, lengths and links, and that you are an admin.'
-    : 'Not deleted: the database refused. Check that you are still an admin.';
+    ? 'Not saved: the database rejected it. Check required fields, lengths and links, and that you may edit this.'
+    : 'Not deleted: the database refused. Check that you may still edit this.';
 };
 
 type OnField = (v: string | boolean, also?: FormValues) => void; // also: other fields set with it (an account fills a name)
@@ -145,7 +145,7 @@ function EditorForm({ spec, values, others, locked, busy, canDelete, confirmDele
     </Fragment>
   );
   return (
-    <form className="editor-form" onSubmit={(e) => { e.preventDefault(); onSave(); }}>
+    <form className={spec.sectionNotes ? 'editor-form is-stepped' : 'editor-form'} onSubmit={(e) => { e.preventDefault(); onSave(); }}>
       <Todo items={spec.todo?.(values) ?? []} />
       {spec.sectionNotes
         ? <EditorSections spec={spec} values={values} renderField={(f) => fieldRow(f, false)} />

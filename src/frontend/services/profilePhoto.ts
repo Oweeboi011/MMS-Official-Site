@@ -1,12 +1,12 @@
 // Your own profile photo. New uploads are shared with signed-in members (member-photos: chats, tasks); a photo
 // uploaded before that stays private (profile-photos: you and admins) until you upload again. Flag on memberDetails.
 import { deleteField, doc, getDoc, serverTimestamp, setDoc } from 'firebase/firestore/lite';
-import { deleteObject, getDownloadURL, ref, uploadBytes } from 'firebase/storage';
+import { deleteObject, getDownloadURL, ref } from 'firebase/storage';
 import { compressImage } from '../lib/compressImage';
 import { firebase } from './firebase';
 import { readOnlyMessage, writesEnabled } from './firebaseEnv';
 import { forgetMemberPhoto, memberPhotoRef } from './memberPhotos';
-import { bucket } from './uploads';
+import { bucket, putFile, type OnProgress } from './uploads';
 
 const privateRef = (uid: string) => ref(bucket(), `profile-photos/${uid}/avatar`);
 const detailsDoc = (uid: string) => doc(firebase().db, 'memberDetails', uid);
@@ -30,14 +30,14 @@ export async function setPublicPhoto(uid: string, on: boolean): Promise<void> {
   await setDoc(detailsDoc(uid), { publicPhoto: on || deleteField(), updatedAt: serverTimestamp() }, { merge: true });
 }
 
-export async function savePhoto(uid: string, original: File): Promise<MyPhoto> {
+export async function savePhoto(uid: string, original: File, onProgress?: OnProgress): Promise<MyPhoto> {
   if (!writesEnabled) throw new Error(readOnlyMessage);
   const file = await compressImage(original);
-  const snap = await uploadBytes(memberPhotoRef(uid), file, { contentType: file.type || undefined });
+  const url = await putFile(memberPhotoRef(uid), file, onProgress);
   await setDoc(detailsDoc(uid), { hasPhoto: true, photoShared: true, photoAt: serverTimestamp(), updatedAt: serverTimestamp() }, { merge: true });
   await deleteObject(privateRef(uid)).catch(() => undefined); // the old private copy, if any
   forgetMemberPhoto(uid);
-  return { url: await getDownloadURL(snap.ref), shared: true };
+  return { url, shared: true };
 }
 
 export async function removePhoto(uid: string): Promise<void> {

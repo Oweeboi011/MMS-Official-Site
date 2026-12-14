@@ -1,5 +1,5 @@
 import { Link } from 'react-router-dom';
-import { ASK_US, SIGN_UP } from '../data/joinLinks';
+import { SIGN_UP } from '../data/joinLinks';
 import { registrationEnabled } from '../services/firebaseEnv';
 import { useSiteSettings } from '../services/useSiteData';
 import SectionHead from './SectionHead';
@@ -15,7 +15,7 @@ export default function GuestGuide() {
         <Steps steps={guestSteps} />
         {!registrationEnabled && (
           <p className="guest-note" role="note">
-            Online registration for climbs opens soon. Create your account now; to join a climb before then, <Link to={ASK_US}>send us a message</Link>.
+            Online registration for climbs opens soon. Create your account now, then press <strong>Notify me</strong> on any open climb: officers will contact you when slots open.
           </p>
         )}
         <div className="join-path-actions">

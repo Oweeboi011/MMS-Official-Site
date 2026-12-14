@@ -95,7 +95,7 @@ export default function RecordsInput({ id, label, columns, groupBy, cards, value
   return (
     <div className="records" id={id} role="group" aria-label={label}>
       <table>
-        <thead><tr>{shown.map((c) => <th key={c.key} scope="col" style={c.max && c.max <= 20 ? { width: '8em' } : undefined /* short values: time, amount */}>{c.label}{c.required ? ' *' : ''}</th>)}<th><span className="sr-only">Actions</span></th></tr></thead>
+        <thead><tr>{shown.map((c) => <th key={c.key} scope="col" style={c.max && c.max <= 20 ? { width: '13em' } : undefined /* short values: time ("5:00–6:00 AM"), amount */}>{c.label}{c.required ? ' *' : ''}</th>)}<th><span className="sr-only">Actions</span></th></tr></thead>
         <tbody>
           {rows.map((row, i) => (
             <Fragment key={i /* rows have no ids; position is the identity */}>

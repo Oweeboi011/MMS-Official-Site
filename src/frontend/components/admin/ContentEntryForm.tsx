@@ -6,6 +6,7 @@ import PosterField from './PosterField';
 import RichTextArea from './RichTextArea';
 import RecordsInput from '../RecordsInput';
 import { RECORD_COLUMNS } from '../../data/recordColumns';
+import type { Uploader } from '../useUpload';
 
 interface Person { role: string; groups: readonly string[] }
 
@@ -29,7 +30,7 @@ function Field({ def, value, onChange }: { def: FieldDef; value: string; onChang
 
 // New or edited entry. Anyone with rights can save for review; publishing needs the publish right (BOT, ExeCom, admins, TCom on its pages).
 export default function ContentEntryForm({ person, entry, draft, busy, onSave, onCancel, onUpload }: {
-  person: Person; entry?: Entry; draft?: { page: ContentPage; title: string; data: Record<string, string> } | null; busy: boolean; onSave: (input: EntryInput) => Promise<boolean>; onCancel: () => void; onUpload: (file: File) => Promise<string>;
+  person: Person; entry?: Entry; draft?: { page: ContentPage; title: string; data: Record<string, string> } | null; busy: boolean; onSave: (input: EntryInput) => Promise<boolean>; onCancel: () => void; onUpload: Uploader;
 }) {
   const pages = CONTENT_PAGES.filter(([p]) => rightsFor(person, p).submit);
   const start = entry ?? draft;

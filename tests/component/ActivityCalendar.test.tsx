@@ -5,10 +5,9 @@ import ActivityCalendar from '../../src/frontend/components/ActivityCalendar';
 import type { CalendarEvent } from '../../src/frontend/lib/monthGrid';
 
 const render = (ui: ReactElement) => rtlRender(<MemoryRouter>{ui}</MemoryRouter>);
-const press = vi.fn();
 const viewer = vi.hoisted(() => ({ admin: false }));
-vi.mock('../../src/frontend/services/useEventRsvps', () => ({
-  useEventRsvps: () => ({ signedIn: true, admin: viewer.admin, error: '', press, tally: (id: string) => (id.startsWith('2026-11-14') ? { going: 3, interested: 1, mine: 'going' } : { going: 0, interested: 0, mine: null }) }),
+vi.mock('../../src/frontend/services/useSignedIn', () => ({
+  useSignedIn: () => ({ uid: 'u1', admin: viewer.admin, member: false, editor: false }),
 }));
 vi.mock('../../src/frontend/services/useSiteData', () => ({
   useSiteSettings: () => ({ contactName: 'Admer', contactPhone: '+63 945 683 1874', membershipEmail: 'join@example.org' }),
@@ -106,13 +105,10 @@ describe('ActivityCalendar', () => {
     window.history.replaceState(null, '', '/');
   });
 
-  it('shows Going / Interested with counts, and my answer pressed', () => {
+  it('has no Going / Interested answers (removed 2026-12-14)', () => {
     render(<ActivityCalendar events={events} />);
-    const answers = screen.getByRole('group', { name: 'Your answer for Wilderness First Aid' });
-    expect(within(answers).getByRole('button', { name: '✓ Going' })).toHaveAttribute('aria-pressed', 'true');
-    expect(screen.getByText('3 going · 1 interested')).toBeInTheDocument();
-    fireEvent.click(screen.getByRole('group', { name: 'Your answer for Mt. Kinabalu' }).querySelectorAll('button')[1]);
-    expect(press).toHaveBeenCalledWith('2026-11-29-mt-kinabalu', 'interested', false); // not a BMCM session: no trainee list
+    expect(screen.queryByRole('group', { name: /Your answer/ })).toBeNull();
+    expect(screen.queryByRole('button', { name: /Going|Interested/ })).toBeNull();
   });
 
   it('shows a poster on the card cover and at the top of Details', () => {
@@ -191,7 +187,7 @@ describe('ActivityCalendar', () => {
     viewer.admin = false;
   });
 
-  it('opens an Open Climb with a link to sign up, and no Going, Edit or Remove', () => {
+  it('opens an Open Climb with a link to sign up, and no Edit or Remove', () => {
     viewer.admin = true;
     render(<ActivityCalendar events={[{ start: '2026-11-20', end: '2026-11-22', title: 'Mt. Pulag', kind: 'Open Climb', climbId: 'c1' }]} />);
     fireEvent.click(screen.getByRole('button', { name: 'Details' }));
@@ -199,7 +195,6 @@ describe('ActivityCalendar', () => {
     expect(within(dialog).getByRole('link', { name: 'View climb and sign up' })).toHaveAttribute('href', '/climbs/c1');
     expect(within(dialog).queryByRole('button', { name: 'Edit event' })).toBeNull();
     expect(within(dialog).queryByRole('button', { name: 'Remove event' })).toBeNull();
-    expect(within(dialog).queryByRole('group', { name: /Your answer/ })).toBeNull();
     viewer.admin = false;
   });
 });

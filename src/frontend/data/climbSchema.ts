@@ -12,6 +12,8 @@ const feeColumns: Column[] = [
   { key: 'note', label: 'Note', max: 400 },
   { key: 'optional', label: 'Optional', kind: 'bool' },
   { key: 'isGuestFee', label: 'Guest fee', kind: 'bool' },
+  { key: 'shareable', label: 'Shared unit', kind: 'bool' },
+  { key: 'guestFreeUpToAge', label: 'Guests free up to age', max: 3 },
 ];
 const noticeColumns: Column[] = [
   { key: 'message', label: 'Announcement', required: true, max: 6000 },
@@ -86,7 +88,6 @@ export const climbsSpec: CollectionSpec = {
   rowLink: (id) => ({ to: `/admin/climbs/${id}`, label: 'Registrations, payments, CSV →' }),
   columns: [dayColumn('Date', 'startDate'), column('Climb', 'title'), column('Type', 'type'), column('Status', 'status'), column('Slots', 'maxParticipants')],
   fields: [
-    { key: 'poster', label: 'Poster (climb page and calendar)', kind: 'link', upload: 'poster' },
     { key: 'title', label: 'Climb name (e.g. Bakun Trilogy)', kind: 'text', required: true, max: 200, section: 'Basics' },
     { key: 'location', label: 'Location (town, province)', kind: 'text', required: true, max: 200, hint: 'E.g. Kabayan, Benguet. Also used for the weather forecast.' },
     { key: 'type', label: 'Type', kind: 'select', required: true, options: ['minor', 'major', 'special', 'training'], hint: 'Minor: day hike. Major: overnight or harder. Special: anniversary, expedition. Training: BMCM, members only (listed on the BMCM page).' },
@@ -97,6 +98,7 @@ export const climbsSpec: CollectionSpec = {
     { key: 'endDate', label: 'End date (multi-day)', kind: 'date', hint: 'Blank for a day hike.' },
     { key: 'dateLabel', label: 'Date label override (e.g. "Nov 20–22")', kind: 'text', max: 60, hint: 'Rarely needed: replaces the dates shown, e.g. "Nov 20–22 (tentative)".' },
     { key: 'description', label: 'About the climb', kind: 'longText', max: 4000, section: 'About and photos', hint: 'A few sentences for guests: what makes this climb worth it, who it suits.' },
+    { key: 'poster', label: 'Poster (climb page and calendar)', kind: 'link', upload: 'poster' },
     { key: 'features', label: 'Features', kind: 'text', max: 600, hint: 'Short highlights, comma-separated: e.g. sea of clouds, mossy forest, river crossing.' },
     { key: 'trailImages', label: 'Photos', kind: 'lines', linesAreLinks: true, max: 1000, upload: 'photos', hint: 'Upload several at once, or paste https:// links, one per line.' },
     { key: 'peaksFormat', label: 'Peaks', kind: 'select', options: PEAKS, section: 'Mountains and route', hint: 'How many summits this climb covers.' },
@@ -120,7 +122,7 @@ export const climbsSpec: CollectionSpec = {
       { key: t.requiresField, label: `Require: ${t.label}`, kind: 'bool', ...(i === 0 && { section: 'Required documents' }) },
       { key: t.sampleUrlField, label: `${t.label}: template / sample link`, kind: 'link', showIf: (v) => v[t.requiresField] === true },
     ]),
-    { key: 'fees', label: 'Fees', kind: 'records', columns: feeColumns, codec: flatCodec(feeColumns), section: 'Fees and payment', hint: 'One row per fee. Amount in pesos, or TBA. Optional: registrants choose it (e.g. transport). Guest fee: guests only, never members.' },
+    { key: 'fees', label: 'Fees', kind: 'records', columns: feeColumns, codec: flatCodec(feeColumns), section: 'Fees and payment', hint: 'One row per fee. Amount in pesos, or TBA. Optional: registrants choose it (e.g. transport). Guest fee: guests only, never members. Shared unit: one porter or room split by a group (Registrations page). Guests free up to age: e.g. 4 = kids 4 and under skip it.' },
     { key: 'pickupPoints', label: 'Transport pickup points (one per line, e.g. Cubao)', kind: 'lines', max: 80, hint: 'Only when a fee with "transport" in its name is sold. Assign riders under Registrations.' },
     { key: 'gcashName', label: 'GCash account name (MMS account only)', kind: 'text', max: 120, hint: 'Never a personal wallet (open item 23).' },
     { key: 'gcashNumber', label: 'GCash number', kind: 'text', max: 20, hint: 'E.g. 0917 123 4567.' },

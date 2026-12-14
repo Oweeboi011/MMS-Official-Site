@@ -75,7 +75,7 @@ function Entries({ account }: { account: Account }) {
   return (
     <>
       {open ? (
-        <ContentEntryForm person={person} entry={open === 'new' ? undefined : open} busy={busy} onCancel={close} onUpload={(file) => uploadPoster(account.uid, file)}
+        <ContentEntryForm person={person} entry={open === 'new' ? undefined : open} busy={busy} onCancel={close} onUpload={(file, p) => uploadPoster(account.uid, file, p)}
           onSave={(input) => run(() => saveEntry(account, input, canReview))} />
       ) : (
         <p><button type="button" className="btn btn-primary" onClick={() => setEditing('new')}>New entry</button></p>

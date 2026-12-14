@@ -185,7 +185,7 @@ describe('pages read site content from Firestore', () => {
       const share = screen.getByRole('group', { name: 'Share this climb' });
       expect(within(share).getByRole('link', { name: 'Facebook' }).getAttribute('href')).toContain(encodeURIComponent('/climbs/pulag'));
       expect(within(share).getByRole('button', { name: 'Copy link' })).toBeInTheDocument();
-      expect(screen.getByRole('link', { name: /How to join this climb/ })).toHaveAttribute('href', '/membership/join#climb-first');
+      expect(screen.getByRole('link', { name: 'Create a free account' })).toHaveAttribute('href', '/account/sign-in?new=1'); // account first
     });
 
     it('shows weather, trail maps and photos with a lightbox (arrows browse, Close closes)', async () => {

@@ -19,23 +19,21 @@ async function experienceLevels(): Promise<Record<string, string>> {
 
 async function sources() {
   const db = firebase().db;
-  const [parts, going, levels, officers, committees] = await Promise.all([
+  const [parts, levels, officers, committees] = await Promise.all([
     getDocs(query(collection(db, 'eventParticipants'), where('attended', '==', true), limit(CAP))),
-    getDocs(query(collection(db, 'eventRsvps'), where('status', '==', 'going'), limit(CAP))),
     experienceLevels(),
     loadOfficers(),
     loadCommittees(),
   ]);
   return {
     participants: parts.docs.map((d) => ({ eventId: text(d.data().eventId), uid: text(d.data().uid), attended: true })),
-    going: going.docs.map((d) => ({ eventId: text(d.data().eventId), uid: text(d.data().uid) })),
     experience: new Map(Object.entries(levels)),
     posts: [
       ...(officers ?? []).map((o): Post => ({ name: text(o.name), role: text(o.role), body: text(o.body), term: text(o.term), current: o.current !== false, uid: text(o.uid) })),
       ...(committees ?? []).filter((c) => text(c.headName) || text(c.headUid))
         .map((c): Post => ({ name: text(c.headName), role: text(c.headTitle), body: text(c.title), term: '', current: true, uid: text(c.headUid) })),
     ],
-    capped: [parts, going].some((s) => s.size >= CAP),
+    capped: parts.size >= CAP,
   };
 }
 
