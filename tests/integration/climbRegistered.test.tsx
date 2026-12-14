@@ -10,6 +10,7 @@ vi.mock('../../src/frontend/services/registrations', () => ({ myRegistrations: a
 vi.mock('../../src/frontend/services/climbPrivate', () => ({ loadClimbPrivate: async () => null }));
 vi.mock('../../src/frontend/services/publicData', () => ({
   publicReadsEnabled: true,
+  loadMerch: async () => [],
   climbLoader: async () => ({ id: 'c1', title: 'Mt. Pulag', status: 'open', location: 'Benguet', startDate: new Date(Date.now() + 864e6) }),
   climbsLoader: () => async () => null, announcementsLoader: () => async () => null, loadSettings: async () => null,
   loadSurveys: async () => null, loadGlossary: async () => null, loadOfficers: async () => null, loadCurrentOfficers: async () => null,

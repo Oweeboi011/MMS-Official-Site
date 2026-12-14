@@ -2,16 +2,15 @@ import { act, fireEvent, render, screen, within } from '@testing-library/react';
 import BottomNav from '../../src/frontend/components/BottomNav';
 import { MemoryRouter } from 'react-router-dom';
 import Nav from '../../src/frontend/components/Nav';
-import { previewNotice } from '../../src/frontend/data/content';
 import { sitemap } from '../../src/frontend/data/sitemap';
 import { setSignedInHint } from '../../src/frontend/lib/signedInHint';
 
 const renderNav = (path: string) => render(<MemoryRouter initialEntries={[path]}><Nav /></MemoryRouter>);
 
 describe('Nav', () => {
-  it('shows the preview banner while sample content is live', () => {
+  it('shows no preview banner by default', () => {
     renderNav('/');
-    expect(screen.getByRole('note')).toHaveTextContent(previewNotice);
+    expect(screen.queryByRole('note')).not.toBeInTheDocument();
   });
 
   it('marks the current section on a subpage', () => {
@@ -28,7 +27,7 @@ describe('Nav', () => {
     act(() => setSignedInHint(true));
     fireEvent.click(screen.getByRole('button', { name: 'My account' }));
     const menu = screen.getByRole('list', { name: 'My account pages' });
-    expect(within(menu).getAllByRole('link').map((a) => a.textContent)).toEqual(['Profile', 'My climbs', 'Activities', 'Chats']);
+    expect(within(menu).getAllByRole('link').map((a) => a.textContent)).toEqual(['Profile', 'My climbs', 'My orders', 'Activities', 'Chats']);
     expect(within(menu).getByRole('button', { name: 'Sign out' })).toBeInTheDocument();
     fireEvent.keyDown(window, { key: 'Escape' });
     expect(screen.queryByRole('list', { name: 'My account pages' })).toBeNull();

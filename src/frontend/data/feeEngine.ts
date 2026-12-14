@@ -47,6 +47,8 @@ const breakdown = (reg: FeeReg) => (Array.isArray(reg.feeBreakdown) ? reg.feeBre
 const isAvailing = (reg: FeeReg, label: string) => Boolean(breakdown(reg).find((f) => f.label === label)?.selected);
 const selfPaidOf = (reg: FeeReg): string[] => (Array.isArray(reg.selfPaidFees) ? reg.selfPaidFees.map(String) : []);
 
+export const optionalFees = (fees: FeeItem[]) => fees.filter((f) => f.optional && !f.isGuestFee);
+
 const groupOf = (reg: FeeReg, groups: ServiceGroups, label: string) => groups[label]?.find((ids) => ids.includes(reg.id));
 
 // One member's share in centavos, so shares add back to the unit price; leftover centavos go to the first listed.

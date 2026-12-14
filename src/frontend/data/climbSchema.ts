@@ -14,6 +14,7 @@ const feeColumns: Column[] = [
   { key: 'isGuestFee', label: 'Guest fee', kind: 'bool' },
   { key: 'shareable', label: 'Shared unit', kind: 'bool' },
   { key: 'guestFreeUpToAge', label: 'Guests free up to age', max: 3 },
+  { key: 'requiresMedCert', label: 'Climbing fee (med cert)', kind: 'bool' },
 ];
 const noticeColumns: Column[] = [
   { key: 'message', label: 'Announcement', required: true, max: 6000 },
@@ -122,7 +123,7 @@ export const climbsSpec: CollectionSpec = {
       { key: t.requiresField, label: `Require: ${t.label}`, kind: 'bool', ...(i === 0 && { section: 'Required documents' }) },
       { key: t.sampleUrlField, label: `${t.label}: template / sample link`, kind: 'link', showIf: (v) => v[t.requiresField] === true },
     ]),
-    { key: 'fees', label: 'Fees', kind: 'records', columns: feeColumns, codec: flatCodec(feeColumns), section: 'Fees and payment', hint: 'One row per fee. Amount in pesos, or TBA. Optional: registrants choose it (e.g. transport). Guest fee: guests only, never members. Shared unit: one porter or room split by a group (Registrations page). Guests free up to age: e.g. 4 = kids 4 and under skip it.' },
+    { key: 'fees', label: 'Fees', kind: 'records', columns: feeColumns, codec: flatCodec(feeColumns), section: 'Fees and payment', hint: 'One row per fee. Amount in pesos, or TBA. Optional: registrants choose it (e.g. transport). Guest fee: guests only, never members. Shared unit: one porter or room split by a group (Registrations page). Guests free up to age: e.g. 4 = kids 4 and under skip it. Climbing fee (med cert): when the climb needs a medical certificate, only people paying a ticked fee must attach one (none ticked = everyone).' },
     { key: 'pickupPoints', label: 'Transport pickup points (one per line, e.g. Cubao)', kind: 'lines', max: 80, hint: 'Only when a fee with "transport" in its name is sold. Assign riders under Registrations.' },
     { key: 'gcashName', label: 'GCash account name (MMS account only)', kind: 'text', max: 120, hint: 'Never a personal wallet (open item 23).' },
     { key: 'gcashNumber', label: 'GCash number', kind: 'text', max: 20, hint: 'E.g. 0917 123 4567.' },

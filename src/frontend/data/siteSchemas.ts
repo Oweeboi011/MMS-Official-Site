@@ -98,7 +98,28 @@ export const siteCollections: CollectionSpec[] = [
       { key: 'title', label: 'Title', kind: 'text', required: true, max: 200 },
       { key: 'summary', label: 'Summary (**bold** allowed)', kind: 'longText', required: true, max: 2000 },
       { key: 'category', label: 'Category', kind: 'select', required: true, options: ['Climbs', 'Training', 'Outreach', 'Organization', 'SART'] },
+      { key: 'link', label: 'Link on this site (optional)', kind: 'text', max: 200, hint: 'A page path like /climbs/abc or /merch/abc. New climbs and merch fill it in.' },
       ...published,
+    ],
+    check: (v) => (/^(\/[\w-][\w/-]*)?$/.test(String(v.link ?? '').trim()) ? null : 'Link must be a page path like /climbs/abc.'),
+  },
+  {
+    id: 'merch', label: 'Merch', titleField: 'title', // ADR 0017: pre-orders, paid by GCash receipt
+    columns: [column('Item', 'title'), column('Price', 'price'), dayColumn('Order by', 'orderDeadline'), column('Orders open', 'ordersOpen'), column('Published', 'published')],
+    rowLink: (id) => ({ to: `/admin/merch/${id}`, label: 'Orders, sizes, CSV →' }),
+    fields: [
+      { key: 'title', label: 'Item', kind: 'text', required: true, max: 120, hint: 'E.g. Nasugbu Trilogy climb shirt.' },
+      { key: 'description', label: 'Details', kind: 'longText', rich: true, required: true, max: 4000, hint: 'Material, colours, size chart, when and where to claim. Use the toolbar for bold, italic, lists and links.' },
+      { key: 'photos', label: 'Photos', kind: 'lines', linesAreLinks: true, max: 1000, upload: 'photos', hint: 'First photo is the cover. Up to 20.' },
+      { key: 'price', label: 'Price per piece (₱)', kind: 'int', required: true, range: [0, 100000] },
+      { key: 'sizes', label: 'Sizes (one per line)', kind: 'lines', max: 40, hint: 'E.g. XS, S, M, L, XL, 2XL. Blank = one size.' },
+      { key: 'orderDeadline', label: 'Order by', kind: 'date', hint: 'Orders close after this day. Blank = until you untick Orders open.' },
+      { key: 'climbId', label: 'Climb (optional)', kind: 'text', max: 40, hint: 'The climb id from its page link (/climbs/<id>): the item shows on that climb page.' },
+      { key: 'gcashName', label: 'GCash account name (MMS account only)', kind: 'text', max: 120, section: 'Payment', hint: 'Never a personal wallet (open item 23).' },
+      { key: 'gcashNumber', label: 'GCash number', kind: 'text', max: 20 },
+      { key: 'gcashQrUrl', label: 'GCash / QR Ph code', kind: 'link', upload: 'qr', hint: 'Upload the QR image, then Save.' },
+      { key: 'ordersOpen', label: 'Orders open', kind: 'bool', defaultOn: true, section: 'Publish' },
+      { key: 'published', label: 'Published', kind: 'bool' },
     ],
   },
   {

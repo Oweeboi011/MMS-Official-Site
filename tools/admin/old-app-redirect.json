@@ -1,0 +1,113 @@
+{
+  "//": "Deployed to mms-open-climbs hosting 2026-12-09 (ADR 0016): every old link 301s to the main site. Redeploy: save as firebase.json beside an empty public/ folder, then firebase deploy --only hosting --project mms-open-climbs.",
+  "hosting": {
+    "public": "public",
+    "redirects": [
+      {
+        "source": "/event/:id",
+        "destination": "https://www.metropolitanms.org/climbs/:id",
+        "type": 301
+      },
+      {
+        "source": "/feedback/:id",
+        "destination": "https://www.metropolitanms.org/climbs/:id",
+        "type": 301
+      },
+      {
+        "source": "/register/:id",
+        "destination": "https://www.metropolitanms.org/climbs/:id/register",
+        "type": 301
+      },
+      {
+        "source": "/waiver/:id",
+        "destination": "https://www.metropolitanms.org/account/climbs/:id/waiver",
+        "type": 301
+      },
+      {
+        "source": "/my-registrations",
+        "destination": "https://www.metropolitanms.org/account/climbs",
+        "type": 301
+      },
+      {
+        "source": "/my-details",
+        "destination": "https://www.metropolitanms.org/account/details",
+        "type": 301
+      },
+      {
+        "source": "/login",
+        "destination": "https://www.metropolitanms.org/account/sign-in",
+        "type": 301
+      },
+      {
+        "source": "/signup",
+        "destination": "https://www.metropolitanms.org/account/sign-in",
+        "type": 301
+      },
+      {
+        "source": "/forgot-password",
+        "destination": "https://www.metropolitanms.org/account/sign-in",
+        "type": 301
+      },
+      {
+        "source": "/admin/climbs/:id/sheet",
+        "destination": "https://www.metropolitanms.org/admin/climbs/:id/sheet",
+        "type": 301
+      },
+      {
+        "source": "/admin/climbs/new",
+        "destination": "https://www.metropolitanms.org/admin",
+        "type": 301
+      },
+      {
+        "source": "/admin/climbs/:id/:rest*",
+        "destination": "https://www.metropolitanms.org/admin/climbs/:id",
+        "type": 301
+      },
+      {
+        "source": "/admin/climbs/:id",
+        "destination": "https://www.metropolitanms.org/admin/climbs/:id",
+        "type": 301
+      },
+      {
+        "source": "/admin/registrations",
+        "destination": "https://www.metropolitanms.org/admin/registrations",
+        "type": 301
+      },
+      {
+        "source": "/admin/:rest*",
+        "destination": "https://www.metropolitanms.org/admin",
+        "type": 301
+      },
+      {
+        "source": "/admin",
+        "destination": "https://www.metropolitanms.org/admin",
+        "type": 301
+      },
+      {
+        "source": "/privacy",
+        "destination": "https://www.metropolitanms.org/privacy",
+        "type": 301
+      },
+      {
+        "source": "/help",
+        "destination": "https://www.metropolitanms.org/help",
+        "type": 301
+      },
+      {
+        "source": "/release-notes",
+        "destination": "https://www.metropolitanms.org/account/whats-new",
+        "type": 301
+      },
+      {
+        "source": "/",
+        "destination": "https://www.metropolitanms.org/activities/open-climbs",
+        "type": 301
+      },
+      {
+        "source": "**",
+        "destination": "https://www.metropolitanms.org/activities/open-climbs",
+        "type": 301
+      }
+    ]
+  }
+}

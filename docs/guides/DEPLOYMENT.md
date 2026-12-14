@@ -40,6 +40,8 @@ flowchart LR
 | `development` | integrated, tested work | PR + push | auto → preview |
 | `main` | released code only (PR from `development`) | PR + push | → production after `production` environment approval, then prod parity |
 
+Every PR targets `development`. A PR into another feature branch merged after that branch landed never ships (#648, #649 lost 2026-12-09); don't push to a branch once its PR is merged.
+
 Data per environment:
 
 | Where | Firebase | Writes |

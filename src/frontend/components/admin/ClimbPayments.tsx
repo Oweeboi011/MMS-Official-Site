@@ -16,6 +16,22 @@ function balancesDue(regs: AdminReg[]) {
     .sort((a, b) => b.balance - a.balance);
 }
 
+// What a balance is made of, line by line (old app BalanceBreakdown); payments are lump sums, so one "Paid" line.
+function Owed({ reg, balance }: { reg: AdminReg; balance: number }) {
+  return (
+    <details>
+      <summary>{reg.name}</summary>
+      <table className="balance-breakdown">
+        <tbody>
+          {reg.fees.map((l, i) => <tr key={`${l.label}-${i}`}><td>{l.label}</td><td>{pesoLabel(l.amount)}</td></tr>)}
+          <tr><td>Paid so far</td><td>− {peso(reg.paid)}</td></tr>
+          <tr><td><strong>Not paid yet</strong></td><td><strong>{pesoLabel(String(balance))}</strong></td></tr>
+        </tbody>
+      </table>
+    </details>
+  );
+}
+
 // The payments side of one climb: what it costs, where to pay, what has come in and who still owes (old app climb card).
 export default function ClimbPayments({ climb, regs }: { climb: ClimbDetail | null | undefined; regs: AdminReg[] }) {
   const live = regs.filter((r) => r.status !== 'cancelled');
@@ -47,7 +63,7 @@ export default function ClimbPayments({ climb, regs }: { climb: ClimbDetail | nu
           <div className="admin-table"><table>
             <thead><tr><th scope="col">Registrant</th><th scope="col">Status</th><th scope="col">Paid</th><th scope="col">Total</th><th scope="col">Balance</th></tr></thead>
             <tbody>{due.map(({ reg, balance }) => (
-              <tr key={reg.id}><td>{reg.name}</td><td><span className={`status-chip is-${reg.status}`}>{reg.status}</span></td><td>{peso(reg.paid)}</td><td>{peso(reg.total)}{reg.tba ? ' + TBA' : ''}</td><td><strong>{pesoLabel(String(balance))}</strong></td></tr>
+              <tr key={reg.id}><td><Owed reg={reg} balance={balance} /></td><td><span className={`status-chip is-${reg.status}`}>{reg.status}</span></td><td>{peso(reg.paid)}</td><td>{peso(reg.total)}{reg.tba ? ' + TBA' : ''}</td><td><strong>{pesoLabel(String(balance))}</strong></td></tr>
             ))}</tbody>
           </table></div>
         )}

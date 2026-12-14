@@ -1,5 +1,6 @@
 // Waitlist rules, kept free of Firestore so they can be tested: who may be promoted, and when.
 import { isClimbCancelled, isClimbPostponed } from "./climbStatus.js";
+import { regHeadcount } from "./guests.js";
 
 // Registrations that hold a seat; waitlisted and cancelled ones do not.
 export const SEAT_HOLDING_STATUSES = ["pending", "confirmed"];
@@ -20,12 +21,20 @@ export function createdMillis(reg) {
   return t?.toDate ? t.toDate().getTime() : 0;
 }
 
+// Seats held by pending + confirmed registrations, guests included.
+export const seatsTaken = (regs) => regs.filter((r) => SEAT_HOLDING_STATUSES.includes(r.status)).reduce((n, r) => n + regHeadcount(r), 0);
+
 // The longest-waiting registrations that fit in the freed seats: oldest first, ties by id.
+// A party too big for the seats left is passed over so it doesn't block smaller ones behind it.
 export function pickPromotions(regs, max) {
-  const free = max - regs.filter((r) => SEAT_HOLDING_STATUSES.includes(r.status)).length;
-  if (free <= 0) return [];
-  return regs
-    .filter((r) => r.status === "waitlisted")
-    .sort((a, b) => createdMillis(a) - createdMillis(b) || a.id.localeCompare(b.id))
-    .slice(0, free);
+  let free = max - seatsTaken(regs);
+  const promoted = [];
+  const waiting = regs.filter((r) => r.status === "waitlisted").sort((a, b) => createdMillis(a) - createdMillis(b) || a.id.localeCompare(b.id));
+  for (const r of waiting) {
+    if (free <= 0) break;
+    if (regHeadcount(r) > free) continue;
+    promoted.push(r);
+    free -= regHeadcount(r);
+  }
+  return promoted;
 }

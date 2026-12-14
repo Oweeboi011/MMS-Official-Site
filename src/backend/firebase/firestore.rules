@@ -476,7 +476,9 @@ service cloud.firestore {
         payments.size() <= 1 &&
         (payments.size() == 0 ||
           (isMemberPaymentEntry(payments[0]) && d.get('amountPaid', 0) == payments[0].amount)) &&
-        (payments.size() == 1 || d.get('amountPaid', null) in [null, 0]);
+        (payments.size() == 1 || d.get('amountPaid', null) in [null, 0]) &&
+        // Guests take seats on the member's registration, so the list is bounded.
+        (!('guests' in d) || (d.guests is list && d.guests.size() <= 10));
     }
 
     // A member's document fields hold files they uploaded. Only an admin may
@@ -721,12 +723,82 @@ service cloud.firestore {
         link(d.socials, 'youtube', '^https://.*') && link(d.socials, 'tiktok', '^https://.*'));
     }
 
+    // Merch (ADR 0017): officers post an item; signed-in people pre-order and pay by GCash receipt.
+    match /merch/{id} {
+      allow read: if resource.data.published == true || isAdmin();
+      allow create, update: if isAdmin() &&
+        siteDoc(request.resource.data, ['title', 'description', 'price', 'ordersOpen', 'published'],
+          ['photos', 'sizes', 'orderDeadline', 'climbId', 'gcashName', 'gcashNumber', 'gcashQrUrl']) &&
+        text(request.resource.data, 'title', 1, 120) &&
+        text(request.resource.data, 'description', 0, 4000) &&
+        request.resource.data.price is int && request.resource.data.price >= 0 && request.resource.data.price <= 100000 &&
+        request.resource.data.ordersOpen is bool && request.resource.data.published is bool &&
+        shortList(request.resource.data, 'photos') && shortList(request.resource.data, 'sizes');
+      allow delete: if isAdmin();
+    }
+
+    // One pre-order: private to the buyer and admins. The buyer may pay (one receipt, while unpaid or rejected)
+    // or cancel (before a receipt is in); status, verification and notes are admin territory.
+    function merchOpen(m) {
+      return m.published == true && m.ordersOpen == true &&
+        (m.get('orderDeadline', null) == null || request.time < m.orderDeadline + duration.value(1, 'd'));
+    }
+    // Rules can't loop: check up to 10 fixed slots (MAX_LINES in data/merch.ts).
+    function merchLineOk(m, items, i) {
+      return i >= items.size() || (items[i] is map && items[i].keys().hasOnly(['size', 'qty']) &&
+        items[i].size is string && items[i].size.size() <= 40 && items[i].qty is int && items[i].qty >= 1 && items[i].qty <= 20 &&
+        (m.get('sizes', []).size() == 0 || items[i].size in m.sizes));
+    }
+    function merchQty(items, i) {
+      return i < items.size() ? items[i].qty : 0;
+    }
+    function merchLinesOk(m, items) {
+      return items is list && items.size() >= 1 && items.size() <= 10 &&
+        merchLineOk(m, items, 0) && merchLineOk(m, items, 1) && merchLineOk(m, items, 2) && merchLineOk(m, items, 3) && merchLineOk(m, items, 4) &&
+        merchLineOk(m, items, 5) && merchLineOk(m, items, 6) && merchLineOk(m, items, 7) && merchLineOk(m, items, 8) && merchLineOk(m, items, 9);
+    }
+    function merchPieces(items) {
+      return merchQty(items, 0) + merchQty(items, 1) + merchQty(items, 2) + merchQty(items, 3) + merchQty(items, 4) +
+        merchQty(items, 5) + merchQty(items, 6) + merchQty(items, 7) + merchQty(items, 8) + merchQty(items, 9);
+    }
+    function merchOrderIsHonest() {
+      let d = request.resource.data;
+      let m = get(/databases/$(database)/documents/merch/$(d.merchId)).data;
+      return d.keys().hasOnly(['merchId', 'merchTitle', 'userId', 'email', 'name', 'mobile', 'items', 'total', 'status', 'paymentStatus', 'payTo', 'createdAt', 'updatedAt']) &&
+        d.userId == request.auth.uid && d.email == request.auth.token.email &&
+        d.status == 'pending' && d.paymentStatus == 'unpaid' &&
+        text(d, 'name', 1, 120) && text(d, 'mobile', 0, 30) && text(d, 'merchTitle', 1, 120) &&
+        (!('payTo' in d) || (d.payTo is map && d.payTo.keys().hasOnly(['name', 'number', 'qrUrl']))) &&
+        merchOpen(m) && merchLinesOk(m, d.items) && d.total == m.price * merchPieces(d.items);
+    }
+    function buyerPays() {
+      return affected().hasOnly(['receipt', 'paymentStatus', 'paymentSubmittedAt', 'updatedAt']) &&
+        resource.data.status == 'pending' && resource.data.paymentStatus in ['unpaid', 'rejected'] &&
+        request.resource.data.paymentStatus == 'submitted' &&
+        request.resource.data.receipt is map && request.resource.data.receipt.keys().hasOnly(['url', 'fileName']) &&
+        request.resource.data.receipt.url is string &&
+        request.resource.data.receipt.url.matches('https://firebasestorage[.]googleapis[.]com/v0/b/[^/]+/o/merch-receipts%2F' + resource.data.merchId + '%2F' + request.auth.uid + '%2F.*');
+    }
+    function buyerCancels() {
+      return affected().hasOnly(['status', 'updatedAt']) &&
+        resource.data.status == 'pending' && resource.data.paymentStatus in ['unpaid', 'rejected'] &&
+        request.resource.data.status == 'cancelled';
+    }
+    match /merchOrders/{id} {
+      allow read: if isSignedIn() && (isOwner(resource.data.userId) || isAdmin());
+      allow create: if isSignedIn() && merchOrderIsHonest();
+      allow update: if (isOwner(resource.data.userId) && (buyerPays() || buyerCancels())) ||
+        (isAdmin() && !(resource.data.status == 'cancelled' && affected().hasAny(['paymentStatus'])));
+      allow delete: if isAdmin();
+    }
+
     match /announcements/{id} {
       // Drafts stay hidden until published.
       allow read: if resource.data.published == true || isAdmin();
       allow create, update: if isAdmin() &&
-        siteDoc(request.resource.data, ['title', 'summary', 'category', 'publishedAt', 'published'], []) &&
+        siteDoc(request.resource.data, ['title', 'summary', 'category', 'publishedAt', 'published'], ['link']) &&
         request.resource.data.category in ['Climbs', 'Training', 'Outreach', 'Organization', 'SART'] &&
+        (!('link' in request.resource.data) || (request.resource.data.link is string && request.resource.data.link.matches('(/[A-Za-z0-9_-][A-Za-z0-9/_-]{0,199})?'))) &&
         request.resource.data.published is bool &&
         request.resource.data.publishedAt is timestamp &&
         text(request.resource.data, 'title', 1, 200) &&

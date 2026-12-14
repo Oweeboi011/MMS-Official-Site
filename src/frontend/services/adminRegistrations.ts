@@ -3,6 +3,7 @@ import { Timestamp, addDoc, collection, doc, getDoc, getDocs, limit, orderBy, qu
 import { noShowPatch, refundPatch, reviewPayment, splitPatches, toAdminReg, walkInDoc, type AdminReg, type Expense, type WalkIn } from '../data/adminRegistrations';
 import type { BulkAction, BulkStep } from '../data/bulkRegs';
 import { logAudit } from './auditLog';
+import { groupsToDoc } from '../data/feeEngine';
 import { feeContext, feeContexts } from './feeContext';
 import { firebase } from './firebase';
 import { readOnlyMessage, writesEnabled } from './firebaseEnv';
@@ -34,6 +35,19 @@ export async function applyBulk(steps: BulkStep[], action: BulkAction, reviewer:
     if (action === 'paid') await reviewRegistrationPayment(reg, payments, 'verified', reviewer);
     else await setRegistrationStatus(reg.id, action, `${reg.name} · ${reg.title}`);
   }
+}
+
+// Officer edit of details, member type, services, guests and fees paid directly (old EditRegistrationModal).
+export async function editRegistration(reg: AdminReg, data: Record<string, unknown>, change: string) {
+  await patch(reg.id, { ...data, updatedAt: serverTimestamp() });
+  await logAudit({ action: 'registration edited', targetType: 'registration', targetId: reg.id, targetLabel: `${reg.name} · ${reg.title}`, details: change });
+}
+
+// Who shares one unit of a service (porter): climbPrivate.serviceGroups[label], stored as [{ ids }] (no nested arrays).
+export async function saveServiceGroups(climbId: string, label: string, groups: string[][]) {
+  if (!writesEnabled) throw new Error(readOnlyMessage);
+  await setDoc(doc(firebase().db, 'climbPrivate', climbId), { serviceGroups: { [label]: groupsToDoc(groups) }, updatedAt: serverTimestamp() }, { merge: true });
+  await logAudit({ action: 'service groups', targetType: 'climb', targetId: climbId, targetLabel: label, details: `${groups.length} group(s)` });
 }
 
 export async function setAdminNotes(id: string, notes: string, label = '') {
