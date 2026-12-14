@@ -468,7 +468,7 @@ service cloud.firestore {
         pledgeIsValid(d.get('donation', null)) &&
         d.get('memberType', 'joiner') in ['member', 'joiner'] &&
         // Confirmation emails go to this address, so it must be the
-        // account's own — otherwise the club's mail server sends to anyone.
+        // account's own — otherwise the organization's mail server sends to anyone.
         d.email == request.auth.token.email &&
         d.name is string && d.name.size() > 0 && d.name.size() <= 120 &&
         (d.get('waiverSigned', false) != true ||
@@ -636,7 +636,7 @@ service cloud.firestore {
       allow write: if false;
     }
 
-    // Club gear: count owned and who holds it (holders: [{name, qty, note}]; rules can't check list items).
+    // MMS gear: count owned and who holds it (holders: [{name, qty, note}]; rules can't check list items).
     function gearIsValid(d) {
       return d.keys().hasAll(['name', 'total']) && d.keys().hasOnly(['name', 'total', 'holders', 'notes', 'updatedAt']) &&
         text(d, 'name', 1, 120) && d.total is int && d.total >= 0 && d.total <= 999 &&
@@ -662,7 +662,7 @@ service cloud.firestore {
       // Cost line items (permits, guide fees, etc.) an admin logs against a
       // climb, tallied against verified collections for a net-funds figure.
       // Admin-only both ways — unlike climbPrivate, registrants never read
-      // this: it's the club's internal cost breakdown, not something a
+      // this: it's the organization's internal cost breakdown, not something a
       // registrant's fee/outstanding view needs to disclose.
       allow read, write: if isAdmin();
     }
@@ -726,7 +726,7 @@ service cloud.firestore {
       allow read: if resource.data.published == true || isAdmin();
       allow create, update: if isAdmin() &&
         siteDoc(request.resource.data, ['title', 'summary', 'category', 'publishedAt', 'published'], []) &&
-        request.resource.data.category in ['Climbs', 'Training', 'Outreach', 'Club', 'SART'] &&
+        request.resource.data.category in ['Climbs', 'Training', 'Outreach', 'Organization', 'SART'] &&
         request.resource.data.published is bool &&
         request.resource.data.publishedAt is timestamp &&
         text(request.resource.data, 'title', 1, 200) &&

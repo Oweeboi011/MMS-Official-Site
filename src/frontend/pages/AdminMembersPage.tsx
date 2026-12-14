@@ -11,7 +11,7 @@ import { useMemberDirectory } from '../services/useMemberDirectory';
 
 const AdminMemberProfilePage = lazy(() => import('./AdminMemberProfilePage')); // /admin/members/<id>
 
-const VIEWS: [DirectoryView, string][] = [['all', 'All accounts'], ['members', 'MMS members'], ['committee', 'Committees and club posts'], ['officers', 'Climb officers'], ['speakers', 'Training speakers'], ['trainees', 'Attended training']];
+const VIEWS: [DirectoryView, string][] = [['all', 'All accounts'], ['members', 'MMS members'], ['committee', 'Committees and organization posts'], ['officers', 'Climb officers'], ['speakers', 'Training speakers'], ['trainees', 'Attended training']];
 
 function Leaderboards({ rows }: { rows: FullRow[] }) {
   return (
@@ -70,7 +70,7 @@ function Directory() {
         <div className="filter-actions"><button type="button" className="btn" disabled={!shown.length} onClick={() => downloadCsv('members', directoryCsv(shown))}>Download CSV ({shown.length})</button></div>
       </div>
       <Table rows={shown} />
-      <p className="climb-muted">Click a name for their profile. Climbs joined = confirmed climbs that are over, no-shows left out. Climbs led = climbs listing them as an officer with their account linked. Training = BMCM sessions TCom ticked as attended. Talks = events listing them as a speaker by account. Club posts come from the Leadership page, matched by name (left off when two accounts share the name). Experience is what they chose on My details.</p>
+      <p className="climb-muted">Click a name for their profile. Climbs joined = confirmed climbs that are over, no-shows left out. Climbs led = climbs listing them as an officer with their account linked. Training = BMCM sessions TCom ticked as attended. Talks = events listing them as a speaker by account. Organization posts come from the Leadership page, matched by name (left off when two accounts share the name). Experience is what they chose on My details.</p>
     </>
   );
 }

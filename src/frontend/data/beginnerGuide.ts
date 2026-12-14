@@ -64,7 +64,7 @@ export const guideSections: GuideSection[] = [
   {
     id: 'foreign', title: 'Climbing abroad',
     paragraphs: [
-      'These ratings are the convention MMS and most Philippine mountaineering clubs use. Abroad you’ll meet other systems: the Yosemite Decimal System (YDS) in the US, the UIAA scale in Europe, French / Alpine grades for multi-day routes. They don’t convert directly to local trail class numbers.',
+      'These ratings are the convention MMS and most Philippine mountaineering organizations use. Abroad you’ll meet other systems: the Yosemite Decimal System (YDS) in the US, the UIAA scale in Europe, French / Alpine grades for multi-day routes. They don’t convert directly to local trail class numbers.',
       'Planning a climb outside the Philippines? Don’t assume local experience translates one-to-one. Research the local rating system, permits, and whether a certified local guide is required: many foreign peaks require one regardless of your experience.',
     ],
   },
@@ -86,7 +86,7 @@ export const guideSections: GuideSection[] = [
     id: 'member-or-guest', title: 'Member or guest?',
     paragraphs: [
       'Open climbs are open to everyone. You don’t need to be an MMS member to join.',
-      '**MMS members** have completed the club’s membership process (application, induction, dues). **Guests** are non-members who register for a specific climb; most first-timers start here.',
+      '**MMS members** have completed the organization’s membership process (application, induction, dues). **Guests** are non-members who register for a specific climb; most first-timers start here.',
     ],
     bullets: [
       'Guests pay a small **guest fee** per climb (shown in the climb’s fees); members don’t.',

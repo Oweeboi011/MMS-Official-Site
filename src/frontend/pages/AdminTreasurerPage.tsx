@@ -42,7 +42,7 @@ export default function AdminTreasurerPage() {
       <PageHero compact crumb={{ to: '/admin', label: 'Admin' }} eyebrow="Admin" title="Treasurer summary" intro="Expected, verified and outstanding money per climb, and who chose each optional service." image="/images/page-surveys.webp" />
       <main><section className="section page-section"><div className="shell">
         <AdminGate>{() => <Summary />}</AdminGate>
-        <p className="climb-muted">Donation pledges sent with fees are included in Expected; they belong to the drive’s beneficiary, not the club.</p>
+        <p className="climb-muted">Donation pledges sent with fees are included in Expected; they belong to the drive’s beneficiary, not the organization.</p>
         
       </div></section></main>
     </>

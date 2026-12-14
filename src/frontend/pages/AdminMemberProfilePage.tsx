@@ -22,7 +22,7 @@ function Section({ title, count, children }: { title: string; count: number; chi
 const Events = ({ items }: { items: EventItem[] }) => <>{items.map((e, i) => <li key={e.id + i}><Link to={e.to}>{e.title}</Link> · {e.date}{e.note && ` · ${e.note}`}</li>)}</>;
 
 function Facts({ r }: { r: FullRow }) {
-  const facts: [string, string][] = [['Email', r.email], ['Site role', r.role], ['Committee', r.committee], ['Club posts', r.posts.join('; ') || '—'],
+  const facts: [string, string][] = [['Email', r.email], ['Site role', r.role], ['Committee', r.committee], ['Organization posts', r.posts.join('; ') || '—'],
     ['Stage', r.stage], ['Batch', r.batch], ['Experience', r.experience]];
   return (
     <div className="profile-head">

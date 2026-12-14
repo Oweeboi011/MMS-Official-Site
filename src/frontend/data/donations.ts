@@ -1,5 +1,5 @@
 // #144 outreach donation drives (old app utils/donations): members pledge cash and/or items on a registration.
-// Cash sent with fees joins the balance; it is the beneficiary's money, not the club's.
+// Cash sent with fees joins the balance; it is the beneficiary's money, not the organization's.
 type Doc = Record<string, unknown>;
 const str = (v: unknown) => (typeof v === 'string' ? v.trim() : '');
 
@@ -38,7 +38,7 @@ export const pledgeInBalance = (p: Pledge | null) => (p?.payWithFees && p.cashPl
 interface PledgeRow { name: string; cash: number; inKind: string; withFees: boolean }
 export interface DonationTotals { cash: number; withFees: number; donors: number; rows: PledgeRow[] }
 
-// What registrants pledged to the drive (cancelled registrations excluded); cash is the beneficiary's, never the club's.
+// What registrants pledged to the drive (cancelled registrations excluded); cash is the beneficiary's, never the organization's.
 export function donationTotals(regs: { name: string; status: string; pledge: Pledge | null }[]): DonationTotals {
   const rows = regs.filter((r) => r.status !== 'cancelled' && r.pledge)
     .map((r) => ({ name: r.name, cash: r.pledge?.cashPledge ?? 0, inKind: r.pledge?.inKind ?? '', withFees: Boolean(r.pledge?.payWithFees) }));

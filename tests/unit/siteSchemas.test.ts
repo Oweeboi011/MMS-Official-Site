@@ -26,7 +26,7 @@ describe('site collection forms', () => {
   });
 
   it('shows a saved Manila date as the same day (no drift on re-save)', () => {
-    const saved = fromForm(spec('announcements'), { title: 'T', summary: 'S', category: 'Club', published: true, publishedAt: '2026-11-09' },
+    const saved = fromForm(spec('announcements'), { title: 'T', summary: 'S', category: 'Organization', published: true, publishedAt: '2026-11-09' },
       (d) => ({ toDate: () => d }));
     expect(toForm(spec('announcements'), saved).publishedAt).toBe('2026-11-09');
   });
@@ -40,7 +40,7 @@ describe('site collection forms', () => {
   });
 
   it('locks fields stored in a shape the form cannot edit', () => {
-    const doc = { title: { en: 'x' }, summary: 'S', category: 'Club', published: true };
+    const doc = { title: { en: 'x' }, summary: 'S', category: 'Organization', published: true };
     expect(lockedKeys(spec('announcements'), doc)).toEqual(['title']);
     expect(toForm(spec('announcements'), doc).title).toBe('');
     expect(validate(spec('announcements'), { ...toForm(spec('announcements'), doc), publishedAt: '2026-11-09' }, ['title'])).toBeNull();
