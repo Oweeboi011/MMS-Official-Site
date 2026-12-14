@@ -1,6 +1,7 @@
 // Feature parity with mms-open-climbs.web.app (source: github.com/Oweeboi011/mms-open-climbs README).
 // Each todo becomes a real test in its migration phase (docs/solution-plan/SOLUTION-PLAN.md). Count = remaining gap.
 import { existsSync, readFileSync } from 'node:fs';
+import { expectedFees } from '../../src/frontend/data/feeEngine';
 
 describe('Open Climbs parity: auth + users', () => {
   it.todo('sign in with email + Google; all old accounts work (hashes migrated)');
@@ -65,7 +66,12 @@ describe('Open Climbs parity: found in plan review 2026-11-09', () => {
 
 describe('Open Climbs parity: found in repo review 2026-12-02', () => {
   // transport pickup points + rider roster: tests/unit/transport.test.ts (/admin/climbs/:id)
-  it.todo('accommodation: who stays in each option, from chosen fees');
-  it.todo('service sharing: group registrants who split one porter or other shared service');
-  it.todo('self-paid fees: paid to the venue or locals, not owed to MMS');
+  // accommodation: who stays in each option, from chosen fees: tests/unit/climbers.test.ts (/admin/climbs/:id)
+  // service sharing: groups split one porter, units to book: tests/unit/climbers.test.ts, feeEngine.test.ts
+  // self-paid fees, guests + fee exclusions, balances from current fees: tests/unit/feeEngine.test.ts, climbers.test.ts
+  it('a guest on a registration owes per-person fees, paid-directly fees are not owed', () => {
+    const fees = [{ label: 'Climb', amount: '500', note: '', optional: false, isGuestFee: false }, { label: 'Tent', amount: '200', note: '', optional: false, isGuestFee: false }];
+    const reg = { id: 'r', memberType: 'member', guests: [{ name: 'Mia', age: 8 }], selfPaidFees: ['Tent'] };
+    expect(expectedFees(reg, { fees, startIso: '2026-12-12', groups: {} }).total).toBe(1000);
+  });
 });
