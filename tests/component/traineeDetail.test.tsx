@@ -19,6 +19,7 @@ describe('trainee detail', () => {
     show(true);
     expect(screen.getByText('Sessions (1 of 2 attended)')).toBeInTheDocument();
     expect(screen.getByRole('row', { name: /Orientation/ })).toHaveTextContent('⚠ Missed (required)');
+    expect(screen.getByRole('note', { name: 'What’s missing' })).toHaveTextContent('⚠ Missed, required (1): Orientation');
     expect(await screen.findByText('ana@x.com')).toBeInTheDocument();
     expect(screen.getByText('Contact, emergency and health details')).toBeInTheDocument();
   });
