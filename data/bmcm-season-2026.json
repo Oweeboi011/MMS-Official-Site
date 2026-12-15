@@ -1,0 +1,28 @@
+{
+  "year": "2026",
+  "source": "Training Season 2026 poster (BMCM)",
+  "sessions": [
+    { "sheet": "BMC", "title": "Basic Mountaineering Course (BMC)", "date": "2026-01-17", "endDate": "2026-01-18" },
+    { "sheet": "BLS & First Aid", "title": "Basic Life Support, First Aid Response and Blood Letting", "date": "2026-01-24", "endDate": "2026-01-25", "place": "Powerlink, Roxas Boulevard" },
+    { "sheet": "Land Navigation, Orien", "title": "Map Reading, Orienteering and Team Building", "date": "2026-02-07", "endDate": "2026-02-08", "place": "Mt. 387, Carrangalan, Nueva Ecija" },
+    { "sheet": "Alternative Minor Hike", "title": "Alternative Minor Hike", "date": "" },
+    { "sheet": "First Minor Hike", "title": "First Minor Training Hike", "date": "2026-02-21", "endDate": "2026-02-22", "place": "Mt. Lantik - Mt. Talamitam, Nasugbu, Batangas" },
+    { "sheet": "Cook Fest", "title": "Cook Fest", "date": "2026-02-21", "endDate": "2026-02-22", "place": "Mt. Lantik - Mt. Talamitam, Nasugbu, Batangas" },
+    { "sheet": "Second Minor Hike", "title": "Second Minor Training Hike", "date": "2026-03-07", "endDate": "2026-03-08", "place": "Mt. Manabu, Sto. Tomas, Batangas" },
+    { "sheet": "Night Trek", "title": "Night Trek", "date": "2026-03-07", "endDate": "2026-03-08", "place": "Mt. Manabu, Sto. Tomas, Batangas" },
+    { "sheet": "Indoor Wall Climb", "title": "Indoor Wall Climb", "date": "2026-03-15", "place": "R.O.X., BGC, Taguig City" },
+    { "sheet": "Outdoor Rappelling", "title": "Outdoor Rappelling", "date": "2026-04-11", "place": "Wawa, Rodriguez, Rizal" },
+    { "sheet": "Rock Climb", "title": "Rock Climb", "date": "2026-04-12", "place": "Wawa, Rodriguez, Rizal" },
+    { "sheet": "First Major Hike", "climb": "xgh4KXtuR9l6BKS5NqoD" },
+    { "sheet": "Second Major Hike", "climb": "LYjf3ZXuZu3JEoYJheCd" },
+    { "sheet": "Beachineering Rites", "title": "Beachineering and Beachineering Rites of Passage", "date": "2026-05-23", "endDate": "2026-05-24", "place": "Maragaha Campsite, Botolan, Zambales" },
+    { "sheet": "Graduation Rites", "title": "Graduation Program and Graduation Rites", "date": "2026-06-06", "endDate": "2026-06-07" }
+  ],
+  "events": [
+    { "title": "BMCM Orientation", "date": "2026-01-03", "place": "Patio de Conchita, Intramuros, Manila", "kind": "training" },
+    { "title": "Outreach Activity", "date": "2026-03-14", "kind": "outreach" },
+    { "title": "MMS 32nd Anniversary Celebration and Tribe Drafting", "date": "2026-03-14", "kind": "event" },
+    { "title": "Sports Fest", "date": "2026-05-09", "kind": "event" },
+    { "title": "Oath Taking (MMS Christmas Party)", "date": "2026-12-05", "kind": "event" }
+  ]
+}

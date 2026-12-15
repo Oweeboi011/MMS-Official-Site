@@ -1,5 +1,5 @@
 import { manilaDay } from '../lib/manila';
-import { seasonBlock, seasonSessions, sessionsBlocks, upcomingSessions } from '../data/trainingSessions';
+import { completedBlock, completedSessions, seasonBlock, seasonSessions, sessionsBlocks, upcomingSessions } from '../data/trainingSessions';
 import { subpageContent } from '../data/subpages';
 import { useLiveBlocks } from '../services/useSiteData';
 import ContentBlocks from './ContentBlocks';
@@ -13,5 +13,5 @@ export default function TrainingSessions({ course, season }: { course: string; s
   if (!blocks) return null;
   const events = blocks.flatMap((b) => (b.type === 'calendar' ? b.events : []));
   const today = manilaDay(new Date());
-  return <ContentBlocks blocks={[...sessionsBlocks(upcomingSessions(events, course, today)), ...(season ? seasonBlock(seasonSessions(events, course, today), season) : [])]} />;
+  return <ContentBlocks blocks={[...sessionsBlocks(upcomingSessions(events, course, today)), ...completedBlock(completedSessions(events, course, today)), ...(season ? seasonBlock(seasonSessions(events, course, today), season) : [])]} />;
 }

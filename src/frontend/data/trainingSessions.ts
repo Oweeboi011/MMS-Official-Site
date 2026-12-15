@@ -12,6 +12,11 @@ export function upcomingSessions(events: CalendarEvent[], course: string, today:
   return events.filter((e) => live(e, course) && (e.end || e.start) >= today).sort(byDate);
 }
 
+// This year's sessions already over, latest first.
+export function completedSessions(events: CalendarEvent[], course: string, today: string): CalendarEvent[] {
+  return events.filter((e) => live(e, course) && e.start.startsWith(today.slice(0, 4)) && (e.end || e.start) < today).sort(byDate).reverse();
+}
+
 const GAP_DAYS = 120; // a longer break between sessions starts a new season (batch)
 const daysBetween = (a: string, b: string) => (Date.parse(b) - Date.parse(a)) / 86_400_000;
 
@@ -42,6 +47,14 @@ export function sessionsBlocks(sessions: CalendarEvent[]): ContentBlock[] {
   return [{
     ...head, type: 'table', intro: 'From the Calendar of Activities. Click a session for its page.', columns: ['Date', 'Session', 'Venue', 'Details'],
     rows: sessions.map((e) => [when(e), e.title, e.detail ?? '', e.details ?? '']), links: sessions.map(eventPath),
+  }];
+}
+
+export function completedBlock(sessions: CalendarEvent[]): ContentBlock[] {
+  if (!sessions.length) return [];
+  return [{
+    type: 'table', eyebrow: 'Done', title: `Completed this year (${sessions.length}).`, intro: 'Sessions already held. Click one for its page and who attended.',
+    columns: ['Date', 'Session', 'Venue'], rows: sessions.map((e) => [when(e), e.title, e.detail ?? '']), links: sessions.map(eventPath),
   }];
 }
 
