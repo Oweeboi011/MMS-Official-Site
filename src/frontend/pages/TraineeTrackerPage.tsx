@@ -96,8 +96,7 @@ function Row({ row, nick, sessions, oaths, busy, onTick, onRecord, onOpen }: {
   const record = { key: row.key, ready: row.marked, oathEventId: row.oathEventId, oathTaken: row.oathTaken };
   return (
     <tr className={`is-${row.status}`}>
-      <th scope="row"><span><Avatar uid={row.uid} name={row.name} photo={Boolean(row.uid)} /> <span><button type="button" className="link-button" onClick={onOpen}>{row.name}</button>{nick && <small className="climb-muted"> “{nick}”</small>}{!row.uid && <small className="climb-muted"> · no account</small>}</span></span></th>
-      <td><Status row={row} sessions={sessions} /></td>
+      <th scope="row"><span><Avatar uid={row.uid} name={row.name} photo={Boolean(row.uid)} /> <span><button type="button" className="link-button" onClick={onOpen}>{row.name}</button>{nick && <small className="climb-muted"> “{nick}”</small>}{!row.uid && <small className="climb-muted"> · no account</small>}</span></span><div className="tracker-sub"><Status row={row} sessions={sessions} /></div></th>
       {sessions.map((s) => <Cell key={eventId(s)} row={row} s={s} busy={busy} onTick={onTick} />)}
       <td><input type="checkbox" aria-label={`Mark ${row.name} graduated`} checked={row.marked} disabled={busy || (row.ready && !row.overridden)} onChange={(e) => onRecord({ ...record, ready: e.target.checked })} /></td>
       <td>
@@ -124,7 +123,7 @@ function SessionKey({ sessions }: { sessions: CalendarEvent[] }) {
 function Totals({ sessions, rows }: { sessions: CalendarEvent[]; rows: TraineeRow[] }) {
   return (
     <tfoot><tr>
-      <th scope="row">Attended</th><td />
+      <th scope="row">Attended</th>
       {sessionTotals(sessions, rows).map((t) => <td key={t.id} className={t.unrecorded ? 'is-missed' : undefined} title={t.unrecorded ? 'Held, but no attendance ticked yet' : undefined}>{t.unrecorded ? '⚠ ' : ''}{t.attended}/{t.enrolled}</td>)}
       <td /><td />
     </tr></tfoot>
@@ -139,7 +138,7 @@ function Table({ rows, nicks, sessions, oaths, busy, onTick, onRecord, onOpen }:
     <div className="table-wrap admin-table">
       <table className="data-table tracker">
         <thead><tr>
-          <th scope="col">Trainee</th><th scope="col">Status</th>
+          <th scope="col">Trainee · status</th>
           {sessions.map((s) => <th scope="col" key={eventId(s)} title={`${s.title}, ${short(s)}`}><Link to={eventPath(s)} aria-label={s.title}>{code(sessions, s)}{s.required ? '★' : ''}</Link><small>{short(s)}</small></th>)}
           <th scope="col">Graduated</th><th scope="col">Oath taking</th>
         </tr></thead>
