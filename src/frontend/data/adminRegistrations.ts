@@ -135,8 +135,16 @@ export const noShowPatch = (noShow: boolean, markedBy: string, now: unknown) => 
   noShow, noShowMarkedBy: noShow ? markedBy : null, noShowMarkedAt: noShow ? now : null, updatedAt: now,
 });
 
-export interface Expense { label: string; amount: number }
+export interface Expense { label: string; amount: number; session?: string } // session: training batches (ADR 0020)
 export const expensesTotal = (items: Expense[]) => items.reduce((t, e) => t + e.amount, 0);
+
+// Expense subtotals per training session; untagged lines are the course as a whole. Empty when nothing is tagged.
+export function expensesBySession(items: Expense[]): { session: string; total: number }[] {
+  if (!items.some((e) => e.session)) return [];
+  const by = new Map<string, number>();
+  for (const e of items) by.set(e.session || 'Whole course', (by.get(e.session || 'Whole course') ?? 0) + e.amount);
+  return [...by].map(([session, total]) => ({ session, total }));
+}
 
 // payments + amountPaid + paymentStatus always move together (old buildPaymentPatch).
 function rollUp(payments: Doc[]) {

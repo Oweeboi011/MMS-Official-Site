@@ -31,6 +31,7 @@ export function feeItemsFromDoc(fees: unknown): FeeItem[] {
     label: String(f.label), amount: String(f.amount ?? '').trim() || 'TBA', note: typeof f.note === 'string' ? f.note : '', optional: f.optional === true, isGuestFee: f.isGuestFee === true,
     ...(f.shareable === true && { shareable: true }),
     ...(f.requiresMedCert === true && { requiresMedCert: true }),
+    ...(typeof f.session === 'string' && f.session.trim() && { session: f.session.trim() }),
     ...(Number.isFinite(Number.parseFloat(String(f.guestFreeUpToAge ?? ''))) && { guestFreeUpToAge: Number.parseFloat(String(f.guestFreeUpToAge)) }),
   }));
 }
