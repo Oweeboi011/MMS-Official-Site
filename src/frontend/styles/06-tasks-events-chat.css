@@ -217,7 +217,7 @@
 .participant-add { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; margin-top: 12px; }
 .tracker td { text-align: center; }
 .tracker th small { font-weight: 400; }
-.tracker-override { display: block; margin-top: 2px; font-size: .8rem; white-space: nowrap; }
+.tracker-override { margin-left: 6px; font-size: .78rem; white-space: nowrap; }
 .trainee-matches { flex-basis: 100%; margin: 0; padding: 0; list-style: none; display: grid; gap: 4px; }
 
 /* Status on a card: a small coloured pill (still a select, so keyboard and screen readers can change it). */
@@ -227,8 +227,8 @@
 .board-card .board-status[data-status="done"] { background-color: #00c875; }
 /* Trainee tracker: compact grid, sticky names, done / missed cells, status badges. */
 .tracker-bar { display: flex; flex-wrap: wrap; gap: 12px; align-items: center; justify-content: space-between; margin-bottom: 14px; }
-.tracker { font-size: .88rem; }
-.tracker th, .tracker td { padding: 6px 8px; white-space: nowrap; }
+.tracker th, .tracker td { padding: 2px 6px; white-space: nowrap; }
+.tracker select { max-width: 150px; }
 .tracker thead small { display: block; font-weight: 400; }
 .tracker tbody th { position: sticky; left: 0; background: var(--surface); text-align: left; }
 .tracker .is-done { background: #2f7a4422; }
