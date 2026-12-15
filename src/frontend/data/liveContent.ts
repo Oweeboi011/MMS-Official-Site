@@ -109,8 +109,10 @@ export interface SiteSettings {
 }
 
 // While Firestore answers: show nothing rather than sample contacts someone might use.
+// The sample address is a placeholder: never show or mail it.
+const realEmail = (e: string): string => (e === membershipEmail ? '' : e);
 export const pendingSettings: SiteSettings = { previewNotice: '', motto: '', membershipEmail: '', contactName: '', contactPhone: '', photoAlbumsUrl: '', socials: [], stats: [], heroMeta: [], tickerItems: [], joinSteps: [], guestSteps: [], journey: [], headings: defaultHeadings, payTo: null };
-export const sampleSettings: SiteSettings = { previewNotice, motto, membershipEmail, contactName, contactPhone, photoAlbumsUrl, socials, stats, heroMeta, tickerItems, joinSteps, guestSteps, journey, headings: defaultHeadings, payTo: null };
+export const sampleSettings: SiteSettings = { previewNotice, motto, membershipEmail: '', contactName, contactPhone, photoAlbumsUrl, socials, stats, heroMeta, tickerItems, joinSteps, guestSteps, journey, headings: defaultHeadings, payTo: null };
 
 const socialLabels: Record<string, string> = { facebook: 'Facebook', instagram: 'Instagram', youtube: 'YouTube', tiktok: 'TikTok' };
 
@@ -134,7 +136,7 @@ export function toSettings(d: Doc): SiteSettings {
   return {
     previewNotice: str(d.previewNotice),
     motto: str(d.motto),
-    membershipEmail: str(d.membershipEmail),
+    membershipEmail: realEmail(str(d.membershipEmail)),
     contactName: str(d.contactName),
     contactPhone: str(d.contactPhone),
     photoAlbumsUrl: str(d.photoAlbumsUrl),

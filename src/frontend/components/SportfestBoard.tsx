@@ -15,7 +15,7 @@ function Standings({ scores }: { scores: Score[] }) {
   const totals = computeTribeTotals(scores);
   if (!scores.length) return <p className="climb-muted">No scores yet. Check back soon.</p>;
   return (
-    <DataTable caption="Overall standings" head={['Rank', 'Tribe', '🥇 Gold', '🥈 Silver', '🥉 Bronze', '4th', 'Points']}>
+    <DataTable caption="Overall standings" head={['Rank', 'Tribe', '🥇 Gold', '🥈 Silver', '🥉 Bronze', '4th', 'Points']} num={['🥇 Gold', '🥈 Silver', '🥉 Bronze', '4th', 'Points']}>
       {totals.map((t, i) => (
         <tr key={t.tribe} className="sf-tribe" style={tribeStyle(t.tribe)}>
           <th scope="row">{ORDINAL[i]}</th>
@@ -52,7 +52,7 @@ function ScoringSystem() {
     <>
       <h2>Scoring system</h2>
       <p className="climb-muted">Class A pays 5 : 3 : 2 : 1 of the game’s top points, Class B pays fixed points, and Classes C and D pay 100, 75, 50 and 25 percent. Tied tribes share a place.</p>
-      <DataTable caption="Points per place" head={['Class', ...ORDINAL]}>
+      <DataTable caption="Points per place" head={['Class', ...ORDINAL]} num={ORDINAL}>
         {SCORING_TABLE.map((row) => (
           <tr key={row.label}>
             <th scope="row">{row.label}</th>

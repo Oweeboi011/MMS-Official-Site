@@ -3,12 +3,11 @@
 .page-hero { min-height: 44svh; }
 @media (min-width: 760px) { .page-hero { min-height: 52svh; } }
 .page-hero h1 { font-size: clamp(2.2rem, 9.5vw, 6.4rem); line-height: .9; overflow-wrap: anywhere; }
-.page-facts { padding-bottom: 0; }
 .page-facts .stats { margin-top: 0; }
 .page-facts .stat strong { color: var(--accent-ink, var(--navy-ink)); }
 .page-section + .page-section { padding-top: 0; }
 @media (min-width: 1050px) { .page-section { padding-top: 56px; } }
-.register-shell:has(.chat) { max-width: 1100px; }
+.register-shell:is(:has(.chat), :has(> .admin-table)) { max-width: 1100px; } /* chats and management tables need the room */
 .checklist { padding: 30px; border-radius: var(--radius); background: var(--surface); border: 1px solid var(--line); border-left: 8px solid var(--accent, var(--navy)); }
 .checklist h2 { margin: 0 0 16px; font-size: clamp(1.6rem, 5vw, 2.4rem); letter-spacing: -.03em; }
 .checklist ul { display: grid; gap: 10px; margin: 0; padding: 0; list-style: none; }
@@ -57,7 +56,7 @@
 @media (min-width: 760px) { .credits { grid-template-columns: repeat(2, 1fr); } }
 
 /* Home sections (top-nav targets) and subpage cards */
-.home-section + .home-section { padding-top: 0; }
+main > .section:not(.open-climbs, .journey) + .section:not(.open-climbs, .journey) { padding-top: 0; } /* same background: one gap, not two */
 .home-section-banner { position: relative; display: flex; align-items: end; min-height: 180px; padding: 22px; overflow: hidden; border-radius: var(--radius); color: #fff; background: #31454b center / cover no-repeat; isolation: isolate; }
 .home-section-banner::after { content: ""; position: absolute; inset: 0; z-index: -1; background: linear-gradient(180deg, rgba(7,14,20,.05) 20%, rgba(7,14,20,.78) 100%); }
 .home-section-banner .eyebrow { color: #f2d65d; }
@@ -114,7 +113,8 @@ a.program-card:hover { transform: translateY(-3px); }
 .data-table tbody tr:last-child td { border-bottom: 0; }
 .data-table tbody tr:nth-child(even) { background: var(--paper); }
 /* Controls inside any table: small, so rows stay one line (touch size is kept outside tables). */
-:is(.data-table, .admin-table) :is(select, input:not([type="checkbox"], [type="radio"])) { min-height: 28px; padding: 2px 8px; border-radius: 8px; font-size: .8rem; }
+:is(.data-table, .admin-table) :is(select, input:not([type="checkbox"], [type="radio"])) { min-height: 28px; padding: 2px 28px 2px 8px; border-radius: 8px; font-size: .8rem; background-position: calc(100% - 10px) 50%; }
+:is(.data-table, .admin-table) input:not([type="checkbox"], [type="radio"]) { padding-right: 8px; }
 :is(.data-table, .admin-table) :is(.btn, .chip) { min-height: 28px; padding: 0 10px; font-size: .78rem; }
 .pager { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 12px; margin-top: 16px; color: var(--muted); font-size: .85rem; font-weight: 700; }
 .pager div { display: flex; flex-wrap: wrap; gap: 6px; }

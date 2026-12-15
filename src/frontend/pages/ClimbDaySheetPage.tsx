@@ -6,8 +6,8 @@ import { useAdminList } from '../components/admin/useAdminList';
 import { sheetRows, sheetTotals } from '../data/climbDaySheet';
 import { climbRegistrations } from '../services/adminRegistrations';
 import { useClimb } from '../services/useClimb';
+import { peso } from '../lib/peso';
 
-const peso = (n: number) => `₱${n.toLocaleString('en-PH')}`;
 
 function Sheet({ climbId }: { climbId: string }) {
   const load = useCallback(() => climbRegistrations(climbId), [climbId]);

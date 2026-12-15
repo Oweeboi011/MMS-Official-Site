@@ -19,6 +19,7 @@ function usePhoto(uid: string, on: boolean): string {
 // `photo`: false for things that aren't people (a chat room).
 export default function Avatar({ uid, name, size, photo = true }: { uid: string; name: string; size?: 'large'; photo?: boolean }) {
   const url = usePhoto(uid, photo);
-  if (url) return <img className={size ? 'board-avatar is-large has-photo' : 'board-avatar has-photo'} src={url} alt="" aria-hidden="true" />;
+  const [broken, setBroken] = useState('');
+  if (url && url !== broken) return <img className={size ? 'board-avatar is-large has-photo' : 'board-avatar has-photo'} src={url} alt="" aria-hidden="true" onError={() => setBroken(url)} />;
   return <Initials id={uid} name={name} size={size} />;
 }

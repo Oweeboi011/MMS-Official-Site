@@ -5,7 +5,7 @@ import AdminStats from '../components/admin/AdminStats';
 import DataTable from '../components/DataTable';
 import PageHero from '../components/PageHero';
 import { CLIMB_COLUMNS, canSeeFinance, financeCsv, financeFlags, financeYears, monthly, shownColumns, totalsOf, type ClimbFinance, type Finance, type MerchFinance } from '../data/finance';
-import { peso } from '../data/merch';
+import { peso } from '../lib/peso';
 import { manilaToday } from '../data/tasks';
 import { downloadCsv } from '../lib/download';
 import { loadFinance, refreshFinance } from '../services/finance';
@@ -27,6 +27,9 @@ function Refresh({ onDone }: { onDone: () => void }) {
   );
 }
 
+const MERCH_HEAD = ['Item', 'Orders', 'Pieces', 'Expected', 'Collected', 'In review', 'Outstanding'];
+const MONTH_HEAD = ['Month', 'Collected', 'Refunds', 'Expenses', 'Net'];
+
 function cell(c: ClimbFinance, key: (typeof CLIMB_COLUMNS)[number]['key']) {
   if (key === 'people') return c.people;
   return key === 'net' ? <strong>{peso(c.net)}</strong> : peso(c[key]);
@@ -36,7 +39,7 @@ function ClimbTable({ rows, admin, caption = 'Money per climb' }: { rows: ClimbF
   const cols = shownColumns(rows);
   const today = manilaToday();
   return (
-    <DataTable caption={caption} className="finance-table" head={[caption === 'Money per climb' ? 'Climb' : 'Training', 'Team leader', ...cols.map((c) => c.label), 'Needs a look']}>
+    <DataTable caption={caption} className="finance-table" head={[caption === 'Money per climb' ? 'Climb' : 'Training', 'Team leader', ...cols.map((c) => c.label), 'Needs a look']} num={cols.map((c) => c.label)}>
       {rows.map((c) => (
         <tr key={c.climbId}>
           <th scope="row">{admin ? <Link to={`/admin/climbs/${c.climbId}`}>{c.title}</Link> : c.title}<small className="cell-note">{c.date}{c.cancelled && ' · cancelled'}</small></th>
@@ -58,7 +61,7 @@ function Trainings({ rows, admin }: { rows: ClimbFinance[]; admin: boolean }) {
       <h2 className="finance-heading">Trainings</h2>
       <ClimbTable rows={rows} admin={admin} caption="Money per training" />
       {lines.length > 0 && (
-        <DataTable caption="Money per training session" className="finance-table" head={['Session', 'Session fees picked', 'Expenses']}>
+        <DataTable caption="Money per training session" className="finance-table" head={['Session', 'Session fees picked', 'Expenses']} num={['Session fees picked', 'Expenses']}>
           {lines.map((l) => (
             <tr key={l.key}><th scope="row">{l.session}<small className="cell-note">{l.title}</small></th><td className="num">{peso(l.fees)}</td><td className="num">{peso(l.expenses)}</td></tr>
           ))}
@@ -73,7 +76,7 @@ function MerchTable({ rows }: { rows: MerchFinance[] }) {
   return (
     <>
       <h2 className="finance-heading">Merch</h2>
-      <DataTable caption="Money per merch item" className="finance-table" head={['Item', 'Orders', 'Pieces', 'Expected', 'Collected', 'In review', 'Outstanding']}>
+      <DataTable caption="Money per merch item" className="finance-table" head={MERCH_HEAD} num={MERCH_HEAD.slice(1)}>
         {rows.map((m) => (
           <tr key={m.merchId}>
             <th scope="row">{m.title}<small className="cell-note">{m.date ? `Order by ${m.date}` : 'No deadline'}</small></th>
@@ -92,7 +95,7 @@ function MonthTable({ climbs, merch }: { climbs: ClimbFinance[]; merch: MerchFin
   return (
     <>
       <h2 className="finance-heading">Per month</h2>
-      <DataTable caption="Money per month" className="finance-table" head={['Month', 'Collected', 'Refunds', 'Expenses', 'Net']}>
+      <DataTable caption="Money per month" className="finance-table" head={MONTH_HEAD} num={MONTH_HEAD.slice(1)}>
         {months.map((m) => (
           <tr key={m.month}>
             <th scope="row">{monthName(m.month)}</th>

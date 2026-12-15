@@ -6,8 +6,8 @@ import GcashButton from '../GcashModal';
 import { payToOr } from '../../data/payTo';
 import { useSiteSettings } from '../../services/useSiteData';
 import AdminStats from './AdminStats';
+import { peso } from '../../lib/peso';
 
-const peso = (n: number) => `₱${n.toLocaleString('en-PH')}`;
 
 // Who still owes money on this climb: active registrations with a balance, biggest first (old app BalanceDueTable).
 function balancesDue(regs: AdminReg[]) {

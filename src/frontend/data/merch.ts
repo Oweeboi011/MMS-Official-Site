@@ -22,7 +22,6 @@ export interface MerchOrder {
 
 const MAX_LINES = 10;
 export const MAX_QTY = 20;
-export const peso = (n: number) => `₱${n.toLocaleString('en-PH')}`;
 const str = (v: unknown) => (typeof v === 'string' ? v : '');
 const https = (v: unknown) => (typeof v === 'string' && v.startsWith('https://') ? v : '');
 function list(v: unknown): string[] {

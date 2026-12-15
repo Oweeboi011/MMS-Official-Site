@@ -1,6 +1,7 @@
 import { useState, type FormEvent } from 'react';
 import { Link } from 'react-router-dom';
-import { orderProblem, orderTotal, MAX_QTY, type MerchItem, type OrderLine, peso } from '../../data/merch';
+import { orderProblem, orderTotal, MAX_QTY, type MerchItem, type OrderLine } from '../../data/merch';
+import { peso } from '../../lib/peso';
 import type { Account } from '../../services/auth';
 import { placeOrder } from '../../services/merch';
 import { useSiteSettings } from '../../services/useSiteData';

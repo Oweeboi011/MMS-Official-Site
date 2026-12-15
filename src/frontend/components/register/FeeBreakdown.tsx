@@ -2,8 +2,8 @@ import { expectedFees } from '../../data/feeEngine';
 import { pesoLabel } from '../../data/feeModel';
 import { feeLines, feeTotal, type FeeItem, type FeeLine } from '../../data/registration';
 import type { SectionProps } from './RegisterFields';
+import { peso } from '../../lib/peso';
 
-const peso = (n: number) => `₱${n.toLocaleString('en-PH')}`;
 
 function party(n: number) {
   if (!n) return '';
