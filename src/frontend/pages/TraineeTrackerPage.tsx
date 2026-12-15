@@ -1,6 +1,7 @@
 import { Link } from 'react-router-dom';
 import Avatar from '../components/Avatar';
 import AdminStats from '../components/admin/AdminStats';
+import TraineeDetail from '../components/admin/TraineeDetail';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import PageHero from '../components/PageHero';
 import { rightsFor } from '../data/contentRights';
@@ -81,14 +82,14 @@ function Cell({ row, s, busy, onTick }: { row: TraineeRow; s: CalendarEvent; bus
   );
 }
 
-function Row({ row, sessions, oaths, busy, onTick, onRecord }: {
+function Row({ row, sessions, oaths, busy, onTick, onRecord, onOpen }: {
   row: TraineeRow; sessions: CalendarEvent[]; oaths: CalendarEvent[]; busy: boolean;
-  onTick: (entry: string, on: boolean) => void; onRecord: (r: TraineeRecord) => void;
+  onTick: (entry: string, on: boolean) => void; onRecord: (r: TraineeRecord) => void; onOpen: () => void;
 }) {
   const record = { key: row.key, ready: row.marked, oathEventId: row.oathEventId, oathTaken: row.oathTaken };
   return (
     <tr className={`is-${row.status}`}>
-      <th scope="row"><span><Avatar uid={row.uid} name={row.name} photo={Boolean(row.uid)} /> <span>{row.name}{!row.uid && <small className="climb-muted"> · no account</small>}</span></span></th>
+      <th scope="row"><span><Avatar uid={row.uid} name={row.name} photo={Boolean(row.uid)} /> <span><button type="button" className="link-button" onClick={onOpen}>{row.name}</button>{!row.uid && <small className="climb-muted"> · no account</small>}</span></span></th>
       <td><Status row={row} sessions={sessions} /></td>
       {sessions.map((s) => <Cell key={eventId(s)} row={row} s={s} busy={busy} onTick={onTick} />)}
       <td><input type="checkbox" aria-label={`Mark ${row.name} graduated`} checked={row.marked} disabled={busy || (row.ready && !row.overridden)} onChange={(e) => onRecord({ ...record, ready: e.target.checked })} /></td>
@@ -112,9 +113,9 @@ function SessionKey({ sessions }: { sessions: CalendarEvent[] }) {
   );
 }
 
-function Table({ rows, sessions, oaths, busy, onTick, onRecord }: {
+function Table({ rows, sessions, oaths, busy, onTick, onRecord, onOpen }: {
   rows: TraineeRow[]; sessions: CalendarEvent[]; oaths: CalendarEvent[]; busy: boolean;
-  onTick: (entry: string, on: boolean) => void; onRecord: (row: TraineeRow) => (r: TraineeRecord) => void;
+  onTick: (entry: string, on: boolean) => void; onRecord: (row: TraineeRow) => (r: TraineeRecord) => void; onOpen: (row: TraineeRow) => void;
 }) {
   return (
     <div className="table-wrap admin-table">
@@ -124,10 +125,14 @@ function Table({ rows, sessions, oaths, busy, onTick, onRecord }: {
           {sessions.map((s) => <th scope="col" key={eventId(s)} title={`${s.title}, ${short(s)}`}><Link to={eventPath(s)} aria-label={s.title}>{code(sessions, s)}{s.required ? '★' : ''}</Link><small>{short(s)}</small></th>)}
           <th scope="col">Graduated</th><th scope="col">Oath taking</th>
         </tr></thead>
-        <tbody>{rows.map((r) => <Row key={r.key} row={r} sessions={sessions} oaths={oaths} busy={busy} onTick={onTick} onRecord={onRecord(r)} />)}</tbody>
+        <tbody>{rows.map((r) => <Row key={r.key} row={r} sessions={sessions} oaths={oaths} busy={busy} onTick={onTick} onRecord={onRecord(r)} onOpen={() => onOpen(r)} />)}</tbody>
       </table>
     </div>
   );
+}
+
+function Detail({ row, sessions, admin, onClose }: { row: TraineeRow | undefined; sessions: CalendarEvent[]; admin: boolean; onClose: () => void }) {
+  return row ? <TraineeDetail row={row} sessions={sessions} status={<Status row={row} sessions={sessions} />} admin={admin} onClose={onClose} /> : null;
 }
 
 function Filters({ filter, count, onPick }: { filter: TraineeFilter; count: (f: TraineeFilter) => number; onPick: (f: TraineeFilter) => void }) {
@@ -149,6 +154,7 @@ function useBatchYear(events: CalendarEvent[]) {
 function Tracker({ account, events }: { account: Account; events: CalendarEvent[] }) {
   const { years, year, setYear } = useBatchYear(events);
   const [filter, setFilter] = useState<TraineeFilter>('all');
+  const [openKey, setOpenKey] = useState('');
   const sessions = useMemo(() => yearSessions(events, year), [events, year]);
   const { data, error, setError, reload } = useTracker(sessions, year);
   const [busy, setBusy] = useState(false);
@@ -172,7 +178,8 @@ function Tracker({ account, events }: { account: Account; events: CalendarEvent[
       {error && <p role="alert">{error}</p>}
       {!data && !error && <p role="status">Loading…</p>}
       {data && rows.length === 0 && <p>No trainees on {year} sessions yet. Organizers add trainees on each session’s page.</p>}
-      {rows.length > 0 && <Table rows={filterTrainees(rows, filter)} sessions={sessions} oaths={oathChoices(events, year)} busy={busy} onTick={(entry, on) => run(() => setAttended(entry, on))} onRecord={record} />}
+      {rows.length > 0 && <Table rows={filterTrainees(rows, filter)} sessions={sessions} oaths={oathChoices(events, year)} busy={busy} onTick={(entry, on) => run(() => setAttended(entry, on))} onRecord={record} onOpen={(r) => setOpenKey(r.key)} />}
+      <Detail row={rows.find((r) => r.key === openKey)} sessions={sessions} admin={account.role === 'admin'} onClose={() => setOpenKey('')} />
       {sessions.length > 0 && <><h2>Sessions</h2><SessionKey sessions={sessions} /></>}
       <p className="climb-muted">Tick attendance here or on each session’s page. ★ = required to graduate (set on the session). <strong>!</strong> = a required session already held that the trainee missed. Graduated = every required session attended, or tick it yourself; then pick the oath taking and tick Taken once done.</p>
     </div></section>

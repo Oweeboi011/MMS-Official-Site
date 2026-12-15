@@ -29,7 +29,8 @@ function EditProfile({ user, run, busy }: { user: UserRow; run: Run; busy: boole
   );
 }
 
-function Climbs({ user }: { user: UserRow }) {
+// Membership record and registrations; also on the trainee tracker's detail.
+export function UserClimbs({ user }: { user: UserRow }) {
   const [rows, setRows] = useState<MyClimb[] | null>(null);
   useEffect(() => { void userClimbs(user.uid).then(setRows, () => setRows([])); }, [user.uid]);
   return (
@@ -65,7 +66,7 @@ export default function UserDetail({ user, self, addedBy, run, busy, onClose }: 
       <MembershipForm key={user.uid + JSON.stringify(user.membership)} value={user.membership ?? NO_MEMBERSHIP} busy={busy} run={run} onSave={(m) => setMembership(user.uid, m, user.email)} />
       <EditProfile key={user.uid + user.email + user.name} user={user} run={run} busy={busy} />
       <h3 className="fee-group">Climbs and activity</h3>
-      <Climbs user={user} />
+      <UserClimbs user={user} />
     </Modal>
   );
 }
