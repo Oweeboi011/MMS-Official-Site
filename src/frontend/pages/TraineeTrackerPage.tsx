@@ -244,8 +244,13 @@ function Tracker({ account, events }: { account: Account; events: CalendarEvent[
       {!data && !error && <p role="status">Loading…</p>}
       {data && rows.length === 0 && <p>No trainees on {year} sessions yet. Organizers add trainees on each session’s page.</p>}
       <RequiredHint sessions={sessions} />
+      {sessions.length > 0 && (
+        <details className="register-section" open>
+          <summary><strong>What S1–S{sessions.length} mean</strong> <span className="climb-muted">(click a session for its page and attendance)</span></summary>
+          <SessionKey sessions={sessions} />
+        </details>
+      )}
       {rows.length > 0 && <Roster rows={filterTrainees(rows, filter)} all={rows} year={year} admin={account.role === 'admin'} sessions={sessions} oaths={oathChoices(events, year)} busy={busy} onTick={(entry, on) => run(() => setAttended(entry, on))} onRecord={record} />}
-      {sessions.length > 0 && <><h2>Sessions</h2><SessionKey sessions={sessions} /></>}
       <p className="climb-muted">Tick attendance here or on each session’s page. ★ = required to graduate (set on the session). <strong>!</strong> = a required session already held that the trainee missed. Graduated = every required session attended, or tick it yourself; then pick the oath taking and tick Taken once done.</p>
     </div></section>
   );
