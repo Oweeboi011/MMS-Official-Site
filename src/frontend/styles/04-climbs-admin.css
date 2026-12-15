@@ -52,9 +52,9 @@
 #open-climbs > .climb-muted, #site-content > .climb-muted { margin: 0 0 18px; }
 .admin-subhead { margin: 28px 0 12px; color: var(--muted); font-size: .76rem; font-weight: 850; letter-spacing: .12em; text-transform: uppercase; }
 .admin-table { border: 1px solid var(--line); border-radius: 16px; background: var(--surface); overflow-x: auto; box-shadow: 0 8px 24px rgba(16,26,36,.06); }
-.admin-table table { width: 100%; border-collapse: collapse; font-size: .86rem; line-height: 1.35; }
-.admin-table th { padding: 6px 8px; white-space: nowrap; border-bottom: 0; background: var(--paper); color: var(--muted); font-size: .72rem; font-weight: 850; letter-spacing: .08em; text-align: left; text-transform: uppercase; }
-.admin-table td { padding: 5px 8px; border-top: 1px solid var(--line); border-bottom: 0; vertical-align: top; }
+.admin-table table { width: 100%; border-collapse: collapse; font-size: .82rem; line-height: 1.25; }
+.admin-table th { padding: 4px 8px; white-space: nowrap; border-bottom: 0; background: var(--paper); color: var(--muted); font-size: .72rem; font-weight: 850; letter-spacing: .08em; text-align: left; text-transform: uppercase; }
+.admin-table td { padding: 4px 8px; border-top: 1px solid var(--line); border-bottom: 0; vertical-align: top; }
 .admin-table tbody tr:hover { background: var(--row-hover); }
 .status-chip { display: inline-block; padding: 3px 10px; border-radius: 999px; background: var(--paper); border: 1px solid var(--line); color: var(--muted); font-size: .72rem; font-weight: 850; letter-spacing: .06em; text-transform: uppercase; }
 .status-chip.is-open { background: rgba(47, 125, 79, .12); border-color: rgba(47, 125, 79, .3); color: #1f6a3e; }
