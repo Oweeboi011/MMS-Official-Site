@@ -3,12 +3,12 @@
 import { collection, deleteDoc, doc, getDoc, getDocs, query, serverTimestamp, setDoc, where } from 'firebase/firestore/lite';
 import { firebase } from './firebase';
 
-export interface Participant { id: string; uid: string; name: string }
+export interface Participant { id: string; uid: string; name: string; attended: boolean }
 
 export async function loadParticipants(eventId: string): Promise<Participant[]> {
   const snap = await getDocs(query(collection(firebase().db, 'eventParticipants'), where('eventId', '==', eventId)));
   return snap.docs
-    .map((d) => ({ id: d.id, uid: String(d.data().uid ?? ''), name: String(d.data().name ?? '') }))
+    .map((d) => ({ id: d.id, uid: String(d.data().uid ?? ''), name: String(d.data().name ?? ''), attended: d.data().attended === true }))
     .sort((a, b) => a.name.localeCompare(b.name));
 }
 

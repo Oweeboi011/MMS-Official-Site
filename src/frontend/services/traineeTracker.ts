@@ -21,8 +21,8 @@ export const setAttended = (entryId: string, attended: boolean) =>
 
 export async function loadRecords(year: string): Promise<TraineeRecord[]> {
   const snap = await getDocs(query(collection(firebase().db, 'traineeRecords'), where('year', '==', year)));
-  return snap.docs.map((d) => ({ key: String(d.data().key ?? ''), ready: d.data().ready === true, oathEventId: String(d.data().oathEventId ?? '') }));
+  return snap.docs.map((d) => ({ key: String(d.data().key ?? ''), ready: d.data().ready === true, oathEventId: String(d.data().oathEventId ?? ''), oathTaken: d.data().oathTaken === true }));
 }
 
 export const saveRecord = (year: string, by: string, r: TraineeRecord & { name: string }) =>
-  setDoc(doc(firebase().db, 'traineeRecords', `${year}__${r.key}`), { year, key: r.key, name: r.name, ready: r.ready, oathEventId: r.oathEventId, updatedBy: by, updatedAt: serverTimestamp() });
+  setDoc(doc(firebase().db, 'traineeRecords', `${year}__${r.key}`), { year, key: r.key, name: r.name, ready: r.ready, oathEventId: r.oathEventId, oathTaken: r.oathTaken, updatedBy: by, updatedAt: serverTimestamp() });

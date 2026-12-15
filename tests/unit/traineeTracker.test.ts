@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { personKey, trainees, yearSessions } from '../../src/frontend/data/traineeTracker';
+import { filterTrainees, personKey, trainees, yearSessions } from '../../src/frontend/data/traineeTracker';
 
 const s = (title: string, start: string, extra = {}) => ({ title, start, kind: 'Training', course: 'bmcm', ...extra });
 const sessions = yearSessions([s('Night trek', '2027-02-10'), s('Orientation', '2027-01-03', { required: true }), s('Wall', '2027-02-01', { required: true }),
@@ -16,7 +16,7 @@ describe('trainee tracker', () => {
     const rows = trainees(sessions, [
       at('a1', '2027-01-03-m--orientation', 'u1', 'Ana', true), at('a2', '2027-02-01-m--wall', 'u1', 'Ana', true),
       at('b1', '2027-01-03-m--orientation', '', 'Ben Cruz', true), at('x', '2026-03-01-m--old', 'u9', 'Old timer', true),
-    ], [{ key: 'n-ben-cruz', ready: true, oathEventId: '2027-06-05-oath' }]);
+    ], [{ key: 'n-ben-cruz', ready: true, oathEventId: '2027-06-05-oath', oathTaken: false }]);
     expect(rows.map((r) => [r.name, r.ready, r.missing.map((m) => m.title), r.overridden, r.oathEventId]))
       .toEqual([['Ana', true, [], false, ''], ['Ben Cruz', true, ['Wall'], true, '2027-06-05-oath']]);
     expect(rows[0].entries).toEqual({ '2027-01-03-m--orientation': 'a1', '2027-02-01-m--wall': 'a2' });
@@ -33,8 +33,19 @@ describe('trainee tracker', () => {
     const none = yearSessions([s('Orientation', '2027-01-03')], '2027');
     const one = [at('a1', '2027-01-03-m--orientation', 'u1', 'Ana', true)];
     expect(trainees(none, one, [])[0]).toMatchObject({ ready: false, overridden: false, marked: false });
-    expect(trainees(none, one, [{ key: 'u1', ready: true, oathEventId: '' }])[0]).toMatchObject({ ready: true, overridden: true, marked: true });
+    expect(trainees(none, one, [{ key: 'u1', ready: true, oathEventId: '', oathTaken: false }])[0]).toMatchObject({ ready: true, overridden: true, marked: true });
     expect(trainees(sessions, [at('a1', '2027-01-03-m--orientation', 'u1', 'Ana', true), at('a2', '2027-02-01-m--wall', 'u1', 'Ana', true)],
-      [{ key: 'u1', ready: true, oathEventId: '' }])[0]).toMatchObject({ ready: true, overridden: false, marked: true });
+      [{ key: 'u1', ready: true, oathEventId: '', oathTaken: false }])[0]).toMatchObject({ ready: true, overridden: false, marked: true });
+  });
+
+  it('flags required sessions already missed (behind), on track, graduated, oath taken only once graduated', () => {
+    const regs = [at('a1', '2027-01-03-m--orientation', 'u1', 'Ana', true), at('b1', '2027-01-03-m--orientation', 'u2', 'Ben'),
+      at('c1', '2027-01-03-m--orientation', 'u3', 'Cara', true), at('c2', '2027-02-01-m--wall', 'u3', 'Cara', true)];
+    const recs = [{ key: 'u3', ready: false, oathEventId: '', oathTaken: true }, { key: 'u1', ready: false, oathEventId: '', oathTaken: true }];
+    const rows = trainees(sessions, regs, recs, '2027-01-20');
+    expect(rows.map((r) => [r.name, r.status, r.missed.map((m) => m.title), r.oathTaken]))
+      .toEqual([['Ana', 'on-track', [], false], ['Ben', 'behind', ['Orientation'], false], ['Cara', 'complete', [], true]]);
+    expect(filterTrainees(rows, 'behind').map((r) => r.name)).toEqual(['Ben']);
+    expect(filterTrainees(rows, 'all')).toHaveLength(3);
   });
 });
