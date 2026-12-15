@@ -6,7 +6,7 @@ import { eventId } from './eventRsvp';
 export interface Attendance { id: string; eventId: string; uid: string; name: string; attended: boolean }
 export interface TraineeRecord { key: string; oathEventId: string; ready: boolean; oathTaken: boolean } // TCom's override, oath pick, oath done
 // complete: ready (earned or marked); behind: missed a required session already held; on-track: only future ones left.
-export type TraineeStatus = 'complete' | 'behind' | 'on-track';
+type TraineeStatus = 'complete' | 'behind' | 'on-track';
 export type TraineeFilter = 'all' | TraineeStatus;
 export const filterTrainees = (rows: TraineeRow[], f: TraineeFilter) => (f === 'all' ? rows : rows.filter((r) => r.status === f));
 
