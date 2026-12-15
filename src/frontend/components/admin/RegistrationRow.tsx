@@ -1,5 +1,6 @@
 import Avatar from '../Avatar';
-import { useState } from 'react';
+import PrivateFileLink from '../PrivateFileLink';
+import { Fragment, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { REG_STATUSES } from '../../data/adminRegistrations';
 import { reviewRegistrationPayment, setAdminNotes, setRegistrationStatus } from '../../services/adminRegistrations';
@@ -19,7 +20,7 @@ function Payments({ reg, admin, run, busy, others }: RowProps) {
       {reg.payments.map((p, i) => (
         <li key={i /* payment history has no ids; position is its identity */}>
           {peso(p.amount)} · {p.status}{p.note && ` · ${p.note}`}
-          {p.proofs.map((r, j) => <a key={r.url} href={r.url} target="_blank" rel="noopener noreferrer"> receipt {j + 1}</a>)}
+          {p.proofs.map((r, j) => <Fragment key={r.url}> <PrivateFileLink url={r.url}>receipt {j + 1}</PrivateFileLink></Fragment>)}
           {p.status !== 'rejected' && !p.raw.paidBy && <SplitForm payer={reg} index={i} others={others ?? []} actor={admin.email} run={run} busy={busy} />}
           {p.status === 'submitted' && (
             <>
