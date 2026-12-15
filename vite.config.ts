@@ -20,7 +20,7 @@ export default defineConfig({
   plugins: [react(), backendDeps, sitemapPlugin()],
   server: { port: 5173, strictPort: true },
   preview: { port: 4173, strictPort: true },
-  build: { sourcemap: true },
+  build: { sourcemap: false }, // no public source maps (security review 2026-12-15)
   test: {
     globals: true,
     setupFiles: './tests/setup.ts',
