@@ -9,6 +9,21 @@ const { refreshFinanceNow, summarizeFinance } = await import("../../../src/backe
 
 const climb = { title: "Pulag", officers: [{ role: "Senior Team Leader", name: "Ben" }, { role: "Team Leader", name: "Cara" }], startDate: { toDate: () => new Date("2026-12-05T00:00:00Z") }, fees: [{ label: "Fee", amount: 1000 }] };
 
+describe("training sessions (ADR 0020)", () => {
+  it("adds up session fees trainees picked and expenses per session; nothing for climbs", () => {
+    const batch = { title: "BMCM 2027", type: "training", fees: [{ label: "Course", amount: "3500" }, { label: "Rope kit", amount: "300", optional: true, session: "Session 3" }] };
+    const reg = (status, rope) => ({ climbId: "b1", status, feeBreakdown: [{ label: "Course", amount: "3500", selected: true }, { label: "Rope kit", amount: "300", selected: rope }] });
+    const { climbs } = summarizeFinance(new Map([["b1", batch], ["c1", { title: "Apo", type: "major" }]]),
+      [reg("confirmed", true), reg("pending", true), reg("confirmed", false), reg("cancelled", true), { climbId: "c1", status: "confirmed" }],
+      new Map([["b1", [{ label: "Venue", amount: 1500 }, { label: "Ropes", amount: 800, session: "Session 3" }]]]));
+    const b = climbs.find((c) => c.climbId === "b1");
+    expect(b.training).toBe(true);
+    expect(b.sessions).toEqual([{ session: "Session 3", fees: 600, expenses: 800 }, { session: "Whole course", fees: 0, expenses: 1500 }]);
+    expect(climbs.find((c) => c.climbId === "c1")).toMatchObject({ training: false });
+    expect(climbs.find((c) => c.climbId === "c1").sessions).toBeUndefined();
+  });
+});
+
 describe("summarizeFinance", () => {
   it("totals money per climb with no personal data", () => {
     const regs = [
@@ -17,7 +32,7 @@ describe("summarizeFinance", () => {
       { climbId: "c1", status: "cancelled", payments: [{ amount: 1000, status: "verified" }], refunds: [{ amount: 800 }] },
     ];
     const { climbs, totals } = summarizeFinance(new Map([["c1", climb]]), regs, new Map([["c1", [{ label: "Van", amount: 300 }]], ["c9", [{ amount: 50 }]]]));
-    expect(climbs[0]).toEqual({ climbId: "c1", title: "Pulag", date: "2026-12-05", cancelled: false, teamLeader: "Cara", people: 2, expected: 2000, verified: 2000,
+    expect(climbs[0]).toEqual({ climbId: "c1", title: "Pulag", date: "2026-12-05", cancelled: false, teamLeader: "Cara", training: false, people: 2, expected: 2000, verified: 2000,
       inReview: 400, refunds: 800, expenses: 300, donations: 250, outstanding: 0, net: 900 });
     expect(climbs[1]).toMatchObject({ climbId: "c9", title: "Unknown climb", teamLeader: "", expenses: 50, net: -50 });
     const senior = summarizeFinance(new Map([["c2", { officers: [{ role: "Senior Team Leader", name: "Ben" }] }]]), [{ climbId: "c2", status: "confirmed" }], new Map());

@@ -1,6 +1,7 @@
 import { useState, type ReactNode } from 'react';
 import { Link } from 'react-router-dom';
 import { missingDocs, type AdminReg } from '../../data/adminRegistrations';
+import { canManageClimb } from '../../data/contentRights';
 import type { Account } from '../../services/auth';
 import { useAccount } from '../../services/useAccount';
 import BulkBar from './BulkBar';
@@ -53,4 +54,12 @@ export function AdminGate({ children }: { children: (admin: Account) => ReactNod
   if (state.status === 'signedIn' && state.account.role === 'admin') return children(state.account);
   if (state.status === 'loading') return <p role="status">Checking your sign-in…</p>;
   return <p>Admins only. <Link to="/admin">Sign in on the admin page</Link>.</p>;
+}
+
+// One climb's management pages: admins, and TCom when the climb is a Training record.
+export function ClimbManagerGate({ training, children }: { training: boolean | undefined; children: (manager: Account) => ReactNode }) {
+  const state = useAccount();
+  if (state.status === 'loading' || training === undefined) return <p role="status">Checking your sign-in…</p>;
+  if (state.status === 'signedIn' && canManageClimb({ role: state.account.role, groups: state.account.groups ?? [] }, training)) return children(state.account);
+  return <p>Admins only{training ? ' (and TCom for trainings)' : ''}. <Link to="/account/sign-in">Sign in</Link>.</p>;
 }

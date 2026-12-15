@@ -24,7 +24,10 @@
 - Access control in Firestore/Storage rules + functions, never only UI ([roles](ARCHITECTURE.md#roles-planned)). Rules live since 2026-11-08; emulator tests (`npm run test:rules`) required in Quality Gates.
 - Internal pages (`/admin/*`, `/content`, `/finance`, `/gear`) show a notice to visitors and guest accounts (no group, not admin); their data is gated by the rules. Officer guide text ships in the JS bundle: how-tos only, never data.
 - Public photos: a member ticking **Show my photo on public pages** on My details (consent) publishes a copy of their own photo (`public-photos/{uid}`, public read, function-only write) on Leadership cards an admin linked to their account; unticking or removing the photo takes it off.
+- Public climb doc: no meeting links, passcodes or phone numbers in announcements (the editor refuses them); meetings go in registrants-only `climbPrivate`, numbers in `climbContacts` (MMS members + admins). No public source maps.
+- App Check: reCAPTCHA Enterprise, monitor mode. Firestore can't be enforced (public pages read it over REST without a token); Storage and functions can, after the console shows nearly all requests verified.
 - Chats: only the people in a chat read or post in it (committee chat: that committee's members; group: its member list). Admins too: no admin override ([ADR 0018](../adr/0018-CHATS-MEMBERS-ONLY.md)).
+- Trainings (ADR 0020): TCom reads and updates registrations, expenses and meetings of Training records only (`isTrainingManager`); never climbs, never deletes. Trainee files reach TCom only through `openTrainingFile`, which checks the record type and writes an audit entry.
 - Finance: BOT, ExeCom and TCom read only `financeSummary` totals plus each climb's team leader (already public); per-person payments stay admin-only.
 - Function secrets in Secret Manager; set from your own terminal at the prompt, never as a command argument (lands in shell history) or in chat. `GITHUB_TOKEN`: fine-grained, read-only, one repo, expiring.
 
@@ -37,6 +40,6 @@
 
 - Consent + privacy notice at registration (what, why, who sees, how long).
 - Collect minimum. Auto-delete medical certs + receipts **90 days after the climb**; keep payment records.
-- Private bucket; short-lived signed URLs.
+- Private files (receipts, medical certificates, waivers, permits, forms): owner + admins in `storage.rules`. Saved as token-free links (`lib/storageUrl.ts`) and opened signed in (`PrivateFileLink`), so a copied link opens for no one else. Older uploads carried download tokens: revoke them once the release is live (security review 2026-12-15).
 - DPO assigned; NPC registration checked; breach → notify NPC + people within 72 h.
 - Albums: "anyone with link" = public → photo consent + takedown window (needs officer approval).

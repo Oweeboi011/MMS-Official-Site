@@ -3,7 +3,7 @@ import { lazy, Suspense, useState, useSyncExternalStore } from 'react';
 import { Link } from 'react-router-dom';
 import { dueLabel, type ClimbDetail } from '../data/climbDetail';
 import type { MyClimb } from '../data/myClimbs';
-import { readAdminHint, readSignedInHint, subscribeSignedInHint } from '../lib/signedInHint';
+import { readAdminHint, readOfficerHint, readSignedInHint, subscribeSignedInHint } from '../lib/signedInHint';
 import AddToCalendar from './AddToCalendar';
 import ClimbOfficers from './ClimbOfficers';
 import FeeSchedule from './FeeSchedule';
@@ -64,11 +64,12 @@ function JoinButton({ climb, id }: { climb: ClimbDetail; id: string }) {
   return <><Link className="btn btn-primary" to={CLIMB_FIRST}>How to join this climb <span aria-hidden="true">→</span></Link><AccountNudge back={`/climbs/${id}`} /></>;
 }
 
-// Admins (session hint; the pages check the real role): straight to this climb's registrants or its edit form.
-function AdminLinks({ id, title }: { id: string; title: string }) {
+// Admins, and officers on a Training record (TCom; session hint, the pages and rules check the real role).
+function AdminLinks({ id, title, training }: { id: string; title: string; training: boolean }) {
   const admin = useSyncExternalStore(subscribeSignedInHint, readAdminHint, () => false);
+  const officer = useSyncExternalStore(subscribeSignedInHint, readOfficerHint, () => false);
   const [editing, setEditing] = useState(false);
-  if (!admin) return null;
+  if (!admin && !(training && officer)) return null;
   return (
     <>
       <Link className="btn" to={`/admin/climbs/${id}`}>Registrants</Link>
@@ -90,7 +91,7 @@ function Actions({ climb, id, registered }: { climb: ClimbDetail; id: string; re
       {registered ? <Registered row={registered} /> : <JoinButton climb={climb} id={id} />}
       {!climb.over && !climb.cancelled && <AddToCalendar climb={climb} />}
       <Link className="btn" to={SCHEDULE}>All open climbs</Link>
-      <AdminLinks id={id} title={climb.title} />
+      <AdminLinks id={id} title={climb.title} training={isTraining(climb)} />
     </div>
   );
 }

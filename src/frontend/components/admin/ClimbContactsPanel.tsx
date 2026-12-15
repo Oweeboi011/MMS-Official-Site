@@ -43,7 +43,7 @@ export default function ClimbContactsPanel({ climbId, title, run, busy }: { clim
   };
   return (
     <details className="register-section">
-      <summary><strong>Contacts ({rows.length}): guides, LGU, homestay, transport</strong></summary>
+      <summary><strong>Contacts ({rows.length}): officers, guides, LGU, homestay, transport (MMS members only)</strong></summary>
       <RecordsInput id="contacts" label="Contacts" columns={contactColumns} value={value} disabled={busy} onChange={setValue} />
       <Earlier items={earlierContacts(all, climbId, title, rows)} onAdd={(row) => setValue(rowsToForm([...rows, row]))} />
       {problem && <p role="alert" className="field-error">{problem}</p>}

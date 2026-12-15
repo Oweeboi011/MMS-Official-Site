@@ -3,12 +3,13 @@
 import type { Doc } from '../lib/firestoreRest';
 import { manilaDay } from '../lib/manila';
 import { csvRows } from '../lib/csv';
+import { payToCopy, payToOf, payToOr, type PayTo } from './payTo';
 
 export interface MerchItem {
   id: string; title: string; description: string; photos: string[]; price: number; sizes: string[];
   deadline: string; // YYYY-MM-DD (Manila), '' = no deadline
   climbId: string; ordersOpen: boolean;
-  payTo: { name: string; number: string; qrUrl: string } | null;
+  payTo: PayTo | null; // the item's own GCash; blank → the MMS QR (ADR 0019)
 }
 export interface OrderLine { size: string; qty: number }
 export type MerchPayment = 'unpaid' | 'submitted' | 'verified' | 'rejected';
@@ -35,19 +36,12 @@ const day = (v: unknown) => {
   return v && typeof v === 'object' && 'toDate' in v ? manilaDay((v as { toDate: () => Date }).toDate()) : '';
 };
 
-function payToOf(v: unknown): MerchItem['payTo'] {
-  const p = (v ?? {}) as Doc;
-  const out = { name: str(p.name), number: str(p.number), qrUrl: https(p.qrUrl) };
-  return out.name || out.number || out.qrUrl ? out : null;
-}
-
 export function toMerch(id: string, d: Doc): MerchItem {
-  const qr = https(d.gcashQrUrl);
   return {
     id, title: str(d.title) || 'Merch', description: str(d.description), photos: list(d.photos).filter((p) => p.startsWith('https://')),
     price: typeof d.price === 'number' ? d.price : Number(d.price) || 0, sizes: list(d.sizes), deadline: day(d.orderDeadline),
     climbId: str(d.climbId), ordersOpen: d.ordersOpen === true,
-    payTo: str(d.gcashName) || str(d.gcashNumber) || qr ? { name: str(d.gcashName), number: str(d.gcashNumber), qrUrl: qr } : null,
+    payTo: payToOf(d),
   };
 }
 
@@ -74,12 +68,13 @@ export function orderProblem(m: MerchItem, items: OrderLine[]): string {
 }
 
 // The Firestore doc for a new order (rules: merchOrders create). `now` = serverTimestamp().
-export function orderDoc(m: MerchItem, user: { uid: string; email: string; name: string; mobile: string }, items: OrderLine[], now: unknown) {
+export function orderDoc(m: MerchItem, user: { uid: string; email: string; name: string; mobile: string }, items: OrderLine[], now: unknown, mms: PayTo | null = null) {
+  const payTo = payToOr(m.payTo, mms);
   const picked = items.filter((l) => l.qty > 0).map((l) => ({ size: l.size || 'One size', qty: l.qty }));
   return {
     merchId: m.id, merchTitle: m.title, userId: user.uid, email: user.email, name: user.name.trim().slice(0, 120), mobile: user.mobile.trim().slice(0, 30),
     items: picked, total: orderTotal(m.price, picked), status: 'pending', paymentStatus: 'unpaid', createdAt: now, updatedAt: now,
-    ...(m.payTo ? { payTo: m.payTo } : {}),
+    ...(payTo ? { payTo } : {}),
   };
 }
 
@@ -92,7 +87,7 @@ export function toOrder(id: string, d: Doc): MerchOrder {
     total: typeof d.total === 'number' ? d.total : 0, status: d.status === 'cancelled' ? 'cancelled' : 'pending',
     paymentStatus: PAYMENTS.includes(d.paymentStatus as MerchPayment) ? (d.paymentStatus as MerchPayment) : 'unpaid',
     receipt: r && https(r.url) ? { url: https(r.url), fileName: str(r.fileName) } : null, adminNotes: str(d.adminNotes), createdAt: millis(d.createdAt),
-    payTo: payToOf(d.payTo),
+    payTo: payToCopy(d.payTo),
   };
 }
 

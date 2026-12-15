@@ -3,7 +3,8 @@ import { useEffect, useRef, type ReactNode } from 'react';
 // A native <dialog>, opened on mount: focus stays inside, the page behind is inert. Only Close closes it (owner ask):
 // Escape and backdrop clicks are ignored, so a half-filled form isn't lost.
 // `wide`: room for a full form (Edit climb). `cover`: no title bar, a round close button over the first child (an event's poster), body edge to edge.
-export default function Modal({ title, onClose, children, narrow, wide, cover }: { title: string; onClose: () => void; children: ReactNode; narrow?: boolean; wide?: boolean; cover?: boolean }) {
+// `busy`: Close is disabled while a save runs, so its result isn't lost.
+export default function Modal({ title, onClose, children, narrow, wide, cover, busy }: { title: string; onClose: () => void; children: ReactNode; narrow?: boolean; wide?: boolean; cover?: boolean; busy?: boolean }) {
   const ref = useRef<HTMLDialogElement>(null);
   useEffect(() => {
     const dialog = ref.current;
@@ -18,11 +19,11 @@ export default function Modal({ title, onClose, children, narrow, wide, cover }:
   return (
     <dialog ref={ref} className={`modal${narrow ? ' modal-narrow' : ''}${wide ? ' modal-wide' : ''}${cover ? ' modal-cover' : ''}`} aria-label={title} onClose={onClose} onCancel={(e) => e.preventDefault()}>
       {cover
-        ? <button type="button" className="modal-x" aria-label="Close" onClick={shut}>×</button>
+        ? <button type="button" className="modal-x" aria-label="Close" disabled={busy} onClick={shut}>×</button>
         : (
           <header className="modal-head">
             <h2>{title}</h2>
-            <button type="button" className="chip" onClick={shut}>Close</button>
+            <button type="button" className="chip" disabled={busy} onClick={shut}>Close</button>
           </header>
         )}
       <div className="modal-body">{children}</div>

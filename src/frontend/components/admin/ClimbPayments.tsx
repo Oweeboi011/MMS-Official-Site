@@ -3,6 +3,8 @@ import type { AdminReg } from '../../data/adminRegistrations';
 import { pesoLabel } from '../../data/feeModel';
 import FeeSchedule from '../FeeSchedule';
 import GcashButton from '../GcashModal';
+import { payToOr } from '../../data/payTo';
+import { useSiteSettings } from '../../services/useSiteData';
 import AdminStats from './AdminStats';
 
 const peso = (n: number) => `₱${n.toLocaleString('en-PH')}`;
@@ -38,6 +40,7 @@ export default function ClimbPayments({ climb, regs }: { climb: ClimbDetail | nu
   const expected = live.reduce((t, r) => t + r.total, 0);
   const collected = live.reduce((t, r) => t + r.paid, 0);
   const due = balancesDue(regs);
+  const pay = payToOr(climb?.payTo ?? null, useSiteSettings().payTo);
   return (
     <details className="register-section climb-payments" open>
       <summary><strong>Payments and fees</strong> · {peso(collected)} of {peso(expected)} collected</summary>
@@ -49,12 +52,12 @@ export default function ClimbPayments({ climb, regs }: { climb: ClimbDetail | nu
         </section>
         <section className="panel">
           <h3>GCash details</h3>
-          {climb?.payTo ? (
+          {pay ? (
             <>
-              <p>{[climb.payTo.name, climb.payTo.number].filter(Boolean).join(' · ') || 'QR code only'}</p>
-              <GcashButton payTo={climb.payTo} />
+              <p>{[pay.name, pay.number].filter(Boolean).join(' · ') || 'QR code only'}{!climb?.payTo && ' (MMS QR)'}</p>
+              <GcashButton payTo={pay} />
             </>
-          ) : <p className="climb-muted">No GCash details set for this climb.</p>}
+          ) : <p className="climb-muted">No GCash details: add the MMS QR in Site settings → Payment.</p>}
         </section>
       </div>
       <section className="panel">

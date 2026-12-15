@@ -3,6 +3,7 @@ import { flatCodec, groupedCodec, type Column } from './records';
 import { fromSameMountain } from './climbReuse';
 import { setupGaps } from './climbSetup';
 import { REQUIRED_DOCS } from './requiredDocs';
+import { privateDetailIn } from './publicText';
 import { column, dayColumn, type CollectionSpec, type Field, type FormValues } from './siteSchemas';
 
 // Old app's shapes: fees[{label, amount, note, optional, isGuestFee}], officers[{role, name}], itinerary[{day, entries[{time, activity}]}].
@@ -15,6 +16,7 @@ const feeColumns: Column[] = [
   { key: 'shareable', label: 'Shared unit', kind: 'bool' },
   { key: 'guestFreeUpToAge', label: 'Guests free up to age', max: 3 },
   { key: 'requiresMedCert', label: 'Climbing fee (med cert)', kind: 'bool' },
+  { key: 'session', label: 'Training session (trainings only)', max: 80 },
 ];
 const noticeColumns: Column[] = [
   { key: 'message', label: 'Announcement', required: true, max: 6000 },
@@ -58,6 +60,8 @@ function check(v: FormValues): string | null {
   const rating = String(v.difficulty ?? '').trim();
   if (rating && !/^[1-9]\/9$/.test(rating)) return 'Difficulty: write it as N/9, e.g. 4/9.';
   if (v.endDate && v.startDate && String(v.endDate) < String(v.startDate)) return 'End date is before the start date.';
+  const leak = privateDetailIn(String(v.announcements ?? ''));
+  if (leak) return `Announcements are public and one has ${leak}. Put meetings in "Pre-climb meetings and resources (registrants only)" and numbers in Contacts, both on the climb's Registrations page.`;
   return null;
 }
 
@@ -74,7 +78,7 @@ const SECTION_NOTES: Record<string, string> = {
   'Training (BMCM)': 'Training climbs only: what trainees learn and what is expected of them.',
   Preparation: 'Help climbers pack: water sources and what to bring.',
   'Required documents': 'Tick what registrants must upload when they sign up. Add a template so they know what to send.',
-  'Fees and payment': 'What registrants pay and where. Payments go to the MMS GCash only.',
+  'Fees and payment': 'What registrants pay and where. Payments go to the MMS QR (Site settings → Payment) unless this climb has its own.',
   'Climb officers': 'Who leads the climb. Pick their account so their photo and name show on the climb page.',
   Announcements: 'Updates for registrants on the climb page, newest first. Pinned ones stay on top.',
   Maps: 'Trail map links. Add one row per route.',
@@ -91,7 +95,7 @@ export const climbsSpec: CollectionSpec = {
   fields: [
     { key: 'title', label: 'Climb name (e.g. Bakun Trilogy)', kind: 'text', required: true, max: 200, section: 'Basics' },
     { key: 'location', label: 'Location (town, province)', kind: 'text', required: true, max: 200, hint: 'E.g. Kabayan, Benguet. Also used for the weather forecast.' },
-    { key: 'type', label: 'Type', kind: 'select', required: true, options: ['minor', 'major', 'special', 'training'], hint: 'Minor: day hike. Major: overnight or harder. Special: anniversary, expedition. Training: BMCM, members only (listed on the BMCM page).' },
+    { key: 'type', label: 'Type', kind: 'select', required: true, options: ['minor', 'major', 'special', 'training'], hint: 'Minor: day hike. Major: overnight or harder. Special: anniversary, expedition. Training: a BMCM batch (course and session fees, expenses) or a training climb; members only, listed on the BMCM page.' },
     { key: 'status', label: 'Status', kind: 'select', required: true, options: ['draft', 'open', 'closed', 'completed', 'cancelled'], hint: 'Draft: hidden. Open: listed, taking sign-ups. Closed: listed, full. Completed: in the climb log. Cancelled: hidden; its link explains.' },
     { key: 'cancellationStatus', label: 'Postponed?', kind: 'select', options: ['postponed'], hint: 'Pick "postponed" to tag it; clear it once new dates are set.' },
     { key: 'maxParticipants', label: 'Slots', kind: 'int', range: [1, 500], hint: 'Most people who can register. Blank = no limit.' },
@@ -123,9 +127,9 @@ export const climbsSpec: CollectionSpec = {
       { key: t.requiresField, label: `Require: ${t.label}`, kind: 'bool', ...(i === 0 && { section: 'Required documents' }) },
       { key: t.sampleUrlField, label: `${t.label}: template / sample link`, kind: 'link', showIf: (v) => v[t.requiresField] === true },
     ]),
-    { key: 'fees', label: 'Fees', kind: 'records', columns: feeColumns, codec: flatCodec(feeColumns), section: 'Fees and payment', hint: 'One row per fee. Amount in pesos, or TBA. Optional: registrants choose it (e.g. transport). Guest fee: guests only, never members. Shared unit: one porter or room split by a group (Registrations page). Guests free up to age: e.g. 4 = kids 4 and under skip it. Climbing fee (med cert): when the climb needs a medical certificate, only people paying a ticked fee must attach one (none ticked = everyone).' },
+    { key: 'fees', label: 'Fees', kind: 'records', columns: feeColumns, codec: flatCodec(feeColumns), section: 'Fees and payment', hint: 'One row per fee. Amount in pesos, or TBA. Optional: registrants choose it (e.g. transport). Guest fee: guests only, never members. Shared unit: one porter or room split by a group (Registrations page). Guests free up to age: e.g. 4 = kids 4 and under skip it. Climbing fee (med cert): when the climb needs a medical certificate, only people paying a ticked fee must attach one (none ticked = everyone). Training session: on a training batch, name the session a fee is for (e.g. Session 3: Rope work) so its money shows per session; leave blank for the course fee.' },
     { key: 'pickupPoints', label: 'Transport pickup points (one per line, e.g. Cubao)', kind: 'lines', max: 80, hint: 'Only when a fee with "transport" in its name is sold. Assign riders under Registrations.' },
-    { key: 'gcashName', label: 'GCash account name (MMS account only)', kind: 'text', max: 120, hint: 'Never a personal wallet (open item 23).' },
+    { key: 'gcashName', label: 'Own GCash account name (blank = MMS QR)', kind: 'text', max: 120, hint: 'Leave the three GCash fields blank to use the MMS QR (Site settings → Payment).' },
     { key: 'gcashNumber', label: 'GCash number', kind: 'text', max: 20, hint: 'E.g. 0917 123 4567.' },
     { key: 'gcashQrUrl', label: 'GCash / QR Ph code', kind: 'link', upload: 'qr', hint: 'Upload the QR image (JPG, PNG or WebP, under 5 MB), or paste its link, then Save. Registrants see it in My climbs → Pay; admins on the climb’s Registrations page.' },
     { key: 'officers', label: 'Climb officers (shown on the climb page)', kind: 'records', columns: officerColumns, codec: flatCodec(officerColumns), section: 'Climb officers', hint: 'One row per officer. Picking an account fills the name.' },

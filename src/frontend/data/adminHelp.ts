@@ -15,7 +15,7 @@ export const adminHelpTopics: HelpTopic[] = [
       'Open **Climbs** and tap **New**. Start as **draft** (hidden from the public).',
       'Fill name, location (town, province), type, start and end dates, slots, difficulty (N/9) and trail class, and what you know of the profile.',
       { text: 'Use the small tables for:', details: ['**Fees**: amount in pesos or TBA; tick **Optional** for extras, **Guest fee** for the fee only guests pay', '**Climb officers**: role and name', '**Itinerary**: one row per activity; same day name in a row = one day', '**Trail routes**: AllTrails / Komoot / Google Maps links per route'] },
-      'Add the **MMS** GCash name, number and QR link (never a personal wallet), tick the **required documents** with their template links, and switch on an **outreach donation drive** if there is one.',
+      'Payments go to the **MMS QR** (Site settings → Payment); fill the GCash fields only if this climb is paid elsewhere (never a personal wallet). Tick the **required documents** with their template links, and switch on an **outreach donation drive** if there is one.',
       'The **Before opening this climb** box lists anything still missing. When it’s empty, set the status to **open**.',
     ],
   },

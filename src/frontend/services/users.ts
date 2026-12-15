@@ -1,7 +1,7 @@
 // #135 admin user management: list accounts and set roles (rules: admins update any users/{uid} except
 // canEmailMembers / createdAt; the syncAdminClaim trigger mirrors role into the token claim).
 import { getFunctions, httpsCallable } from 'firebase/functions';
-import { collection, doc, getDocs, limit, query, serverTimestamp, updateDoc, where, writeBatch } from 'firebase/firestore/lite';
+import { collection, doc, getDoc, getDocs, limit, query, serverTimestamp, updateDoc, where, writeBatch } from 'firebase/firestore/lite';
 import { toMyClimb, newestFirst, type MyClimb } from '../data/myClimbs';
 import { cleanGroups } from '../data/contentRights';
 import { membershipLabel, toMembership, type Membership } from '../data/membership';
@@ -12,14 +12,21 @@ import { firebase } from './firebase';
 import { readOnlyMessage, writesEnabled } from './firebaseEnv';
 
 
+function toUserRow(uid: string, v: Record<string, unknown>, now: Date): UserRow {
+  const created = v.createdAt && typeof v.createdAt === 'object' && 'toMillis' in v.createdAt ? (v.createdAt as { toMillis: () => number }).toMillis() : 0;
+  return { uid, email: String(v.email ?? ''), name: String(v.name ?? v.displayName ?? ''), role: String(v.role ?? 'member'), createdAt: created, addedBy: String(v.addedBy ?? ''), canEmailMembers: v.canEmailMembers === true, groups: cleanGroups(v.groups), membership: toMembership(v, now) };
+}
+
 export async function listUsers(): Promise<UserRow[]> {
   const snap = await getDocs(query(collection(firebase().db, 'users'), limit(500)));
   const now = new Date();
-  return snap.docs.map((d) => {
-    const v = d.data();
-    const created = v.createdAt && typeof v.createdAt === 'object' && 'toMillis' in v.createdAt ? (v.createdAt as { toMillis: () => number }).toMillis() : 0;
-    return { uid: d.id, email: String(v.email ?? ''), name: String(v.name ?? v.displayName ?? ''), role: String(v.role ?? 'member'), createdAt: created, addedBy: String(v.addedBy ?? ''), canEmailMembers: v.canEmailMembers === true, groups: cleanGroups(v.groups), membership: toMembership(v, now) };
-  }).sort((a, b) => a.email.localeCompare(b.email));
+  return snap.docs.map((d) => toUserRow(d.id, d.data(), now)).sort((a, b) => a.email.localeCompare(b.email));
+}
+
+// One account (rules: admins, or the person). null when it's gone.
+export async function loadUser(uid: string): Promise<UserRow | null> {
+  const snap = await getDoc(doc(firebase().db, 'users', uid));
+  return snap.exists() ? toUserRow(uid, snap.data(), new Date()) : null;
 }
 
 export async function setRole(uid: string, role: 'member' | 'admin', label = ''): Promise<void> {

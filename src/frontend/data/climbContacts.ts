@@ -1,9 +1,9 @@
 import { mountainKey } from './mountains';
 import { flatCodec, type Column, type RecordRow } from './records';
 
-// Admin-only contacts per climb (climbContacts/{climbId}): guides, LGU, homestays, transport. Kept so the next
+// Contacts per climb (climbContacts/{climbId}; admins write, MMS members read): officers, guides, LGU, homestays, transport. Kept so the next
 // climb to the same mountain starts from them. Third parties' numbers: never on the public climb doc.
-const CONTACT_ROLES = ['Guide', 'Tourism / LGU office', 'Barangay', 'Jump-off / homestay', 'Transport', 'Park / DENR', 'Other'] as const;
+const CONTACT_ROLES = ['Climb officer', 'Guide', 'Tourism / LGU office', 'Barangay', 'Jump-off / homestay', 'Transport', 'Park / DENR', 'Other'] as const;
 export const contactColumns: Column[] = [
   { key: 'role', label: 'Role', kind: 'select', required: true, options: CONTACT_ROLES },
   { key: 'name', label: 'Name', required: true, max: 120 },

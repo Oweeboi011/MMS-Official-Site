@@ -1,8 +1,10 @@
-import type { ClimbDetail } from '../data/climbDetail';
+import { payToOr, type PayTo as Pay } from '../data/payTo';
+import { useSiteSettings } from '../services/useSiteData';
 import GcashButton from './GcashModal';
 
-// Where to send money (ADR 0007): the MMS GCash / QR Ph details, shared by climb payments and merch orders.
-export default function PayTo({ pay, what }: { pay: ClimbDetail['payTo']; what: string }) {
+// Where to send money (ADR 0007, 0019): the climb's or order's own GCash, else the MMS QR from Site settings.
+export default function PayTo({ pay: own, what }: { pay: Pay | null; what: string }) {
+  const pay = payToOr(own, useSiteSettings().payTo);
   if (!pay) return <p className="climb-muted">Payment details for this {what} aren’t posted yet. The officers will share them.</p>;
   return (
     <div className="pay-to">

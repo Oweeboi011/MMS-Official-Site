@@ -4,7 +4,7 @@ import AdminStats from '../components/admin/AdminStats';
 import ClimbEditModal from '../components/ClimbEditModal';
 import ClimbPayments from '../components/admin/ClimbPayments';
 import PageHero from '../components/PageHero';
-import RegistrationTable, { AdminGate } from '../components/admin/RegistrationTable';
+import RegistrationTable, { ClimbManagerGate } from '../components/admin/RegistrationTable';
 import TransportPanel from '../components/admin/TransportPanel';
 import ClimbContactsPanel from '../components/admin/ClimbContactsPanel';
 import DonationsPanel from '../components/admin/DonationsPanel';
@@ -19,6 +19,7 @@ import WalkInForm from '../components/admin/WalkInForm';
 import { useAdminList } from '../components/admin/useAdminList';
 import { summary, toCsv } from '../data/adminRegistrations';
 import type { ClimbDetail } from '../data/climbDetail';
+import { isTraining } from '../data/climbs';
 import { downloadCsv } from '../lib/download';
 import type { Account } from '../services/auth';
 import { addWalkIn, climbRegistrations } from '../services/adminRegistrations';
@@ -36,12 +37,25 @@ function EditClimb({ id, title }: { id: string; title: string }) {
   );
 }
 
+// Admin-only panels (rules: admins only); TCom on a training sees the rest.
+function AdminOnly({ climbId, climb, title, run, busy }: { climbId: string; climb: ClimbDetail | null | undefined; title: string; run: (a: () => Promise<void>) => Promise<boolean>; busy: boolean }) {
+  return (
+    <>
+      <NotifyListPanel climb={climb} />
+      <ClimbContactsPanel climbId={climbId} title={title} run={run} busy={busy} />
+      <FeedbackPanel climbId={climbId} climbTitle={title} />
+    </>
+  );
+}
+
+const climbRef = (id: string, c: ClimbDetail | null | undefined) => ({ id, title: c?.title ?? id, dateLabel: c?.dates ?? '', location: c?.location ?? '' });
+
 function Registrations({ climbId, climb, admin }: { climbId: string; climb: ClimbDetail | null | undefined; admin: Account }) {
   const load = useCallback(() => climbRegistrations(climbId), [climbId]);
   const { rows, message, busy, run } = useAdminList(load);
   if (!rows) return <p role="status">{message || 'Loading registrations…'}</p>;
   const s = summary(rows);
-  const ref = { id: climbId, title: climb?.title ?? climbId, dateLabel: climb?.dates ?? '', location: climb?.location ?? '' };
+  const ref = climbRef(climbId, climb);
   return (
     <>
       <AdminStats items={[['Confirmed', String(s.confirmed)], ['Pending', String(s.pending)], ['Waitlisted', String(s.waitlisted)], ['Cancelled', String(s.cancelled)], ['To review', String(s.toReview), s.toReview > 0], ['Recorded', peso(s.collected)]]} />
@@ -51,15 +65,13 @@ function Registrations({ climbId, climb, admin }: { climbId: string; climb: Clim
         <EditClimb id={climbId} title={ref.title} />
         <Link className="btn" to={`/climbs/${climbId}`}>View page</Link>
       </div>
-      <NotifyListPanel climb={climb} />
       <ClimbPayments climb={climb} regs={rows} />
       <DonationsPanel drive={climb?.drive} regs={rows} />
       <TransportPanel regs={rows} points={climb?.pickupPoints} run={run} busy={busy} />
       <ClimbersPanel regs={rows} />
       <SharingPanel climbId={climbId} regs={rows} run={run} busy={busy} />
       <SelfPaidPanel regs={rows} />
-      <ClimbContactsPanel climbId={climbId} title={ref.title} run={run} busy={busy} />
-      <FeedbackPanel climbId={climbId} climbTitle={ref.title} />
+      {admin.role === 'admin' && <AdminOnly climbId={climbId} climb={climb} title={ref.title} run={run} busy={busy} />}
       <WalkInForm busy={busy} onAdd={(w) => run(() => addWalkIn(ref, w, admin.email))} />
       <MeetingsEditor climbId={climbId} run={run} busy={busy} />
       <ExpensesPanel climbId={climbId} regs={rows} run={run} busy={busy} />
@@ -73,12 +85,17 @@ function Registrations({ climbId, climb, admin }: { climbId: string; climb: Clim
 export default function AdminClimbPage() {
   const { id = '' } = useParams();
   const climb = useClimb(id);
+  const training = climb === undefined ? undefined : Boolean(climb && isTraining(climb));
   return (
     <>
-      <PageHero compact crumb={{ to: '/admin', label: 'Admin' }} eyebrow="Admin · Registrations" title={climb?.title ?? 'Climb'} intro={climb ? [climb.dates, climb.location].filter(Boolean).join(' · ') : ''} image="/images/page-surveys.webp" />
+      <PageHero compact crumb={training ? { to: `/climbs/${id}`, label: 'Training page' } : { to: '/admin', label: 'Admin' }} eyebrow={training ? 'Training · Enrolments' : 'Admin · Registrations'} title={climb?.title ?? 'Climb'} intro={climb ? [climb.dates, climb.location].filter(Boolean).join(' · ') : ''} image="/images/page-surveys.webp" />
       <main><section className="section page-section"><div className="shell">
-        <AdminGate>{(admin) => <Registrations climbId={id} climb={climb} admin={admin} />}</AdminGate>
-        <p><Link className="btn" to="/admin/registrations">All registrations →</Link></p>
+        <ClimbManagerGate training={training}>{(manager) => (
+          <>
+            <Registrations climbId={id} climb={climb} admin={manager} />
+            {manager.role === 'admin' && <p><Link className="btn" to="/admin/registrations">All registrations →</Link></p>}
+          </>
+        )}</ClimbManagerGate>
       </div></section></main>
     </>
   );

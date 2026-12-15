@@ -83,11 +83,11 @@ export async function setPickupPoint(reg: AdminReg, pickupPoint: string) {
   await logAudit({ action: 'pickup point set', targetType: 'registration', targetId: reg.id, targetLabel: `${reg.name} · ${reg.title}`, details: pickupPoint || 'not set' });
 }
 
-// climbExpenses/{climbId}: admin-only cost lines (old app ExpensesCard: items [{ label, amount }]).
+// climbExpenses/{climbId}: admin-only cost lines (old app ExpensesCard: items [{ label, amount }]; session on trainings).
 export async function loadExpenses(climbId: string): Promise<Expense[]> {
   const snap = await getDoc(doc(firebase().db, 'climbExpenses', climbId));
   const items = snap.exists() && Array.isArray(snap.data().items) ? (snap.data().items as Record<string, unknown>[]) : [];
-  return items.map((i) => ({ label: String(i.label ?? ''), amount: Number(i.amount) || 0 })).filter((i) => i.label);
+  return items.map((i) => ({ label: String(i.label ?? ''), amount: Number(i.amount) || 0, ...(typeof i.session === 'string' && i.session.trim() && { session: i.session.trim() }) })).filter((i) => i.label);
 }
 
 export async function saveExpenses(climbId: string, items: Expense[]) {

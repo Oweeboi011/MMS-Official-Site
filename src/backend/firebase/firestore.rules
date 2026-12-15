@@ -29,6 +29,11 @@ service cloud.firestore {
         exists(/databases/$(database)/documents/users/$(request.auth.uid)) &&
         g in get(/databases/$(database)/documents/users/$(request.auth.uid)).data.get('groups', []);
     }
+    // TCom runs trainings (ADR 0020): on Training records only, they manage enrolments, payments and expenses.
+    function isTrainingManager(climbId) {
+      return hasGroup('tcom') && exists(/databases/$(database)/documents/climbs/$(climbId)) &&
+        get(/databases/$(database)/documents/climbs/$(climbId)).data.get('type', '') == 'training';
+    }
     function groupsAreValid(d) {
       return !('groups' in d) || (d.groups is list && d.groups.hasOnly(['bot', 'execom', 'tcom']));
     }
@@ -268,13 +273,13 @@ service cloud.firestore {
         (resource == null || (resource.data.addedBy == request.auth.uid && resource.data.get('attended', false) == false)));
       // A member takes off only what their Going added: not an organizer's entry, not an attended session.
     }
-    // TCom tracker: per trainee and year, ready-for-oath override and the oath-taking event picked. Calendar editors only.
+    // TCom tracker: per trainee and year, graduated override, the oath-taking event and whether it's done. Calendar editors only.
     match /traineeRecords/{id} {
       allow read, delete: if isCalendarEditor();
-      allow create, update: if isCalendarEditor() && request.resource.data.keys().hasOnly(['year', 'key', 'name', 'ready', 'oathEventId', 'updatedBy', 'updatedAt']) &&
+      allow create, update: if isCalendarEditor() && request.resource.data.keys().hasOnly(['year', 'key', 'name', 'ready', 'oathEventId', 'oathTaken', 'updatedBy', 'updatedAt']) &&
         request.resource.data.year is string && request.resource.data.year.matches('^20[0-9]{2}$') && text(request.resource.data, 'key', 1, 200) &&
         id == request.resource.data.year + '__' + request.resource.data.key && text(request.resource.data, 'name', 1, 120) &&
-        request.resource.data.ready is bool && shortText(request.resource.data, 'oathEventId', 200) &&
+        request.resource.data.ready is bool && shortText(request.resource.data, 'oathEventId', 200) && request.resource.data.get('oathTaken', false) is bool &&
         request.resource.data.updatedBy == request.auth.uid && request.resource.data.updatedAt == request.time;
     }
     // Who can own a task: a copy of name and groups, so private user records stay private. setGroups writes it.
@@ -313,7 +318,10 @@ service cloud.firestore {
 
     match /climbs/{climbId} {
       allow read: if true;
-      allow write: if isAdmin();
+      allow create, delete: if isAdmin();
+      // TCom edits a Training record (fees, sessions) but can't turn it into a climb.
+      allow update: if isAdmin() ||
+        (hasGroup('tcom') && resource.data.get('type', '') == 'training' && request.resource.data.get('type', '') == 'training');
     }
 
     // A participant signs their own waiver — and only their own, only once,
@@ -496,8 +504,8 @@ service cloud.firestore {
     }
 
     match /registrations/{regId} {
-      allow read: if isSignedIn() && (isOwner(resource.data.userId) || isAdmin());
-      allow create: if isAdmin() ||
+      allow read: if isSignedIn() && (isOwner(resource.data.userId) || isAdmin() || isTrainingManager(resource.data.climbId));
+      allow create: if isAdmin() || isTrainingManager(request.resource.data.climbId) ||
         (isSignedIn() &&
           isOwner(request.resource.data.userId) &&
           climbIsOpen(request.resource.data.climbId) &&
@@ -523,7 +531,8 @@ service cloud.firestore {
         (isOwner(resource.data.userId) && memberIsUpdatingOwnDetails()) ||
         (isOwner(resource.data.userId) && memberIsUpdatingOwnPledge()) ||
         (isOwner(resource.data.userId) && memberIsCancellingOwn()) ||
-        isAdmin();
+        isAdmin() ||
+        (isTrainingManager(resource.data.climbId) && request.resource.data.climbId == resource.data.climbId);
       allow delete: if isAdmin();
     }
 
@@ -614,7 +623,8 @@ service cloud.firestore {
       // Content officers log their own submissions and decisions, group members their task changes; admins log everything.
       allow create: if isAdmin() ||
         ((isContentReviewer() || hasGroup('tcom')) && request.resource.data.targetType == 'content') ||
-        (isOfficer() && request.resource.data.targetType == 'task' && request.resource.data.actorUid == request.auth.uid);
+        (isOfficer() && request.resource.data.targetType == 'task' && request.resource.data.actorUid == request.auth.uid) ||
+        (hasGroup('tcom') && request.resource.data.targetType in ['registration', 'climb'] && request.resource.data.actorUid == request.auth.uid);
       allow update, delete: if false;
     }
 
@@ -628,8 +638,8 @@ service cloud.firestore {
       // Pre-climb meeting details and resource links — genuinely restricted
       // to admins and actual registrants (climbs is publicly readable, so
       // this data must live in its own doc rather than on the climb itself).
-      allow read: if isAdmin() || isRegisteredFor(climbId);
-      allow write: if isAdmin();
+      allow read: if isAdmin() || isRegisteredFor(climbId) || isTrainingManager(climbId);
+      allow write: if isAdmin() || isTrainingManager(climbId);
     }
 
     // Money per climb, totals only (no names): refreshFinanceSummary writes it; admins, BOT, ExeCom and TCom read it.
@@ -665,8 +675,8 @@ service cloud.firestore {
       // climb, tallied against verified collections for a net-funds figure.
       // Admin-only both ways — unlike climbPrivate, registrants never read
       // this: it's the organization's internal cost breakdown, not something a
-      // registrant's fee/outstanding view needs to disclose.
-      allow read, write: if isAdmin();
+      // registrant's fee/outstanding view needs to disclose. TCom: Training records only.
+      allow read, write: if isAdmin() || isTrainingManager(climbId);
     }
 
     function feedbackTextIsBounded(d) {
@@ -935,12 +945,15 @@ service cloud.firestore {
       allow delete: if isAdmin();
     }
 
-    // One doc per concern (e.g. siteSettings/site): contact, socials, notices.
+    // One doc per concern (e.g. siteSettings/site): contact, socials, notices, the MMS payment QR (ADR 0019).
     match /siteSettings/{id} {
       allow read: if true;
       allow create, update: if isAdmin() && id == 'site' &&
         siteDoc(request.resource.data, [], ['previewNotice', 'motto', 'membershipEmail', 'contactName', 'contactPhone',
-          'photoAlbumsUrl', 'socials', 'tickerItems', 'heroMeta', 'journey', 'joinSteps', 'guestSteps', 'stats', 'headings']) &&
+          'photoAlbumsUrl', 'socials', 'tickerItems', 'heroMeta', 'journey', 'joinSteps', 'guestSteps', 'stats', 'headings',
+          'gcashName', 'gcashNumber', 'gcashQrUrl']) &&
+        shortText(request.resource.data, 'gcashName', 120) && shortText(request.resource.data, 'gcashNumber', 20) &&
+        link(request.resource.data, 'gcashQrUrl', '^(https://.*)?$') &&
         shortText(request.resource.data, 'previewNotice', 300) &&
         shortText(request.resource.data, 'motto', 200) &&
         shortText(request.resource.data, 'membershipEmail', 200) &&

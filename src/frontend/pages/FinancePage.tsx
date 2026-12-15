@@ -32,11 +32,11 @@ function cell(c: ClimbFinance, key: (typeof CLIMB_COLUMNS)[number]['key']) {
   return key === 'net' ? <strong>{peso(c.net)}</strong> : peso(c[key]);
 }
 
-function ClimbTable({ rows, admin }: { rows: ClimbFinance[]; admin: boolean }) {
+function ClimbTable({ rows, admin, caption = 'Money per climb' }: { rows: ClimbFinance[]; admin: boolean; caption?: string }) {
   const cols = shownColumns(rows);
   const today = manilaToday();
   return (
-    <DataTable caption="Money per climb" className="finance-table" head={['Climb', 'Team leader', ...cols.map((c) => c.label), 'Needs a look']}>
+    <DataTable caption={caption} className="finance-table" head={[caption === 'Money per climb' ? 'Climb' : 'Training', 'Team leader', ...cols.map((c) => c.label), 'Needs a look']}>
       {rows.map((c) => (
         <tr key={c.climbId}>
           <th scope="row">{admin ? <Link to={`/admin/climbs/${c.climbId}`}>{c.title}</Link> : c.title}<small className="cell-note">{c.date}{c.cancelled && ' · cancelled'}</small></th>
@@ -46,6 +46,25 @@ function ClimbTable({ rows, admin }: { rows: ClimbFinance[]; admin: boolean }) {
         </tr>
       ))}
     </DataTable>
+  );
+}
+
+// Training batches (ADR 0020): fees trainees picked per session and that session's expenses; payments aren't split.
+function Trainings({ rows, admin }: { rows: ClimbFinance[]; admin: boolean }) {
+  if (!rows.length) return null;
+  const lines = rows.flatMap((t) => t.sessions.map((s) => ({ ...s, title: t.title, key: `${t.climbId}|${s.session}` })));
+  return (
+    <>
+      <h2 className="finance-heading">Trainings</h2>
+      <ClimbTable rows={rows} admin={admin} caption="Money per training" />
+      {lines.length > 0 && (
+        <DataTable caption="Money per training session" className="finance-table" head={['Session', 'Session fees picked', 'Expenses']}>
+          {lines.map((l) => (
+            <tr key={l.key}><th scope="row">{l.session}<small className="cell-note">{l.title}</small></th><td className="num">{peso(l.fees)}</td><td className="num">{peso(l.expenses)}</td></tr>
+          ))}
+        </DataTable>
+      )}
+    </>
   );
 }
 
@@ -127,7 +146,8 @@ function Report({ admin }: { admin: boolean }) {
       </div>
       <Totals climbs={climbs} merch={merch} />
       <h2 className="finance-heading">Climbs</h2>
-      <ClimbTable rows={climbs} admin={admin} />
+      <ClimbTable rows={climbs.filter((c) => !c.training)} admin={admin} />
+      <Trainings rows={climbs.filter((c) => c.training)} admin={admin} />
       <MerchTable rows={merch} />
       <MonthTable climbs={climbs} merch={merch} />
       <p className="climb-muted">Net = collected − refunds − expenses. Merch net is what was collected: supplier costs aren’t recorded yet. Donations are cash pledged to a climb’s outreach drive: they belong to its beneficiary, not the organization; any sent with fees are also in Expected. Columns that are zero for every climb are hidden.</p>
