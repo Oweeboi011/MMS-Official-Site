@@ -56,12 +56,12 @@ const FILTERS: [TraineeFilter, string][] = [['all', 'All'], ['behind', 'Behind']
 
 // Complete / Behind (names the required sessions already missed) / On track (only future required sessions left).
 function Status({ row, sessions }: { row: TraineeRow; sessions: CalendarEvent[] }) {
-  return <>{badge(row, sessions)} <small className="climb-muted">{row.attended.length}/{sessions.length}</small></>;
+  return <>{badge(row, sessions)} <span className="climb-muted">{row.attended.length}/{sessions.length}</span></>;
 }
 
 function badge(row: TraineeRow, sessions: CalendarEvent[]) {
   if (row.oathTaken) return <span className="trainee-badge is-done">✓ Oath taken</span>;
-  if (row.status === 'complete') return <span className="trainee-badge is-done">✓ Graduated{row.overridden ? ' (marked)' : ''}</span>;
+  if (row.status === 'complete') return <span className="trainee-badge is-done">✓ Graduated</span>;
   if (row.status === 'behind') {
     return (
       <span className="trainee-badge is-behind" title={row.missed.map((m) => m.title).join(', ')}>
@@ -69,7 +69,7 @@ function badge(row: TraineeRow, sessions: CalendarEvent[]) {
       </span>
     );
   }
-  return <span className="trainee-badge">{row.missing.length ? `${row.missing.length} required to go` : 'No required sessions'}</span>;
+  return <span className="trainee-badge">{row.missing.length ? `${row.missing.length} required to go` : 'In progress'}</span>;
 }
 
 function Cell({ row, s, busy, onTick }: { row: TraineeRow; s: CalendarEvent; busy: boolean; onTick: (entry: string, on: boolean) => void }) {
@@ -96,7 +96,7 @@ function Row({ row, nick, sessions, oaths, busy, onTick, onRecord, onOpen }: {
   const record = { key: row.key, ready: row.marked, oathEventId: row.oathEventId, oathTaken: row.oathTaken };
   return (
     <tr className={`is-${row.status}`}>
-      <th scope="row"><span><Avatar uid={row.uid} name={row.name} photo={Boolean(row.uid)} /> <span><button type="button" className="link-button" onClick={onOpen}>{row.name}</button>{nick && <small className="climb-muted"> “{nick}”</small>}{!row.uid && <small className="climb-muted"> · no account</small>}</span></span><div className="tracker-sub"><Status row={row} sessions={sessions} /></div></th>
+      <th scope="row"><div className="tracker-who"><Avatar uid={row.uid} name={row.name} photo={Boolean(row.uid)} /><span><button type="button" className="link-button" onClick={onOpen}>{row.name}</button>{nick && <span className="climb-muted"> “{nick}”</span>}{!row.uid && <span className="climb-muted"> · no account</span>}</span><span><Status row={row} sessions={sessions} /></span></div></th>
       {sessions.map((s) => <Cell key={eventId(s)} row={row} s={s} busy={busy} onTick={onTick} />)}
       <td><input type="checkbox" aria-label={`Mark ${row.name} graduated`} checked={row.marked} disabled={busy || (row.ready && !row.overridden)} onChange={(e) => onRecord({ ...record, ready: e.target.checked })} /></td>
       <td>
