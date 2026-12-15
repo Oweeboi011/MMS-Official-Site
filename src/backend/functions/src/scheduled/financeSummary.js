@@ -7,7 +7,7 @@ import { db } from "../shared/admin.js";
 import { isClimbCancelled } from "../shared/climbStatus.js";
 import { getExpectedTotal, getPaymentEntries, getRefundedTotal } from "../paymentMath.js";
 
-// Money per climb and merch item for BOT, ExeCom and TCom: totals only, no registrant names, so they never need
+// Money per climb, training (with its sessions) and merch item for BOT, ExeCom and TCom: totals only, no registrant names, so they never need
 // registrations access (RA 10173). The team leader (who remits) is already public on the climb page.
 const LIVE = new Set(["pending", "confirmed", "waitlisted"]);
 const paid = (reg, status) => getPaymentEntries(reg).filter((e) => e.status === status).reduce((s, e) => s + e.amount, 0);
@@ -18,6 +18,24 @@ function teamLeaderOf(c) {
   return (tl.length ? tl : leadersAs(c, "Senior Team Leader")).join(", ");
 }
 const costOf = (items) => (Array.isArray(items) ? items : []).reduce((s, i) => s + (Number(i?.amount) || 0), 0);
+const amountOf = (v) => Number.parseFloat(String(v ?? "").replace(/[^0-9.]/g, "")) || 0;
+const sessionOf = (v) => (typeof v === "string" ? v.trim() : "");
+
+// Training batches (ADR 0020): fees trainees picked and expenses per session; blank session = the whole course.
+const listOf = (v) => (Array.isArray(v) ? v : []);
+const sessionFees = (climb) => new Map(listOf(climb?.fees).filter((f) => sessionOf(f?.session)).map((f) => [f.label, sessionOf(f.session)]));
+const pickedLines = (regs) => regs.flatMap((r) => listOf(r.feeBreakdown)).filter((l) => l?.selected);
+
+export function sessionsOf(climb, liveRegs, items) {
+  const feeSession = sessionFees(climb);
+  const costs = listOf(items);
+  if (!feeSession.size && !costs.some((i) => sessionOf(i?.session))) return [];
+  const by = new Map();
+  const at = (name) => by.get(name) ?? by.set(name, { session: name, fees: 0, expenses: 0 }).get(name);
+  for (const l of pickedLines(liveRegs)) if (feeSession.has(l.label)) at(feeSession.get(l.label)).fees += amountOf(l.amount);
+  for (const i of costs) at(sessionOf(i?.session) || "Whole course").expenses += Number(i?.amount) || 0;
+  return [...by.values()];
+}
 
 export function summarizeFinance(climbs, regs, expenses) {
   const rows = new Map();
@@ -25,6 +43,7 @@ export function summarizeFinance(climbs, regs, expenses) {
     if (!rows.has(id)) {
       const c = climbs.get(id);
       rows.set(id, { climbId: id, title: String(c?.title ?? "Unknown climb"), date: dateOf(c), cancelled: c ? isClimbCancelled(c) : false, teamLeader: teamLeaderOf(c),
+        training: c?.type === "training",
         people: 0, expected: 0, verified: 0, inReview: 0, refunds: 0, expenses: 0, donations: 0 });
     }
     return rows.get(id);
@@ -42,6 +61,9 @@ export function summarizeFinance(climbs, regs, expenses) {
     x.refunds += getRefundedTotal(r);
   }
   for (const [id, items] of expenses) row(id).expenses = costOf(items);
+  for (const x of rows.values()) {
+    if (x.training) x.sessions = sessionsOf(climbs.get(x.climbId), regs.filter((r) => r.climbId === x.climbId && LIVE.has(r.status)), expenses.get(x.climbId));
+  }
   const list = [...rows.values()]
     .map((x) => ({ ...x, outstanding: Math.max(x.expected - x.verified, 0), net: x.verified - x.refunds - x.expenses }))
     .sort((a, b) => b.date.localeCompare(a.date));
