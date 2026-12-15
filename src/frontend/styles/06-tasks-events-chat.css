@@ -239,3 +239,4 @@
 .trainee-badge.is-behind { border-color: var(--red); color: var(--red); }
 .tracker-key { columns: 2 300px; padding: 0; list-style: none; }
 .participant-attended { margin-left: 6px; font-size: .82rem; white-space: nowrap; }
+.tracker-detail .is-missed td, .tracker-detail .is-missed th { background: #a92e2a22; color: var(--red); font-weight: 800; }
