@@ -135,7 +135,7 @@ describe('admin: registrations', () => {
     Object.assign(svc, { role: 'member', groups: ['tcom'], type: 'training' });
     renderAt('/admin/climbs/c1');
     expect((await screen.findAllByText('Ana Cruz', {}, wait)).length).toBeGreaterThan(0);
-    expect(screen.getByText('Expenses and net funds', { exact: false })).toBeInTheDocument();
+    expect(await screen.findByText('Expenses and net funds', { exact: false }, wait)).toBeInTheDocument();
     expect(screen.queryByText(/Contacts \(/)).not.toBeInTheDocument(); // admin-only panels hidden
   }, 15000);
 

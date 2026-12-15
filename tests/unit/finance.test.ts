@@ -1,6 +1,6 @@
 import { canSeeFinance, financeCsv, financeFlags, financeYears, monthly, shownColumns, toFinance, totalsOf } from '../../src/frontend/data/finance';
 
-const row = { climbId: 'c1', title: 'Pulag', date: '2026-12-05', cancelled: false, teamLeader: 'Cara', people: 2, expected: 2000, verified: 1500, inReview: 0, refunds: 0, expenses: 0, outstanding: 500, net: 1500, donations: 0 };
+const row = { climbId: 'c1', title: 'Pulag', date: '2026-12-05', cancelled: false, teamLeader: 'Cara', training: false, sessions: [], people: 2, expected: 2000, verified: 1500, inReview: 0, refunds: 0, expenses: 0, outstanding: 500, net: 1500, donations: 0 };
 
 describe('finance report', () => {
   it('is for admins, BOT, ExeCom and TCom only', () => {
@@ -53,5 +53,13 @@ describe('finance report', () => {
     expect(lines[1]).toBe('"Climb","Pulag","2026-12-05","Cara","2","2000","1500","0","500","0","0","1500","0"');
     expect(lines[2]).toMatch(/^"Merch","Shirt"/);
     expect(financeCsv([{ ...row, net: -500 }], []).split('\r\n')[1]).toContain('"-500"');
+  });
+
+  it('reads trainings with their sessions and lists sessions in the CSV (ADR 0020)', () => {
+    const f = toFinance({ climbs: [{ ...row, climbId: 'b1', title: 'BMCM 2027', training: true, sessions: [{ session: 'Session 3', fees: 600, expenses: 800 }] }] });
+    expect(f.climbs[0]).toMatchObject({ training: true, sessions: [{ session: 'Session 3', fees: 600, expenses: 800 }] });
+    const lines = financeCsv(f.climbs, []).split(/\r?\n/);
+    expect(lines[1]).toMatch(/^"Training","BMCM 2027"/);
+    expect(lines[2]).toBe('"Session","BMCM 2027: Session 3","2026-12-05","","","600","","","","","800","",""');
   });
 });
