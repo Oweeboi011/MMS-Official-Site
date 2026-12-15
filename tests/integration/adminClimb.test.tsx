@@ -42,7 +42,7 @@ describe('admin: registrations', () => {
     renderAt('/admin/climbs/c1');
     expect((await screen.findAllByText('Ana Cruz', {}, wait))[0]).toBeInTheDocument(); // also listed under balances due
     expect(screen.getByText('To review').closest('li')).toHaveTextContent('1');
-    expect(screen.getByRole('link', { name: 'receipt 1' })).toHaveAttribute('href', 'https://x/r.jpg');
+    expect(screen.getByRole('button', { name: 'receipt 1' })).toBeInTheDocument(); // opened signed in (PrivateFileLink)
     fireEvent.click(screen.getByRole('button', { name: 'Verify' }));
     await vi.waitFor(() => expect(svc.reviews).toEqual([['r1', 0, 'verified']]));
     await vi.waitFor(() => expect(screen.getByLabelText('Status for Ana Cruz')).toBeEnabled());

@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useState } from 'react';
+import PrivateFileLink from '../components/PrivateFileLink';
 import { Link } from 'react-router-dom';
 import AccountTabs from '../components/AccountTabs';
 import PageHero from '../components/PageHero';
@@ -78,7 +79,7 @@ function Money({ row, balance }: { row: MyClimb; balance: number }) {
 function Records({ row }: { row: MyClimb }) {
   return (
     <p className="climb-links">
-      {row.receipts.map((r, i) => <a key={r.url} href={r.url} target="_blank" rel="noopener noreferrer">Receipt {i + 1}: {r.fileName}</a>)}
+      {row.receipts.map((r, i) => <PrivateFileLink key={r.url} url={r.url}>Receipt {i + 1}: {r.fileName}</PrivateFileLink>)}
       {row.waiver && <Link to={`/account/climbs/${row.id}/waiver`}>Signed waiver (print)</Link>}
       <ReceiptButton row={row} />
     </p>

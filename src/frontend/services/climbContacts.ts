@@ -5,7 +5,7 @@ import { logAudit } from './auditLog';
 import { firebase } from './firebase';
 import { readOnlyMessage, writesEnabled } from './firebaseEnv';
 
-// climbContacts: admin-only both ways (rules).
+// climbContacts: admins write, MMS members and admins read (rules).
 export async function loadContacts(climbId: string): Promise<ContactSheet> {
   const snap = await getDoc(doc(firebase().db, 'climbContacts', climbId));
   return toSheet(climbId, snap.data() ?? {});

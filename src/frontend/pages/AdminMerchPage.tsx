@@ -1,4 +1,5 @@
 import { useCallback, useState } from 'react';
+import PrivateFileLink from '../components/PrivateFileLink';
 import { Link, useParams } from 'react-router-dom';
 import AdminStats from '../components/admin/AdminStats';
 import { AdminGate } from '../components/admin/RegistrationTable';
@@ -21,7 +22,7 @@ function Row({ o, admin, run, busy }: { o: MerchOrder; admin: Account; run: Run;
       <th scope="row">{o.name}<br /><small>{o.email}{o.mobile && ` · ${o.mobile}`}</small></th>
       <td>{o.items.map((l) => `${l.size} × ${l.qty}`).join(', ')}</td>
       <td>{peso(o.total)}</td>
-      <td>{live ? PAYMENT_LABEL[o.paymentStatus] : 'Cancelled'}{o.receipt && <> · <a href={o.receipt.url} target="_blank" rel="noopener noreferrer">Receipt</a></>}</td>
+      <td>{live ? PAYMENT_LABEL[o.paymentStatus] : 'Cancelled'}{o.receipt && <> · <PrivateFileLink url={o.receipt.url}>Receipt</PrivateFileLink></>}</td>
       <td>
         {live && o.paymentStatus === 'submitted' && (
           <>

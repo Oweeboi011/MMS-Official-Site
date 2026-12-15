@@ -1,7 +1,9 @@
 // Member uploads: receipts and required documents (storage.rules: own folder, create-only, ≤ 10 MB) + the registration update.
+// Those are private: saved without a download token. Posters and QR codes are public links.
 import { arrayUnion, doc, serverTimestamp, Timestamp, updateDoc } from 'firebase/firestore/lite';
 import { connectStorageEmulator, getDownloadURL, getStorage, ref, uploadBytesResumable, type FirebaseStorage, type StorageReference } from 'firebase/storage';
 import { compressImage } from '../lib/compressImage';
+import { privateFileUrl } from '../lib/storageUrl';
 import { firebase } from './firebase';
 import { readOnlyMessage, storageBucket, useEmulators, writesEnabled } from './firebaseEnv';
 
@@ -18,13 +20,18 @@ interface Uploaded { url: string; fileName: string }
 export type OnProgress = (fraction: number) => void; // 0..1 of the bytes sent
 
 // Every upload goes through here: real progress from the resumable upload, and the Storage error when it fails.
-export async function putFile(target: StorageReference, file: File, onProgress?: OnProgress): Promise<string> {
+async function send(target: StorageReference, file: File, onProgress?: OnProgress): Promise<void> {
   const task = uploadBytesResumable(target, file, { contentType: file.type || undefined });
   await new Promise<void>((resolve, reject) => {
     task.on('state_changed', (s) => onProgress?.(s.totalBytes ? s.bytesTransferred / s.totalBytes : 0), reject, () => resolve());
   });
   onProgress?.(1);
-  return getDownloadURL(task.snapshot.ref);
+}
+
+// Public files (posters, QR codes): the link anyone can open.
+export async function putFile(target: StorageReference, file: File, onProgress?: OnProgress): Promise<string> {
+  await send(target, file, onProgress);
+  return getDownloadURL(target);
 }
 
 // Several files as one bar: each file's share of the bytes.
@@ -40,7 +47,8 @@ const safeName = (name: string) => name.replace(/[^\w.-]+/g, '_').slice(-80);
 async function upload(prefix: string, climbId: string, uid: string, file: File, onProgress?: OnProgress): Promise<Uploaded> {
   if (!writesEnabled) throw new Error(readOnlyMessage);
   const path = `${prefix}/${climbId}/${uid}/${Date.now()}_${safeName(file.name)}`;
-  return { url: await putFile(ref(bucket(), path), file, onProgress), fileName: file.name };
+  await send(ref(bucket(), path), file, onProgress);
+  return { url: privateFileUrl(storageBucket, path), fileName: file.name }; // no token: rules decide who opens it
 }
 
 export interface PaymentInput { registrationId: string; climbId: string; uid: string; amount: number; previousPaid: number; note: string; files: File[]; onProgress?: OnProgress }

@@ -3,6 +3,7 @@ import { flatCodec, groupedCodec, type Column } from './records';
 import { fromSameMountain } from './climbReuse';
 import { setupGaps } from './climbSetup';
 import { REQUIRED_DOCS } from './requiredDocs';
+import { privateDetailIn } from './publicText';
 import { column, dayColumn, type CollectionSpec, type Field, type FormValues } from './siteSchemas';
 
 // Old app's shapes: fees[{label, amount, note, optional, isGuestFee}], officers[{role, name}], itinerary[{day, entries[{time, activity}]}].
@@ -58,6 +59,8 @@ function check(v: FormValues): string | null {
   const rating = String(v.difficulty ?? '').trim();
   if (rating && !/^[1-9]\/9$/.test(rating)) return 'Difficulty: write it as N/9, e.g. 4/9.';
   if (v.endDate && v.startDate && String(v.endDate) < String(v.startDate)) return 'End date is before the start date.';
+  const leak = privateDetailIn(String(v.announcements ?? ''));
+  if (leak) return `Announcements are public and one has ${leak}. Put meetings in "Pre-climb meetings and resources (registrants only)" and numbers in Contacts, both on the climb's Registrations page.`;
   return null;
 }
 
