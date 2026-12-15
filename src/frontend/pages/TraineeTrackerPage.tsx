@@ -10,7 +10,7 @@ import type { CalendarEvent } from '../lib/monthGrid';
 import type { Account } from '../services/auth';
 import { loadAttendance, loadRecords, saveRecord, setAttended } from '../services/traineeTracker';
 import { useAccount } from '../services/useAccount';
-import { useLiveBlocks } from '../services/useSiteData';
+import { useCalendarEvents, useLiveBlocks } from '../services/useSiteData';
 
 const CALENDAR = '/activities/calendar';
 const HERO_IMAGE = '/images/section-training.webp';
@@ -118,7 +118,7 @@ function Tracker({ account, events }: { account: Account; events: CalendarEvent[
 export default function TraineeTrackerPage() {
   const state = useAccount();
   const blocks = useLiveBlocks(CALENDAR, subpageContent[CALENDAR]);
-  const events = blocks?.flatMap((b) => (b.type === 'calendar' ? b.events : [])) ?? [];
+  const events = useCalendarEvents(blocks?.flatMap((b) => (b.type === 'calendar' ? b.events : [])) ?? []); // + this year's training climbs
   const account = state.status === 'signedIn' ? state.account : null;
   const allowed = account && rightsFor({ role: account.role, groups: account.groups ?? [] }, 'calendar').submit;
   let body = <p role="status">Loading…</p>;

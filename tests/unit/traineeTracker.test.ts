@@ -3,12 +3,13 @@ import { personKey, trainees, yearSessions } from '../../src/frontend/data/train
 
 const s = (title: string, start: string, extra = {}) => ({ title, start, kind: 'Training', course: 'bmcm', ...extra });
 const sessions = yearSessions([s('Night trek', '2027-02-10'), s('Orientation', '2027-01-03', { required: true }), s('Wall', '2027-02-01', { required: true }),
-  s('Old', '2026-03-01'), s('Other course', '2027-01-05', { course: 'amc' }), s('Gone', '2027-01-06', { removed: true })], '2027');
+  s('Old', '2026-03-01'), s('Other course', '2027-01-05', { course: 'amc' }), s('Gone', '2027-01-06', { removed: true }),
+  s('Major hike', '2027-03-27', { course: undefined, climbId: 'c1' }), s('Open climb', '2027-03-28', { course: undefined, kind: 'Open Climb', climbId: 'c2' })], '2027');
 const at = (id: string, eventId: string, uid: string, name: string, attended = false) => ({ id, eventId, uid, name, attended });
 
 describe('trainee tracker', () => {
-  it('keeps the year’s BMCM sessions only', () => {
-    expect(sessions.map((e) => e.title)).toEqual(['Orientation', 'Wall', 'Night trek']);
+  it('keeps the year’s BMCM sessions and training climbs only', () => {
+    expect(sessions.map((e) => e.title)).toEqual(['Orientation', 'Wall', 'Night trek', 'Major hike']);
   });
 
   it('groups by person, counts attendance, and is ready once every required session is attended', () => {

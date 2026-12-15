@@ -28,8 +28,10 @@ export function personKey(a: { uid: string; name: string }): string {
   return `n-${slug || hash(name)}`;
 }
 
+// BMCM calendar sessions plus training climbs (kind Training); year '': all.
+const isSession = (e: CalendarEvent) => (e.climbId ? e.kind === 'Training' : e.course === 'bmcm') && !e.removed;
 export const yearSessions = (events: CalendarEvent[], year: string) =>
-  events.filter((e) => e.course === 'bmcm' && !e.removed && !e.climbId && e.start.startsWith(year)).sort((a, b) => a.start.localeCompare(b.start)); // year '': all
+  events.filter((e) => isSession(e) && e.start.startsWith(year)).sort((a, b) => a.start.localeCompare(b.start));
 
 export function trainees(sessions: CalendarEvent[], rows: Attendance[], records: TraineeRecord[]): TraineeRow[] {
   const ids = new Set(sessions.map(eventId));
