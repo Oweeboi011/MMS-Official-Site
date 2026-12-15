@@ -7,7 +7,7 @@ vi.mock('../../src/frontend/services/users', () => ({
   loadUser: async (uid: string) => ({ uid, email: 'ana@x.com', name: 'Ana', role: 'member', createdAt: 0, addedBy: '', canEmailMembers: false, groups: [] }),
   userClimbs: async () => [],
 }));
-vi.mock('../../src/frontend/components/ProfilePhoto', () => ({ default: () => null }));
+vi.mock('../../src/frontend/components/Avatar', () => ({ default: () => null }));
 vi.mock('../../src/frontend/components/MemberRecord', () => ({ default: () => null }));
 
 const sessions = yearSessions([{ title: 'Orientation', start: '2026-01-03', kind: 'Training', course: 'bmcm', required: true }, { title: 'Wall', start: '2026-02-01', kind: 'Training', course: 'bmcm' }], '2026');
