@@ -27,6 +27,7 @@
 - Public climb doc: no meeting links, passcodes or phone numbers in announcements (the editor refuses them); meetings go in registrants-only `climbPrivate`, numbers in `climbContacts` (MMS members + admins). No public source maps.
 - App Check: reCAPTCHA Enterprise, monitor mode. Firestore can't be enforced (public pages read it over REST without a token); Storage and functions can, after the console shows nearly all requests verified.
 - Chats: only the people in a chat read or post in it (committee chat: that committee's members; group: its member list). Admins too: no admin override ([ADR 0018](../adr/0018-CHATS-MEMBERS-ONLY.md)).
+- Trainings (ADR 0020): TCom reads and updates registrations, expenses and meetings of Training records only (`isTrainingManager`); never climbs, never deletes. Trainee files reach TCom only through `openTrainingFile`, which checks the record type and writes an audit entry.
 - Finance: BOT, ExeCom and TCom read only `financeSummary` totals plus each climb's team leader (already public); per-person payments stay admin-only.
 - Function secrets in Secret Manager; set from your own terminal at the prompt, never as a command argument (lands in shell history) or in chat. `GITHUB_TOKEN`: fine-grained, read-only, one repo, expiring.
 

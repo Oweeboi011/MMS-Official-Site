@@ -2,12 +2,12 @@ import { fireEvent, screen } from '@testing-library/react';
 import { renderAt } from '../helpers';
 import { toAdminReg } from '../../src/frontend/data/adminRegistrations';
 
-const svc = vi.hoisted(() => ({ role: 'admin', reviews: [] as unknown[][], statuses: [] as string[][], notes: [] as string[][], walkIns: [] as unknown[][] }));
+const svc = vi.hoisted(() => ({ groups: [] as string[], type: 'minor', role: 'admin', reviews: [] as unknown[][], statuses: [] as string[][], notes: [] as string[][], walkIns: [] as unknown[][] }));
 const ana = () => toAdminReg('r1', { name: 'Ana Cruz', email: 'ana@x.com', status: 'pending', memberType: 'joiner', climbId: 'c1', climbTitle: 'Mt. Pulag',
   payments: [{ amount: 800, status: 'submitted', proofs: [{ url: 'https://x/r.jpg', fileName: 'r.jpg' }] }], amountPaid: 800,
   feeBreakdown: [{ label: 'Guide', amount: '1500', selected: true }] });
 const ben = () => toAdminReg('r2', { name: 'Ben Reyes', email: 'ben@x.com', status: 'confirmed', climbId: 'c2', climbTitle: 'Mt. Apo' });
-vi.mock('../../src/frontend/services/useAccount', () => ({ useAccount: () => ({ status: 'signedIn', account: { uid: 'a1', email: 'tl@x.com', role: svc.role } }) }));
+vi.mock('../../src/frontend/services/useAccount', () => ({ useAccount: () => ({ status: 'signedIn', account: { uid: 'a1', email: 'tl@x.com', role: svc.role, groups: svc.groups } }) }));
 vi.mock('../../src/frontend/services/adminRegistrations', () => ({
   climbRegistrations: async () => [ana(), toAdminReg('r3', { name: 'Ben Reyes', status: 'pending', climbId: 'c1', climbTitle: 'Mt. Pulag' })],
   recentRegistrations: async () => [ana(), ben()],
@@ -28,7 +28,7 @@ vi.mock('../../src/frontend/services/reviewsFromFeedback', () => ({
 }));
 vi.mock('../../src/frontend/services/publicData', () => ({
   publicReadsEnabled: true,
-  climbLoader: async (id: string) => ({ id, title: 'Mt. Pulag', status: 'open', location: 'Benguet', startDate: new Date(Date.now() + 864e6) }),
+  climbLoader: async (id: string) => ({ id, title: 'Mt. Pulag', type: svc.type, status: 'open', location: 'Benguet', startDate: new Date(Date.now() + 864e6) }),
   climbsLoader: () => async () => null, announcementsLoader: () => async () => null, loadSettings: async () => null,
   loadSurveys: async () => null, loadOfficers: async () => null, loadCurrentOfficers: async () => null,
 }));
@@ -36,7 +36,7 @@ vi.mock('../../src/frontend/services/publicData', () => ({
 const wait = { timeout: 5000 };
 
 describe('admin: registrations', () => {
-  beforeEach(() => Object.assign(svc, { role: 'admin', reviews: [], statuses: [], notes: [], walkIns: [] }));
+  beforeEach(() => Object.assign(svc, { groups: [], type: 'minor', role: 'admin', reviews: [], statuses: [], notes: [], walkIns: [] }));
 
   it('lists a climb’s registrants, verifies a payment, changes status, saves notes', async () => {
     renderAt('/admin/climbs/c1');
@@ -129,5 +129,20 @@ describe('admin: registrations', () => {
     expect(dialog).toHaveTextContent('Unchanged: Ben Reyes'); // already confirmed
     fireEvent.click(screen.getByRole('button', { name: 'Confirm 1' }));
     await vi.waitFor(() => expect(svc.statuses).toEqual([['r1', 'confirmed']]));
+  });
+
+  it('lets TCom manage a Training record but not a climb (ADR 0020)', async () => {
+    Object.assign(svc, { role: 'member', groups: ['tcom'], type: 'training' });
+    renderAt('/admin/climbs/c1');
+    expect((await screen.findAllByText('Ana Cruz', {}, wait)).length).toBeGreaterThan(0);
+    expect(screen.getByText('Expenses and net funds', { exact: false })).toBeInTheDocument();
+    expect(screen.queryByText(/Contacts \(/)).not.toBeInTheDocument(); // admin-only panels hidden
+  }, 15000);
+
+  it('keeps TCom out of a climb', async () => {
+    Object.assign(svc, { role: 'member', groups: ['tcom'], type: 'minor' });
+    renderAt('/admin/climbs/c1');
+    expect(await screen.findByText(/Admins only/, {}, wait)).toBeInTheDocument();
+    expect(screen.queryByText('Ana Cruz')).not.toBeInTheDocument();
   });
 });
