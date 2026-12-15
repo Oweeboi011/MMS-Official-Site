@@ -77,11 +77,11 @@ const SORTS: Record<TraineeSort, (a: TraineeRow, b: TraineeRow) => number> = {
   status: (a, b) => STATUS_ORDER[a.status] - STATUS_ORDER[b.status] || a.name.localeCompare(b.name),
 };
 
-// Name search (accents and case ignored), then the chosen order; behind first under 'status'.
-export function viewTrainees(rows: TraineeRow[], q: string, sort: TraineeSort): TraineeRow[] {
+// Name or nickname search (accents and case ignored), then the chosen order; behind first under 'status'.
+export function viewTrainees(rows: TraineeRow[], q: string, sort: TraineeSort, nicks: Record<string, string> = {}): TraineeRow[] {
   const fold = (s: string) => s.normalize('NFKD').replace(/[̀-ͯ]/g, '').toLowerCase();
   const needle = fold(q.trim());
-  return rows.filter((r) => !needle || fold(r.name).includes(needle)).sort(SORTS[sort]);
+  return rows.filter((r) => !needle || fold(`${r.name} ${nicks[r.uid] ?? ''}`).includes(needle)).sort(SORTS[sort]);
 }
 
 // Per session: trainees on it, how many attended, and a flag when it's been held but nobody is ticked yet.
