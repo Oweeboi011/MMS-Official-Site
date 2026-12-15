@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { eventPageBlocks } from '../../src/frontend/data/eventPage';
 import { SAMPLE_SESSION_DETAILS } from '../../src/frontend/data/sampleSessionDetails';
 import { eventPath } from '../../src/frontend/data/eventPaths';
-import { seasonBlock, seasonSessions, sessionsBlocks, upcomingSessions } from '../../src/frontend/data/trainingSessions';
+import { completedBlock, completedSessions, seasonBlock, seasonSessions, sessionsBlocks, upcomingSessions } from '../../src/frontend/data/trainingSessions';
 import { trainingPages } from '../../src/frontend/data/trainingPages';
 import { PLANNED_EVENTS } from '../../src/frontend/data/plannedEvents';
 import { TRAINING_COURSES } from '../../src/frontend/data/trainingCourses';
@@ -15,6 +15,15 @@ describe('training sessions from the calendar', () => {
     const events = [ev('Later', '2026-12-20', { course: 'amc' }), ev('Past', '2026-11-01', { course: 'amc' }), ev('Running', '2026-11-30', { end: '2026-12-03', course: 'amc' }),
       ev('Other course', '2026-12-10', { course: 'bmcm' }), ev('Removed', '2026-12-11', { course: 'amc', removed: true })];
     expect(upcomingSessions(events, 'amc', '2026-12-02').map((e) => e.title)).toEqual(['Running', 'Later']);
+  });
+
+  it('lists this year’s finished sessions, latest first, linked to their pages', () => {
+    const events = [ev('Feb', '2026-02-01', { course: 'bmcm' }), ev('Mar', '2026-03-01', { course: 'bmcm' }), ev('Last year', '2025-11-01', { course: 'bmcm' }),
+      ev('Running', '2026-11-30', { end: '2026-12-03', course: 'bmcm' }), ev('Gone', '2026-04-01', { course: 'bmcm', removed: true }), ev('AMC', '2026-05-01', { course: 'amc' })];
+    const done = completedSessions(events, 'bmcm', '2026-12-02');
+    expect(done.map((e) => e.title)).toEqual(['Mar', 'Feb']);
+    expect(completedBlock(done)[0]).toMatchObject({ title: 'Completed this year (2).', links: ['/events/2026-03-01-m--mar', '/events/2026-02-01-m--feb'] });
+    expect(completedBlock([])).toEqual([]);
   });
 
   it('lists sessions as a table linking to their pages, or says none are on the calendar yet', () => {
