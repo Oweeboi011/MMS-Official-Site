@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { filterTrainees, personKey, trainees, yearSessions } from '../../src/frontend/data/traineeTracker';
+import { filterTrainees, personKey, sessionTotals, trackerCsvRows, trainees, viewTrainees, yearSessions } from '../../src/frontend/data/traineeTracker';
 
 const s = (title: string, start: string, extra = {}) => ({ title, start, kind: 'Training', course: 'bmcm', ...extra });
 const sessions = yearSessions([s('Night trek', '2027-02-10'), s('Orientation', '2027-01-03', { required: true }), s('Wall', '2027-02-01', { required: true }),
@@ -47,5 +47,32 @@ describe('trainee tracker', () => {
       .toEqual([['Ana', 'on-track', [], false], ['Ben', 'behind', ['Orientation'], false], ['Cara', 'complete', [], true]]);
     expect(filterTrainees(rows, 'behind').map((r) => r.name)).toEqual(['Ben']);
     expect(filterTrainees(rows, 'all')).toHaveLength(3);
+  });
+});
+
+describe('trainee tracker views', () => {
+  const regs = [at('a1', '2027-01-03-m--orientation', 'u1', 'Ána Cruz', true), at('a2', '2027-02-01-m--wall', 'u1', 'Ána Cruz', true),
+    at('b1', '2027-01-03-m--orientation', 'u2', 'Ben'), at('b2', '2027-02-01-m--wall', 'u2', 'Ben'), at('c1', '2027-01-03-m--orientation', 'u3', 'Cara', true)];
+  const rows = trainees(sessions, regs, [], '2027-02-05');
+
+  it('searches names ignoring accents and sorts by attendance or status', () => {
+    expect(viewTrainees(rows, 'ana', 'name').map((r) => r.name)).toEqual(['Ána Cruz']);
+    expect(viewTrainees(rows, '', 'attended').map((r) => r.name)).toEqual(['Ána Cruz', 'Cara', 'Ben']);
+    expect(viewTrainees(rows, '', 'status').map((r) => r.status)).toEqual(['behind', 'behind', 'complete']);
+  });
+
+  it('totals each session and flags held sessions with nobody ticked', () => {
+    expect(sessionTotals(sessions, rows, '2027-02-05').slice(0, 2)).toEqual([
+      { id: '2027-01-03-m--orientation', enrolled: 3, attended: 2, unrecorded: false },
+      { id: '2027-02-01-m--wall', enrolled: 2, attended: 1, unrecorded: false },
+    ]);
+    const none = trainees(sessions, [at('b2', '2027-02-01-m--wall', 'u2', 'Ben')], [], '2027-02-05');
+    expect(sessionTotals(sessions, none, '2027-02-05')[1]).toMatchObject({ unrecorded: true });
+  });
+
+  it('exports names and attendance only', () => {
+    const csv = trackerCsvRows(sessions, viewTrainees(rows, '', 'name'));
+    expect(csv[0].slice(0, 4)).toEqual(['Trainee', 'Status', 'Attended', '2027-01-03 Orientation (required)']);
+    expect(csv[2]).toEqual(['Ben', 'Behind', '0/4', 'No', 'No', '', '', 'Orientation; Wall', '']);
   });
 });
