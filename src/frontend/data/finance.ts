@@ -6,7 +6,7 @@ export const canSeeFinance = isOfficer; // admins and every group: BOT, ExeCom, 
 
 const MONEY = ['people', 'expected', 'verified', 'inReview', 'refunds', 'expenses', 'outstanding', 'net', 'donations'] as const;
 type Money = Record<(typeof MONEY)[number], number>;
-export interface SessionMoney { session: string; fees: number; expenses: number } // training batches (ADR 0020)
+interface SessionMoney { session: string; fees: number; expenses: number } // training batches (ADR 0020)
 export interface ClimbFinance extends Money { climbId: string; title: string; date: string; cancelled: boolean; teamLeader: string; training: boolean; sessions: SessionMoney[] }
 const MERCH_MONEY = ['orders', 'pieces', 'expected', 'verified', 'inReview', 'outstanding'] as const;
 type MerchMoney = Record<(typeof MERCH_MONEY)[number], number>;

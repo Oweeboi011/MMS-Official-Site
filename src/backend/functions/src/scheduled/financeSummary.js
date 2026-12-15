@@ -26,7 +26,7 @@ const listOf = (v) => (Array.isArray(v) ? v : []);
 const sessionFees = (climb) => new Map(listOf(climb?.fees).filter((f) => sessionOf(f?.session)).map((f) => [f.label, sessionOf(f.session)]));
 const pickedLines = (regs) => regs.flatMap((r) => listOf(r.feeBreakdown)).filter((l) => l?.selected);
 
-export function sessionsOf(climb, liveRegs, items) {
+function sessionsOf(climb, liveRegs, items) {
   const feeSession = sessionFees(climb);
   const costs = listOf(items);
   if (!feeSession.size && !costs.some((i) => sessionOf(i?.session))) return [];
