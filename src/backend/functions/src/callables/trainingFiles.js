@@ -6,7 +6,7 @@ import { getStorage } from "firebase-admin/storage";
 import { db } from "../shared/admin.js";
 
 const PRIVATE = /^(payment-proofs|registration-form-uploads|medical-cert-uploads|permit-uploads|waiver-doc-uploads)\/([^/]+)\/[^/]+\/[^/]+$/;
-export const MAX_BYTES = 7 * 1024 * 1024; // base64 must fit the 10 MB callable response
+const MAX_BYTES = 7 * 1024 * 1024; // base64 must fit the 10 MB callable response
 
 export function trainingFileClimb(path) {
   const m = typeof path === "string" && !path.includes("..") ? PRIVATE.exec(path) : null;
