@@ -59,9 +59,9 @@ function AccountSection({ row, admin }: { row: TraineeRow; admin: boolean }) {
 }
 
 // The tracker's trainee: progress for every viewer; the account for admins.
-export default function TraineeDetail({ row, sessions, status, admin, onClose }: { row: TraineeRow; sessions: CalendarEvent[]; status: ReactNode; admin: boolean; onClose: () => void }) {
+export default function TraineeDetail({ row, nick = '', sessions, status, admin, onClose }: { row: TraineeRow; nick?: string; sessions: CalendarEvent[]; status: ReactNode; admin: boolean; onClose: () => void }) {
   return (
-    <Modal title={row.name} onClose={onClose} wide>
+    <Modal title={nick ? `${row.name} “${nick}”` : row.name} onClose={onClose} wide>
       <div className="editor-actions">{row.uid && <ProfilePhoto uid={row.uid} forMember />}<div>{status}</div></div>
       <Progress row={row} sessions={sessions} />
       <h3 className="fee-group">Account</h3>

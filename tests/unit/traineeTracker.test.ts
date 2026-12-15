@@ -57,6 +57,7 @@ describe('trainee tracker views', () => {
 
   it('searches names ignoring accents and sorts by attendance or status', () => {
     expect(viewTrainees(rows, 'ana', 'name').map((r) => r.name)).toEqual(['Ána Cruz']);
+    expect(viewTrainees(rows, 'benj', 'name', { u2: 'Benjie' }).map((r) => r.name)).toEqual(['Ben']);
     expect(viewTrainees(rows, '', 'attended').map((r) => r.name)).toEqual(['Ána Cruz', 'Cara', 'Ben']);
     expect(viewTrainees(rows, '', 'status').map((r) => r.status)).toEqual(['behind', 'behind', 'complete']);
   });
