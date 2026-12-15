@@ -225,25 +225,17 @@
 .board-card .board-status[data-status="doing"] { background-color: #fdab3d; }
 .board-card .board-status[data-status="blocked"] { background-color: #c4314b; color: #fff; }
 .board-card .board-status[data-status="done"] { background-color: #00c875; }
-/* Trainee tracker: compact grid, sticky names, green done / red missed cells, status badges. */
+/* Trainee tracker: compact grid, sticky names, done / missed cells, status badges. */
 .tracker-bar { display: flex; flex-wrap: wrap; gap: 12px; align-items: center; justify-content: space-between; margin-bottom: 14px; }
-.tracker-bar .chips { display: flex; flex-wrap: wrap; gap: 6px; }
-.tracker-bar .chip { padding: 5px 12px; font-size: .85rem; }
 .tracker { font-size: .88rem; }
-.tracker th, .tracker td { padding: 6px 8px; }
-.tracker thead th { vertical-align: bottom; white-space: nowrap; }
-.tracker thead th small { display: block; font-weight: 400; font-size: .72rem; color: var(--muted, #5b6470); }
-.tracker tbody th { position: sticky; left: 0; z-index: 1; background: var(--surface); text-align: left; white-space: nowrap; }
-.tracker-name { display: inline-flex; align-items: center; gap: 6px; }
-.tracker-name .avatar { width: 26px; height: 26px; font-size: .7rem; }
-.tracker td.is-done { background: color-mix(in srgb, var(--green) 14%, transparent); }
-.tracker td.is-missed { background: color-mix(in srgb, var(--red) 14%, transparent); }
-.tracker-gap { color: var(--red-ink); font-weight: 800; }
-.tracker td.tracker-status { text-align: left; white-space: nowrap; }
-.trainee-badge { display: inline-block; padding: 2px 9px; border-radius: 999px; background: var(--paper); border: 1px solid var(--line); font-size: .76rem; font-weight: 800; }
-.trainee-badge.is-done { background: var(--green); border-color: var(--green); color: #fff; }
-.trainee-badge.is-behind { background: color-mix(in srgb, var(--red) 12%, #fff); border-color: var(--red); color: var(--red-ink); }
-.tracker-key-title { margin: 22px 0 6px; font-size: 1.05rem; }
-.tracker-key { columns: 2 300px; margin: 0 0 12px; padding: 0; list-style: none; font-size: .88rem; }
-.tracker-key li { break-inside: avoid; margin-bottom: 4px; }
+.tracker th, .tracker td { padding: 6px 8px; white-space: nowrap; }
+.tracker thead small { display: block; font-weight: 400; }
+.tracker tbody th { position: sticky; left: 0; background: var(--surface); text-align: left; }
+.tracker .is-done { background: #2f7a4422; }
+.tracker .is-missed { background: #a92e2a22; }
+.tracker-gap { color: var(--red); font-weight: 800; }
+.trainee-badge { padding: 2px 9px; border: 1px solid var(--line); border-radius: 999px; font-size: .76rem; font-weight: 800; }
+.trainee-badge.is-done { background: var(--green); color: #fff; }
+.trainee-badge.is-behind { border-color: var(--red); color: var(--red); }
+.tracker-key { columns: 2 300px; padding: 0; list-style: none; }
 .participant-attended { margin-left: 6px; font-size: .82rem; white-space: nowrap; }
