@@ -4,8 +4,8 @@ import { recordRefund, setNoShow } from '../../services/adminRegistrations';
 import { linkWalkIn } from '../../services/users';
 import EditRegistration from './EditRegistration';
 import type { RowProps } from './rowProps';
+import { peso } from '../../lib/peso';
 
-const peso = (n: number) => `₱${n.toLocaleString('en-PH')}`;
 
 function Refund({ reg, admin, run, busy }: RowProps) {
   const [open, setOpen] = useState(false);

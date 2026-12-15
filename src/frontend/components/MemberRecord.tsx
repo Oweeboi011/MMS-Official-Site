@@ -1,8 +1,8 @@
 import { climbStats, roleLabel } from '../data/memberRecord';
 import { membershipLabel, NO_MEMBERSHIP, type Membership } from '../data/membership';
 import type { MyClimb } from '../data/myClimbs';
+import { peso } from '../lib/peso';
 
-const peso = (n: number) => `₱${n.toLocaleString('en-PH')}`;
 
 // Membership, site access and climb numbers, on your Profile and in the admin's user view.
 export default function MemberRecord({ role, groups, membership, rows }: { role: string; groups: string[]; membership?: Membership; rows: MyClimb[] | null }) {

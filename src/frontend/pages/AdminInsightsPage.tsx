@@ -52,7 +52,7 @@ function Traffic() {
           <>
             <AdminStats items={[['Views (30 days)', String(t.views)], ['Visits', String(t.sessions)], ['Views per day', String(Math.round(t.views / 30))]]} />
             <Panel title="Views per day, last 30 days"><Bars rows={t.perDay.map(([d, n]) => [d.slice(5), n])} /></Panel>
-            <Panel title="Most viewed pages"><DataTable caption="Most viewed pages" head={['Page', 'Views']}>{t.top.map(([path, n]) => <tr key={path}><th scope="row">{path}</th><td className="num">{n}</td></tr>)}</DataTable></Panel>
+            <Panel title="Most viewed pages"><DataTable caption="Most viewed pages" head={['Page', 'Views']} num={['Views']}>{t.top.map(([path, n]) => <tr key={path}><th scope="row">{path}</th><td className="num">{n}</td></tr>)}</DataTable></Panel>
           </>
         );
       }}

@@ -81,13 +81,13 @@ export function Attention({ data, now }: { data: InsightData; now: number }) {
     <div className="panel-grid">
       <Panel title="Oldest unpaid or rejected">
         {overdue.length === 0 ? none('Nothing overdue.') : (
-          <DataTable caption="Oldest unpaid or rejected" head={['Name', 'Climb', 'Days']}>
+          <DataTable caption="Oldest unpaid or rejected" head={['Name', 'Climb', 'Days']} num={['Days']}>
             {overdue.map(({ reg, ageDays }) => <tr key={reg.id}><th scope="row"><Link to={`/admin/climbs/${reg.climbId}`}>{reg.name}</Link></th><td>{reg.title}</td><td className="num">{ageDays}</td></tr>)}
           </DataTable>
         )}
       </Panel>
       <Panel title="Stale draft climbs (30+ days)">
-        {drafts.length === 0 ? none('No stale drafts.') : <DataTable caption="Stale draft climbs" head={['Climb', 'Days']}>{drafts.map(({ climb, ageDays }) => <tr key={climb.id}><th scope="row">{climb.title || 'Untitled'}</th><td className="num">{ageDays}</td></tr>)}</DataTable>}
+        {drafts.length === 0 ? none('No stale drafts.') : <DataTable caption="Stale draft climbs" head={['Climb', 'Days']} num={['Days']}>{drafts.map(({ climb, ageDays }) => <tr key={climb.id}><th scope="row">{climb.title || 'Untitled'}</th><td className="num">{ageDays}</td></tr>)}</DataTable>}
       </Panel>
       <Panel title="Oldest pending registration">
         {oldest ? <p><strong>{oldest.name}</strong> for <strong>{oldest.title}</strong>, waiting since {when(oldest.createdAt)}.</p> : none('No pending registrations awaiting action.')}

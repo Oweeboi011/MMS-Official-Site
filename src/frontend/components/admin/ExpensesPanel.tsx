@@ -3,8 +3,8 @@ import { expensesBySession, expensesTotal, refundedTotal, type AdminReg, type Ex
 import { rowsFromForm, rowsToForm, type Column } from '../../data/records';
 import { loadExpenses, saveExpenses } from '../../services/adminRegistrations';
 import RecordsInput from '../RecordsInput';
+import { peso } from '../../lib/peso';
 
-const peso = (n: number) => `₱${n.toLocaleString('en-PH')}`;
 const columns: Column[] = [
   { key: 'label', label: 'Cost (permit, guide, van…)', required: true, max: 120 }, { key: 'amount', label: 'Amount (₱)', required: true, max: 12 },
   { key: 'session', label: 'Training session (trainings only)', max: 80 },

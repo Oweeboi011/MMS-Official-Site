@@ -1,7 +1,6 @@
 import { lazy, Suspense, useState, type ReactNode } from 'react';
 import { Link } from 'react-router-dom';
 import { eventPath } from '../data/eventPaths';
-import { membershipEmail as SAMPLE_EMAIL } from '../data/content';
 import { calendarFileName, eventCalendar } from '../data/calendar';
 import { dateLabel } from '../data/entryBlocks';
 import { downloadIcs } from '../lib/downloadIcs';
@@ -46,8 +45,7 @@ function Cover({ event }: { event: CalendarEvent }) {
 }
 
 function Contact({ event }: { event: CalendarEvent }) {
-  const { contactName, contactPhone, membershipEmail: configured } = useSiteSettings();
-  const email = configured === SAMPLE_EMAIL ? '' : configured; // never offer the placeholder address
+  const { contactName, contactPhone, membershipEmail: email } = useSiteSettings();
   if (!contactName && !contactPhone && !email) return null;
   const subject = encodeURIComponent(`Inquiry: ${event.title} (${dateLabel(event.start, event.end)})`);
   return (

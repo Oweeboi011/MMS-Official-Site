@@ -8,8 +8,8 @@ import ReceiptButton from '../ReceiptModal';
 import RowExtras from './RowExtras';
 import SplitForm from './SplitForm';
 import type { RowProps } from './rowProps';
+import { peso } from '../../lib/peso';
 
-const peso = (n: number) => `₱${n.toLocaleString('en-PH')}`;
 
 
 function Payments({ reg, admin, run, busy, others }: RowProps) {

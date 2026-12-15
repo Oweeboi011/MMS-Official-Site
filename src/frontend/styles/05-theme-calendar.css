@@ -3,7 +3,7 @@
 main :where(p, td, dd, small, .climb-muted, .plain-list) a:where(:not([class])) { color: var(--navy-ink); font-weight: 700; text-decoration: underline; text-decoration-thickness: 1px; text-underline-offset: 3px; }
 main :where(p, td, dd, small, .climb-muted, .plain-list) a:where(:not([class])):hover { text-decoration-thickness: 2px; }
 a:focus-visible { outline: 3px solid var(--gold); outline-offset: 2px; border-radius: 4px; }
-a[target='_blank']:not([class])::after { content: ' ↗'; font-size: .85em; }
+a[target='_blank']:not([class], :has(img))::after { content: ' ↗'; font-size: .85em; }
 :is(.journey, .open-climbs, .passport, .cta) a:where(:not([class])) { color: #f2d65d; text-decoration: underline; text-underline-offset: 3px; }
 
 /* Admin site map diagram (React Flow) */

@@ -1,5 +1,6 @@
 /* Climb pages, forms, modals, buttons, admin pages. Part of global.css: order matters. */
 .aside-card { padding: 20px 22px; border: 1px solid var(--line); border-radius: 20px; background: var(--surface); box-shadow: 0 10px 30px rgba(16,26,36,.07); }
+:is(.aside-card, .panel, .leaderboard, .profile-section) > :first-child { margin-top: 0; }
 .aside-card.is-primary { border-top: 6px solid var(--gold); }
 .aside-card h2 { margin: 0 0 10px; color: var(--muted); font-size: .74rem; font-weight: 850; letter-spacing: .12em; text-transform: uppercase; }
 .aside-tags { display: flex; flex-wrap: wrap; gap: 8px; margin: 0 0 12px; }
@@ -56,6 +57,7 @@
 .admin-table th { padding: 4px 8px; white-space: nowrap; border-bottom: 0; background: var(--paper); color: var(--muted); font-size: .72rem; font-weight: 850; letter-spacing: .08em; text-align: left; text-transform: uppercase; }
 .admin-table td { padding: 4px 8px; border-top: 1px solid var(--line); border-bottom: 0; vertical-align: top; }
 .admin-table tbody tr:hover { background: var(--row-hover); }
+@media (max-width: 760px) { .admin-table th[scope="row"] { min-width: 9rem; } } /* phones: scroll the table, do not crush names */
 .status-chip { display: inline-block; padding: 3px 10px; border-radius: 999px; background: var(--paper); border: 1px solid var(--line); color: var(--muted); font-size: .72rem; font-weight: 850; letter-spacing: .06em; text-transform: uppercase; }
 .status-chip.is-open { background: rgba(47, 125, 79, .12); border-color: rgba(47, 125, 79, .3); color: #1f6a3e; }
 .status-chip.is-closed { background: rgba(169, 46, 42, .1); border-color: rgba(169, 46, 42, .25); color: var(--red-ink); }
@@ -151,6 +153,7 @@ label.fee-row-main { cursor: pointer; }
 .account-form input:hover, .editor-field input:hover, .editor-field select:hover, .editor-field textarea:hover { border-color: var(--line-hover); }
 .account-form input:focus-visible, .editor-field input:focus-visible, .editor-field select:focus-visible, .editor-field textarea:focus-visible { outline: 0; border-color: var(--focus); box-shadow: 0 0 0 3px rgba(37, 43, 115, .18); }
 .editor-actions { flex-wrap: wrap; align-items: center; }
+.admin-table .editor-actions { flex-wrap: nowrap; gap: 6px; }
 @media (prefers-reduced-motion: reduce) { .btn, .chip { transition: none; } .btn:hover { transform: none; } }
 
 .aside-registered { display: grid; gap: 2px; padding: 12px 14px; border-radius: 12px; background: rgba(47, 125, 79, .12); border: 1px solid rgba(47, 125, 79, .3); }
@@ -175,7 +178,7 @@ label.fee-row-main { cursor: pointer; }
 .insights-shell { display: grid; gap: 18px; }
 .insight-head { margin: 22px 0 0; font-size: clamp(1.3rem, 2.6vw, 1.7rem); letter-spacing: -.02em; }
 .panel-grid { display: grid; gap: 16px; grid-template-columns: repeat(auto-fit, minmax(300px, 1fr)); align-items: start; }
-.panel { padding: 18px 20px; border: 1px solid var(--line); border-radius: 18px; background: var(--surface); box-shadow: 0 8px 24px rgba(16, 26, 36, .06); }
+.panel { min-width: 0; padding: 18px 20px; border: 1px solid var(--line); border-radius: 18px; background: var(--surface); box-shadow: 0 8px 24px rgba(16, 26, 36, .06); }
 .panel h3 { margin: 0 0 12px; color: var(--muted); font-size: .74rem; font-weight: 850; letter-spacing: .12em; text-transform: uppercase; }
 .panel p { margin: 0 0 8px; }
 .bar-rows { list-style: none; margin: 0 0 6px; padding: 0; display: grid; gap: 8px; }
@@ -186,7 +189,7 @@ label.fee-row-main { cursor: pointer; }
 .bar-fill.is-good { background: #2f7d4f; }
 .bar-fill.is-warn { background: var(--gold); }
 .bar-fill.is-bad { background: var(--red); }
-.plain-list { margin: 0; padding-left: 18px; display: grid; gap: 6px; font-size: .9rem; }
+.plain-list { margin: 0; padding-left: 18px; display: grid; gap: 6px; font-size: .9rem; overflow-wrap: anywhere; }
 .plain-list small { color: var(--muted); }
 
 /* Receipt and GCash modals; the payments panel. */
@@ -259,6 +262,10 @@ label.fee-row-main { cursor: pointer; }
 .leaderboard, .profile-section { border: 1px solid var(--line); border-radius: 12px; padding: 12px 16px; }
 .leaderboard h2, .profile-section h2 { font-size: 1rem; margin: 0 0 8px; }
 .leaderboard ol, .profile-section ul { margin: 0; padding-left: 20px; display: grid; gap: 4px; }
+.leaderboard ol { padding-left: 0; list-style: none; counter-reset: rank; }
+.leaderboard li { counter-increment: rank; display: grid; grid-template-columns: 1.2em auto 1fr auto; align-items: center; gap: 8px; }
+.leaderboard li::before { content: counter(rank) "."; color: var(--muted); font-size: .82rem; }
+.leaderboard li > span { font-size: .82rem; white-space: nowrap; }
 .profile-head { display: flex; gap: 20px; align-items: flex-start; flex-wrap: wrap; }
 .profile-facts { display: grid; grid-template-columns: repeat(auto-fit, minmax(180px, 1fr)); gap: 8px 20px; margin: 0; flex: 1; }
 .profile-facts dt { font-size: .8rem; color: var(--muted); }
