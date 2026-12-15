@@ -7,7 +7,7 @@ vi.mock('../../src/frontend/services/users', () => ({
   loadUser: async (uid: string) => ({ uid, email: 'ana@x.com', name: 'Ana', role: 'member', createdAt: 0, addedBy: '', canEmailMembers: false, groups: [] }),
   userClimbs: async () => [],
 }));
-vi.mock('../../src/frontend/components/ProfilePhoto', () => ({ default: () => null }));
+vi.mock('../../src/frontend/components/Avatar', () => ({ default: () => null }));
 vi.mock('../../src/frontend/components/MemberRecord', () => ({ default: () => null }));
 
 const sessions = yearSessions([{ title: 'Orientation', start: '2026-01-03', kind: 'Training', course: 'bmcm', required: true }, { title: 'Wall', start: '2026-02-01', kind: 'Training', course: 'bmcm' }], '2026');
@@ -19,6 +19,7 @@ describe('trainee detail', () => {
     show(true);
     expect(screen.getByText('Sessions (1 of 2 attended)')).toBeInTheDocument();
     expect(screen.getByRole('row', { name: /Orientation/ })).toHaveTextContent('⚠ Missed (required)');
+    expect(screen.getByRole('note', { name: 'What’s missing' })).toHaveTextContent('⚠ Missed, required (1): Orientation');
     expect(await screen.findByText('ana@x.com')).toBeInTheDocument();
     expect(screen.getByText('Contact, emergency and health details')).toBeInTheDocument();
   });

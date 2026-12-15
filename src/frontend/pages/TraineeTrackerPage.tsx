@@ -56,12 +56,12 @@ const FILTERS: [TraineeFilter, string][] = [['all', 'All'], ['behind', 'Behind']
 
 // Complete / Behind (names the required sessions already missed) / On track (only future required sessions left).
 function Status({ row, sessions }: { row: TraineeRow; sessions: CalendarEvent[] }) {
-  return <>{badge(row, sessions)} <small className="climb-muted">{row.attended.length}/{sessions.length}</small></>;
+  return <>{badge(row, sessions)} <span className="climb-muted">{row.attended.length}/{sessions.length}</span></>;
 }
 
 function badge(row: TraineeRow, sessions: CalendarEvent[]) {
   if (row.oathTaken) return <span className="trainee-badge is-done">✓ Oath taken</span>;
-  if (row.status === 'complete') return <span className="trainee-badge is-done">✓ Graduated{row.overridden ? ' (marked)' : ''}</span>;
+  if (row.status === 'complete') return <span className="trainee-badge is-done">✓ Graduated</span>;
   if (row.status === 'behind') {
     return (
       <span className="trainee-badge is-behind" title={row.missed.map((m) => m.title).join(', ')}>
@@ -69,7 +69,7 @@ function badge(row: TraineeRow, sessions: CalendarEvent[]) {
       </span>
     );
   }
-  return <span className="trainee-badge">{row.missing.length ? `${row.missing.length} required to go` : 'No required sessions'}</span>;
+  return <span className="trainee-badge">{row.missing.length ? `${row.missing.length} required to go` : 'In progress'}</span>;
 }
 
 function Cell({ row, s, busy, onTick }: { row: TraineeRow; s: CalendarEvent; busy: boolean; onTick: (entry: string, on: boolean) => void }) {
@@ -96,8 +96,7 @@ function Row({ row, nick, sessions, oaths, busy, onTick, onRecord, onOpen }: {
   const record = { key: row.key, ready: row.marked, oathEventId: row.oathEventId, oathTaken: row.oathTaken };
   return (
     <tr className={`is-${row.status}`}>
-      <th scope="row"><span><Avatar uid={row.uid} name={row.name} photo={Boolean(row.uid)} /> <span><button type="button" className="link-button" onClick={onOpen}>{row.name}</button>{nick && <small className="climb-muted"> “{nick}”</small>}{!row.uid && <small className="climb-muted"> · no account</small>}</span></span></th>
-      <td><Status row={row} sessions={sessions} /></td>
+      <th scope="row"><div className="tracker-who"><Avatar uid={row.uid} name={row.name} photo={Boolean(row.uid)} /><span><button type="button" className="link-button" onClick={onOpen}>{row.name}</button>{nick && <span className="climb-muted"> “{nick}”</span>}{!row.uid && <span className="climb-muted"> · no account</span>}</span><span><Status row={row} sessions={sessions} /></span></div></th>
       {sessions.map((s) => <Cell key={eventId(s)} row={row} s={s} busy={busy} onTick={onTick} />)}
       <td><input type="checkbox" aria-label={`Mark ${row.name} graduated`} checked={row.marked} disabled={busy || (row.ready && !row.overridden)} onChange={(e) => onRecord({ ...record, ready: e.target.checked })} /></td>
       <td>
@@ -124,7 +123,7 @@ function SessionKey({ sessions }: { sessions: CalendarEvent[] }) {
 function Totals({ sessions, rows }: { sessions: CalendarEvent[]; rows: TraineeRow[] }) {
   return (
     <tfoot><tr>
-      <th scope="row">Attended</th><td />
+      <th scope="row">Attended</th>
       {sessionTotals(sessions, rows).map((t) => <td key={t.id} className={t.unrecorded ? 'is-missed' : undefined} title={t.unrecorded ? 'Held, but no attendance ticked yet' : undefined}>{t.unrecorded ? '⚠ ' : ''}{t.attended}/{t.enrolled}</td>)}
       <td /><td />
     </tr></tfoot>
@@ -139,7 +138,7 @@ function Table({ rows, nicks, sessions, oaths, busy, onTick, onRecord, onOpen }:
     <div className="table-wrap admin-table">
       <table className="data-table tracker">
         <thead><tr>
-          <th scope="col">Trainee</th><th scope="col">Status</th>
+          <th scope="col">Trainee · status</th>
           {sessions.map((s) => <th scope="col" key={eventId(s)} title={`${s.title}, ${short(s)}`}><Link to={eventPath(s)} aria-label={s.title}>{code(sessions, s)}{s.required ? '★' : ''}</Link><small>{short(s)}</small></th>)}
           <th scope="col">Graduated</th><th scope="col">Oath taking</th>
         </tr></thead>
@@ -245,8 +244,13 @@ function Tracker({ account, events }: { account: Account; events: CalendarEvent[
       {!data && !error && <p role="status">Loading…</p>}
       {data && rows.length === 0 && <p>No trainees on {year} sessions yet. Organizers add trainees on each session’s page.</p>}
       <RequiredHint sessions={sessions} />
+      {sessions.length > 0 && (
+        <details className="register-section" open>
+          <summary><strong>What S1–S{sessions.length} mean</strong> <span className="climb-muted">(click a session for its page and attendance)</span></summary>
+          <SessionKey sessions={sessions} />
+        </details>
+      )}
       {rows.length > 0 && <Roster rows={filterTrainees(rows, filter)} all={rows} year={year} admin={account.role === 'admin'} sessions={sessions} oaths={oathChoices(events, year)} busy={busy} onTick={(entry, on) => run(() => setAttended(entry, on))} onRecord={record} />}
-      {sessions.length > 0 && <><h2>Sessions</h2><SessionKey sessions={sessions} /></>}
       <p className="climb-muted">Tick attendance here or on each session’s page. ★ = required to graduate (set on the session). <strong>!</strong> = a required session already held that the trainee missed. Graduated = every required session attended, or tick it yourself; then pick the oath taking and tick Taken once done.</p>
     </div></section>
   );

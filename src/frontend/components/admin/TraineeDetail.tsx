@@ -8,7 +8,7 @@ import type { UserRow } from '../../data/users';
 import type { CalendarEvent } from '../../lib/monthGrid';
 import { loadUser } from '../../services/users';
 import Modal from '../Modal';
-import ProfilePhoto from '../ProfilePhoto';
+import Avatar from '../Avatar';
 import MemberDetailsPanel from './MemberDetailsPanel';
 import { UserClimbs } from './UserDetail';
 
@@ -16,13 +16,33 @@ function mark(row: TraineeRow, s: CalendarEvent): string {
   const id = eventId(s);
   if (row.attended.includes(id)) return '✓ Attended';
   if (row.missed.includes(s)) return '⚠ Missed (required)';
-  return row.entries[id] ? 'Not marked' : 'Not on this session';
+  if (!row.entries[id]) return 'Not on this session';
+  return (s.end || s.start) < new Date().toISOString().slice(0, 10) ? '✗ Not attended' : 'Upcoming';
+}
+
+const SessionLinks = ({ list, tone }: { list: CalendarEvent[]; tone: string }) => (
+  <span className="trainee-chips">{list.map((s) => <Link key={eventId(s)} className={`trainee-badge ${tone}`} to={eventPath(s)}>{s.title} · {dateLabel(s.start, s.end)}</Link>)}</span>
+);
+
+// At a glance: required sessions already missed (red), required still ahead, other held sessions skipped.
+function Missing({ row, sessions }: { row: TraineeRow; sessions: CalendarEvent[] }) {
+  const ahead = row.missing.filter((s) => !row.missed.includes(s));
+  const skipped = sessions.filter((s) => !s.required && row.entries[eventId(s)] && !row.attended.includes(eventId(s)) && (s.end || s.start) < new Date().toISOString().slice(0, 10));
+  if (!row.missed.length && !ahead.length && !skipped.length) return <p><span className="trainee-badge is-done">✓ Nothing missing</span></p>;
+  return (
+    <div role="note" aria-label="What’s missing" className="aside-card">
+      <h3 className="fee-group">What’s missing</h3>
+      {row.missed.length > 0 && <p><strong>⚠ Missed, required ({row.missed.length}):</strong> <SessionLinks list={row.missed} tone="is-behind" /></p>}
+      {ahead.length > 0 && <p><strong>Required, still ahead ({ahead.length}):</strong> <SessionLinks list={ahead} tone="" /></p>}
+      {skipped.length > 0 && <p className="climb-muted">Other sessions skipped ({skipped.length}): <SessionLinks list={skipped} tone="" /></p>}
+    </div>
+  );
 }
 
 function Progress({ row, sessions }: { row: TraineeRow; sessions: CalendarEvent[] }) {
   return (
     <div className="table-wrap">
-      <table className="data-table">
+      <table className="data-table tracker-detail">
         <caption>Sessions ({row.attended.length} of {sessions.length} attended)</caption>
         <thead><tr><th scope="col">Session</th><th scope="col">Date</th><th scope="col">Attendance</th></tr></thead>
         <tbody>{sessions.map((s) => (
@@ -62,7 +82,8 @@ function AccountSection({ row, admin }: { row: TraineeRow; admin: boolean }) {
 export default function TraineeDetail({ row, nick = '', sessions, status, admin, onClose }: { row: TraineeRow; nick?: string; sessions: CalendarEvent[]; status: ReactNode; admin: boolean; onClose: () => void }) {
   return (
     <Modal title={nick ? `${row.name} “${nick}”` : row.name} onClose={onClose} wide>
-      <div className="editor-actions">{row.uid && <ProfilePhoto uid={row.uid} forMember />}<div>{status}</div></div>
+      <div className="trainee-chips"><Avatar uid={row.uid} name={row.name} size="large" photo={Boolean(row.uid)} /><div>{status}</div></div>
+      <Missing row={row} sessions={sessions} />
       <Progress row={row} sessions={sessions} />
       <h3 className="fee-group">Account</h3>
       <AccountSection row={row} admin={admin} />

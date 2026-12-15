@@ -215,9 +215,7 @@
 .participant-list li { break-inside: avoid; margin-bottom: 4px; }
 .participant-list .link-button { margin-left: 8px; }
 .participant-add { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; margin-top: 12px; }
-.tracker td { text-align: center; }
-.tracker th small { font-weight: 400; }
-.tracker-override { display: block; margin-top: 2px; font-size: .8rem; white-space: nowrap; }
+.tracker-override { margin-left: 6px; font-size: .78rem; white-space: nowrap; }
 .trainee-matches { flex-basis: 100%; margin: 0; padding: 0; list-style: none; display: grid; gap: 4px; }
 
 /* Status on a card: a small coloured pill (still a select, so keyboard and screen readers can change it). */
@@ -227,11 +225,7 @@
 .board-card .board-status[data-status="done"] { background-color: #00c875; }
 /* Trainee tracker: compact grid, sticky names, done / missed cells, status badges. */
 .tracker-bar { display: flex; flex-wrap: wrap; gap: 12px; align-items: center; justify-content: space-between; margin-bottom: 14px; }
-.tracker { font-size: .88rem; }
-.tracker th, .tracker td { padding: 6px 8px; white-space: nowrap; }
-.tracker thead small { display: block; font-weight: 400; }
-.tracker tbody th { position: sticky; left: 0; background: var(--surface); text-align: left; }
-.tracker .is-done { background: #2f7a4422; }
+.tracker select { max-width: 150px; }
 .tracker .is-missed { background: #a92e2a22; }
 .tracker-gap { color: var(--red); font-weight: 800; }
 .trainee-badge { padding: 2px 9px; border: 1px solid var(--line); border-radius: 999px; font-size: .76rem; font-weight: 800; }
@@ -239,3 +233,15 @@
 .trainee-badge.is-behind { border-color: var(--red); color: var(--red); }
 .tracker-key { columns: 2 300px; padding: 0; list-style: none; }
 .participant-attended { margin-left: 6px; font-size: .82rem; white-space: nowrap; }
+.tracker-detail .is-missed td, .tracker-detail .is-missed th { background: #a92e2a22; color: var(--red); font-weight: 800; }
+.tracker :is(th, td) { padding: 3px 6px; border: 0; border-top: 1px solid var(--line); vertical-align: middle; text-align: center; white-space: nowrap; font-size: .82rem; }
+.tracker thead th { border-top: 0; vertical-align: bottom; }
+.tracker small { display: block; font-weight: 400; }
+.admin-table .tracker :is(tbody, tfoot) th, .tracker thead th:first-child { position: sticky; left: 0; z-index: 2; background: var(--surface); text-align: left; font-weight: 700; }
+.admin-table .tracker thead th:first-child { background: var(--paper); }
+.admin-table .tracker tbody tr:nth-child(even) th { background: var(--paper); }
+.tracker th:first-child, .admin-table .tracker th[scope="row"] { text-align: left; white-space: nowrap; font-size: .82rem; border-top: 1px solid var(--line); }
+.tracker-who { display: grid; grid-template-columns: 24px auto; gap: 1px 8px; align-items: center; }
+.tracker-who > :first-child { grid-row: span 2; }
+.tracker input[type="checkbox"] { margin: 0; vertical-align: middle; }
+.trainee-chips { display: flex; flex-wrap: wrap; gap: 6px 8px; align-items: center; margin: 6px 0; }
