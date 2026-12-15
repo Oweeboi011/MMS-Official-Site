@@ -87,6 +87,35 @@ await no("more than 10 guests denied", () => m1().collection("registrations").ad
 await no("reject registering as another user", () => m2().collection("registrations").add({ ...baseReg }));
 await ok("admin creates walk-in", () => admin().collection("registrations").add({ ...baseReg, email: "walkin@x.com", status: "confirmed" }));
 
+console.log("Firestore: TCom manages Training records (ADR 0020)");
+await seed();
+await env.withSecurityRulesDisabled(async (c) => {
+  const db = c.firestore();
+  await db.doc("registrations/t_reg").set({ ...baseReg, climbId: "train1", paymentStatus: "submitted" });
+  await db.doc("climbExpenses/train1").set({ items: [] });
+  await db.doc("climbPrivate/train1").set({ resources: [] });
+});
+const tc = () => as("tcom1");
+await ok("TCom reads a training's registrations", () => tc().collection("registrations").where("climbId", "==", "train1").get());
+await no("TCom can't read a climb's registrations", () => tc().collection("registrations").where("climbId", "==", "c1").get());
+await ok("TCom verifies a training payment", () => tc().doc("registrations/t_reg").update({ paymentStatus: "verified" }));
+await no("TCom can't move a registration to a climb", () => tc().doc("registrations/t_reg").update({ climbId: "c1" }));
+await no("TCom can't touch a climb registration", () => tc().doc("registrations/r_unpaid").update({ status: "confirmed" }));
+await ok("TCom adds a walk-in trainee", () => tc().collection("registrations").add({ ...baseReg, userId: "m2", climbId: "train1", status: "confirmed" }));
+await no("TCom can't add someone to a climb", () => tc().collection("registrations").add({ ...baseReg, userId: "m2", climbId: "c1" }));
+await no("TCom can't delete a registration", () => tc().doc("registrations/t_reg").delete());
+await ok("TCom records training expenses", () => tc().doc("climbExpenses/train1").set({ items: [{ label: "Venue", amount: 1500, session: "Session 1" }] }));
+await no("TCom can't read climb expenses", () => tc().doc("climbExpenses/c1").get());
+await ok("TCom edits training meetings", () => tc().doc("climbPrivate/train1").set({ resources: [] }, { merge: true }));
+await no("TCom can't edit climb meetings", () => tc().doc("climbPrivate/c1").set({ resources: [] }, { merge: true }));
+await ok("TCom edits a Training record's fees", () => tc().doc("climbs/train1").update({ fees: [{ label: "Course", amount: "3500" }] }));
+await no("TCom can't turn a Training record into a climb", () => tc().doc("climbs/train1").update({ type: "minor" }));
+await no("TCom can't edit a climb", () => tc().doc("climbs/c1").update({ title: "x" }));
+await no("TCom can't create a climb record", () => tc().doc("climbs/new1").set({ title: "x", type: "training" }));
+await ok("TCom logs its own registration change", () => tc().collection("auditLog").add({ actorUid: "tcom1", action: "payment verified", targetType: "registration", targetId: "t_reg", createdAt: FV.serverTimestamp() }));
+await no("TCom can't log as someone else", () => tc().collection("auditLog").add({ actorUid: "admin", action: "x", targetType: "registration", targetId: "t_reg" }));
+await no("a member without TCom can't read a training's registrations", () => m2().collection("registrations").where("climbId", "==", "train1").get());
+
 console.log("Firestore: payment history updates");
 await seed();
 await ok("first payment on unpaid (amountPaid null)", () => m1().doc("registrations/r_unpaid").update({ payments: FV.arrayUnion(newPay(200)), amountPaid: 200, paymentStatus: "submitted", paymentSubmittedAt: FV.serverTimestamp(), verifiedAt: null, verifiedBy: null }));

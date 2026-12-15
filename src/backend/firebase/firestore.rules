@@ -29,6 +29,11 @@ service cloud.firestore {
         exists(/databases/$(database)/documents/users/$(request.auth.uid)) &&
         g in get(/databases/$(database)/documents/users/$(request.auth.uid)).data.get('groups', []);
     }
+    // TCom runs trainings (ADR 0020): on Training records only, they manage enrolments, payments and expenses.
+    function isTrainingManager(climbId) {
+      return hasGroup('tcom') && exists(/databases/$(database)/documents/climbs/$(climbId)) &&
+        get(/databases/$(database)/documents/climbs/$(climbId)).data.get('type', '') == 'training';
+    }
     function groupsAreValid(d) {
       return !('groups' in d) || (d.groups is list && d.groups.hasOnly(['bot', 'execom', 'tcom']));
     }
@@ -313,7 +318,10 @@ service cloud.firestore {
 
     match /climbs/{climbId} {
       allow read: if true;
-      allow write: if isAdmin();
+      allow create, delete: if isAdmin();
+      // TCom edits a Training record (fees, sessions) but can't turn it into a climb.
+      allow update: if isAdmin() ||
+        (hasGroup('tcom') && resource.data.get('type', '') == 'training' && request.resource.data.get('type', '') == 'training');
     }
 
     // A participant signs their own waiver — and only their own, only once,
@@ -496,8 +504,8 @@ service cloud.firestore {
     }
 
     match /registrations/{regId} {
-      allow read: if isSignedIn() && (isOwner(resource.data.userId) || isAdmin());
-      allow create: if isAdmin() ||
+      allow read: if isSignedIn() && (isOwner(resource.data.userId) || isAdmin() || isTrainingManager(resource.data.climbId));
+      allow create: if isAdmin() || isTrainingManager(request.resource.data.climbId) ||
         (isSignedIn() &&
           isOwner(request.resource.data.userId) &&
           climbIsOpen(request.resource.data.climbId) &&
@@ -523,7 +531,8 @@ service cloud.firestore {
         (isOwner(resource.data.userId) && memberIsUpdatingOwnDetails()) ||
         (isOwner(resource.data.userId) && memberIsUpdatingOwnPledge()) ||
         (isOwner(resource.data.userId) && memberIsCancellingOwn()) ||
-        isAdmin();
+        isAdmin() ||
+        (isTrainingManager(resource.data.climbId) && request.resource.data.climbId == resource.data.climbId);
       allow delete: if isAdmin();
     }
 
@@ -614,7 +623,8 @@ service cloud.firestore {
       // Content officers log their own submissions and decisions, group members their task changes; admins log everything.
       allow create: if isAdmin() ||
         ((isContentReviewer() || hasGroup('tcom')) && request.resource.data.targetType == 'content') ||
-        (isOfficer() && request.resource.data.targetType == 'task' && request.resource.data.actorUid == request.auth.uid);
+        (isOfficer() && request.resource.data.targetType == 'task' && request.resource.data.actorUid == request.auth.uid) ||
+        (hasGroup('tcom') && request.resource.data.targetType in ['registration', 'climb'] && request.resource.data.actorUid == request.auth.uid);
       allow update, delete: if false;
     }
 
@@ -628,8 +638,8 @@ service cloud.firestore {
       // Pre-climb meeting details and resource links — genuinely restricted
       // to admins and actual registrants (climbs is publicly readable, so
       // this data must live in its own doc rather than on the climb itself).
-      allow read: if isAdmin() || isRegisteredFor(climbId);
-      allow write: if isAdmin();
+      allow read: if isAdmin() || isRegisteredFor(climbId) || isTrainingManager(climbId);
+      allow write: if isAdmin() || isTrainingManager(climbId);
     }
 
     // Money per climb, totals only (no names): refreshFinanceSummary writes it; admins, BOT, ExeCom and TCom read it.
@@ -665,8 +675,8 @@ service cloud.firestore {
       // climb, tallied against verified collections for a net-funds figure.
       // Admin-only both ways — unlike climbPrivate, registrants never read
       // this: it's the organization's internal cost breakdown, not something a
-      // registrant's fee/outstanding view needs to disclose.
-      allow read, write: if isAdmin();
+      // registrant's fee/outstanding view needs to disclose. TCom: Training records only.
+      allow read, write: if isAdmin() || isTrainingManager(climbId);
     }
 
     function feedbackTextIsBounded(d) {

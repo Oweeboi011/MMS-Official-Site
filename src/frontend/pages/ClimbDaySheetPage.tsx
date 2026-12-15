@@ -1,6 +1,7 @@
 import { useCallback } from 'react';
 import { Link, useParams } from 'react-router-dom';
-import { AdminGate } from '../components/admin/RegistrationTable';
+import { ClimbManagerGate } from '../components/admin/RegistrationTable';
+import { isTraining } from '../data/climbs';
 import { useAdminList } from '../components/admin/useAdminList';
 import { sheetRows, sheetTotals } from '../data/climbDaySheet';
 import { climbRegistrations } from '../services/adminRegistrations';
@@ -48,7 +49,7 @@ export default function ClimbDaySheetPage() {
       <h1>{climb?.title ?? 'Climb'} · climb-day sheet</h1>
       <p className="climb-muted">{climb ? [climb.dates, climb.location].filter(Boolean).join(' · ') : ''}</p>
       <p className="climb-notice" role="note">Confidential: health and emergency details. Keep it with the team leader and destroy it after the climb.</p>
-      <AdminGate>{() => <Sheet climbId={id} />}</AdminGate>
+      <ClimbManagerGate training={climb === undefined ? undefined : Boolean(climb && isTraining(climb))}>{() => <Sheet climbId={id} />}</ClimbManagerGate>
       <p className="no-print"><button type="button" className="btn btn-primary" onClick={() => window.print()}>Print or save as PDF</button> <Link className="btn" to={`/admin/climbs/${id}`}>Back to registrations</Link></p>
     </div></section></main>
   );
