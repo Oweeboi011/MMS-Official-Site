@@ -8,6 +8,7 @@ import PhotosField from './admin/PhotosField';
 import PosterField from './admin/PosterField';
 import ReuseSelect from './admin/ReuseSelect';
 import RecordsInput from './RecordsInput';
+import Modal from './Modal';
 import { useCollectionRows } from './useCollectionRows';
 import RichTextArea from './admin/RichTextArea';
 import EditorSections from './admin/EditorSections';
@@ -187,7 +188,6 @@ export default function CollectionEditor({ spec, onBusyChange, initialId, only =
       setValues(toForm(spec, preset)); // as if stored: same normalising as any row
     } else if (initialId && list.some((r) => r.id === initialId)) {
       open(initialId, list);
-      requestAnimationFrame(() => document.getElementById(`editor-${spec.id}`)?.scrollIntoView());
     }
   });
 
@@ -241,18 +241,26 @@ export default function CollectionEditor({ spec, onBusyChange, initialId, only =
   const pick = (id: string | null) => { open(id, rows); setStatus(null); clearError(); };
   const form = selected && <EditorForm key={selected} spec={spec} values={values} others={others} locked={locked} busy={busy} confirmDelete={confirmDelete}
     canDelete={selected !== NEW && !spec.singleton && !only} onChange={setValues} onSave={save} onDelete={remove} />;
-  return <Layout spec={spec} only={only} loaded={loaded} error={error} message={status ?? error} list={<RowList spec={spec} rows={rows} selected={selected} busy={busy} onPick={pick} />} link={<RowLink spec={spec} selected={selected} />} form={form || null} />;
+  const close = () => { current.current = null; setSelected(null); setStatus(null); };
+  const title = selected === NEW ? `${spec.label}: new` : String(rows.find((r) => r.id === selected)?.data[spec.titleField] ?? '') || spec.label;
+  return <Layout spec={spec} only={only} loaded={loaded} error={error} message={status ?? error} list={<RowList spec={spec} rows={rows} selected={selected} busy={busy} onPick={pick} />} link={<RowLink spec={spec} selected={selected} />} form={form || null} title={title} onClose={close} busy={busy} />;
 }
 
-// What shows when: the row list and its page link (not for singletons or a single-row editor), then the form.
-function Layout({ spec, only, loaded, error, message, list, link, form }: { spec: CollectionSpec; only: boolean; loaded: boolean; error: string | null; message: string | null; list: ReactNode; link: ReactNode; form: ReactNode }) {
-  const many = !spec.singleton && !only;
-  let body: ReactNode = error ? null : <p>Loading…</p>;
-  if (loaded) body = <>{many && list}{!only && link}{form ?? (only && <p role="status">This climb isn’t in the editor’s list. Edit it from Admin.</p>)}</>;
+// What shows when: a list editor opens the picked row in a modal (owner ask 2026-12-15); a singleton or a
+// single-row editor (Edit climb, already in a modal) shows its form inline.
+interface LayoutProps { spec: CollectionSpec; only: boolean; loaded: boolean; error: string | null; message: string | null; list: ReactNode; link: ReactNode; form: ReactNode; title: string; onClose: () => void; busy: boolean }
+function Layout({ spec, only, loaded, error, message, list, link, form, title, onClose, busy }: LayoutProps) {
+  const status = message && <p className="account-message" role="status">{message}</p>;
+  const inModal = loaded && !spec.singleton && !only && Boolean(form);
   return (
     <div className={spec.singleton ? 'editor is-single' : 'editor'}>
-      {body}
-      {message && <p className="account-message" role="status">{message}</p>}
+      {loaded ? <Body {...{ spec, only, list, link, form }} /> : !error && <p>Loading…</p>}
+      {inModal ? <Modal title={title} onClose={onClose} busy={busy} wide>{link}{form}{status}</Modal> : status}
     </div>
   );
+}
+
+function Body({ spec, only, list, link, form }: Pick<LayoutProps, 'spec' | 'only' | 'list' | 'link' | 'form'>) {
+  if (!spec.singleton && !only) return list;
+  return <>{!only && link}{form ?? (only && <p role="status">This climb isn’t in the editor’s list. Edit it from Admin.</p>)}</>;
 }
