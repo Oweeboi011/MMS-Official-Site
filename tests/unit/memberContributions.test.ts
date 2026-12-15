@@ -35,7 +35,7 @@ describe('member contributions and leaderboards', () => {
     const boards = leaderboards(buildDirectory(users, [], [], more));
     expect(boards.map((b) => b.title)).toEqual(['Most climbs joined', 'Most climbs led', 'Most training attended', 'Most talks given']);
     expect(boards[0].leaders).toEqual([]);
-    expect(boards[2].leaders).toEqual([{ uid: 'ben', name: 'Ben Santos', count: 1 }]);
-    expect(boards[3].leaders).toEqual([{ uid: 'ana', name: 'Ana Cruz', count: 1 }]);
+    expect(boards[2].leaders).toEqual([{ uid: 'ben', name: 'Ben Santos', count: 1, label: '1 session' }]);
+    expect(boards[3].leaders).toEqual([{ uid: 'ana', name: 'Ana Cruz', count: 1, label: '1 talk' }]);
   });
 });

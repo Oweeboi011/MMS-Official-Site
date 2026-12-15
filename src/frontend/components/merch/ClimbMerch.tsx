@@ -1,5 +1,6 @@
 import { Link } from 'react-router-dom';
-import { orderWindow, peso, toMerch } from '../../data/merch';
+import { orderWindow, toMerch } from '../../data/merch';
+import { peso } from '../../lib/peso';
 import { loadMerch } from '../../services/publicData';
 import { useLoaded } from '../../services/useSiteData';
 

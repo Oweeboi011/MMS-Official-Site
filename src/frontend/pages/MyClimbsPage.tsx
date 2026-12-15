@@ -21,8 +21,8 @@ import { registrationEnabled } from '../services/firebaseEnv';
 import { cancelRegistration, myRegistrations } from '../services/registrations';
 import { useAccount } from '../services/useAccount';
 import { useClimb } from '../services/useClimb';
+import { peso } from '../lib/peso';
 
-const peso = (n: number) => `₱${n.toLocaleString('en-PH')}`;
 
 function Cancel({ row, onDone }: { row: MyClimb; onDone: () => void }) {
   const [open, setOpen] = useState(false);

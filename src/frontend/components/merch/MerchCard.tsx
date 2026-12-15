@@ -1,5 +1,6 @@
 import { Link } from 'react-router-dom';
-import { orderWindow, peso, type MerchItem } from '../../data/merch';
+import { orderWindow, type MerchItem } from '../../data/merch';
+import { peso } from '../../lib/peso';
 
 export default function MerchCard({ m }: { m: MerchItem }) {
   return (

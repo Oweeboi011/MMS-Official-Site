@@ -20,7 +20,7 @@ function Leaderboards({ rows }: { rows: FullRow[] }) {
         <section key={b.title} className="leaderboard" aria-label={b.title}>
           <h2>{b.title}</h2>
           {b.leaders.length ? (
-            <ol>{b.leaders.map((l) => <li key={l.uid}><Avatar uid={l.uid} name={l.name} /> <Link to={profilePath(l.uid)}>{l.name}</Link> <span className="climb-muted">{l.count} {b.unit}</span></li>)}</ol>
+            <ol>{b.leaders.map((l) => <li key={l.uid}><Avatar uid={l.uid} name={l.name} /><Link to={profilePath(l.uid)}>{l.name}</Link><span className="climb-muted">{l.label}</span></li>)}</ol>
           ) : <p className="climb-muted">No one yet.</p>}
         </section>
       ))}

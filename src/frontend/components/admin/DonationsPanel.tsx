@@ -1,8 +1,8 @@
 import type { AdminReg } from '../../data/adminRegistrations';
 import { donationTotals, type Drive } from '../../data/donations';
 import AdminStats from './AdminStats';
+import { peso } from '../../lib/peso';
 
-const peso = (n: number) => `₱${n.toLocaleString('en-PH')}`;
 
 function cashLabel(cash: number, withFees: boolean): string {
   if (!cash) return '—';

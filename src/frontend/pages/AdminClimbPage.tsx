@@ -24,8 +24,8 @@ import { downloadCsv } from '../lib/download';
 import type { Account } from '../services/auth';
 import { addWalkIn, climbRegistrations } from '../services/adminRegistrations';
 import { useClimb } from '../services/useClimb';
+import { peso } from '../lib/peso';
 
-const peso = (n: number) => `₱${n.toLocaleString('en-PH')}`;
 
 function EditClimb({ id, title }: { id: string; title: string }) {
   const [editing, setEditing] = useState(false);

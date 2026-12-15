@@ -4,8 +4,8 @@ import { AdminGate } from '../components/admin/RegistrationTable';
 import { useAdminList } from '../components/admin/useAdminList';
 import { treasury } from '../data/treasury';
 import { recentRegistrations } from '../services/adminRegistrations';
+import { peso } from '../lib/peso';
 
-const peso = (n: number) => `₱${n.toLocaleString('en-PH')}`;
 
 function Summary() {
   const { rows, message } = useAdminList(recentRegistrations);
