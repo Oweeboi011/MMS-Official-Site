@@ -46,6 +46,7 @@ export { refreshMountains } from './scheduled/mountains.js';
 export { refreshFinanceNow, refreshFinanceSummary } from './scheduled/financeSummary.js';
 export { syncAdminClaim } from './triggers/adminClaim.js';
 export { linkPublicPhoto, syncPublicPhoto } from './triggers/publicPhoto.js';
+export { openTrainingFile } from './callables/trainingFiles.js';
 export { ensureAdminClaim, createUser, updateUserProfile, deleteUserAccount, listAccountNames, listExperienceLevels } from './callables/users.js';
 export { sendReleaseNoteEmail, previewReleaseNoteEmail, getReleaseNoteCommitOptions, generateReleaseNoteDraft } from './callables/releaseNotes.js';
 export { onReleaseNoteEmailJobCreated } from './triggers/releaseNoteEmailJobs.js';

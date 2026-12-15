@@ -18,6 +18,9 @@ interface Person { role: string; groups: readonly string[] }
 // Officer = admin or a member of BOT, ExeCom or TCom (firestore.rules isOfficer). Guests are neither.
 export const isOfficer = (p: Person) => p.role === 'admin' || p.groups.length > 0;
 
+// A climb's registrations, payments and expenses: admins; TCom on Training records (ADR 0020, same in firestore.rules).
+export const canManageClimb = (p: Person, training: boolean) => p.role === 'admin' || (training && p.groups.includes('tcom'));
+
 export const isContentReviewer = (p: Person) => p.role === 'admin' || p.groups.some((g) => REVIEWER_GROUPS.includes(g as Group));
 
 export function rightsFor(person: Person, page: ContentPage): Rights {
