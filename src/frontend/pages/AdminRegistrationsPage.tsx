@@ -1,3 +1,4 @@
+import { runsClimbs } from '../data/contentRights';
 import { useEffect, useMemo, useState } from 'react';
 import { useSearchParams } from 'react-router-dom';
 import AdminStats from '../components/admin/AdminStats';
@@ -95,7 +96,7 @@ export default function AdminRegistrationsPage() {
     <>
       <PageHero compact eyebrow="Admin" title="All registrations" intro="Find anyone across every climb." image="/images/page-surveys.webp" />
       <main><section className="section page-section"><div className="shell">
-        <AdminGate>{(admin) => <Search admin={admin} />}</AdminGate>
+        <AdminGate allow={runsClimbs}>{(admin) => <Search admin={admin} />}</AdminGate>
       </div></section></main>
     </>
   );

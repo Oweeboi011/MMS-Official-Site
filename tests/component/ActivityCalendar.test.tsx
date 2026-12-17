@@ -177,9 +177,9 @@ describe('ActivityCalendar', () => {
     render(<ActivityCalendar events={[{ start: '2026-11-29', end: '2026-12-02', title: 'Mt. Kinabalu', kind: 'Special' }]} />);
     fireEvent.click(screen.getByRole('button', { name: 'Details' }));
     fireEvent.click(screen.getByRole('button', { name: 'Remove event' }));
-    fireEvent.click(screen.getByRole('button', { name: 'Keep it' }));
+    fireEvent.click(await screen.findByRole('button', { name: 'Keep it' }));
     fireEvent.click(screen.getByRole('button', { name: 'Remove event' }));
-    expect(screen.getByRole('heading', { name: 'Remove “Mt. Kinabalu”?' })).toBeInTheDocument();
+    expect(await screen.findByRole('heading', { name: 'Remove “Mt. Kinabalu”?' })).toBeInTheDocument();
     fireEvent.click(screen.getByRole('button', { name: 'Remove event' }));
     await vi.waitFor(() => expect(edits.removed).toEqual(['Mt. Kinabalu:true'])); // a planned event: kept as removed
     expect(reload).toHaveBeenCalled();

@@ -2,7 +2,7 @@
 // also get Tasksboard, Page content, Finance and Gear, admins Admin and User accounts. The tools live outside /account (owner ask 2026-12-02).
 export interface AccountLink { to: string; label: string }
 
-export function accountLinks(who: { admin: boolean; officer: boolean }): AccountLink[] {
+export function accountLinks(who: { admin: boolean; officer: boolean; climbs?: boolean }): AccountLink[] {
   const staff = who.admin || who.officer;
   return [
     { to: '/account/details', label: 'Profile' },
@@ -13,6 +13,7 @@ export function accountLinks(who: { admin: boolean; officer: boolean }): Account
     { to: '/chat', label: 'Chats' },
     ...(staff ? [{ to: '/admin/tasks', label: 'Tasksboard' }, { to: '/content', label: 'Page content' }, { to: '/finance', label: 'Finance' }, { to: '/gear', label: 'Gear' }] : []),
     ...(who.admin ? [{ to: '/admin', label: 'Admin' }, { to: '/admin/users', label: 'User accounts' }] : []),
+    ...(who.climbs && !who.admin ? [{ to: '/admin', label: 'Climbs admin' }] : []), // contributors
   ];
 }
 

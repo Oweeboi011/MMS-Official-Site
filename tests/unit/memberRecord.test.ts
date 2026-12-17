@@ -17,5 +17,6 @@ describe('member record', () => {
   it('names the site role and officer groups', () => {
     expect(roleLabel('member', [])).toBe('Standard');
     expect(roleLabel('admin', ['execom', 'bot'])).toBe('Admin · BOT · ExeCom');
+    expect(roleLabel('contributor', [])).toBe('Contributor');
   });
 });

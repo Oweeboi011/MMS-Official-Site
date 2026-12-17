@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { eventDraft } from '../data/entryBlocks';
+import { eventDraft } from '../data/eventDraft';
 import type { CalendarEvent } from '../lib/monthGrid';
 
 // Admin "Remove event", confirmed inside the modal (no browser pop-up). Firebase loads only on confirm.

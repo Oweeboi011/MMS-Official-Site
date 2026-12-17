@@ -2,8 +2,40 @@ import * as logger from "firebase-functions/logger";
 import { onDocumentWritten } from "firebase-functions/v2/firestore";
 import { logFailedRequest } from "../shared/registrationOps.js";
 import { FieldValue } from "firebase-admin/firestore";
-import { adminTransition, claimsFor } from "../shared/adminRole.js";
+import { adminTransition, claimsFor, roleForGroups } from "../shared/adminRole.js";
 import { adminAuth, db } from "../shared/admin.js";
+
+// The role's sign-in claim (admin or contributor), and what goes with losing it.
+async function syncClaim(uid, { changed, role: claim, lostAccess, clearEmailGrant }) {
+  if (!changed) return;
+
+  try {
+    const user = await adminAuth.getUser(uid);
+    await adminAuth.setCustomUserClaims(uid, claimsFor(user.customClaims, claim));
+
+    // A token already in the wild keeps its old claims for up to an hour, so a revoked admin's session is cut now.
+    if (lostAccess) await adminAuth.revokeRefreshTokens(uid);
+
+    // The email grant goes with the role, or any admin could restore it by re-promoting the account.
+    if (clearEmailGrant) await db.doc(`users/${uid}`).update({ canEmailMembers: FieldValue.delete() });
+
+    logger.info("[syncAdminClaim] claim updated", { uid, role: claim });
+  } catch (err) {
+    // A users/ doc can exist with no auth user behind it (an admin-created
+    // placeholder, or a deleted account). That is not an error worth retrying.
+    if (err.code === "auth/user-not-found") {
+      logger.info("[syncAdminClaim] no auth user, nothing to sync", { uid });
+      return;
+    }
+    logger.error("[syncAdminClaim] failed", { uid, err: err.message });
+    await logFailedRequest({
+      type: "firestore",
+      source: "syncAdminClaim",
+      message: err.message,
+      userId: uid,
+    });
+  }
+}
 
 // ── Mirror the admin role onto an auth custom claim ──────────────────────────
 //
@@ -24,34 +56,13 @@ export const syncAdminClaim = onDocumentWritten(
     const uid = event.params.uid;
     const before = event.data?.before?.exists ? event.data.before.data() : null;
     const after = event.data?.after?.exists ? event.data.after.data() : null;
-    const { changed, isAdmin, clearEmailGrant } = adminTransition(before, after);
-    if (!changed) return;
-
-    try {
-      const user = await adminAuth.getUser(uid);
-      await adminAuth.setCustomUserClaims(uid, claimsFor(user.customClaims, isAdmin));
-
-      // A token already in the wild keeps its old claims for up to an hour, so a revoked admin's session is cut now.
-      if (!isAdmin) await adminAuth.revokeRefreshTokens(uid);
-
-      // The email grant goes with the role, or any admin could restore it by re-promoting the account.
-      if (clearEmailGrant) await db.doc(`users/${uid}`).update({ canEmailMembers: FieldValue.delete() });
-
-      logger.info("[syncAdminClaim] claim updated", { uid, admin: isAdmin });
-    } catch (err) {
-      // A users/ doc can exist with no auth user behind it (an admin-created
-      // placeholder, or a deleted account). That is not an error worth retrying.
-      if (err.code === "auth/user-not-found") {
-        logger.info("[syncAdminClaim] no auth user, nothing to sync", { uid });
-        return;
-      }
-      logger.error("[syncAdminClaim] failed", { uid, err: err.message });
-      await logFailedRequest({
-        type: "firestore",
-        source: "syncAdminClaim",
-        message: err.message,
-        userId: uid,
-      });
+    // A groups change sets the role first; that write runs this trigger again, which syncs the claim.
+    const role = roleForGroups(before, after);
+    if (role) {
+      await db.doc(`users/${uid}`).update({ role, updatedAt: FieldValue.serverTimestamp() });
+      logger.info("[syncAdminClaim] role follows committee", { uid, role });
+      return;
     }
+    await syncClaim(uid, adminTransition(before, after));
   },
 );

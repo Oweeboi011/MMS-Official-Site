@@ -34,6 +34,20 @@ service cloud.firestore {
       return hasGroup('tcom') && exists(/databases/$(database)/documents/climbs/$(climbId)) &&
         get(/databases/$(database)/documents/climbs/$(climbId)).data.get('type', '') == 'training';
     }
+    // Contributors (ADR 0021): not on a committee, but run every climb: edit it, its registrations, payments and contacts.
+    function isContributor() {
+      return isSignedIn() &&
+        exists(/databases/$(database)/documents/users/$(request.auth.uid)) &&
+        get(/databases/$(database)/documents/users/$(request.auth.uid)).data.role == 'contributor';
+    }
+    function isClimbManager(climbId) {
+      return isContributor() || isTrainingManager(climbId);
+    }
+    // Admin comes only with a committee (ADR 0021); syncAdminClaim keeps role and groups in step.
+    function roleIsValid(d) {
+      return d.get('role', 'member') in ['member', 'contributor', 'admin'] &&
+        (d.get('role', 'member') != 'admin' || d.get('groups', []).hasAny(['bot', 'execom', 'tcom']));
+    }
     function groupsAreValid(d) {
       return !('groups' in d) || (d.groups is list && d.groups.hasOnly(['bot', 'execom', 'tcom']));
     }
@@ -117,7 +131,8 @@ service cloud.firestore {
       // The project owner sets it: tools/admin/grant-email-members.mjs.
       // createdAt is fixed for life: it orders the all-member email send.
       // Groups: admins and BOT set them; BOT may touch nothing else.
-      allow update: if (isAdmin() && !affected().hasAny(['canEmailMembers', 'createdAt']) && groupsAreValid(request.resource.data) && membershipIsValid(request.resource.data)) ||
+      allow update: if (isAdmin() && !affected().hasAny(['canEmailMembers', 'createdAt']) && groupsAreValid(request.resource.data) && membershipIsValid(request.resource.data) &&
+          (!affected().hasAny(['role']) || roleIsValid(request.resource.data))) ||
         (hasGroup('bot') && affected().hasOnly(['groups', 'updatedAt']) && groupsAreValid(request.resource.data)) ||
         (isOwner(userId) && !affected().hasAny(['role', 'groups', 'canEmailMembers', 'createdAt', 'accountType', 'membershipStage', 'memberSince', 'memberNo']));
       allow delete: if isAdmin();
@@ -162,13 +177,19 @@ service cloud.firestore {
     // Page data submitted by officers and published after review (ADR 0010).
     // Known field keys and max lengths mirror FIELDS in data/contentEntries.ts.
     function entryDataIsValid(f) {
-      return f.keys().hasOnly(['date', 'endDate', 'place', 'kind', 'details', 'url', 'poster', 'removed', 'section', 'body', 'mountain', 'region', 'course', 'activities', 'expectations', 'needs', 'agenda', 'speakers', 'required']) &&
+      return f.keys().hasOnly(['date', 'endDate', 'place', 'kind', 'details', 'url', 'poster', 'removed', 'section', 'body', 'mountain', 'region', 'course', 'activities', 'expectations', 'needs', 'agenda', 'speakers', 'required', 'hike', 'officers', 'itinerary']) &&
         shortText(f, 'date', 10) && shortText(f, 'endDate', 10) && shortText(f, 'place', 200) && shortText(f, 'kind', 20) &&
-        shortText(f, 'details', 2000) && shortText(f, 'url', 500) && (!('url' in f) || f.url == '' || f.url.lower().matches('^https://.*')) && shortText(f, 'section', 20) && shortText(f, 'body', 2000) &&
-        shortText(f, 'mountain', 200) && shortText(f, 'region', 200) && shortText(f, 'course', 20) &&
-        shortText(f, 'activities', 2000) && shortText(f, 'expectations', 2000) && shortText(f, 'needs', 2000) &&
-        shortText(f, 'agenda', 4000) && shortText(f, 'speakers', 4000) && shortText(f, 'required', 1) &&
-        shortText(f, 'poster', 500) && shortText(f, 'removed', 1) && (!('poster' in f) || f.poster == '' || f.poster.lower().matches('^https://.*'));
+        shortText(f, 'details', 2000) && shortText(f, 'url', 500) && (!('url' in f) || f.url == '' || f.url.lower().matches('^https://.*')) &&
+        shortText(f, 'poster', 500) && shortText(f, 'removed', 1) && (!('poster' in f) || f.poster == '' || f.poster.lower().matches('^https://.*')) &&
+        // Page-specific groups are checked only when present: keeps each write under the 1000-expression limit.
+        (!f.keys().hasAny(['section', 'body', 'mountain', 'region']) ||
+          (shortText(f, 'section', 20) && shortText(f, 'body', 2000) && shortText(f, 'mountain', 200) && shortText(f, 'region', 200))) &&
+        (!f.keys().hasAny(['course', 'activities', 'expectations', 'needs', 'agenda', 'speakers', 'required']) || trainingDataIsValid(f)) &&
+        (!f.keys().hasAny(['hike', 'officers', 'itinerary']) || (shortText(f, 'hike', 1) && shortText(f, 'officers', 4000) && shortText(f, 'itinerary', 6000)));
+    }
+    function trainingDataIsValid(f) {
+      return shortText(f, 'course', 20) && shortText(f, 'activities', 2000) && shortText(f, 'expectations', 2000) && shortText(f, 'needs', 2000) &&
+        shortText(f, 'agenda', 4000) && shortText(f, 'speakers', 4000) && shortText(f, 'required', 1);
     }
     function contentEntryIsValid(d) {
       return d.keys().hasOnly(['page', 'title', 'data', 'status', 'submittedBy', 'submittedByName', 'reviewedBy', 'note', 'createdAt', 'updatedAt', 'publishedAt']) &&
@@ -319,9 +340,10 @@ service cloud.firestore {
 
     match /climbs/{climbId} {
       allow read: if true;
-      allow create, delete: if isAdmin();
+      allow create: if isAdmin() || isContributor();
+      allow delete: if isAdmin();
       // TCom edits a Training record (fees, sessions) but can't turn it into a climb.
-      allow update: if isAdmin() ||
+      allow update: if isAdmin() || isContributor() ||
         (hasGroup('tcom') && resource.data.get('type', '') == 'training' && request.resource.data.get('type', '') == 'training');
     }
 
@@ -505,8 +527,8 @@ service cloud.firestore {
     }
 
     match /registrations/{regId} {
-      allow read: if isSignedIn() && (isOwner(resource.data.userId) || isAdmin() || isTrainingManager(resource.data.climbId));
-      allow create: if isAdmin() || isTrainingManager(request.resource.data.climbId) ||
+      allow read: if isSignedIn() && (isOwner(resource.data.userId) || isAdmin() || isClimbManager(resource.data.climbId));
+      allow create: if isAdmin() || isClimbManager(request.resource.data.climbId) ||
         (isSignedIn() &&
           isOwner(request.resource.data.userId) &&
           climbIsOpen(request.resource.data.climbId) &&
@@ -533,7 +555,7 @@ service cloud.firestore {
         (isOwner(resource.data.userId) && memberIsUpdatingOwnPledge()) ||
         (isOwner(resource.data.userId) && memberIsCancellingOwn()) ||
         isAdmin() ||
-        (isTrainingManager(resource.data.climbId) && request.resource.data.climbId == resource.data.climbId);
+        (isClimbManager(resource.data.climbId) && request.resource.data.climbId == resource.data.climbId);
       allow delete: if isAdmin();
     }
 
@@ -625,7 +647,7 @@ service cloud.firestore {
       allow create: if isAdmin() ||
         ((isContentReviewer() || hasGroup('tcom')) && request.resource.data.targetType == 'content') ||
         (isOfficer() && request.resource.data.targetType == 'task' && request.resource.data.actorUid == request.auth.uid) ||
-        (hasGroup('tcom') && request.resource.data.targetType in ['registration', 'climb'] && request.resource.data.actorUid == request.auth.uid);
+        ((hasGroup('tcom') || isContributor()) && request.resource.data.targetType in ['registration', 'climb'] && request.resource.data.actorUid == request.auth.uid);
       allow update, delete: if false;
     }
 
@@ -639,8 +661,8 @@ service cloud.firestore {
       // Pre-climb meeting details and resource links — genuinely restricted
       // to admins and actual registrants (climbs is publicly readable, so
       // this data must live in its own doc rather than on the climb itself).
-      allow read: if isAdmin() || isRegisteredFor(climbId) || isTrainingManager(climbId);
-      allow write: if isAdmin() || isTrainingManager(climbId);
+      allow read: if isAdmin() || isRegisteredFor(climbId) || isClimbManager(climbId);
+      allow write: if isAdmin() || isClimbManager(climbId);
     }
 
     // Money per climb, totals only (no names): refreshFinanceSummary writes it; admins, BOT, ExeCom and TCom read it.
@@ -664,9 +686,9 @@ service cloud.firestore {
     match /climbContacts/{climbId} {
       // Guides, LGU, homestays, transport per climb, reused on later climbs to the same mountain.
       // Third parties' numbers: admins and MMS members (owner ask 2026-12-03), never on the public climb doc.
-      allow read: if isAdmin() || isMemberAccount();
+      allow read: if isAdmin() || isContributor() || isMemberAccount();
       allow delete: if isAdmin();
-      allow create, update: if isAdmin() && request.resource.data.keys().hasOnly(['title', 'contacts', 'updatedAt']) &&
+      allow create, update: if (isAdmin() || isContributor()) && request.resource.data.keys().hasOnly(['title', 'contacts', 'updatedAt']) &&
         request.resource.data.title is string && request.resource.data.title.size() <= 200 &&
         request.resource.data.contacts is list && request.resource.data.contacts.size() <= 50;
     }
@@ -677,7 +699,7 @@ service cloud.firestore {
       // Admin-only both ways — unlike climbPrivate, registrants never read
       // this: it's the organization's internal cost breakdown, not something a
       // registrant's fee/outstanding view needs to disclose. TCom: Training records only.
-      allow read, write: if isAdmin() || isTrainingManager(climbId);
+      allow read, write: if isAdmin() || isClimbManager(climbId);
     }
 
     function feedbackTextIsBounded(d) {

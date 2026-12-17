@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react';
 import { entryActions, type Entry } from '../data/contentEntries';
 import { isContentReviewer, rightsFor } from '../data/contentRights';
-import { eventDraft } from '../data/entryBlocks';
+import { eventDraft } from '../data/eventDraft';
 import type { CalendarEvent } from '../lib/monthGrid';
 import type { Account } from '../services/auth';
 import { loadEntry, saveEntry } from '../services/contentEntries';

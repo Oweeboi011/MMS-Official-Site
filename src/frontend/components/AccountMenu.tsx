@@ -1,12 +1,13 @@
 import { useEffect, useRef, useState, useSyncExternalStore } from 'react';
 import { Link } from 'react-router-dom';
 import { accountLinks } from '../data/accountLinks';
-import { readAdminHint, readOfficerHint, subscribeSignedInHint } from '../lib/signedInHint';
+import { readAdminHint, readClimbsHint, readOfficerHint, subscribeSignedInHint } from '../lib/signedInHint';
 import SignOutButton from './SignOutButton';
 
 // "My account" in the header: every account page in one place, then Sign out.
 export default function AccountMenu({ pathname }: { pathname: string }) {
   const admin = useSyncExternalStore(subscribeSignedInHint, readAdminHint, () => false);
+  const climbs = useSyncExternalStore(subscribeSignedInHint, readClimbsHint, () => false);
   const officer = useSyncExternalStore(subscribeSignedInHint, readOfficerHint, () => false);
   const [open, setOpen] = useState(false);
   const [route, setRoute] = useState(pathname);
@@ -31,7 +32,7 @@ export default function AccountMenu({ pathname }: { pathname: string }) {
       </button>
       {open && (
         <ul id="account-menu" className="account-menu-list" aria-label="My account pages">
-          {accountLinks({ admin, officer }).map((l) => <li key={l.to}><Link to={l.to} aria-current={pathname === l.to ? 'page' : undefined}>{l.label}</Link></li>)}
+          {accountLinks({ admin, officer, climbs }).map((l) => <li key={l.to}><Link to={l.to} aria-current={pathname === l.to ? 'page' : undefined}>{l.label}</Link></li>)}
           <li className="is-split"><SignOutButton /></li>
         </ul>
       )}

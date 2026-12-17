@@ -1,11 +1,15 @@
 import PersonFace from './PersonFace';
+import Avatar from './Avatar';
 import { Link } from 'react-router-dom';
 import { Suspense, lazy, useState } from 'react';
 import ActivityCalendar from './ActivityCalendar';
 import GlossaryText from './GlossaryText';
+
 import type { ContentBlock } from '../data/subpages';
 import type { CalendarEvent } from '../lib/monthGrid';
 import { useCalendarEvents } from '../services/useSiteData';
+
+const ProfileButton = lazy(() => import('./members/ProfileButton'));
 
 const RichDoc = lazy(() => import('./RichDoc')); // only pages with officer rich text load it
 
@@ -96,6 +100,12 @@ function Block({ block }: { block: ContentBlock }) {
               {item.tag && <span className="program-tag">{item.tag}</span>}
               <h3>{item.title}</h3>
               {item.meta && <span className="card-meta">{item.meta}</span>}
+              {item.person && (
+                <span className="card-meta card-person">
+                  <Avatar uid={item.person.uid ?? ''} name={item.person.name} photo={Boolean(item.person.uid)} />
+                  <span>{item.person.role}: <Suspense fallback={<strong>{item.person.name}</strong>}><ProfileButton uid={item.person.uid ?? ''} name={item.person.name} here={{ role: item.person.role, title: item.title }} /></Suspense></span>
+                </span>
+              )}
               <p><GlossaryText text={item.description} /></p>
               {item.href && (
                 <a className="card-link" href={item.href} target="_blank" rel="noopener noreferrer" aria-label={`${item.linkLabel ?? 'Open'}: ${item.title} (opens in new tab)`}>
@@ -138,7 +148,7 @@ function Block({ block }: { block: ContentBlock }) {
             <div className="officer" key={p.role + p.name}>
               <PersonFace photo={p.photo} uid={p.uid} name={p.name} />
               <span>{p.role}</span>
-              <strong>{p.name}</strong>
+              <Suspense fallback={<strong>{p.name}</strong>}><ProfileButton uid={p.uid ?? ''} name={p.name} here={{ role: p.role, title: block.eyebrow }} /></Suspense>
               {p.batch && <small>Batch {p.batch}</small>}
               {p.note && <small><GlossaryText text={p.note} /></small>}
             </div>

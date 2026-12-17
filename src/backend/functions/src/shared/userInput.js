@@ -4,7 +4,8 @@ import { HttpsError } from "firebase-functions/v2/https";
 export function validateNewUser(data) {
   const { email, displayName, role = "member" } = data;
   if (!email || !displayName) throw new HttpsError("invalid-argument", "email and displayName are required.");
-  if (!["member", "admin"].includes(role)) throw new HttpsError("invalid-argument", 'role must be "member" or "admin".');
+  // Admin comes only with a committee (ADR 0021), so new accounts start as member or contributor.
+  if (!["member", "contributor"].includes(role)) throw new HttpsError("invalid-argument", 'role must be "member" or "contributor".');
   return { email, displayName, role };
 }
 

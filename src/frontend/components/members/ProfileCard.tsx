@@ -45,7 +45,7 @@ function lists(r: FullRow, climbLink: (id: string) => string): [List[], List[]] 
   const joined: Entry[] = r.joined.map((c, i) => ({ key: c.id + i, mark: '▲', title: c.climbId ? <Link to={climbLink(c.climbId)}>{c.title}</Link> : c.title, when: dated(c) }));
   return [
     [{ id: 'roles', title: 'Experience', entries: roles, show: 3 }, { id: 'led', title: 'Climbs led', lead: [kindSummary(r.officerOn), roleSummary(r.officerOn)].filter(Boolean).join(' · '), entries: led, show: 3 }],
-    [{ id: 'joined', title: 'Climbs joined', lead: kindSummary(r.joined), entries: joined, show: 3 }, { id: 'trained', title: 'Training', entries: events(r.trained, '✓'), show: 2 }, { id: 'talks', title: 'Talks', entries: events(r.speaker, '★'), show: 2 }],
+    [{ id: 'joined', title: 'Climbs joined', lead: kindSummary(r.joined), entries: joined, show: 3 }, ...(r.remaining.length ? [{ id: 'remaining', title: 'Trainings left', lead: 'Required BMCM sessions not attended yet', entries: events(r.remaining, '○'), show: 3 }] : []), { id: 'trained', title: 'Training', entries: events(r.trained, '✓'), show: 2 }, { id: 'talks', title: 'Talks', entries: events(r.speaker, '★'), show: 2 }],
   ];
 }
 

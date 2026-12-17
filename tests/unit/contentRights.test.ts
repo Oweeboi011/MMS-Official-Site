@@ -1,4 +1,5 @@
-import { cleanGroups, groupLabel, rightsFor, rightsLabel } from '../../src/frontend/data/contentRights';
+import { canManageClimb, cleanGroups, groupLabel, rightsFor, rightsLabel, runsClimbs } from '../../src/frontend/data/contentRights';
+import { accountLinks } from '../../src/frontend/data/accountLinks';
 
 const person = (role: string, ...groups: string[]) => ({ role, groups });
 
@@ -34,5 +35,19 @@ describe('groups', () => {
     expect(cleanGroups(['tcom', 'x', 'bot', 'bot'])).toEqual(['bot', 'tcom']);
     expect(cleanGroups(undefined)).toEqual([]);
     expect(groupLabel('execom')).toBe('ExeCom');
+  });
+});
+
+describe('contributors (ADR 0021)', () => {
+  it('run every climb but get no other rights', () => {
+    expect([runsClimbs(person('contributor')), runsClimbs(person('admin')), runsClimbs(person('member', 'tcom'))]).toEqual([true, true, false]);
+    expect([canManageClimb(person('contributor'), false), canManageClimb(person('member', 'tcom'), false), canManageClimb(person('member', 'tcom'), true)]).toEqual([true, false, true]);
+    expect(rightsFor(person('contributor'), 'calendar')).toEqual({ submit: false, publish: false });
+  });
+
+  it('see Climbs admin in the account menu, admins see Admin', () => {
+    const labels = (who: Parameters<typeof accountLinks>[0]) => accountLinks(who).map((l) => l.label);
+    expect(labels({ admin: false, officer: false, climbs: true })).toContain('Climbs admin');
+    expect(labels({ admin: true, officer: false, climbs: true })).not.toContain('Climbs admin');
   });
 });

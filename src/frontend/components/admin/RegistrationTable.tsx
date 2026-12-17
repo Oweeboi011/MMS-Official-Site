@@ -48,10 +48,10 @@ export default function RegistrationTable({ regs, admin, run, busy, showClimb, f
   );
 }
 
-// UI guard only: the rules let admins (and nobody else) read every registration.
-export function AdminGate({ children }: { children: (admin: Account) => ReactNode }) {
+// UI guard only; the rules decide. allow: who besides admins (e.g. contributors on climb pages).
+export function AdminGate({ children, allow = (a) => a.role === 'admin' }: { children: (admin: Account) => ReactNode; allow?: (account: Account) => boolean }) {
   const state = useAccount();
-  if (state.status === 'signedIn' && state.account.role === 'admin') return children(state.account);
+  if (state.status === 'signedIn' && allow(state.account)) return children(state.account);
   if (state.status === 'loading') return <p role="status">Checking your sign-in…</p>;
   return <p>Admins only. <Link to="/admin">Sign in on the admin page</Link>.</p>;
 }

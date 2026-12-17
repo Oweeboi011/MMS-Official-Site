@@ -3,7 +3,7 @@ import { lazy, Suspense, useState, useSyncExternalStore } from 'react';
 import { Link } from 'react-router-dom';
 import { dueLabel, type ClimbDetail } from '../data/climbDetail';
 import type { MyClimb } from '../data/myClimbs';
-import { readAdminHint, readOfficerHint, readSignedInHint, subscribeSignedInHint } from '../lib/signedInHint';
+import { readClimbsHint, readOfficerHint, readSignedInHint, subscribeSignedInHint } from '../lib/signedInHint';
 import AddToCalendar from './AddToCalendar';
 import { climbEntry } from '../data/calendar';
 import ClimbOfficers from './ClimbOfficers';
@@ -65,9 +65,9 @@ function JoinButton({ climb, id }: { climb: ClimbDetail; id: string }) {
   return <><Link className="btn btn-primary" to={CLIMB_FIRST}>How to join this climb <span aria-hidden="true">→</span></Link><AccountNudge back={`/climbs/${id}`} /></>;
 }
 
-// Admins, and officers on a Training record (TCom; session hint, the pages and rules check the real role).
+// Admins and contributors, and officers on a Training record (TCom; session hint, the pages and rules check the real role).
 function AdminLinks({ id, title, training }: { id: string; title: string; training: boolean }) {
-  const admin = useSyncExternalStore(subscribeSignedInHint, readAdminHint, () => false);
+  const admin = useSyncExternalStore(subscribeSignedInHint, readClimbsHint, () => false);
   const officer = useSyncExternalStore(subscribeSignedInHint, readOfficerHint, () => false);
   const [editing, setEditing] = useState(false);
   if (!admin && !(training && officer)) return null;

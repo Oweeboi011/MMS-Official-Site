@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
-import { clubRoles, officerClimbs } from '../../src/frontend/data/officerProfile';
+import { officerClimbs } from '../../src/frontend/data/officerProfile';
 
-const climb = (id: string, title: string, startDate: string, officers: { role: string; name: string }[], status = 'open') =>
+const climb = (id: string, title: string, startDate: string, officers: { role: string; name: string; uid?: string }[], status = 'open') =>
   ({ id, title, status, startDate, officers });
 
 describe('officerClimbs', () => {
@@ -16,11 +16,9 @@ describe('officerClimbs', () => {
     const got = officerClimbs('Ana Cruz', docs, 'a', new Date('2026-12-01'));
     expect(got.map((c) => [c.id, c.role])).toEqual([['b', 'Sweeper']]);
   });
-});
 
-describe('clubRoles', () => {
-  it('lists posts with term and current mark', () => {
-    expect(clubRoles('Ana Cruz', [{ name: 'Ana Cruz', role: 'Treasurer', term: '2026', current: true }, { name: 'Ben', role: 'President' }]))
-      .toEqual(['Treasurer (2026) · current']);
+  it('matches by linked account first, so a different spelling still counts', () => {
+    const linked = [climb('e', 'Batulao', '2026-08-01T00:00:00Z', [{ role: 'Lead', name: 'Admer Rey Dablio', uid: 'u1' }]), climb('f', 'Gulugod', '2026-09-01T00:00:00Z', [{ role: 'Lead', name: 'Admer Dablio', uid: 'u2' }])];
+    expect(officerClimbs('Admer Dablio', linked, '', new Date('2026-12-01'), 'u1').map((c) => c.id)).toEqual(['e']);
   });
 });

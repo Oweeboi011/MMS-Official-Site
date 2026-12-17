@@ -1,3 +1,4 @@
+import { runsClimbs } from '../data/contentRights';
 import { useEffect, useState } from 'react';
 import type { RecordRow } from '../data/records';
 import { loadContacts } from '../services/climbContacts';
@@ -7,7 +8,7 @@ import { useAccount } from '../services/useAccount';
 export default function ClimbContacts({ id }: { id: string }) {
   const state = useAccount();
   const account = state.status === 'signedIn' ? state.account : null;
-  const admin = account?.role === 'admin';
+  const admin = Boolean(account && runsClimbs(account));
   const allowed = admin || account?.membership?.accountType === 'member';
   const [rows, setRows] = useState<RecordRow[] | null>(null);
   useEffect(() => {

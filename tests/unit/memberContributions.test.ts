@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { contributions, defaultPosts } from '../../src/frontend/data/memberContributions';
+import { batchOf, committeeHeads, contributions, defaultPosts, groupRoles, isFounder, postsOf } from '../../src/frontend/data/memberContributions';
 import { eventId } from '../../src/frontend/data/eventRsvp';
 import { buildDirectory } from '../../src/frontend/data/memberDirectory';
 import { leaderboards } from '../../src/frontend/data/memberLeaderboard';
@@ -60,5 +60,38 @@ describe('default Leadership posts', () => {
       { name: 'Faye Roderos', role: 'Chairman', body: 'tcomm', term: '', current: true },
       { name: 'Mericris Galvan', role: 'Financial Auditor', body: 'appointed', term: '2026', current: true },
     ]);
+  });
+});
+
+describe('public profile helpers', () => {
+  it('finds posts and batch by account or name, committees headed, and founders', () => {
+    const posts = [{ name: 'Ana Cruz', role: 'Chairman', body: 'tcomm', term: '2026', current: true, batch: 'BMC 2015' }, { name: 'Ana Cruz', role: 'President', body: 'execom', term: '2019–2021', current: false, uid: 'other' }];
+    expect(postsOf(posts, 'a1', 'ana cruz')).toEqual([{ org: 'TCom', title: 'Training Committee Chairman (TCC)', term: '2026', current: true }]); // a linked row is someone else's
+    expect(batchOf(posts, 'a1', 'Ana Cruz')).toBe('BMC 2015');
+    expect(committeeHeads([{ title: 'Search and Rescue', description: 'Responds to emergencies.', headTitle: 'Head', headName: 'Ana Cruz' }, { title: 'Photo', headName: 'Ben' }], '', 'Ana Cruz'))
+      .toEqual([{ role: { org: 'Search and Rescue', title: 'Head', term: '', current: true }, about: 'Responds to emergencies.' }]);
+    expect([isFounder('long henson'), isFounder('Ana Cruz')]).toEqual([true, false]);
+  });
+});
+
+describe('groupRoles', () => {
+  it('adds account committees that no current post already names', () => {
+    expect(groupRoles(['tcom', 'bot', 'x'], [{ org: 'TCom', title: 'Training Committee Chairman (TCC)', term: '2026', current: true }]))
+      .toEqual([{ org: 'BOT', title: 'Member', term: '', current: true }]);
+  });
+});
+
+describe('trainings left', () => {
+  it('lists a trainee’s required BMCM sessions of their batch year not attended, missed or coming up', () => {
+    const req = (start: string, title: string): CalendarEvent => ({ start, title, kind: 'Training', course: 'bmcm', required: true });
+    const held = req('2026-03-01', 'Orientation');
+    const done = req('2026-04-01', 'Knots');
+    const next = req('2026-12-30', 'Induction climb prep');
+    const optional: CalendarEvent = { start: '2026-05-01', title: 'Optional', kind: 'Training', course: 'bmcm' };
+    const trainee = { ...user('t', 'Tina'), membership: { accountType: 'member' as const, stage: 'trainee' as const, memberSince: 2026, memberNo: '' } };
+    const full = { ...user('f', 'Fe'), membership: { accountType: 'member' as const, stage: 'full' as const, memberSince: 2026, memberNo: '' } };
+    const got = contributions([trainee, full], { events: [held, done, next, optional, req('2025-03-01', 'Last year')], participants: [{ eventId: eventId(done), uid: 't', attended: true }], experience: new Map(), posts: [] }, new Date('2026-12-17T00:00:00Z'));
+    expect(got.get('t')?.remaining.map((e) => [e.title, e.note])).toEqual([['Orientation', 'Missed'], ['Induction climb prep', 'Coming up']]);
+    expect(got.get('f')?.remaining).toEqual([]);
   });
 });

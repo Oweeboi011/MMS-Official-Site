@@ -11,7 +11,7 @@ import { duplicateReasons } from '../data/duplicateAccounts';
 import Avatar from '../components/Avatar';
 import { batchLabel, NO_MEMBERSHIP, stageLabel } from '../data/membership';
 import type { Account } from '../services/auth';
-import { listUsers, setGroups, setRole } from '../services/users';
+import { listUsers, setGroups, setRole, type SiteRole } from '../services/users';
 
 function Users({ admin }: { admin: Account }) {
   const { rows, message, busy, run } = useAdminList(listUsers);
@@ -24,12 +24,12 @@ function Users({ admin }: { admin: Account }) {
   const open: UserRow | undefined = rows.find((u) => u.uid === openUid);
   return (
     <>
-      <AdminStats items={[['Accounts', String(rows.length)], ['Admins', String(rows.filter((u) => u.role === 'admin').length)], ['Standard', String(rows.filter((u) => u.role !== 'admin').length)], ['Possible duplicates', String(dupes.size)]]} />
+      <AdminStats items={[['Accounts', String(rows.length)], ['Admins', String(rows.filter((u) => u.role === 'admin').length)], ['Contributors', String(rows.filter((u) => u.role === 'contributor').length)], ['Standard', String(rows.filter((u) => u.role !== 'admin' && u.role !== 'contributor').length)], ['Possible duplicates', String(dupes.size)]]} />
       {dupes.size > 0 && <p className="dupe-note" role="status">{dupes.size} accounts look like duplicates (same email or same full name). Check them under Show → Possible duplicates before editing roles or membership.</p>}
       <div className="admin-filterbar">
         <div className="editor-field filter-wide"><label htmlFor="user-search">Search email or name</label><input id="user-search" type="search" value={q} onChange={(e) => setQ(e.target.value)} /></div>
         <div className="editor-field"><label htmlFor="user-role">Show</label>
-          <select id="user-role" value={role} onChange={(e) => setRoleFilter(e.target.value)}><option value="">All roles</option><option value="admin">Admins</option><option value="member">Standard</option><option value="dupes">Possible duplicates</option></select>
+          <select id="user-role" value={role} onChange={(e) => setRoleFilter(e.target.value)}><option value="">All roles</option><option value="admin">Admins</option><option value="contributor">Contributors</option><option value="member">Standard</option><option value="dupes">Possible duplicates</option></select>
         </div>
       </div>
       <AddAccount run={run} busy={busy} />
@@ -45,9 +45,11 @@ function Users({ admin }: { admin: Account }) {
                   <label className="sr-only" htmlFor={`role-${u.uid}`}>Role for {u.email}</label>
                   {/* Your own role is locked here so an admin can't lock themselves out. */}
                   <select id={`role-${u.uid}`} value={u.role} disabled={busy || u.uid === admin.uid}
-                    onChange={(e) => void run(() => setRole(u.uid, e.target.value as 'member' | 'admin', u.email))}>
+                    onChange={(e) => void run(() => setRole(u.uid, e.target.value as SiteRole, u.email))}>
                     <option value="member">member (any account)</option>
-                    <option value="admin">admin</option>
+                    <option value="contributor">contributor (runs climbs)</option>
+                    {/* Admin comes with BOT, ExeCom or TCom (ADR 0021): ticking a committee sets it. */}
+                    <option value="admin" disabled={!u.groups.length}>admin (committee members)</option>
                   </select>
                 </td>
                 <td><GroupBoxes user={u} busy={busy} onChange={(groups) => void run(() => setGroups(u.uid, groups, u.email, u.name))} /></td>
