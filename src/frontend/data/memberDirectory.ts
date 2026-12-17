@@ -5,12 +5,12 @@ import { GROUPS } from './contentRights';
 import type { Contributions, RoleItem } from './memberContributions';
 import { batchLabel, NO_MEMBERSHIP, stageLabel } from './membership';
 import { roleLabel } from './memberRecord';
-import type { MyClimb } from './myClimbs';
+import { toMyClimb, type MyClimb } from './myClimbs';
 import type { UserRow } from './users';
 
 interface OfficerClimb { climbId: string; title: string; date: string; role: string }
 // One climb as the directory needs it: its date (label override, else start to end) and linked officers.
-export interface DirectoryClimb { id: string; title: string; dateLabel: string; start?: Date; end?: Date; officers: { uid: string; role: string }[] }
+export interface DirectoryClimb { id: string; title: string; dateLabel: string; start?: Date; end?: Date; officers: { uid: string; role: string }[]; cancelled?: boolean }
 interface DirectoryRow {
   uid: string; name: string; email: string; role: string; committee: string; stage: string; batch: string; member: boolean; since: number; // account created
   joined: MyClimb[]; officerOn: OfficerClimb[];
@@ -43,6 +43,14 @@ export function buildDirectory(users: UserRow[], regs: { userId: string; climb: 
       if (o.uid) ledBy.set(o.uid, [...(ledBy.get(o.uid) ?? []), { climbId: c.id, title: c.title, date: dateOf(c), role: o.role }]);
     }
   }
+  // Officers rarely register for the climb they lead: a led climb that took place counts as joined too.
+  const withLed = (uid: string) => {
+    const regsHere = regsOf.get(uid) ?? [];
+    const onIt = new Set(regsHere.map((r) => r.climbId));
+    const led = (ledBy.get(uid) ?? []).filter((o) => !onIt.has(o.climbId) && over(o.climbId) && !byId.get(o.climbId)?.cancelled && onIt.add(o.climbId))
+      .map((o) => ({ ...toMyClimb(`led-${o.climbId}`, { climbId: o.climbId, climbTitle: o.title, status: 'confirmed' }), date: o.date }));
+    return [...regsHere, ...led];
+  };
   // Newest climb first (owner ask 2026-12-17); climbs with no date go last.
   const startOf = (id: string) => byId.get(id)?.start?.getTime() ?? 0;
   const newest = <T extends { climbId: string }>(list: T[] = []) => [...list].sort((a, b) => startOf(b.climbId) - startOf(a.climbId));
@@ -52,7 +60,7 @@ export function buildDirectory(users: UserRow[], regs: { userId: string; climb: 
       uid: u.uid, name: u.name || u.email || u.uid, email: u.email, role: roleLabel(u.role, []), since: u.createdAt,
       committee: GROUPS.filter(([k]) => u.groups.includes(k)).map(([, n]) => n).join(', ') || '—',
       stage: stageLabel(m), batch: batchLabel(m), member: m.accountType === 'member',
-      joined: newest(regsOf.get(u.uid)), officerOn: newest(ledBy.get(u.uid)), ...(more.get(u.uid) ?? NONE),
+      joined: newest(withLed(u.uid)), officerOn: newest(ledBy.get(u.uid)), ...(more.get(u.uid) ?? NONE),
     };
   }).sort((a, b) => a.name.localeCompare(b.name));
 }

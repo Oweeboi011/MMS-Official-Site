@@ -44,6 +44,13 @@ describe('profile history order', () => {
       new Date('2026-12-01'),
     );
     expect(ana.officerOn.map((c) => c.climbId)).toEqual(['new', 'old', 'none']);
-    expect(ana.joined.map((c) => c.climbId)).toEqual(['new', 'old']);
+    expect(ana.joined.map((c) => c.climbId)).toEqual(['new', 'old', 'none']); // led 'none' (undated, old data) counts once
+  });
+  it('counts climbs someone led as joined, once, but not future or cancelled ones', () => {
+    const climb = (id: string, start: string, cancelled = false) => ({ id, title: id, dateLabel: '', start: new Date(start), officers: [{ uid: 'mj', role: 'Team Leader' }], cancelled });
+    const [mj] = buildDirectory([user('mj')], [reg('mj', 'irid', 'confirmed')],
+      [climb('irid', '2026-03-01'), climb('kap', '2026-05-01'), climb('off', '2026-06-01', true), climb('later', '2027-01-01')], undefined, new Date('2026-12-01'));
+    expect(mj.joined.map((c) => c.climbId)).toEqual(['kap', 'irid']);
+    expect(mj.officerOn).toHaveLength(4);
   });
 });
