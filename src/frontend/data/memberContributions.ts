@@ -7,6 +7,8 @@ import { eventPath } from './eventPaths';
 import { LEVELS } from './memberDetails';
 import { rowsFromForm } from './records';
 import { subpageContent } from './subpages';
+import type { Membership } from './membership';
+import { yearSessions } from './traineeTracker';
 
 export interface EventItem { id: string; title: string; date: string; to: string; note?: string }
 export interface Post { name: string; role: string; body: string; term: string; current: boolean; uid?: string; batch?: string }
@@ -18,7 +20,7 @@ export interface ContributionSources {
 }
 // One post, split for the profile: "President" at "ExeCom", 2025–2027, current.
 export interface RoleItem { org: string; title: string; term: string; current: boolean }
-export interface Contributions { posts: string[]; roles: RoleItem[]; experience: string; trained: EventItem[]; speaker: EventItem[] }
+export interface Contributions { posts: string[]; roles: RoleItem[]; experience: string; trained: EventItem[]; speaker: EventItem[]; remaining: EventItem[] }
 
 const BODY: Record<string, string> = { execom: 'ExeCom', tcomm: 'TCom', bot: 'BOT', appointed: 'MMS' }; // appointed: auditor, tribe reps
 const LEVEL = new Map<string, string>(LEVELS);
@@ -85,7 +87,16 @@ function ownerByName(users: { uid: string; name: string }[], name: string): stri
   return loose.length === 1 ? loose[0].uid : '';
 }
 
-export function contributions(users: { uid: string; name: string }[], s: ContributionSources): Map<string, Contributions> {
+// Trainees: the required BMCM sessions of their batch year (this year if unset) not yet attended, soonest first.
+function remainingFor(m: Membership | undefined, events: CalendarEvent[], attended: EventItem[], now: Date): EventItem[] {
+  if (m?.stage !== 'trainee') return [];
+  const done = new Set(attended.map((e) => e.id));
+  const today = now.toISOString().slice(0, 10);
+  return yearSessions(events, String(m.memberSince ?? now.getFullYear())).filter((e) => e.required && !done.has(eventId(e)))
+    .map((e) => item(e, (e.end || e.start) < today ? 'Missed' : 'Coming up'));
+}
+
+export function contributions(users: { uid: string; name: string; membership?: Membership }[], s: ContributionSources, now = new Date()): Map<string, Contributions> {
   const { trained, speaker } = byEvent(s);
   const linked = new Map<string, string[]>();
   const roles = new Map<string, RoleItem[]>();
@@ -98,6 +109,7 @@ export function contributions(users: { uid: string; name: string }[], s: Contrib
   return new Map(users.map((u) => [u.uid, {
     posts: linked.get(u.uid) ?? [], roles: roles.get(u.uid) ?? [], experience: LEVEL.get(s.experience.get(u.uid) ?? '') ?? '—',
     trained: trained.get(u.uid) ?? [], speaker: speaker.get(u.uid) ?? [],
+    remaining: remainingFor(u.membership, s.events, trained.get(u.uid) ?? [], now),
   }]));
 }
 

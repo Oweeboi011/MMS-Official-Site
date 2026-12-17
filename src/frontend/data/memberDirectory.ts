@@ -19,7 +19,7 @@ interface DirectoryRow {
 }
 export type FullRow = DirectoryRow & Contributions;
 export const profilePath = (uid: string) => `/admin/members/${encodeURIComponent(uid)}`;
-const NONE: Contributions = { posts: [], roles: [], experience: '—', trained: [], speaker: [] };
+const NONE: Contributions = { posts: [], roles: [], experience: '—', trained: [], speaker: [], remaining: [] };
 
 const dayFmt = new Intl.DateTimeFormat('en-US', { month: 'short', day: 'numeric', year: 'numeric', timeZone: 'Asia/Manila' });
 function dateOf(c: DirectoryClimb) {
