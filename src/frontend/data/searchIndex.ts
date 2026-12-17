@@ -1,6 +1,7 @@
 // Search index built from site data: subpages (+ blocks, program pages, page-body content), sections, surveys.
 import type { SearchDoc } from '../lib/search';
-import { announcements, faqs, gallery, guestSteps, joinSteps, journey, officers, openClimbs, surveys, videos } from './content';
+import { announcements, faqs, gallery, guestSteps, joinSteps, journey, openClimbs, surveys, videos } from './content';
+import { officers } from './officers';
 import { glossary } from './glossary';
 import type { ProgramPageData } from './pages';
 import { programPages } from './programPages';
