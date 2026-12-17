@@ -80,3 +80,18 @@ describe('groupRoles', () => {
       .toEqual([{ org: 'BOT', title: 'Member', term: '', current: true }]);
   });
 });
+
+describe('trainings left', () => {
+  it('lists a trainee’s required BMCM sessions of their batch year not attended, missed or coming up', () => {
+    const req = (start: string, title: string): CalendarEvent => ({ start, title, kind: 'Training', course: 'bmcm', required: true });
+    const held = req('2026-03-01', 'Orientation');
+    const done = req('2026-04-01', 'Knots');
+    const next = req('2026-12-30', 'Induction climb prep');
+    const optional: CalendarEvent = { start: '2026-05-01', title: 'Optional', kind: 'Training', course: 'bmcm' };
+    const trainee = { ...user('t', 'Tina'), membership: { accountType: 'member' as const, stage: 'trainee' as const, memberSince: 2026, memberNo: '' } };
+    const full = { ...user('f', 'Fe'), membership: { accountType: 'member' as const, stage: 'full' as const, memberSince: 2026, memberNo: '' } };
+    const got = contributions([trainee, full], { events: [held, done, next, optional, req('2025-03-01', 'Last year')], participants: [{ eventId: eventId(done), uid: 't', attended: true }], experience: new Map(), posts: [] }, new Date('2026-12-17T00:00:00Z'));
+    expect(got.get('t')?.remaining.map((e) => [e.title, e.note])).toEqual([['Orientation', 'Missed'], ['Induction climb prep', 'Coming up']]);
+    expect(got.get('f')?.remaining).toEqual([]);
+  });
+});
