@@ -8,12 +8,14 @@ import { roleLabel } from './memberRecord';
 import { toMyClimb, type MyClimb } from './myClimbs';
 import type { UserRow } from './users';
 
-interface OfficerClimb { climbId: string; title: string; date: string; role: string }
+interface OfficerClimb { climbId: string; title: string; date: string; role: string; kind: string }
+// A climb someone was on, with its type (Minor, Major, Special, Training; '' when not set).
+export type JoinedClimb = MyClimb & { kind: string };
 // One climb as the directory needs it: its date (label override, else start to end) and linked officers.
-export interface DirectoryClimb { id: string; title: string; dateLabel: string; start?: Date; end?: Date; officers: { uid: string; role: string }[]; cancelled?: boolean }
+export interface DirectoryClimb { id: string; title: string; dateLabel: string; start?: Date; end?: Date; officers: { uid: string; role: string }[]; cancelled?: boolean; kind?: string }
 interface DirectoryRow {
   uid: string; name: string; email: string; role: string; committee: string; stage: string; batch: string; member: boolean; since: number; // account created
-  joined: MyClimb[]; officerOn: OfficerClimb[];
+  joined: JoinedClimb[]; officerOn: OfficerClimb[];
 }
 export type FullRow = DirectoryRow & Contributions;
 export const profilePath = (uid: string) => `/admin/members/${encodeURIComponent(uid)}`;
@@ -33,6 +35,7 @@ export function buildDirectory(users: UserRow[], regs: { userId: string; climb: 
     const last = c?.end ?? c?.start;
     return !last || last < now;
   };
+  const kindOf = (id: string) => { const k = byId.get(id)?.kind?.toLowerCase() ?? ''; return k ? k[0].toUpperCase() + k.slice(1) : ''; };
   const regsOf = new Map<string, MyClimb[]>();
   for (const r of regs) {
     if (r.climb.status === 'confirmed' && !r.climb.noShow && over(r.climb.climbId)) regsOf.set(r.userId, [...(regsOf.get(r.userId) ?? []), r.climb]);
@@ -40,7 +43,7 @@ export function buildDirectory(users: UserRow[], regs: { userId: string; climb: 
   const ledBy = new Map<string, OfficerClimb[]>();
   for (const c of climbs) {
     for (const o of c.officers) {
-      if (o.uid) ledBy.set(o.uid, [...(ledBy.get(o.uid) ?? []), { climbId: c.id, title: c.title, date: dateOf(c), role: o.role }]);
+      if (o.uid) ledBy.set(o.uid, [...(ledBy.get(o.uid) ?? []), { climbId: c.id, title: c.title, date: dateOf(c), role: o.role, kind: kindOf(c.id) }]);
     }
   }
   // Officers rarely register for the climb they lead: a led climb that took place counts as joined too.
@@ -49,7 +52,7 @@ export function buildDirectory(users: UserRow[], regs: { userId: string; climb: 
     const onIt = new Set(regsHere.map((r) => r.climbId));
     const led = (ledBy.get(uid) ?? []).filter((o) => !onIt.has(o.climbId) && over(o.climbId) && !byId.get(o.climbId)?.cancelled && onIt.add(o.climbId))
       .map((o) => ({ ...toMyClimb(`led-${o.climbId}`, { climbId: o.climbId, climbTitle: o.title, status: 'confirmed' }), date: o.date }));
-    return [...regsHere, ...led];
+    return [...regsHere, ...led].map((c): JoinedClimb => ({ ...c, kind: kindOf(c.climbId) }));
   };
   // Newest climb first (owner ask 2026-12-17); climbs with no date go last.
   const startOf = (id: string) => byId.get(id)?.start?.getTime() ?? 0;
@@ -86,9 +89,13 @@ export const directoryCsv = (rows: FullRow[]) => csvRows([
 ]);
 
 // "Lead ×3 · Sweep ×1": what someone has done on climbs, most often first.
-export function roleSummary(led: { role: string }[]): string {
+export const roleSummary = (led: { role: string }[]) => tally(led.map((c) => c.role));
+export const kindSummary = (list: { kind: string }[]) => tally(list.map((c) => c.kind));
+
+// "Lead ×2 · Sweep ×1": most often first, blanks left out.
+function tally(values: string[]): string {
   const counts = new Map<string, number>();
-  for (const { role } of led) if (role) counts.set(role, (counts.get(role) ?? 0) + 1);
+  for (const v of values) if (v) counts.set(v, (counts.get(v) ?? 0) + 1);
   return [...counts].sort((a, b) => b[1] - a[1] || a[0].localeCompare(b[0])).map(([r, n]) => `${r} ×${n}`).join(' · ');
 }
 

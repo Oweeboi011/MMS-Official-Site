@@ -117,7 +117,7 @@ export async function memberActivity(): Promise<{ regs: { userId: string; climb:
       const o = entry(raw);
       return { uid: text(o.uid) || text(o.userId), role: text(o.role) || 'Officer' };
     });
-    return { id: d.id, title: text(v.title) || 'Untitled climb', dateLabel: text(v.dateLabel), start: asDate(v.startDate), end: asDate(v.endDate), officers, cancelled: v.status === 'cancelled' };
+    return { id: d.id, title: text(v.title) || 'Untitled climb', dateLabel: text(v.dateLabel), start: asDate(v.startDate), end: asDate(v.endDate), officers, cancelled: v.status === 'cancelled', kind: text(v.type) };
   });
   return { regs, climbs, capped: regSnap.size >= REG_CAP || climbSnap.size >= CLIMB_CAP };
 }

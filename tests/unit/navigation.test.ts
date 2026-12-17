@@ -1,5 +1,5 @@
 import { climbTrail, isToolPath, pageTrail, trailFor } from '../../src/frontend/data/breadcrumbs';
-import { committeeRoles, roleBadge, roleSummary } from '../../src/frontend/data/memberDirectory';
+import { committeeRoles, kindSummary, roleBadge, roleSummary } from '../../src/frontend/data/memberDirectory';
 import { visibleTabs, workspaceAt, workspaceTrail } from '../../src/frontend/data/workspace';
 
 const labels = (t: { label: string }[] | null) => t?.map((c) => c.label);
@@ -48,6 +48,7 @@ describe('workspace tabs', () => {
 describe('member profile helpers', () => {
   it('sums climb roles, most often first', () => {
     expect(roleSummary([{ role: 'Sweep' }, { role: 'Lead' }, { role: 'Lead' }, { role: '' }])).toBe('Lead ×2 · Sweep ×1');
+    expect(kindSummary([{ kind: 'Minor' }, { kind: 'Major' }, { kind: 'Major' }, { kind: '' }])).toBe('Major ×2 · Minor ×1');
   });
   const role = (org: string, title: string, term: string, current: boolean) => ({ org, title, term, current });
   it('lists posts current first, newest term first, and adds committees no post names', () => {

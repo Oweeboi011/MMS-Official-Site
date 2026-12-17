@@ -1,7 +1,7 @@
 import { useState, type ReactNode } from 'react';
 import { Link } from 'react-router-dom';
 import BadgedAvatar from './BadgedAvatar';
-import { committeeRoles, roleBadge, roleSummary, type FullRow } from '../../data/memberDirectory';
+import { committeeRoles, kindSummary, roleBadge, roleSummary, type FullRow } from '../../data/memberDirectory';
 import type { EventItem } from '../../data/memberContributions';
 import { joinedLabel } from '../../data/users';
 
@@ -31,6 +31,7 @@ function Section({ list, onAll }: { list: List; onAll: () => void }) {
 }
 
 const known = (v: string) => Boolean(v) && v !== '—';
+const dated = (c: { kind: string; date: string }) => [c.kind, c.date].filter(Boolean).join(' · ');
 const initialsOf = (s: string) => s.replace(/[^A-Za-z ]/g, '').split(' ').filter(Boolean).slice(0, 2).map((w) => w[0]).join('').toUpperCase() || '•';
 const events = (items: EventItem[], kind: string): Entry[] =>
   items.map((e, i) => ({ key: e.id + i, mark: kind, title: <Link to={e.to}>{e.title}</Link>, detail: e.note, when: e.date }));
@@ -40,11 +41,11 @@ function lists(r: FullRow, climbLink: (id: string) => string): [List[], List[]] 
     key: `${x.org}${x.title}${x.term}${i}`, mark: initialsOf(x.org), title: x.title, detail: x.org,
     when: [x.term, x.current ? 'Current' : ''].filter(Boolean).join(' · '),
   }));
-  const led: Entry[] = r.officerOn.map((c, i) => ({ key: c.climbId + i, mark: '▲', title: c.role || 'Officer', detail: <Link to={climbLink(c.climbId)}>{c.title}</Link>, when: c.date }));
-  const joined: Entry[] = r.joined.map((c, i) => ({ key: c.id + i, mark: '▲', title: c.climbId ? <Link to={climbLink(c.climbId)}>{c.title}</Link> : c.title, when: c.date }));
+  const led: Entry[] = r.officerOn.map((c, i) => ({ key: c.climbId + i, mark: '▲', title: c.role || 'Officer', detail: <Link to={climbLink(c.climbId)}>{c.title}</Link>, when: dated(c) }));
+  const joined: Entry[] = r.joined.map((c, i) => ({ key: c.id + i, mark: '▲', title: c.climbId ? <Link to={climbLink(c.climbId)}>{c.title}</Link> : c.title, when: dated(c) }));
   return [
-    [{ id: 'roles', title: 'Experience', entries: roles, show: 3 }, { id: 'led', title: 'Climbs led', lead: roleSummary(r.officerOn), entries: led, show: 3 }],
-    [{ id: 'joined', title: 'Climbs joined', entries: joined, show: 3 }, { id: 'trained', title: 'Training', entries: events(r.trained, '✓'), show: 2 }, { id: 'talks', title: 'Talks', entries: events(r.speaker, '★'), show: 2 }],
+    [{ id: 'roles', title: 'Experience', entries: roles, show: 3 }, { id: 'led', title: 'Climbs led', lead: [kindSummary(r.officerOn), roleSummary(r.officerOn)].filter(Boolean).join(' · '), entries: led, show: 3 }],
+    [{ id: 'joined', title: 'Climbs joined', lead: kindSummary(r.joined), entries: joined, show: 3 }, { id: 'trained', title: 'Training', entries: events(r.trained, '✓'), show: 2 }, { id: 'talks', title: 'Talks', entries: events(r.speaker, '★'), show: 2 }],
   ];
 }
 
