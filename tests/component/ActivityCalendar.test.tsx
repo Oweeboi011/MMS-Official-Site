@@ -13,11 +13,14 @@ vi.mock('../../src/frontend/services/useSiteData', () => ({
   useSiteSettings: () => ({ contactName: 'Admer', contactPhone: '+63 945 683 1874', membershipEmail: 'join@example.org' }),
 }));
 
-const edits = vi.hoisted(() => ({ removed: [] as string[], saved: [] as unknown[], groups: ['tcom'] as string[] }));
+const edits = vi.hoisted(() => ({ removed: [] as string[], saved: [] as unknown[], groups: ['tcom'] as string[], failure: undefined as Error | undefined }));
 vi.mock('../../src/frontend/services/useAccount', () => ({ useAccount: () => ({ status: 'signedIn', account: { uid: 'u1', email: 'a@x.com', role: 'member', emailVerified: true, groups: edits.groups } }) }));
 vi.mock('../../src/frontend/services/contentEntries', () => ({
   loadEntry: async (id: string) => ({ id, page: 'calendar', title: 'Poster night', data: { date: '2026-11-20', place: 'Hall' }, status: 'published', submittedBy: 'u9', submittedByName: 'Ben', reviewedBy: '', note: '', updatedAt: 1 }),
-  saveEntry: async (_a: unknown, input: unknown) => { edits.saved.push(input); },
+  saveEntry: async (_a: unknown, input: unknown) => {
+    if (edits.failure) throw edits.failure;
+    edits.saved.push(input);
+  },
   removeCalendarEvent: async (_a: unknown, e: { title: string }, _d: unknown, planned: boolean) => { edits.removed.push(`${e.title}:${planned}`); },
 }));
 vi.mock('../../src/frontend/services/auth', () => ({ currentAccount: async () => ({ uid: 'a1', email: 'a@x.com', role: 'admin', emailVerified: true, name: 'Admin' }) }));
@@ -30,7 +33,7 @@ const events: CalendarEvent[] = [
 ];
 
 beforeEach(() => { vi.useFakeTimers({ toFake: ['Date'] }); vi.setSystemTime(new Date('2026-10-20T04:00:00Z')); });
-afterEach(() => vi.useRealTimers());
+afterEach(() => { vi.useRealTimers(); edits.failure = undefined; });
 
 describe('ActivityCalendar', () => {
   it('opens on the next month with activities and picks its first activity day', () => {
@@ -152,6 +155,18 @@ describe('ActivityCalendar', () => {
     expect(await screen.findByText(/can’t edit this event/)).toBeInTheDocument();
     fireEvent.click(screen.getByRole('button', { name: 'Back' }));
     expect(screen.getByRole('button', { name: 'Edit event' })).toBeInTheDocument();
+  });
+
+  it('shows a save failure without losing event edits', async () => {
+    edits.groups = ['execom'];
+    edits.failure = new Error('The database denied this event save. Ask an admin to check your access and deployed rules.');
+    render(<ActivityCalendar events={[{ start: '2026-11-20', title: 'Poster night', kind: 'Organization', entryId: 'e7' }]} />);
+    fireEvent.click(screen.getByRole('button', { name: 'Details' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Edit event' }));
+    fireEvent.change(await screen.findByLabelText('Place'), { target: { value: 'New hall' } });
+    fireEvent.click(screen.getByRole('button', { name: 'Publish' }));
+    expect(await screen.findByRole('alert')).toHaveTextContent('The database denied this event save. Ask an admin to check your access and deployed rules.');
+    expect(screen.getByLabelText('Place')).toHaveValue('New hall');
   });
 
   it('shows a small poster in the day list that opens the event', () => {

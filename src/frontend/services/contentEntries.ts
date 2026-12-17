@@ -26,18 +26,24 @@ export async function loadEntry(id: string): Promise<Entry | null> {
 
 export interface EntryInput { id?: string; page: ContentPage; title: string; data: Record<string, string>; status: EntryStatus }
 
+function entrySaveError(e: unknown, page: ContentPage): unknown {
+  if (page === 'calendar' && typeof e === 'object' && e !== null && 'code' in e && (e.code === 'permission-denied' || e.code === 'firestore/permission-denied')) {
+    return new Error('The database denied this event save (permission-denied). Your account may not have access, or the deployed Firestore rules may reject the event fields. The database does not identify the exact reason; ask an admin to check your access and deployed rules.', { cause: e });
+  }
+  return e;
+}
+
 export async function saveEntry(account: Account, input: EntryInput, reviewer: boolean): Promise<void> {
   if (!writesEnabled) throw new Error(readOnlyMessage);
   const body = { title: input.title.trim(), data: cleanData(input.page, input.data), status: input.status, updatedAt: serverTimestamp() };
   const publishing = input.status === 'published';
-  if (input.id) {
-    await updateDoc(doc(firebase().db, 'contentEntries', input.id), { ...body, ...(publishing ? { publishedAt: serverTimestamp() } : {}), ...(reviewer && publishing ? { reviewedBy: account.uid } : {}) });
-  } else {
-    await addDoc(entries(), {
-      ...body, page: input.page, submittedBy: account.uid, submittedByName: account.name || account.email, createdAt: serverTimestamp(),
-      ...(publishing ? { publishedAt: serverTimestamp() } : {}), ...(reviewer && publishing ? { reviewedBy: account.uid } : {}),
-    });
-  }
+  const write = input.id
+    ? updateDoc(doc(firebase().db, 'contentEntries', input.id), { ...body, ...(publishing ? { publishedAt: serverTimestamp() } : {}), ...(reviewer && publishing ? { reviewedBy: account.uid } : {}) })
+    : addDoc(entries(), {
+        ...body, page: input.page, submittedBy: account.uid, submittedByName: account.name || account.email, createdAt: serverTimestamp(),
+        ...(publishing ? { publishedAt: serverTimestamp() } : {}), ...(reviewer && publishing ? { reviewedBy: account.uid } : {}),
+      });
+  await write.catch((e: unknown) => { throw entrySaveError(e, input.page); });
   await logAudit({ action: `content ${input.id ? 'edited' : 'submitted'} (${input.status})`, targetType: 'content', targetId: input.id ?? input.page, targetLabel: input.title, details: input.page });
 }
 
