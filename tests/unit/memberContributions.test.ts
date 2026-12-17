@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { batchOf, committeeHeads, contributions, defaultPosts, isFounder, postsOf } from '../../src/frontend/data/memberContributions';
+import { batchOf, committeeHeads, contributions, defaultPosts, groupRoles, isFounder, postsOf } from '../../src/frontend/data/memberContributions';
 import { eventId } from '../../src/frontend/data/eventRsvp';
 import { buildDirectory } from '../../src/frontend/data/memberDirectory';
 import { leaderboards } from '../../src/frontend/data/memberLeaderboard';
@@ -71,5 +71,12 @@ describe('public profile helpers', () => {
     expect(committeeHeads([{ title: 'Search and Rescue', description: 'Responds to emergencies.', headTitle: 'Head', headName: 'Ana Cruz' }, { title: 'Photo', headName: 'Ben' }], '', 'Ana Cruz'))
       .toEqual([{ role: { org: 'Search and Rescue', title: 'Head', term: '', current: true }, about: 'Responds to emergencies.' }]);
     expect([isFounder('long henson'), isFounder('Ana Cruz')]).toEqual([true, false]);
+  });
+});
+
+describe('groupRoles', () => {
+  it('adds account committees that no current post already names', () => {
+    expect(groupRoles(['tcom', 'bot', 'x'], [{ org: 'TCom', title: 'Training Committee Chairman (TCC)', term: '2026', current: true }]))
+      .toEqual([{ org: 'BOT', title: 'Member', term: '', current: true }]);
   });
 });

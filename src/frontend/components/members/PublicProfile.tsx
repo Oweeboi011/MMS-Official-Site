@@ -3,11 +3,12 @@ import { Link } from 'react-router-dom';
 import BadgedAvatar from './BadgedAvatar';
 import Modal from '../Modal';
 import { kindSummary, roleBadge, roleSummary } from '../../data/memberDirectory';
-import { batchOf, committeeHeads, isFounder, leadershipPosts, ORG_ABOUT, postsOf, type RoleItem } from '../../data/memberContributions';
+import { batchOf, committeeHeads, groupRoles, isFounder, leadershipPosts, ORG_ABOUT, postsOf, type RoleItem } from '../../data/memberContributions';
 import { officerClimbs, type OfficerClimb } from '../../data/officerProfile';
 import type { Doc } from '../../lib/firestoreRest';
 import { readSignedInHint, subscribeSignedInHint } from '../../lib/signedInHint';
 import { loadClimbLog, loadCommittees, loadOfficers } from '../../services/publicData';
+import { loadProfileFacts, type ProfileFacts } from '../../services/profileFacts';
 
 // Where the card was opened from: "Team Leader on Mt. Pulag · Nov 20–22", "Trainee", "Treasurer".
 export interface ProfileContext { role: string; title?: string; dates?: string; climbId?: string }
@@ -56,29 +57,33 @@ function Climbs({ climbs, onClose }: { climbs: OfficerClimb[]; onClose: () => vo
 }
 
 const FOUNDED = 'Founded MMS at the summit of Mt. Makiling in March 1994.';
-function aboutOf(docs: Doc[] | null | undefined, climbs: Doc[] | null | undefined, committees: Doc[] | null | undefined, uid: string, name: string): About {
+const NO_FACTS: ProfileFacts = { groups: [], batch: null };
+function aboutOf(docs: Doc[] | null | undefined, climbs: Doc[] | null | undefined, committees: Doc[] | null | undefined, facts: ProfileFacts, uid: string, name: string): About {
   const posts = leadershipPosts(docs);
   const heads = committeeHeads(committees, uid, name);
   const founder = isFounder(name);
+  const roles = [...postsOf(posts, uid, name), ...heads.map((h) => h.role)];
   return {
-    roles: [...postsOf(posts, uid, name), ...heads.map((h) => h.role), ...(founder ? [FOUNDER] : [])],
+    roles: [...roles, ...groupRoles(facts.groups, roles), ...(founder ? [FOUNDER] : [])],
     climbs: officerClimbs(name, climbs ?? [], '', new Date()),
-    batch: batchOf(posts, uid, name).replace(/^batch\s*/i, ''),
+    batch: facts.batch ? String(facts.batch) : batchOf(posts, uid, name).replace(/^batch\s*/i, ''),
     about: { ...ORG_ABOUT, ...Object.fromEntries(heads.filter((h) => h.about).map((h) => [h.role.org, h.about])), ...(founder ? { MMS: FOUNDED } : {}) },
   };
 }
 
-// Public data only: Leadership, Committees and the climb log.
-function useAbout(uid: string, name: string): About | null {
+// Leadership, Committees and the climb log (public), plus the account's committees and batch when signed in.
+// Signed in: committees and batch from the account too (getProfileFacts); a failure just leaves them out.
+function useAbout(uid: string, name: string, signedIn: boolean): About | null {
   const [about, setAbout] = useState<About | null>(null);
   useEffect(() => {
     let live = true;
-    Promise.all([loadOfficers(), loadClimbLog(), loadCommittees()]).then(
-      ([docs, climbs, committees]) => { if (live) setAbout(aboutOf(docs, climbs, committees, uid, name)); },
-      () => { if (live) setAbout(aboutOf(null, null, null, uid, name)); },
+    const facts = signedIn && uid ? loadProfileFacts(uid).catch(() => NO_FACTS) : Promise.resolve(NO_FACTS);
+    Promise.all([loadOfficers(), loadClimbLog(), loadCommittees(), facts]).then(
+      ([docs, climbs, committees, f]) => { if (live) setAbout(aboutOf(docs, climbs, committees, f, uid, name)); },
+      () => { if (live) setAbout(aboutOf(null, null, null, NO_FACTS, uid, name)); },
     );
     return () => { live = false; };
-  }, [uid, name]);
+  }, [uid, name, signedIn]);
   return about;
 }
 
@@ -105,7 +110,8 @@ function Header({ uid, name, here, about }: { uid: string; name: string; here?: 
 
 // A person's public profile (photo for signed-in visitors only): MMS roles with what each body does, and climbs they served on.
 export default function PublicProfile({ uid, name, here, onClose }: { uid: string; name: string; here?: ProfileContext; onClose: () => void }) {
-  const about = useAbout(uid, name);
+  const signedIn = useSyncExternalStore(subscribeSignedInHint, readSignedInHint, () => false);
+  const about = useAbout(uid, name, signedIn);
   return (
     <Modal title={`${name}'s profile`} cover wide onClose={onClose}>
       <article className="profile-card" aria-label={`${name}'s profile`}>

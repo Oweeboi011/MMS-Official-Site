@@ -120,28 +120,29 @@ export const subpageContent: Record<string, ContentBlock[]> = {
   ],
   '/about/leadership': [
     {
+      // uid: the person's account, found by their sign-in email (owner ask 2026-12-17); emails stay off the page.
       type: 'people', eyebrow: 'Executive Committee', title: 'Execom.',
       items: [
-        { role: 'President', name: 'Admer Dablio', term: '2025–2027' }, // terms: owner, 2026-12-17
-        { role: 'Vice President', name: 'Kenneth Esguerra' },
-        { role: 'Secretary', name: 'Daniella Ruanes' },
+        { role: 'President', name: 'Admer Dablio', uid: 'WYtzIMUFEpbJpqQULA137AoQzLm1', term: '2025–2027' }, // terms: owner, 2026-12-17
+        { role: 'Vice President', name: 'Kenneth Esguerra', uid: '3l86YaI3RaV7hMELcHDLDiAeRcm2' },
+        { role: 'Secretary', name: 'Daniella Ruanes', uid: '61pXOyGKlfUdLWQ7qb0zxUXbn6v1' },
         { role: 'Treasurer', name: 'Elizabeth Villacino' },
-        { role: 'PRO', name: 'Raven Arguelles' },
+        { role: 'PRO', name: 'Raven Arguelles', uid: 'rIHhjWt1QQTUfxJKWRpDdqESCnz2' },
       ],
     },
     {
       type: 'people', eyebrow: 'Training Committee', title: 'TComm.',
       items: [
-        { role: 'Chairman', name: 'Faye Roderos', term: '2026' },
-        { role: 'Assistant Chairman', name: 'Anna Labao', term: '2026' },
-        { role: 'Finance Officer', name: 'Jean La Valle', term: '2026' }, // MMS EO No. 01 s. 2026
+        { role: 'Chairman', name: 'Faye Roderos', uid: 'yW9THADpKpSqqsDz1KT5ftuVmlY2', term: '2026' },
+        { role: 'Assistant Chairman', name: 'Anna Labao', uid: 'x7yaVnDBjHZvXK7zHvCAvapg0GM2', term: '2026' },
+        { role: 'Finance Officer', name: 'Jean La Valle', uid: 'nriMfZJgFEfgtPDQEjZe5sh9nBK2', term: '2026' }, // MMS EO No. 01 s. 2026
       ],
     },
     {
       type: 'people', eyebrow: 'Board of Trustees', title: 'BOT.',
       items: [
         { role: 'Trustee', name: 'Enzo Nacino' },
-        { role: 'Trustee', name: 'Mau Romarate' },
+        { role: 'Trustee', name: 'Mau Romarate', uid: 'Aed57BjPgibsJwNGgKPLT6mcmkI3' },
         { role: 'Trustee', name: 'Herbert Ymata' },
         { role: 'Trustee', name: 'Emoi Dedicatoria' },
         { role: 'Trustee', name: 'Apolinario Nacino' },
@@ -150,11 +151,11 @@ export const subpageContent: Record<string, ContentBlock[]> = {
     {
       type: 'people', eyebrow: 'Appointed officers', title: 'Appointed.', // MMS EO Nos. 03 and 04, s. 2026
       items: [
-        { role: 'Financial Auditor', name: 'Mericris Galvan', term: '2026' },
-        { role: 'Tribe Representative (Aeta)', name: 'Mericris Galvan', term: '2026' },
+        { role: 'Financial Auditor', name: 'Mericris Galvan', uid: 'WXi0xn4gBDXe7sEvQnOC2Qwinkt1', term: '2026' },
+        { role: 'Tribe Representative (Aeta)', name: 'Mericris Galvan', uid: 'WXi0xn4gBDXe7sEvQnOC2Qwinkt1', term: '2026' },
         { role: 'Tribe Representative (Badjao)', name: 'Rafael Garlan', term: '2026' },
         { role: 'Tribe Representative (Mangyan)', name: 'Julius Irvin Ramirez', term: '2026' },
-        { role: 'Tribe Representative (Tasaday)', name: 'Charissma Jadie', term: '2026' },
+        { role: 'Tribe Representative (Tasaday)', name: 'Charissma Jadie', uid: 'mUyultXzf0R4Gs2YcMcVqSyrESz2', term: '2026' },
       ],
     },
     {

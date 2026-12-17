@@ -107,7 +107,7 @@ export function defaultPosts(blocks: { type: string; eyebrow?: string; items?: u
   return blocks.flatMap((b) => {
     const body = b.type === 'people' ? BODY_OF[b.eyebrow ?? ''] : undefined;
     if (!body || !Array.isArray(b.items)) return [];
-    return (b.items as { role?: string; name?: string; term?: string; batch?: string }[]).map((i) => ({ name: i.name ?? '', role: i.role ?? '', body, term: i.term ?? '', current: true, ...(i.batch ? { batch: i.batch } : {}) }));
+    return (b.items as { role?: string; name?: string; term?: string; batch?: string; uid?: string }[]).map((i) => ({ name: i.name ?? '', role: i.role ?? '', body, term: i.term ?? '', current: true, ...(i.batch ? { batch: i.batch } : {}), ...(i.uid ? { uid: i.uid } : {}) }));
   });
 }
 
@@ -135,3 +135,10 @@ export function committeeHeads(docs: Record<string, unknown>[] | null | undefine
 // The eight who founded MMS on Mt. Makiling in March 1994 (Our Story).
 const FOUNDERS = ['Dennis Sacro', 'Ed Ocampo', 'Long Henson', 'Anne De Leon-Sacro', 'Jeric Yaya', 'Joey Avila', 'Richard Kahulugan', 'Boying Amio'];
 export const isFounder = (name: string) => FOUNDERS.some((f) => nameKey(f) === nameKey(name));
+
+// Committees on the account (users.groups) that no Leadership post already names: "TCom member".
+const GROUP_ORG: Record<string, string> = { execom: 'ExeCom', tcom: 'TCom', bot: 'BOT' };
+export function groupRoles(groups: string[], roles: RoleItem[]): RoleItem[] {
+  const named = new Set(roles.filter((r) => r.current).map((r) => r.org));
+  return groups.map((g) => GROUP_ORG[g]).filter((o): o is string => Boolean(o) && !named.has(o)).map((org) => ({ org, title: 'Member', term: '', current: true }));
+}

@@ -274,3 +274,15 @@ export const listExperienceLevels = onCall(async (request) => {
   const snap = await db.collection("memberDetails").select("experienceLevel").get();
   return { levels: Object.fromEntries(snap.docs.flatMap((d) => (typeof d.get("experienceLevel") === "string" ? [[d.id, d.get("experienceLevel")]] : []))) };
 });
+
+// Member profile pop-up: committees and batch for signed-in visitors. users/ is admin-only, so the server
+// hands out just these two public facts, never contact, health or account details.
+export const getProfileFacts = onCall(async (request) => {
+  if (!request.auth?.uid) throw new HttpsError("unauthenticated", "You must be signed in.");
+  const uid = typeof request.data?.uid === "string" ? request.data.uid : "";
+  if (!uid || uid.length > 128 || uid.includes("/")) throw new HttpsError("invalid-argument", "uid is required.");
+  const v = (await db.doc(`users/${uid}`).get()).data() ?? {};
+  const groups = Array.isArray(v.groups) ? v.groups.filter((g) => EDITOR_GROUPS.includes(g)) : [];
+  const batch = v.accountType === "member" && Number.isInteger(v.memberSince) ? v.memberSince : null;
+  return { groups, batch };
+});
