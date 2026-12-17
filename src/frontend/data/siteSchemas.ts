@@ -127,11 +127,11 @@ export const siteCollections: CollectionSpec[] = [
     columns: [column('Name', 'name'), column('Role', 'role'), column('Body', 'body'), column('Term', 'term')],
     fields: [
       { key: 'body', label: 'Body', kind: 'select', required: true, options: ['execom', 'tcomm', 'bot'] },
-      { key: 'role', label: 'Role', kind: 'text', required: true, max: 120 },
+      { key: 'role', label: 'Role (ExeCom: President, Vice President, Secretary, Treasurer, PRO · TCom: TCC, ATCC, TFO)', kind: 'text', required: true, max: 120 },
       { key: 'uid', label: 'MMS account (fills the name; their photo shows if they allow it on My details)', kind: 'account', fills: 'name' },
       { key: 'name', label: 'Name', kind: 'text', required: true, max: 120 },
       { key: 'current', label: 'Current (untick for past officers)', kind: 'bool', defaultOn: true },
-      { key: 'term', label: 'Term (required for past officers)', kind: 'text', max: 40 },
+      { key: 'term', label: 'Term, e.g. 2025–2027 (ExeCom 2 years, TCom 1 year; required for past officers)', kind: 'text', max: 40 },
       { key: 'batch', label: 'Batch (e.g. BMC 2015)', kind: 'text', max: 60 },
       { key: 'photo', label: 'Photo', kind: 'link', upload: 'poster' },
       order,

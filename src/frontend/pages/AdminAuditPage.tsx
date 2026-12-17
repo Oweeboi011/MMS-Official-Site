@@ -66,7 +66,7 @@ function Log() {
 export default function AdminAuditPage() {
   return (
     <>
-      <PageHero compact crumb={{ to: '/admin', label: 'Admin' }} eyebrow="Admin" title="Audit log" intro="Sensitive admin actions, newest first. Entries can’t be edited or deleted." image="/images/page-surveys.webp" />
+      <PageHero compact eyebrow="Admin" title="Audit log" intro="Sensitive admin actions, newest first. Entries can’t be edited or deleted." image="/images/page-surveys.webp" />
       <main><section className="section page-section"><div className="shell">
         <AdminGate>{() => <Log />}</AdminGate>
       </div></section></main>

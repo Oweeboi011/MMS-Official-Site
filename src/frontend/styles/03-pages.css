@@ -228,9 +228,13 @@ abbr[title]:focus::after { content: " (" attr(title) ")"; font-weight: 400; } /*
 .waiver-signature { margin-top: 28px; padding-top: 12px; border-top: 1px solid var(--ink); }
 
 /* Admin home */
-.admin-jump { display: flex; flex-wrap: wrap; gap: 8px; margin: 0 0 28px; }
-.admin-jump a { padding: 7px 14px; border: 1px solid var(--line); border-radius: 999px; background: var(--surface); color: var(--navy-ink); font-size: .88rem; font-weight: 800; text-decoration: none; }
-.admin-jump a:hover, .admin-jump a:focus-visible { border-color: var(--focus); }
+.workspace-nav { padding-top: 18px; }
+.workspace-nav .workspace-tabs { margin: 0; }
+.workspace-pages { display: flex; gap: 8px; overflow-x: auto; scrollbar-width: none; padding: 12px 0 2px; }
+.workspace-pages a { flex: none; padding: 7px 14px; border: 1px solid var(--line); border-radius: 999px; background: var(--surface); color: var(--navy-ink); font-size: .88rem; font-weight: 800; text-decoration: none; }
+.workspace-pages a:hover, .workspace-pages a:focus-visible { border-color: var(--focus); }
+.workspace-pages a[aria-current='page'] { border-color: var(--gold); background: var(--gold); color: #171913; }
+.workspace-nav + main > .section:first-child { padding-top: 28px; }
 #open-climbs, #site-content, #people, #health { margin-top: 40px; scroll-margin-top: 90px; }
 .admin-tiles { list-style: none; margin: 20px 0; padding: 0; display: grid; gap: 12px; grid-template-columns: repeat(auto-fill, minmax(240px, 1fr)); }
 .admin-tiles a { display: block; height: 100%; padding: 14px 16px; border: 1px solid var(--line); border-radius: 14px; background: var(--surface); text-decoration: none; color: inherit; }

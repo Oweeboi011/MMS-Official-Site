@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react';
-import { Link } from 'react-router-dom';
+import AccountTabs from '../components/AccountTabs';
 import PageHero from '../components/PageHero';
 import RichText from '../components/RichText';
 import SignInForm from '../components/SignInForm';
@@ -38,7 +38,7 @@ export default function WhatsNewPage() {
   return (
     <>
       <PageHero compact eyebrow="Account" title="What’s new" intro="Updates to the site and Open Climbs." image="/images/page-surveys.webp" />
-      <main><section className="section page-section"><div className="shell register-shell legal-page">{body}<p><Link to="/account/climbs">My Climbs</Link></p></div></section></main>
+      <main><section className="section page-section"><div className="shell register-shell legal-page"><AccountTabs />{body}</div></section></main>
     </>
   );
 }

@@ -18,10 +18,9 @@ export default function AdminTasksPage() {
   let body = <p role="status">Checking your sign-in…</p>;
   if (state.status === 'signedIn') body = <Workspace account={state.account} />;
   else if (state.status !== 'loading') body = <><p>Sign in to see the committee tasks.</p><SignInForm /></>;
-  const admin = state.status === 'signedIn' && state.account.role === 'admin';
   return (
     <>
-      <PageHero compact crumb={admin ? { to: '/admin', label: 'Admin' } : undefined} eyebrow="Officers" title="Tasksboard" intro="What ExeCom and TCom are working on, and when it is due." image="/images/page-open-climbs.webp" />
+      <PageHero compact eyebrow="Officers" title="Tasksboard" intro="What ExeCom and TCom are working on, and when it is due." image="/images/page-open-climbs.webp" />
       <main><section className="section page-section"><div className="shell">{body}</div></section></main>
     </>
   );

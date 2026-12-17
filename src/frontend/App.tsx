@@ -27,6 +27,7 @@ import { legacyRedirects, sectionPath, sitemap, subpagePath } from './data/sitem
 // Account + admin load Firebase; split out so public pages never download it.
 const SignInPage = lazy(() => import('./pages/SignInPage'));
 const AdminPage = lazy(() => import('./pages/AdminPage'));
+const AdminSiteContentPage = lazy(() => import('./pages/AdminSiteContentPage'));
 // Climb pages: own chunk (share + story image) so the first load stays in budget.
 const ClimbPage = lazy(() => import('./pages/ClimbPage'));
 const RegisterPage = lazy(() => import('./pages/RegisterPage'));
@@ -185,6 +186,7 @@ export default function App() {
         <Route path="/account/climbs" element={<RouteErrorBoundary key="my-climbs"><Suspense fallback={loading}><MyClimbsPage /></Suspense></RouteErrorBoundary>} />
         <Route path="/admin/insights" element={<RouteErrorBoundary key="admin-insights"><Suspense fallback={loading}><AdminInsightsPage /></Suspense></RouteErrorBoundary>} />
         <Route path="/admin/sportfest" element={<RouteErrorBoundary key="admin-sportfest"><Suspense fallback={loading}><AdminSportfestPage /></Suspense></RouteErrorBoundary>} />
+        <Route path="/admin/site-content" element={<RouteErrorBoundary key="admin-site-content"><Suspense fallback={loading}><AdminSiteContentPage /></Suspense></RouteErrorBoundary>} />
         <Route path="/admin/sitemap" element={<RouteErrorBoundary key="admin-sitemap"><Suspense fallback={loading}><AdminSitemapPage /></Suspense></RouteErrorBoundary>} />
         <Route path="/admin/audit" element={<RouteErrorBoundary key="admin-audit"><Suspense fallback={loading}><AdminAuditPage /></Suspense></RouteErrorBoundary>} />
         <Route path="/admin/members/:uid?" element={<RouteErrorBoundary key="admin-members"><Suspense fallback={loading}><AdminMembersPage /></Suspense></RouteErrorBoundary>} />

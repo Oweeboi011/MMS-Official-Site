@@ -87,6 +87,7 @@ Firebase code lives only in `src/frontend/services/` and loads on `/account/*` +
 ## Code style
 
 - Small single-purpose units (SOLID); data apart from UI; no god files.
+- Navigation: `PageHero` draws the breadcrumbs (`data/breadcrumbs.ts`; detail pages pass `trail`) and, on tool pages, the workspace tabs (`data/workspace.ts`, lazy chunk). New tool page → add it to `workspaceTabs`.
 - Money: `peso()` from `lib/peso.ts`. Tables: `DataTable` with `num` for number columns (right-aligned).
 - Comments ≤ 2 lines, why not what. No commented-out code.
 - PascalCase types/components, camelCase values (eslint warns).

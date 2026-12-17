@@ -72,7 +72,7 @@ function SiteMap() {
 export default function AdminSitemapPage() {
   return (
     <>
-      <PageHero compact crumb={{ to: '/admin', label: 'Admin' }} eyebrow="Admin" title="Site map" intro="Every page and feature of the site, and which still have sample copy, missing data or are switched off." image="/images/page-surveys.webp" />
+      <PageHero compact eyebrow="Admin" title="Site map" intro="Every page and feature of the site, and which still have sample copy, missing data or are switched off." image="/images/page-surveys.webp" />
       <main><section className="section page-section"><div className="shell"><AdminGate>{() => <SiteMap />}</AdminGate></div></section></main>
     </>
   );

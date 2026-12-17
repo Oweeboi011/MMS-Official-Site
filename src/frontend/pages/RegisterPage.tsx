@@ -10,6 +10,7 @@ import WaiverConsent from '../components/register/WaiverConsent';
 import type { ClimbDetail } from '../data/climbDetail';
 import { manilaDay } from '../lib/manila';
 import { initialForm, prefillForm, validateRegistration, type FormErrors, type RegistrationForm } from '../data/registration';
+import { climbTrail } from '../data/breadcrumbs';
 import { isTraining } from '../data/climbs';
 import type { Account } from '../services/auth';
 import { registrationEnabled } from '../services/firebaseEnv';
@@ -24,7 +25,7 @@ const HERO_IMAGE = '/images/page-open-climbs.webp';
 function Shell({ climb, children }: { climb?: ClimbDetail; children: ReactNode }) {
   return (
     <>
-      <PageHero compact eyebrow="Register" title={climb?.title ?? 'Climb registration'} intro={climb ? [climb.dates, climb.location].filter(Boolean).join(' · ') : ''} image={HERO_IMAGE} />
+      <PageHero compact trail={climb ? [...climbTrail(isTraining(climb)), { to: `/climbs/${climb.id}`, label: climb.title }] : climbTrail(false)} here="Register" eyebrow="Register" title={climb?.title ?? 'Climb registration'} intro={climb ? [climb.dates, climb.location].filter(Boolean).join(' · ') : ''} image={HERO_IMAGE} />
       <main><section className="section page-section"><div className="shell register-shell">{children}</div></section></main>
     </>
   );

@@ -112,7 +112,7 @@ function Figures() {
 export default function AdminInsightsPage() {
   return (
     <>
-      <PageHero compact crumb={{ to: '/admin', label: 'Admin' }} eyebrow="Admin" title="Insights" intro="Registrations, payments, compliance, errors, traffic and the health and cost of the services." image="/images/page-surveys.webp" />
+      <PageHero compact eyebrow="Admin" title="Insights" intro="Registrations, payments, compliance, errors, traffic and the health and cost of the services." image="/images/page-surveys.webp" />
       <main><section className="section page-section"><div className="shell insights-shell">
         <AdminGate>{() => (
           <>

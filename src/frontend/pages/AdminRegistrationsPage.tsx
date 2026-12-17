@@ -93,7 +93,7 @@ function Search({ admin }: { admin: Account }) {
 export default function AdminRegistrationsPage() {
   return (
     <>
-      <PageHero compact crumb={{ to: '/admin', label: 'Admin' }} eyebrow="Admin" title="All registrations" intro="Find anyone across every climb." image="/images/page-surveys.webp" />
+      <PageHero compact eyebrow="Admin" title="All registrations" intro="Find anyone across every climb." image="/images/page-surveys.webp" />
       <main><section className="section page-section"><div className="shell">
         <AdminGate>{(admin) => <Search admin={admin} />}</AdminGate>
       </div></section></main>

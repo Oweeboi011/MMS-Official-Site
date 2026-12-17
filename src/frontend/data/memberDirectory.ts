@@ -2,22 +2,24 @@
 // led as an officer. Plain data: the page loads users, registrations and climbs, this joins them.
 import { csvRows } from '../lib/csv';
 import { GROUPS } from './contentRights';
-import type { Contributions } from './memberContributions';
+import type { Contributions, RoleItem } from './memberContributions';
 import { batchLabel, NO_MEMBERSHIP, stageLabel } from './membership';
 import { roleLabel } from './memberRecord';
-import type { MyClimb } from './myClimbs';
+import { toMyClimb, type MyClimb } from './myClimbs';
 import type { UserRow } from './users';
 
-interface OfficerClimb { climbId: string; title: string; date: string; role: string }
+interface OfficerClimb { climbId: string; title: string; date: string; role: string; kind: string }
+// A climb someone was on, with its type (Minor, Major, Special, Training; '' when not set).
+type JoinedClimb = MyClimb & { kind: string };
 // One climb as the directory needs it: its date (label override, else start to end) and linked officers.
-export interface DirectoryClimb { id: string; title: string; dateLabel: string; start?: Date; end?: Date; officers: { uid: string; role: string }[] }
+export interface DirectoryClimb { id: string; title: string; dateLabel: string; start?: Date; end?: Date; officers: { uid: string; role: string }[]; cancelled?: boolean; kind?: string }
 interface DirectoryRow {
-  uid: string; name: string; email: string; role: string; committee: string; stage: string; batch: string; member: boolean;
-  joined: MyClimb[]; officerOn: OfficerClimb[];
+  uid: string; name: string; email: string; role: string; committee: string; stage: string; batch: string; member: boolean; since: number; // account created
+  joined: JoinedClimb[]; officerOn: OfficerClimb[];
 }
 export type FullRow = DirectoryRow & Contributions;
 export const profilePath = (uid: string) => `/admin/members/${encodeURIComponent(uid)}`;
-const NONE: Contributions = { posts: [], experience: '—', trained: [], speaker: [] };
+const NONE: Contributions = { posts: [], roles: [], experience: '—', trained: [], speaker: [] };
 
 const dayFmt = new Intl.DateTimeFormat('en-US', { month: 'short', day: 'numeric', year: 'numeric', timeZone: 'Asia/Manila' });
 function dateOf(c: DirectoryClimb) {
@@ -33,6 +35,7 @@ export function buildDirectory(users: UserRow[], regs: { userId: string; climb: 
     const last = c?.end ?? c?.start;
     return !last || last < now;
   };
+  const kindOf = (id: string) => { const k = byId.get(id)?.kind?.toLowerCase() ?? ''; return k ? k[0].toUpperCase() + k.slice(1) : ''; };
   const regsOf = new Map<string, MyClimb[]>();
   for (const r of regs) {
     if (r.climb.status === 'confirmed' && !r.climb.noShow && over(r.climb.climbId)) regsOf.set(r.userId, [...(regsOf.get(r.userId) ?? []), r.climb]);
@@ -40,16 +43,27 @@ export function buildDirectory(users: UserRow[], regs: { userId: string; climb: 
   const ledBy = new Map<string, OfficerClimb[]>();
   for (const c of climbs) {
     for (const o of c.officers) {
-      if (o.uid) ledBy.set(o.uid, [...(ledBy.get(o.uid) ?? []), { climbId: c.id, title: c.title, date: dateOf(c), role: o.role }]);
+      if (o.uid) ledBy.set(o.uid, [...(ledBy.get(o.uid) ?? []), { climbId: c.id, title: c.title, date: dateOf(c), role: o.role, kind: kindOf(c.id) }]);
     }
   }
+  // Officers rarely register for the climb they lead: a led climb that took place counts as joined too.
+  const withLed = (uid: string) => {
+    const regsHere = regsOf.get(uid) ?? [];
+    const onIt = new Set(regsHere.map((r) => r.climbId));
+    const led = (ledBy.get(uid) ?? []).filter((o) => !onIt.has(o.climbId) && over(o.climbId) && !byId.get(o.climbId)?.cancelled && onIt.add(o.climbId))
+      .map((o) => ({ ...toMyClimb(`led-${o.climbId}`, { climbId: o.climbId, climbTitle: o.title, status: 'confirmed' }), date: o.date }));
+    return [...regsHere, ...led].map((c): JoinedClimb => ({ ...c, kind: kindOf(c.climbId) }));
+  };
+  // Newest climb first (owner ask 2026-12-17); climbs with no date go last.
+  const startOf = (id: string) => byId.get(id)?.start?.getTime() ?? 0;
+  const newest = <T extends { climbId: string }>(list: T[] = []) => [...list].sort((a, b) => startOf(b.climbId) - startOf(a.climbId));
   return users.map((u) => {
     const m = u.membership ?? NO_MEMBERSHIP;
     return {
-      uid: u.uid, name: u.name || u.email || u.uid, email: u.email, role: roleLabel(u.role, []),
+      uid: u.uid, name: u.name || u.email || u.uid, email: u.email, role: roleLabel(u.role, []), since: u.createdAt,
       committee: GROUPS.filter(([k]) => u.groups.includes(k)).map(([, n]) => n).join(', ') || '—',
       stage: stageLabel(m), batch: batchLabel(m), member: m.accountType === 'member',
-      joined: regsOf.get(u.uid) ?? [], officerOn: ledBy.get(u.uid) ?? [], ...(more.get(u.uid) ?? NONE),
+      joined: newest(withLed(u.uid)), officerOn: newest(ledBy.get(u.uid)), ...(more.get(u.uid) ?? NONE),
     };
   }).sort((a, b) => a.name.localeCompare(b.name));
 }
@@ -73,3 +87,30 @@ export const directoryCsv = (rows: FullRow[]) => csvRows([
   ...rows.map((r) => [r.name, r.email, r.role, r.committee, r.posts.join('; '), r.stage, r.batch, r.experience, r.joined.length, titles(r.joined),
     r.officerOn.length, r.officerOn.map((c) => `${c.role}: ${c.title}`).join('; '), titles(r.trained), r.speaker.map((e) => [e.title, e.note].filter(Boolean).join(': ')).join('; ')]),
 ]);
+
+// "Lead ×3 · Sweep ×1": what someone has done on climbs, most often first.
+export const roleSummary = (led: { role: string }[]) => tally(led.map((c) => c.role));
+export const kindSummary = (list: { kind: string }[]) => tally(list.map((c) => c.kind));
+
+// "Lead ×2 · Sweep ×1": most often first, blanks left out.
+function tally(values: string[]): string {
+  const counts = new Map<string, number>();
+  for (const v of values) if (v) counts.set(v, (counts.get(v) ?? 0) + 1);
+  return [...counts].sort((a, b) => b[1] - a[1] || a[0].localeCompare(b[0])).map(([r, n]) => `${r} ×${n}`).join(' · ');
+}
+
+// Posts, current first, plus any committee they're in that no post names (a TCom member with no Leadership row).
+export function committeeRoles(r: Pick<FullRow, 'committee' | 'roles'>): RoleItem[] {
+  const groups = r.committee === '—' ? [] : r.committee.split(', ');
+  const extra = groups.filter((g) => !r.roles.some((x) => x.org === g && x.current)).map((g): RoleItem => ({ org: g, title: 'Member', term: '', current: true }));
+  return [...r.roles, ...extra].sort((a, b) => Number(b.current) - Number(a.current) || b.term.localeCompare(a.term));
+}
+
+// The badge on someone's photo: the ExeCom President first, then BOT, ExeCom, TCom (owner ask 2026-12-17).
+export type RoleBadge = 'president' | 'bot' | 'execom' | 'tcom';
+export const BADGE_LABEL: Record<RoleBadge, string> = { president: 'MMS President', bot: 'BOT', execom: 'ExeCom', tcom: 'TCom' };
+export function roleBadge(r: Pick<FullRow, 'committee' | 'roles'>): RoleBadge | null {
+  if (r.roles.some((x) => x.org === 'ExeCom' && x.title === 'President' && x.current)) return 'president';
+  const groups = r.committee.split(', ');
+  return (['bot', 'execom', 'tcom'] as const).find((g) => groups.includes(BADGE_LABEL[g])) ?? null;
+}
