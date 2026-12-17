@@ -1,4 +1,5 @@
 import type { Stat } from './content';
+import { officers } from './officers';
 import { glossary } from './glossary';
 import type { CalendarEvent } from '../lib/monthGrid';
 import { topMountainColumns, topMountains } from './topMountains';
@@ -138,13 +139,7 @@ export const subpageContent: Record<string, ContentBlock[]> = {
     {
       // uid: the person's account, found by their sign-in email (owner ask 2026-12-17); emails stay off the page.
       type: 'people', eyebrow: 'Executive Committee', title: 'Execom.',
-      items: [
-        { role: 'President', name: 'Admer Dablio', uid: 'WYtzIMUFEpbJpqQULA137AoQzLm1', term: '2025–2027' }, // terms: owner, 2026-12-17
-        { role: 'Vice President', name: 'Kenneth Esguerra', uid: '3l86YaI3RaV7hMELcHDLDiAeRcm2' },
-        { role: 'Secretary', name: 'Daniella Ruanes', uid: '61pXOyGKlfUdLWQ7qb0zxUXbn6v1' },
-        { role: 'Treasurer', name: 'Elizabeth Villacino', uid: '8CkjdO5LlcvXSI2jU9uy' },
-        { role: 'PRO', name: 'Raven Arguelles', uid: 'rIHhjWt1QQTUfxJKWRpDdqESCnz2' },
-      ],
+      items: officers,
     },
     {
       type: 'people', eyebrow: 'Training Committee', title: 'TComm.',
