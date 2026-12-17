@@ -98,6 +98,20 @@ export const subpageContent: Record<string, ContentBlock[]> = {
       ],
     },
     {
+      // Plain-words summary of "MMS 2003 Constitution and By-Laws.pdf" (official records); amend there first.
+      type: 'cards', eyebrow: 'The MMS Constitution (2003), in brief', title: 'How MMS is run.',
+      items: [
+        { tag: 'Membership', title: 'Who is a member', description: 'Anyone 18 or older, of any nationality, who completes the Basic Mountaineering Course and takes the Oath of Membership. Members are Regular (BMC done, induction climb, annual fee paid; can vote and run for office), Probationary (still finishing the course) or Honorary (chosen by the Board for their contribution). Membership is for life unless the Board cancels it for valid cause.' },
+        { tag: 'Board of Trustees', title: 'Five trustees set policy', description: 'Regular members of at least 3 years, 21 or older, elected for 4 years (at most three terms in a row). They pass Board Resolutions, keep the 3-year plan, approve the officers’ annual plans and review them twice a year.' },
+        { tag: 'Officers', title: 'The ExeCom runs the club', description: 'President, Vice-President, Treasurer, Secretary and PRO, elected for two years (January to December). They carry out the Board’s resolutions and issue Executive Orders. The President supervises the Training Committee.' },
+        { tag: 'Committees', title: 'Where the work happens', description: 'Training Committee (the latest batch plus appointed members; runs recruitment and training), Special Projects, STEC (special trainings and seminars), Publications, COMELEC, Ad Hoc, Team MMS, Search and Rescue Group and Photography. Committees plan their own projects and report back within 30 days.' },
+        { tag: 'Elections', title: 'Every two years', description: 'In the first week of December, by secret ballot run by the COMELEC. An officer or trustee can be removed by a three-fourths vote of a special general meeting.' },
+        { tag: 'Discipline', title: 'Fair process', description: 'A signed written complaint starts an Ad Hoc Committee investigation and a hearing. Decisions can be appealed to the Board, then to the general assembly. Expulsion needs a two-thirds vote of the members.' },
+        { tag: 'Meetings and funds', title: 'The year in order', description: 'The annual meeting is in December; a quorum is 10 regular members. Funds come from fees, dues, gifts and donations; the fiscal year runs January to December. Recruitment and training run January to November.' },
+        { tag: 'Amendments', title: 'Changing the Constitution', description: 'Two-thirds of the regular members present at a General Assembly can amend or repeal any part of it.' },
+      ],
+    },
+    {
       type: 'text', eyebrow: 'Preamble of the Philippine Constitution', title: 'We, the sovereign Filipino people.',
       paragraphs: [
         'We, the sovereign Filipino people, imploring the aid of Almighty God, in order to build a just and humane society, and establish a Government that shall embody our ideals and aspirations, promote the common good, conserve and develop our patrimony, and secure to ourselves and our posterity, the blessings of independence and democracy under the rule of law and a regime of truth, justice, freedom, love, equality, and peace, do ordain and promulgate this Constitution.',
