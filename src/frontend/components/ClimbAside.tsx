@@ -5,6 +5,7 @@ import { dueLabel, type ClimbDetail } from '../data/climbDetail';
 import type { MyClimb } from '../data/myClimbs';
 import { readAdminHint, readOfficerHint, readSignedInHint, subscribeSignedInHint } from '../lib/signedInHint';
 import AddToCalendar from './AddToCalendar';
+import { climbEntry } from '../data/calendar';
 import ClimbOfficers from './ClimbOfficers';
 import FeeSchedule from './FeeSchedule';
 import ShareClimb from './ShareClimb';
@@ -89,7 +90,7 @@ function Actions({ climb, id, registered }: { climb: ClimbDetail; id: string; re
   return (
     <div className="aside-actions">
       {registered ? <Registered row={registered} /> : <JoinButton climb={climb} id={id} />}
-      {!climb.over && !climb.cancelled && <AddToCalendar climb={climb} />}
+      {!climb.over && !climb.cancelled && <AddToCalendar entry={climbEntry(climb, window.location.origin)} />}
       <Link className="btn" to={SCHEDULE}>All open climbs</Link>
       <AdminLinks id={id} title={climb.title} training={isTraining(climb)} />
     </div>

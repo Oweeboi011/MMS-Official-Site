@@ -1,6 +1,6 @@
 import { formatChecklist, parseChecklist, type CheckItem } from '../../data/taskExtras';
 
-// Boxes wrap long text, but storage is one line per item with a tab before the remark: pasted breaks and tabs become spaces.
+// Item text stays one line (pasted breaks and tabs become spaces); Enter in a remark starts a new line.
 const oneLine = (v: string) => v.replace(/[\t\r\n]+/g, ' ');
 
 // Items live in the task as text lines; this edits them one row at a time, each with an optional remark.
@@ -15,7 +15,7 @@ export default function ChecklistEditor({ value, onChange }: { value: string; on
         <div key={n} className="editor-field">
           <input type="checkbox" aria-label={`Done: ${item.text}`} checked={item.done} onChange={(e) => patch(n, { done: e.target.checked })} />
           <textarea rows={1} aria-label={`Item ${n + 1}`} value={item.text} onChange={(e) => patch(n, { text: oneLine(e.target.value) })} />
-          <textarea rows={1} aria-label={`Remarks, row ${n + 1}`} placeholder="Remarks" value={item.remark ?? ''} onChange={(e) => patch(n, { remark: oneLine(e.target.value) })} />
+          <textarea rows={1} aria-label={`Remarks, row ${n + 1}`} placeholder="Remarks" value={item.remark ?? ''} onChange={(e) => patch(n, { remark: e.target.value })} />
           <button type="button" className="link-button" onClick={() => update(items.filter((_, i) => i !== n))}>Remove item {n + 1}</button>
         </div>
       ))}
