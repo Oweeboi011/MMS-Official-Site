@@ -52,3 +52,11 @@ describe('toEntry', () => {
     expect(validateEntry('calendar', 'Climb', { date: '2026-12-05', poster: 'https://scontent.fmnl4-1.fna.fbcdn.net/v/t39/p.jpg?oe=1' })).toMatch(/stop working/);
   });
 });
+
+describe('training hikes', () => {
+  it('keeps officers and itinerary only for a training marked as a hike', () => {
+    const rows = '[{"role":"Training officer","name":"Ana"}]';
+    expect(cleanData('calendar', { date: '2026-12-06', kind: 'training', hike: '1', officers: rows })).toMatchObject({ hike: '1', officers: rows });
+    expect(cleanData('calendar', { date: '2026-12-06', kind: 'event', hike: '1', officers: rows })).toEqual({ date: '2026-12-06', kind: 'event' });
+  });
+});

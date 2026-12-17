@@ -639,6 +639,8 @@ await no("a member can't read the records", () => m2().collection("traineeRecord
 await ok("ExeCom reads the records", () => as("exec1").collection("traineeRecords").where("year", "==", "2027").get());
 await ok("TCom ticks oath taken", () => as("tcom1").doc("traineeRecords/2027__m2").set(rec({ oathTaken: true })));
 await no("oath taken must be yes or no", () => as("tcom1").doc("traineeRecords/2027__m2").set(rec({ oathTaken: "yes" })));
+await ok("a training hike takes officers and an itinerary", () => admin().doc("contentEntries/hk1").set({ page: "calendar", title: "Training climb", status: "draft", submittedBy: "admin",
+  data: { date: "2026-12-12", kind: "training", hike: "1", officers: "[]", itinerary: "[]" }, createdAt: FV.serverTimestamp(), updatedAt: FV.serverTimestamp() }));
 await ok("a calendar entry takes an agenda and speakers", () => admin().doc("contentEntries/ag1").set({ page: "calendar", title: "Rope work", status: "draft", submittedBy: "admin",
   data: { date: "2026-12-12", agenda: "[]", speakers: "[]" }, createdAt: FV.serverTimestamp(), updatedAt: FV.serverTimestamp() }));
 console.log("Firestore: group chat (committee rooms, admin-made groups)");

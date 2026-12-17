@@ -5,8 +5,11 @@ import { TRAINING_COURSES } from './trainingCourses';
 export type EntryStatus = 'draft' | 'pending' | 'published' | 'rejected';
 export const STATUS_LABEL: Record<EntryStatus, string> = { draft: 'Draft', pending: 'Waiting for review', published: 'Published', rejected: 'Rejected' };
 
-export type RecordsKey = 'agenda' | 'speakers';
-export interface FieldDef { key: string; label: string; type: 'text' | 'textarea' | 'rich' | 'records' | 'date' | 'url' | 'select' | 'image'; max: number; required?: boolean; options?: readonly (readonly [string, string])[]; records?: RecordsKey } // records: its columns in recordColumns (editor only)
+export type RecordsKey = 'agenda' | 'speakers' | 'officers' | 'itinerary';
+export interface FieldDef { key: string; label: string; type: 'text' | 'textarea' | 'rich' | 'records' | 'date' | 'url' | 'select' | 'image'; max: number; required?: boolean; options?: readonly (readonly [string, string])[]; records?: RecordsKey; shows?: (data: Record<string, string>) => boolean } // records: its columns in recordColumns (editor only)
+
+// Training on a trail carries what a climb does: officers and an itinerary.
+const isHike = (d: Record<string, string>) => d.kind === 'training' && d.hike === '1';
 
 const DETAILS: FieldDef = { key: 'details', label: 'Details', type: 'textarea', max: 2000 };
 const LINK: FieldDef = { key: 'url', label: 'Link', type: 'url', max: 500 };
@@ -25,6 +28,9 @@ export const FIELDS: Record<ContentPage, FieldDef[]> = {
     { key: 'needs', label: 'What trainees need (one per line, or a formatted list)', type: 'rich', max: 2000 },
     { key: 'agenda', label: 'Agenda (event flow)', type: 'records', max: 4000, records: 'agenda' },
     { key: 'speakers', label: 'Speakers and topics', type: 'records', max: 4000, records: 'speakers' },
+    { key: 'hike', label: 'Hike or climb (training on a trail)', type: 'select', max: 1, options: [['1', 'Yes']], shows: (d) => d.kind === 'training' },
+    { key: 'officers', label: 'Officers joining (climb officers and training officers)', type: 'records', max: 4000, records: 'officers', shows: isHike },
+    { key: 'itinerary', label: 'Itinerary', type: 'records', max: 6000, records: 'itinerary', shows: isHike },
     { ...DETAILS, type: 'rich' },
     LINK,
     { key: 'poster', label: 'Poster', type: 'image', max: 500 },
@@ -78,7 +84,7 @@ export function cleanData(page: ContentPage, data: Record<string, string>): Reco
   const out: Record<string, string> = {};
   for (const f of FIELDS[page]) {
     const value = (data[f.key] ?? '').trim();
-    if (value) out[f.key] = value;
+    if (value && (!f.shows || f.shows(data))) out[f.key] = value; // hidden fields aren't saved
   }
   return out;
 }

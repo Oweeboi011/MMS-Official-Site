@@ -10,12 +10,12 @@ const ICON: Record<RoleBadge, { color: string; ink: string; path: string }> = {
 };
 
 // A person's photo with a badge for their committee or office; the badge carries the accessible name.
-export default function BadgedAvatar({ uid, name, size, badge }: { uid: string; name: string; size?: 'large'; badge: RoleBadge | null }) {
-  if (!badge) return <Avatar uid={uid} name={name} size={size} />;
+export default function BadgedAvatar({ uid, name, size, badge, photo = true }: { uid: string; name: string; size?: 'large'; badge: RoleBadge | null; photo?: boolean }) {
+  if (!badge) return <Avatar uid={uid} name={name} size={size} photo={photo} />;
   const { color, ink, path } = ICON[badge];
   return (
     <span className="badged">
-      <Avatar uid={uid} name={name} size={size} />
+      <Avatar uid={uid} name={name} size={size} photo={photo} />
       <span className="role-badge" style={{ background: color, color: ink }} role="img" aria-label={BADGE_LABEL[badge]} title={BADGE_LABEL[badge]}>
         <svg viewBox="0 0 24 24" aria-hidden="true"><path d={path} fill="currentColor" /></svg>
       </span>

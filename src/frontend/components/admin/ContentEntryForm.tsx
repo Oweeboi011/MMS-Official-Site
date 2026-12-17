@@ -53,7 +53,7 @@ export default function ContentEntryForm({ person, entry, draft, busy, onSave, o
         </select>
       </div>
       <div className="editor-field"><label htmlFor="ce-title">Title *</label><input id="ce-title" maxLength={200} value={title} onChange={(e) => setTitle(e.target.value)} /></div>
-      {FIELDS[page].map((def) => {
+      {FIELDS[page].filter((def) => !def.shows || def.shows(data)).map((def) => {
         const props = { def, value: data[def.key] ?? '', onChange: (v: string) => setData((d) => ({ ...d, [def.key]: v })) };
         return def.type === 'image' ? <PosterField key={def.key} {...props} onUpload={onUpload} /> : <Field key={def.key} {...props} />;
       })}

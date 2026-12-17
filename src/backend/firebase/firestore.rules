@@ -162,13 +162,19 @@ service cloud.firestore {
     // Page data submitted by officers and published after review (ADR 0010).
     // Known field keys and max lengths mirror FIELDS in data/contentEntries.ts.
     function entryDataIsValid(f) {
-      return f.keys().hasOnly(['date', 'endDate', 'place', 'kind', 'details', 'url', 'poster', 'removed', 'section', 'body', 'mountain', 'region', 'course', 'activities', 'expectations', 'needs', 'agenda', 'speakers', 'required']) &&
+      return f.keys().hasOnly(['date', 'endDate', 'place', 'kind', 'details', 'url', 'poster', 'removed', 'section', 'body', 'mountain', 'region', 'course', 'activities', 'expectations', 'needs', 'agenda', 'speakers', 'required', 'hike', 'officers', 'itinerary']) &&
         shortText(f, 'date', 10) && shortText(f, 'endDate', 10) && shortText(f, 'place', 200) && shortText(f, 'kind', 20) &&
-        shortText(f, 'details', 2000) && shortText(f, 'url', 500) && (!('url' in f) || f.url == '' || f.url.lower().matches('^https://.*')) && shortText(f, 'section', 20) && shortText(f, 'body', 2000) &&
-        shortText(f, 'mountain', 200) && shortText(f, 'region', 200) && shortText(f, 'course', 20) &&
-        shortText(f, 'activities', 2000) && shortText(f, 'expectations', 2000) && shortText(f, 'needs', 2000) &&
-        shortText(f, 'agenda', 4000) && shortText(f, 'speakers', 4000) && shortText(f, 'required', 1) &&
-        shortText(f, 'poster', 500) && shortText(f, 'removed', 1) && (!('poster' in f) || f.poster == '' || f.poster.lower().matches('^https://.*'));
+        shortText(f, 'details', 2000) && shortText(f, 'url', 500) && (!('url' in f) || f.url == '' || f.url.lower().matches('^https://.*')) &&
+        shortText(f, 'poster', 500) && shortText(f, 'removed', 1) && (!('poster' in f) || f.poster == '' || f.poster.lower().matches('^https://.*')) &&
+        // Page-specific groups are checked only when present: keeps each write under the 1000-expression limit.
+        (!f.keys().hasAny(['section', 'body', 'mountain', 'region']) ||
+          (shortText(f, 'section', 20) && shortText(f, 'body', 2000) && shortText(f, 'mountain', 200) && shortText(f, 'region', 200))) &&
+        (!f.keys().hasAny(['course', 'activities', 'expectations', 'needs', 'agenda', 'speakers', 'required']) || trainingDataIsValid(f)) &&
+        (!f.keys().hasAny(['hike', 'officers', 'itinerary']) || (shortText(f, 'hike', 1) && shortText(f, 'officers', 4000) && shortText(f, 'itinerary', 6000)));
+    }
+    function trainingDataIsValid(f) {
+      return shortText(f, 'course', 20) && shortText(f, 'activities', 2000) && shortText(f, 'expectations', 2000) && shortText(f, 'needs', 2000) &&
+        shortText(f, 'agenda', 4000) && shortText(f, 'speakers', 4000) && shortText(f, 'required', 1);
     }
     function contentEntryIsValid(d) {
       return d.keys().hasOnly(['page', 'title', 'data', 'status', 'submittedBy', 'submittedByName', 'reviewedBy', 'note', 'createdAt', 'updatedAt', 'publishedAt']) &&

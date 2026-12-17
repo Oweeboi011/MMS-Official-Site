@@ -22,7 +22,7 @@
 .officer-list { list-style: none; margin: 0; padding: 0; display: grid; gap: 10px; }
 .officer-list li { display: grid; }
 .officer-list strong { color: var(--navy-ink); }
-.officer-list button, .officer-card { display: flex; align-items: center; gap: 10px; text-align: left; }
+.officer-list button { display: flex; align-items: center; gap: 10px; text-align: left; }
 .officer-list span { color: var(--muted); font-size: .85rem; }
 .aside-card .share-climb { margin: 0; }
 .aside-card .share-label { flex-basis: 100%; margin: 0; color: var(--muted); font-size: .74rem; font-weight: 850; letter-spacing: .12em; text-transform: uppercase; }
@@ -334,6 +334,8 @@ label.fee-row-main { cursor: pointer; }
 .profile-headline { margin: 2px 0 0; font-size: 1.05rem; font-weight: 700; }
 .profile-stats { margin: 8px 0 0; color: var(--muted); font-size: .88rem; font-weight: 700; }
 .profile-cols { display: grid; grid-template-columns: 3fr 2fr; gap: 0 28px; margin: 18px 28px 0; }
+.profile-one { margin: 18px 28px 0; }
+.li-section .li-two { grid-template-columns: 1fr 1fr; gap: 10px 24px; }
 .li-section { padding: 14px 0; border-top: 1px solid var(--line); }
 .li-section h3 { margin: 0 0 10px; font-size: 1rem; }
 .li-section ul, .profile-full ul { display: grid; gap: 10px; margin: 0; padding: 0; list-style: none; }
@@ -343,7 +345,9 @@ label.fee-row-main { cursor: pointer; }
 .li-row span { font-size: .86rem; }
 .li-mark { display: grid; flex: none; place-items: center; width: 36px; height: 36px; border-radius: 8px; background: var(--tint); font-size: .75rem; font-weight: 800; }
 .li-section .link-button { margin-top: 10px; }
-@media (max-width: 700px) { .profile-cols { grid-template-columns: 1fr; } }
+@media (max-width: 700px) { .profile-cols, .li-section .li-two { grid-template-columns: 1fr; } }
 .is-dupe td { background: color-mix(in srgb, var(--warn, #c98a00) 10%, transparent); }
 .dupe-tag { color: var(--warn, #c98a00); font-weight: 700; }
 .dupe-note { border-left: 4px solid var(--warn, #c98a00); padding: 8px 12px; }
+.profile-org { margin: 8px 0 0; font-size: .86rem; color: var(--muted); }
+.officer .profile-name-link { padding: 0; font: inherit; }

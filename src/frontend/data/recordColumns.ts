@@ -14,4 +14,15 @@ const AGENDA_COLUMNS: Column[] = [
   { key: 'activity', label: 'Activity', required: true, max: 200 },
   { key: 'lead', label: 'Led by', max: 120 },
 ];
-export const RECORD_COLUMNS: Record<RecordsKey, Column[]> = { agenda: AGENDA_COLUMNS, speakers: SPEAKER_COLUMNS };
+// Training hikes: officers on the trail (as on climbs) and the day-by-day plan.
+const OFFICER_COLUMNS: Column[] = [
+  { key: 'role', label: 'Role (e.g. Team leader, Training officer)', required: true, max: 80 },
+  { key: 'uid', label: 'MMS account (admins; fills the name)', kind: 'account', fills: 'name' },
+  { key: 'name', label: 'Name', required: true, max: 120 },
+];
+const ITINERARY_COLUMNS: Column[] = [
+  { key: 'day', label: 'Day', max: 40 },
+  { key: 'time', label: 'Time', max: 40 },
+  { key: 'activity', label: 'Activity', required: true, max: 200 },
+];
+export const RECORD_COLUMNS: Record<RecordsKey, Column[]> = { agenda: AGENDA_COLUMNS, speakers: SPEAKER_COLUMNS, officers: OFFICER_COLUMNS, itinerary: ITINERARY_COLUMNS };

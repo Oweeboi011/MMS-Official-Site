@@ -9,10 +9,10 @@ import { useSiteSettings } from '../services/useSiteData';
 import { eventImage } from '../data/samplePoster';
 import EventShare from './EventShare';
 import Modal from './Modal';
-import EventRemove from './EventRemove';
 
 const RichDoc = lazy(() => import('./RichDoc')); // officer text: bold, lists, links
 
+const EventRemove = lazy(() => import('./EventRemove'));
 const EventEditor = lazy(() => import('./EventEditor')); // the Firebase editor loads only when someone edits
 
 const LONG_DAY = new Intl.DateTimeFormat('en-PH', { weekday: 'long', month: 'long', day: 'numeric', year: 'numeric', timeZone: 'UTC' });
@@ -107,7 +107,7 @@ export default function EventDetails({ onClose, ...props }: Props) {
     <Modal title={props.event.title} onClose={onClose} cover wide={mode === 'edit'}>
       <Cover event={props.event} />
       {mode === 'edit' && <Suspense fallback={<p className="event-sheet" role="status">Opening…</p>}><EventEditor event={props.event} onDone={back} /></Suspense>}
-      {mode === 'remove' && <EventRemove event={props.event} onBack={back} />}
+      {mode === 'remove' && <Suspense fallback={<p className="event-sheet" role="status">Opening…</p>}><EventRemove event={props.event} onBack={back} /></Suspense>}
       {mode === 'view' && <EventView {...props} setMode={setMode} />}
     </Modal>
   );
