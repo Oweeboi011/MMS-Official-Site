@@ -49,15 +49,18 @@ describe('member profile helpers', () => {
   it('sums climb roles, most often first', () => {
     expect(roleSummary([{ role: 'Sweep' }, { role: 'Lead' }, { role: 'Lead' }, { role: '' }])).toBe('Lead ×2 · Sweep ×1');
   });
-  it('lists posts and adds committees no post names', () => {
-    expect(committeeRoles({ committee: 'ExeCom, TCom', posts: ['ExeCom President (current)'] })).toEqual(['ExeCom President (current)', 'TCom member (current)']);
-    expect(committeeRoles({ committee: '—', posts: ['BOT Chair, 2023'] })).toEqual(['BOT Chair, 2023']);
+  const role = (org: string, title: string, term: string, current: boolean) => ({ org, title, term, current });
+  it('lists posts current first, newest term first, and adds committees no post names', () => {
+    expect(committeeRoles({ committee: 'ExeCom, TCom', roles: [role('BOT', 'Trustee', '2019–2021', false), role('ExeCom', 'President', '2025–2027', true)] })).toEqual([
+      role('ExeCom', 'President', '2025–2027', true), role('TCom', 'Member', '', true), role('BOT', 'Trustee', '2019–2021', false),
+    ]);
+    expect(committeeRoles({ committee: '—', roles: [] })).toEqual([]);
   });
   it('badges the current President first, then BOT, ExeCom, TCom', () => {
-    expect(roleBadge({ committee: 'ExeCom', posts: ['ExeCom President, 2025–2027 (current)'] })).toBe('president');
-    expect(roleBadge({ committee: 'ExeCom', posts: ['ExeCom President, 2021–2023', 'ExeCom Vice President (current)'] })).toBe('execom');
-    expect(roleBadge({ committee: 'TCom, BOT', posts: [] })).toBe('bot');
-    expect(roleBadge({ committee: 'TCom', posts: [] })).toBe('tcom');
-    expect(roleBadge({ committee: '—', posts: [] })).toBeNull();
+    expect(roleBadge({ committee: 'ExeCom', roles: [role('ExeCom', 'President', '2025–2027', true)] })).toBe('president');
+    expect(roleBadge({ committee: 'ExeCom', roles: [role('ExeCom', 'President', '2021–2023', false), role('ExeCom', 'Vice President', '', true)] })).toBe('execom');
+    expect(roleBadge({ committee: 'TCom, BOT', roles: [] })).toBe('bot');
+    expect(roleBadge({ committee: 'TCom', roles: [] })).toBe('tcom');
+    expect(roleBadge({ committee: '—', roles: [] })).toBeNull();
   });
 });

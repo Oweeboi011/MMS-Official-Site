@@ -15,7 +15,9 @@ export interface ContributionSources {
   experience: Map<string, string>; // uid → level the member gave on My details
   posts: Post[]; // Leadership (current and past) and committee heads: by linked account, else by a unique name
 }
-export interface Contributions { posts: string[]; experience: string; trained: EventItem[]; speaker: EventItem[] }
+// One post, split for the profile: "President" at "ExeCom", 2025–2027, current.
+export interface RoleItem { org: string; title: string; term: string; current: boolean }
+export interface Contributions { posts: string[]; roles: RoleItem[]; experience: string; trained: EventItem[]; speaker: EventItem[] }
 
 const BODY: Record<string, string> = { execom: 'ExeCom', tcomm: 'TCom', bot: 'BOT' };
 const LEVEL = new Map<string, string>(LEVELS);
@@ -55,6 +57,9 @@ function byEvent(s: ContributionSources) {
   for (const e of events.values()) {
     for (const r of rowsFromForm(e.speakers)) if (typeof r.uid === 'string' && r.uid) push(speaker, r.uid, item(e, String(r.topic ?? '')));
   }
+  // All history newest first (owner ask 2026-12-17).
+  const startOf = (id: string) => events.get(id)?.start ?? '';
+  for (const m of [trained, speaker]) for (const list of m.values()) list.sort((a, b) => startOf(b.id).localeCompare(startOf(a.id)));
   return { trained, speaker };
 }
 
@@ -73,12 +78,15 @@ function ownerByName(users: { uid: string; name: string }[], name: string): stri
 export function contributions(users: { uid: string; name: string }[], s: ContributionSources): Map<string, Contributions> {
   const { trained, speaker } = byEvent(s);
   const linked = new Map<string, string[]>();
+  const roles = new Map<string, RoleItem[]>();
   for (const p of s.posts) {
     const uid = p.uid || ownerByName(users, p.name);
-    if (uid) push(linked, uid, postLabel(p));
+    if (!uid) continue;
+    push(linked, uid, postLabel(p));
+    push(roles, uid, { org: BODY[p.body] ?? p.body, title: roleTitle(p), term: p.term, current: p.current });
   }
   return new Map(users.map((u) => [u.uid, {
-    posts: linked.get(u.uid) ?? [], experience: LEVEL.get(s.experience.get(u.uid) ?? '') ?? '—',
+    posts: linked.get(u.uid) ?? [], roles: roles.get(u.uid) ?? [], experience: LEVEL.get(s.experience.get(u.uid) ?? '') ?? '—',
     trained: trained.get(u.uid) ?? [], speaker: speaker.get(u.uid) ?? [],
   }]));
 }

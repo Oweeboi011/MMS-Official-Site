@@ -32,3 +32,18 @@ describe('members directory', () => {
     expect(directoryCsv(rows).split('\r\n')[1]).toBe('"ana","ana@x.com","Standard","ExeCom","","Full-fledged member","2015","—","1","c1","1","Team Leader: Pulag","",""');
   });
 });
+
+describe('profile history order', () => {
+  it('lists climbs led and joined newest first, undated last', () => {
+    const climb = (id: string, start?: string) => ({ id, title: id, dateLabel: '', start: start ? new Date(start) : undefined, officers: [{ uid: 'ana', role: 'Sweeper' }] });
+    const [ana] = buildDirectory(
+      [user('ana')],
+      [reg('ana', 'old', 'confirmed'), reg('ana', 'new', 'confirmed')],
+      [climb('old', '2024-03-01'), climb('none'), climb('new', '2026-02-01')],
+      undefined,
+      new Date('2026-12-01'),
+    );
+    expect(ana.officerOn.map((c) => c.climbId)).toEqual(['new', 'old', 'none']);
+    expect(ana.joined.map((c) => c.climbId)).toEqual(['new', 'old']);
+  });
+});

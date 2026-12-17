@@ -45,6 +45,6 @@ describe('admin: members', () => {
     expect(await screen.findByRole('heading', { name: 'Ana' }, { timeout: 5000 })).toBeInTheDocument();
     expect(screen.getByRole('link', { name: 'Mt. Pulag' })).toHaveAttribute('href', '/admin/climbs/c1');
     expect(within(screen.getByRole('region', { name: 'Climbs led' })).getAllByText(/Team Leader/).length).toBeGreaterThan(0);
-    expect(within(screen.getByRole('region', { name: 'Talks given' })).getByText('None yet.')).toBeInTheDocument();
+    expect(within(screen.getByRole('region', { name: 'Talks' })).getByText('None yet.')).toBeInTheDocument();
   });
 });
