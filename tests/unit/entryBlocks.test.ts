@@ -1,4 +1,5 @@
-import { dateLabel, eventDraft, samplesLeft, withSampleEvents, entryBlocks, entryPageOf } from '../../src/frontend/data/entryBlocks';
+import { dateLabel, samplesLeft, withSampleEvents, entryBlocks, entryPageOf } from '../../src/frontend/data/entryBlocks';
+import { eventDraft } from '../../src/frontend/data/eventDraft';
 
 describe('dateLabel', () => {
   it('writes one day, a range in a month, and a range across months', () => {

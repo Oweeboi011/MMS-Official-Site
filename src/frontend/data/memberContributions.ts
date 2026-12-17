@@ -34,7 +34,7 @@ const TCOM_TITLE: Record<string, string> = {
   'finance officer': TFO, tfo: TFO, 'training finance officer': TFO,
 };
 const roleTitle = (p: Post) => (p.body === 'tcomm' ? TCOM_TITLE[nameKey(p.role)] ?? p.role : p.role);
-export const roleItem = (p: Post): RoleItem => ({ org: BODY[p.body] ?? p.body, title: roleTitle(p), term: p.term, current: p.current });
+const roleItem = (p: Post): RoleItem => ({ org: BODY[p.body] ?? p.body, title: roleTitle(p), term: p.term, current: p.current });
 
 // What each body does, in plain words (MMS 2003 Constitution and By-Laws; appointed: Executive Orders).
 export const ORG_ABOUT: Record<string, string> = {
@@ -133,5 +133,5 @@ export function committeeHeads(docs: Record<string, unknown>[] | null | undefine
 }
 
 // The eight who founded MMS on Mt. Makiling in March 1994 (Our Story).
-export const FOUNDERS = ['Dennis Sacro', 'Ed Ocampo', 'Long Henson', 'Anne De Leon-Sacro', 'Jeric Yaya', 'Joey Avila', 'Richard Kahulugan', 'Boying Amio'];
+const FOUNDERS = ['Dennis Sacro', 'Ed Ocampo', 'Long Henson', 'Anne De Leon-Sacro', 'Jeric Yaya', 'Joey Avila', 'Richard Kahulugan', 'Boying Amio'];
 export const isFounder = (name: string) => FOUNDERS.some((f) => nameKey(f) === nameKey(name));

@@ -43,7 +43,7 @@ function Climbs({ climbs, onClose }: { climbs: OfficerClimb[]; onClose: () => vo
       <h3>Climbs as an officer <span className="climb-muted">{climbs.length}</span></h3>
       {lead && <p className="profile-lead">{lead}</p>}
       {climbs.length ? (
-        <ul>{(all ? climbs : climbs.slice(0, SHOW)).map((c) => (
+        <ul className="li-two">{(all ? climbs : climbs.slice(0, SHOW)).map((c) => (
           <li className="li-row" key={c.id}>
             <span className="li-mark" aria-hidden="true">▲</span>
             <div><strong>{c.role}</strong><Link to={`/climbs/${c.id}`} onClick={onClose}>{c.title}</Link><span className="climb-muted">{when(c.kind, c.dates)}</span></div>
@@ -111,9 +111,9 @@ export default function PublicProfile({ uid, name, here, onClose }: { uid: strin
       <article className="profile-card" aria-label={`${name}'s profile`}>
         <Header uid={uid} name={name} here={here} about={about} />
         {about ? (
-          <div className="profile-cols">
-            <div><Roles roles={about.roles} about={about.about} /></div>
-            <div><Climbs climbs={about.climbs} onClose={onClose} /></div>
+          <div className="profile-one">
+            <Roles roles={about.roles} about={about.about} />
+            <Climbs climbs={about.climbs} onClose={onClose} />
           </div>
         ) : <p role="status" className="climb-muted profile-foot">Loading…</p>}
       </article>
