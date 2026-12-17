@@ -32,7 +32,7 @@ describe('committees and glossary pages', () => {
     const cards = blocks.find((b) => b.type === 'cards');
     expect(cards && 'items' in cards ? cards.items : []).toEqual([
       { tag: 'Climbs', title: 'Climbs Committee', meta: 'Head', description: 'Plans climbs.' },
-      { tag: 'Safety', title: 'SART', meta: 'Commander: Ben', description: 'Rescue.' },
+      { tag: 'Safety', title: 'SART', description: 'Rescue.', person: { role: 'Commander', name: 'Ben', uid: undefined } },
     ]);
   });
 

@@ -1,4 +1,5 @@
 import PersonFace from './PersonFace';
+import Avatar from './Avatar';
 import { Link } from 'react-router-dom';
 import { Suspense, lazy, useState } from 'react';
 import ActivityCalendar from './ActivityCalendar';
@@ -99,6 +100,12 @@ function Block({ block }: { block: ContentBlock }) {
               {item.tag && <span className="program-tag">{item.tag}</span>}
               <h3>{item.title}</h3>
               {item.meta && <span className="card-meta">{item.meta}</span>}
+              {item.person && (
+                <span className="card-meta card-person">
+                  <Avatar uid={item.person.uid ?? ''} name={item.person.name} photo={Boolean(item.person.uid)} />
+                  <span>{item.person.role}: <Suspense fallback={<strong>{item.person.name}</strong>}><ProfileButton uid={item.person.uid ?? ''} name={item.person.name} here={{ role: item.person.role, title: item.title }} /></Suspense></span>
+                </span>
+              )}
               <p><GlossaryText text={item.description} /></p>
               {item.href && (
                 <a className="card-link" href={item.href} target="_blank" rel="noopener noreferrer" aria-label={`${item.linkLabel ?? 'Open'}: ${item.title} (opens in new tab)`}>
