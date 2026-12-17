@@ -1,15 +1,14 @@
 import Avatar from '../components/Avatar';
-import { lazy, Suspense, useState } from 'react';
-import { Link, useParams } from 'react-router-dom';
+import { useState } from 'react';
+import { Link, useNavigate, useParams } from 'react-router-dom';
 import AdminStats from '../components/admin/AdminStats';
 import { AdminGate } from '../components/admin/RegistrationTable';
+import ProfileModal from '../components/members/ProfileModal';
 import PageHero from '../components/PageHero';
 import { directoryCsv, filterDirectory, profilePath, type DirectoryView, type FullRow } from '../data/memberDirectory';
 import { leaderboards } from '../data/memberLeaderboard';
 import { downloadCsv } from '../lib/download';
 import { useMemberDirectory } from '../services/useMemberDirectory';
-
-const AdminMemberProfilePage = lazy(() => import('./AdminMemberProfilePage')); // /admin/members/<id>
 
 const VIEWS: [DirectoryView, string][] = [['all', 'All accounts'], ['members', 'MMS members'], ['committee', 'Committees and organization posts'], ['officers', 'Climb officers'], ['speakers', 'Training speakers'], ['trainees', 'Attended training']];
 
@@ -50,8 +49,9 @@ function Table({ rows }: { rows: FullRow[] }) {
   );
 }
 
-function Directory() {
+function Directory({ uid }: { uid?: string }) {
   const { rows, capped, error } = useMemberDirectory(true);
+  const navigate = useNavigate();
   const [text, setText] = useState('');
   const [view, setView] = useState<DirectoryView>('all');
   if (error) return <p role="alert">Couldn’t load: {error}</p>;
@@ -70,20 +70,21 @@ function Directory() {
         <div className="filter-actions"><button type="button" className="btn" disabled={!shown.length} onClick={() => downloadCsv('members', directoryCsv(shown))}>Download CSV ({shown.length})</button></div>
       </div>
       <Table rows={shown} />
+      {uid && <ProfileModal row={rows.find((r) => r.uid === uid)} admin onClose={() => navigate('/admin/members')} />}
       <p className="climb-muted">Click a name for their profile. Climbs joined = confirmed climbs that are over, no-shows left out. Climbs led = climbs listing them as an officer with their account linked. Training = BMCM sessions TCom ticked as attended. Talks = events listing them as a speaker by account. Organization posts come from the Leadership page, matched by name (left off when two accounts share the name). Experience is what they chose on My details.</p>
     </>
   );
 }
 
 // Owner ask 2026-12-03 and 12-05: everyone with role, committee, batch, climbs, training and talks; leaderboards.
+// /admin/members/<uid> opens that profile in a modal over the list (owner ask 2026-12-17).
 export default function AdminMembersPage() {
   const { uid } = useParams();
-  if (uid) return <Suspense fallback={<p role="status">Loading profile…</p>}><AdminMemberProfilePage uid={uid} /></Suspense>;
   return (
     <>
       <PageHero compact eyebrow="Admin" title="Members" intro="Everyone with their committee, batch, climbs, training and talks, and who leads the boards." image="/images/page-surveys.webp" />
       <main><section className="section page-section"><div className="shell">
-        <AdminGate>{() => <Directory />}</AdminGate>
+        <AdminGate>{() => <Directory uid={uid} />}</AdminGate>
       </div></section></main>
     </>
   );

@@ -1,4 +1,5 @@
 import { climbTrail, isToolPath, pageTrail, trailFor } from '../../src/frontend/data/breadcrumbs';
+import { committeeRoles, roleSummary } from '../../src/frontend/data/memberDirectory';
 import { visibleTabs, workspaceAt, workspaceTrail } from '../../src/frontend/data/workspace';
 
 const labels = (t: { label: string }[] | null) => t?.map((c) => c.label);
@@ -41,5 +42,15 @@ describe('workspace tabs', () => {
     expect(labels(workspaceTrail('/admin/users'))).toEqual(['People']);
     expect(labels(workspaceTrail('/gear'))).toEqual(['Finance']);
     expect(workspaceTrail('/admin')).toEqual([]);
+  });
+});
+
+describe('member profile helpers', () => {
+  it('sums climb roles, most often first', () => {
+    expect(roleSummary([{ role: 'Sweep' }, { role: 'Lead' }, { role: 'Lead' }, { role: '' }])).toBe('Lead ×2 · Sweep ×1');
+  });
+  it('lists posts and adds committees no post names', () => {
+    expect(committeeRoles({ committee: 'ExeCom, TCom', posts: ['ExeCom President (current)'] })).toEqual(['ExeCom President (current)', 'TCom member (current)']);
+    expect(committeeRoles({ committee: '—', posts: ['BOT Chair, 2023'] })).toEqual(['BOT Chair, 2023']);
   });
 });
