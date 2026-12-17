@@ -131,6 +131,16 @@ export const subpageContent: Record<string, ContentBlock[]> = {
       ],
     },
     {
+      type: 'people', eyebrow: 'Appointed officers', title: 'Appointed.', // MMS EO Nos. 03 and 04, s. 2026
+      items: [
+        { role: 'Financial Auditor', name: 'Mericris Galvan', term: '2026' },
+        { role: 'Tribe Representative (Aeta)', name: 'Mericris Galvan', term: '2026' },
+        { role: 'Tribe Representative (Badjao)', name: 'Rafael Garlan', term: '2026' },
+        { role: 'Tribe Representative (Mangyan)', name: 'Julius Irvin Ramirez', term: '2026' },
+        { role: 'Tribe Representative (Tasaday)', name: 'Charissma Jadie', term: '2026' },
+      ],
+    },
+    {
       type: 'table', eyebrow: 'Past presidents', title: 'Those who led before.',
       columns: ['Term', 'President'],
       rows: [['2024–2026', 'Andrea Lim'], ['2022–2024', 'Carlo Reyes'], ['2020–2022', 'Grace Manalo'], ['2018–2020', 'Dennis Aquino'], ['2016–2018', 'Ramon Villareal']],

@@ -52,11 +52,13 @@ describe('default Leadership posts', () => {
     const posts = defaultPosts([
       { type: 'people', eyebrow: 'Executive Committee', items: [{ role: 'President', name: 'Admer Dablio' }] },
       { type: 'people', eyebrow: 'Training Committee', items: [{ role: 'Chairman', name: 'Faye Roderos' }] },
+      { type: 'people', eyebrow: 'Appointed officers', items: [{ role: 'Financial Auditor', name: 'Mericris Galvan', term: '2026' }] },
       { type: 'text', eyebrow: 'Preamble' },
     ]);
     expect(posts).toEqual([
       { name: 'Admer Dablio', role: 'President', body: 'execom', term: '', current: true },
       { name: 'Faye Roderos', role: 'Chairman', body: 'tcomm', term: '', current: true },
+      { name: 'Mericris Galvan', role: 'Financial Auditor', body: 'appointed', term: '2026', current: true },
     ]);
   });
 });

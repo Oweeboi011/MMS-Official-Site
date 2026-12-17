@@ -69,8 +69,8 @@ export function storiesBlocks(blocks: ContentBlock[], docs: Doc[]): ContentBlock
 }
 
 export const leadershipPath = '/about/leadership';
-const bodyByEyebrow: Record<string, string> = { 'Executive Committee': 'execom', 'Training Committee': 'tcomm', 'Board of Trustees': 'bot' };
-const bodyLabel: Record<string, string> = { execom: 'Execom', tcomm: 'TComm', bot: 'BOT' };
+const bodyByEyebrow: Record<string, string> = { 'Executive Committee': 'execom', 'Training Committee': 'tcomm', 'Board of Trustees': 'bot', 'Appointed officers': 'appointed' };
+const bodyLabel: Record<string, string> = { execom: 'Execom', tcomm: 'TComm', bot: 'BOT', appointed: 'Appointed' };
 
 // Leadership page with live officers: every officer list comes from Firestore, never mixed with sample names.
 // A body or past-terms table with no live entries is left out ([] = still loading: all left out).

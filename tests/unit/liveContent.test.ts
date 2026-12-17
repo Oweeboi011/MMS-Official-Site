@@ -83,6 +83,12 @@ describe('live content mapping', () => {
     expect(past?.type === 'table' && past.rows).toEqual([['2018–2020', 'Execom', 'President', 'Old'], ['2016–2018', 'BOT', 'Trustee', 'Older']]);
   });
 
+  it('lists live appointed officers (auditor, tribe reps) in their own group', () => {
+    const blocks = leadershipBlocks(subpageContent[leadershipPath], [{ body: 'appointed', role: 'Financial Auditor', name: 'M', current: true, order: 1 }]);
+    const appointed = blocks.find((b) => b.eyebrow === 'Appointed officers');
+    expect(appointed?.type === 'people' && appointed.items).toEqual([{ role: 'Financial Auditor', name: 'M' }]);
+  });
+
   it('carries an officer photo and batch when entered', () => {
     const docs = [{ body: 'execom', role: 'President', name: 'A', current: true, order: 1, photo: '/images/a.webp', batch: 'BMC 2015' }, { body: 'execom', role: 'VP', name: 'B', current: true, order: 2, uid: 'u2' }];
     const execom = leadershipBlocks(subpageContent[leadershipPath], docs).find((b) => b.eyebrow === 'Executive Committee');
