@@ -15,8 +15,9 @@ export function climbStats(rows: MyClimb[]): ClimbStats {
   };
 }
 
+const SITE_ROLE: Record<string, string> = { admin: 'Admin', contributor: 'Contributor' };
 // Site role plus officer groups, e.g. "Admin · ExeCom".
 export function roleLabel(role: string, groups: string[]): string {
   const names = GROUPS.filter(([key]) => groups.includes(key)).map(([, name]) => name);
-  return [role === 'admin' ? 'Admin' : 'Standard', ...names].join(' · ');
+  return [SITE_ROLE[role] ?? 'Standard', ...names].join(' · ');
 }

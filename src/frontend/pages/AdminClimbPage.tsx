@@ -1,3 +1,4 @@
+import { runsClimbs } from '../data/contentRights';
 import { useCallback, useState } from 'react';
 import { Link, useParams } from 'react-router-dom';
 import AdminStats from '../components/admin/AdminStats';
@@ -94,7 +95,7 @@ export default function AdminClimbPage() {
         <ClimbManagerGate training={training}>{(manager) => (
           <>
             <Registrations climbId={id} climb={climb} admin={manager} />
-            {manager.role === 'admin' && <p><Link className="btn" to="/admin/registrations">All registrations →</Link></p>}
+            {runsClimbs(manager) && <p><Link className="btn" to="/admin/registrations">All registrations →</Link></p>}
           </>
         )}</ClimbManagerGate>
       </div></section></main>

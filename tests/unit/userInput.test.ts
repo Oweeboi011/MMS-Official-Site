@@ -8,12 +8,13 @@ const code = (fn: () => unknown) => {
 describe('validateNewUser', () => {
   it('defaults the role to member and keeps given values', () => {
     expect(validateNewUser({ email: 'a@b.c', displayName: 'Ana' })).toEqual({ email: 'a@b.c', displayName: 'Ana', role: 'member' });
-    expect(validateNewUser({ email: 'a@b.c', displayName: 'Ana', role: 'admin' }).role).toBe('admin');
+    expect(validateNewUser({ email: 'a@b.c', displayName: 'Ana', role: 'contributor' }).role).toBe('contributor');
   });
   it('rejects missing fields and unknown roles', () => {
     expect(code(() => validateNewUser({ displayName: 'Ana' }))).toBe('invalid-argument');
     expect(code(() => validateNewUser({ email: 'a@b.c' }))).toBe('invalid-argument');
     expect(code(() => validateNewUser({ email: 'a@b.c', displayName: 'Ana', role: 'owner' }))).toBe('invalid-argument');
+    expect(code(() => validateNewUser({ email: 'a@b.c', displayName: 'Ana', role: 'admin' }))).toBe('invalid-argument'); // admin comes with a committee
   });
 });
 
