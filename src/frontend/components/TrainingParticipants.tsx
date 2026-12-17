@@ -1,4 +1,5 @@
 import Avatar from './Avatar';
+import ProfileButton from './members/ProfileButton';
 import { useCallback, useEffect, useState } from 'react';
 import { rightsFor } from '../data/contentRights';
 import type { Account } from '../services/auth';
@@ -17,7 +18,7 @@ function List({ list, editor, run }: { list: Participant[]; editor: boolean; run
       <p role="status"><span className="trainee-badge is-done">✓ {attended} attended</span> <span className="trainee-badge">{list.length - attended} not marked</span></p>
       <ol className="participant-list">
           {list.map((p) => (
-            <li key={p.id}><Avatar uid={p.uid} name={p.name} photo={Boolean(p.uid)} /> {p.name}{!p.uid && <span className="climb-muted"> · added by organizers</span>}
+            <li key={p.id}><Avatar uid={p.uid} name={p.name} photo={Boolean(p.uid)} /> {p.uid ? <ProfileButton uid={p.uid} name={p.name} here={{ role: 'Trainee' }} /> : p.name}{!p.uid && <span className="climb-muted"> · added by organizers</span>}
               {' '}{editor
                 ? <label className="participant-attended"><input type="checkbox" checked={p.attended} onChange={(e) => run(setAttended(p.id, e.target.checked))} /> Attended</label>
                 : p.attended && <span className="trainee-badge is-done">✓ Attended</span>}

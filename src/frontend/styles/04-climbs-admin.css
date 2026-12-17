@@ -22,7 +22,7 @@
 .officer-list { list-style: none; margin: 0; padding: 0; display: grid; gap: 10px; }
 .officer-list li { display: grid; }
 .officer-list strong { color: var(--navy-ink); }
-.officer-list button, .officer-card { display: flex; align-items: center; gap: 10px; text-align: left; }
+.officer-list button { display: flex; align-items: center; gap: 10px; text-align: left; }
 .officer-list span { color: var(--muted); font-size: .85rem; }
 .aside-card .share-climb { margin: 0; }
 .aside-card .share-label { flex-basis: 100%; margin: 0; color: var(--muted); font-size: .74rem; font-weight: 850; letter-spacing: .12em; text-transform: uppercase; }
@@ -347,3 +347,5 @@ label.fee-row-main { cursor: pointer; }
 .is-dupe td { background: color-mix(in srgb, var(--warn, #c98a00) 10%, transparent); }
 .dupe-tag { color: var(--warn, #c98a00); font-weight: 700; }
 .dupe-note { border-left: 4px solid var(--warn, #c98a00); padding: 8px 12px; }
+.profile-org { margin: 8px 0 0; font-size: .86rem; color: var(--muted); }
+.officer .profile-name-link { padding: 0; font: inherit; }

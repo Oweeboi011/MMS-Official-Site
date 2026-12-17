@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { contributions, defaultPosts } from '../../src/frontend/data/memberContributions';
+import { batchOf, committeeHeads, contributions, defaultPosts, isFounder, postsOf } from '../../src/frontend/data/memberContributions';
 import { eventId } from '../../src/frontend/data/eventRsvp';
 import { buildDirectory } from '../../src/frontend/data/memberDirectory';
 import { leaderboards } from '../../src/frontend/data/memberLeaderboard';
@@ -60,5 +60,16 @@ describe('default Leadership posts', () => {
       { name: 'Faye Roderos', role: 'Chairman', body: 'tcomm', term: '', current: true },
       { name: 'Mericris Galvan', role: 'Financial Auditor', body: 'appointed', term: '2026', current: true },
     ]);
+  });
+});
+
+describe('public profile helpers', () => {
+  it('finds posts and batch by account or name, committees headed, and founders', () => {
+    const posts = [{ name: 'Ana Cruz', role: 'Chairman', body: 'tcomm', term: '2026', current: true, batch: 'BMC 2015' }, { name: 'Ana Cruz', role: 'President', body: 'execom', term: '2019–2021', current: false, uid: 'other' }];
+    expect(postsOf(posts, 'a1', 'ana cruz')).toEqual([{ org: 'TCom', title: 'Training Committee Chairman (TCC)', term: '2026', current: true }]); // a linked row is someone else's
+    expect(batchOf(posts, 'a1', 'Ana Cruz')).toBe('BMC 2015');
+    expect(committeeHeads([{ title: 'Search and Rescue', description: 'Responds to emergencies.', headTitle: 'Head', headName: 'Ana Cruz' }, { title: 'Photo', headName: 'Ben' }], '', 'Ana Cruz'))
+      .toEqual([{ role: { org: 'Search and Rescue', title: 'Head', term: '', current: true }, about: 'Responds to emergencies.' }]);
+    expect([isFounder('long henson'), isFounder('Ana Cruz')]).toEqual([true, false]);
   });
 });

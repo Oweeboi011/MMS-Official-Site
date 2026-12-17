@@ -1,8 +1,7 @@
 // Members directory and profiles (admins): accounts, climbs, and the sources memberContributions joins.
 import { collection, getDocs, limit, query, where } from 'firebase/firestore/lite';
 import { buildDirectory, type FullRow } from '../data/memberDirectory';
-import { contributions, defaultPosts, type Post } from '../data/memberContributions';
-import { subpageContent } from '../data/subpages';
+import { contributions, leadershipPosts, type Post } from '../data/memberContributions';
 import type { CalendarEvent } from '../lib/monthGrid';
 import { firebase } from './firebase';
 import { loadCommittees, loadOfficers } from './publicData';
@@ -30,9 +29,7 @@ async function sources() {
     participants: parts.docs.map((d) => ({ eventId: text(d.data().eventId), uid: text(d.data().uid), attended: true })),
     experience: new Map(Object.entries(levels)),
     posts: [
-      ...(officers?.length
-        ? officers.map((o): Post => ({ name: text(o.name), role: text(o.role), body: text(o.body), term: text(o.term), current: o.current !== false, uid: text(o.uid) }))
-        : defaultPosts(subpageContent['/about/leadership'] ?? [])),
+      ...leadershipPosts(officers),
       ...(committees ?? []).filter((c) => text(c.headName) || text(c.headUid))
         .map((c): Post => ({ name: text(c.headName), role: text(c.headTitle), body: text(c.title), term: '', current: true, uid: text(c.headUid) })),
     ],
