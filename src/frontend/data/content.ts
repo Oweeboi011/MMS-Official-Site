@@ -35,6 +35,7 @@ export interface Officer {
   photo?: string;
   batch?: string;
   uid?: string; // linked account (admins link it)
+  term?: string;
 }
 
 export interface Faq {
@@ -51,14 +52,6 @@ export interface Photo {
 export const socials: NavLink[] = [
   { label: 'Facebook', href: 'https://facebook.com/' },
   { label: 'Instagram', href: 'https://instagram.com/' },
-];
-
-export const officers: Officer[] = [
-  { role: 'President', name: 'Admer Dablio' },
-  { role: 'Vice President', name: 'Kenneth Esguerra' },
-  { role: 'Secretary', name: 'Daniella Ruanes' },
-  { role: 'Treasurer', name: 'Elizabeth Villacino' },
-  { role: 'PRO', name: 'Raven Arguelles' },
 ];
 
 // A guest's path to their first climb (Join MMS page); admins replace it in Site settings → Guest steps.

@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useState, useSyncExternalStore } from 'react';
 import { glossary } from '../data/glossary';
 import { termPattern } from '../lib/terms';
-import { announcements, faqs, gallery, officers, openClimbs, surveys, videos, type Announcement, type Faq, type Officer, type Photo, type Survey, type Video } from '../data/content';
+import { announcements, faqs, gallery, openClimbs, surveys, videos, type Announcement, type Faq, type Officer, type Photo, type Survey, type Video } from '../data/content';
 import {
   applyProgramPage, committeesBlocks, committeesPath, currentExecom, glossaryBlocks, glossaryPath, leadershipBlocks, leadershipPath, pendingSettings, sampleSettings, storiesBlocks, storiesPath, toAnnouncement, toFaqs, toGallery, toGlossaryEntries, toSettings, toSurveys, toVideos,
   type SiteSettings,
@@ -55,7 +55,7 @@ const ANNOUNCEMENTS_PAGE = 30;
 export const useAnnouncements = (limit = ANNOUNCEMENTS_PAGE): Announcement[] =>
   liveOr(useLoaded(announcementsLoader(limit)), (d) => d.map(toAnnouncement), announcements).slice(0, limit);
 export const useSurveys = (): Survey[] => liveOr(useLoaded(loadSurveys), (d) => toSurveys(d, new Date()), surveys);
-export const useExecom = (): Officer[] => liveOr(useLoaded(loadCurrentOfficers), currentExecom, officers);
+export const useExecom = (fallback: Officer[]): Officer[] => liveOr(useLoaded(loadCurrentOfficers), currentExecom, fallback);
 
 export function useSiteSettings(): SiteSettings {
   const doc = useLoaded(loadSettings);

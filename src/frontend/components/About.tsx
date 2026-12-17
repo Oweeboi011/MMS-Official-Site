@@ -1,9 +1,13 @@
+import { lazy, Suspense } from 'react';
 import PersonFace from './PersonFace';
 import { paragraphsOf } from '../data/headings';
+import { officers as defaultOfficers } from '../data/officers';
 import { useExecom, useHeading } from '../services/useSiteData';
 
+const ProfileButton = lazy(() => import('./members/ProfileButton'));
+
 export default function About() {
-  const officers = useExecom();
+  const officers = useExecom(defaultOfficers);
   const h = useHeading('about');
   return (
     <section className="section about" id="about">
@@ -20,7 +24,7 @@ export default function About() {
         {officers.length > 0 && (
           <div className="officers">
             {officers.map((o) => (
-              <div className="officer" key={o.role + o.name}><PersonFace photo={o.photo} uid={o.uid} name={o.name} /><span>{o.role}</span><strong>{o.name}</strong></div>
+              <div className="officer" key={o.role + o.name}><PersonFace photo={o.photo} uid={o.uid} name={o.name} /><span>{o.role}</span><Suspense fallback={<strong>{o.name}</strong>}><ProfileButton uid={o.uid ?? ''} name={o.name} here={{ role: o.role, title: h.title }} /></Suspense></div>
             ))}
           </div>
         )}
