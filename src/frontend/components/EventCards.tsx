@@ -1,7 +1,7 @@
 import { useState } from 'react';
-import { calendarFileName, eventCalendar } from '../data/calendar';
+import { eventEntry } from '../data/calendar';
 import { dateLabel } from '../data/entryBlocks';
-import { downloadIcs } from '../lib/downloadIcs';
+import AddToCalendar from './AddToCalendar';
 import { eventKey, isPast, sortEvents, type CalendarEvent } from '../lib/monthGrid';
 import { kindClass } from './CalendarGrid';
 import { eventImage } from '../data/samplePoster';
@@ -37,7 +37,7 @@ export default function EventCards({ events, today, onOpen }: { events: Calendar
             </div>
             <div className="ev-actions">
               <button type="button" className="btn btn-primary" onClick={() => onOpen(e)}>Details</button>
-              <button type="button" className="btn" onClick={() => downloadIcs(eventCalendar(e, new Date()), calendarFileName(e.title))} aria-label={`Add to calendar: ${e.title}`}>Add to calendar</button>
+              <AddToCalendar entry={eventEntry(e)} />
               <EventShare event={e} />
             </div>
           </li>

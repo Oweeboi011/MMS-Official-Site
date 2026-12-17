@@ -1,8 +1,8 @@
 import { Link } from 'react-router-dom';
-import { calendarFileName, eventCalendar } from '../data/calendar';
+import { eventEntry } from '../data/calendar';
 import { dateLabel } from '../data/entryBlocks';
 import { rowsFromForm } from '../data/records';
-import { downloadIcs } from '../lib/downloadIcs';
+import AddToCalendar from './AddToCalendar';
 import type { CalendarEvent } from '../lib/monthGrid';
 import type { Who } from '../services/useSignedIn';
 
@@ -12,7 +12,7 @@ interface Props { event: CalendarEvent; course: string; who: Who; onEdit: () => 
 function Actions({ event, course, who, onEdit }: Props) {
   return (
     <div className="aside-actions">
-      <button type="button" className="btn" onClick={() => downloadIcs(eventCalendar(event, new Date()), calendarFileName(event.title))}>Add to calendar</button>
+      <AddToCalendar entry={eventEntry(event)} />
       {course ? <Link className="btn" to={`/training/${event.course}`}>All training courses</Link> : <Link className="btn" to="/activities/calendar">Calendar of activities</Link>}
       {event.course === 'bmcm' && who.editor && <Link className="btn" to="/training/trainees">Trainee tracker</Link>}
       {event.course === 'bmcm' && (who.member || who.admin) && <a className="btn" href="#trainees">Trainees</a>}

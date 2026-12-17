@@ -216,20 +216,21 @@ describe('pages read site content from Firestore', () => {
       expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
     });
 
-    it('offers a calendar file for an upcoming climb, and not for a cancelled one', async () => {
+    it('offers Google Calendar and a calendar file for an upcoming climb, and not for a cancelled one', async () => {
       const made: Blob[] = [];
       URL.createObjectURL = vi.fn((b: Blob | MediaSource) => { made.push(b as Blob); return 'blob:ics'; });
       URL.revokeObjectURL = vi.fn();
       live.climb = { id: 'cal', title: 'Mt. Pulag', status: 'open', startDate: soon, location: 'Benguet' };
       const { unmount } = renderAt('/climbs/cal');
-      fireEvent.click(await screen.findByRole('button', { name: 'Add to calendar' }));
+      fireEvent.click(await screen.findByRole('button', { name: 'Apple, Outlook or phone (.ics)' }));
+      expect(screen.getByRole('link', { name: 'Google Calendar' }).getAttribute('href')).toContain('text=Mt.+Pulag');
       expect(made[0].type).toContain('text/calendar');
       expect(await made[0].text()).toContain('SUMMARY:Mt. Pulag');
       unmount();
       live.climb = { id: 'gone', title: 'Mt. Gone', status: 'cancelled', startDate: soon };
       renderAt('/climbs/gone');
       expect(await screen.findByText('This climb was cancelled.')).toBeInTheDocument();
-      expect(screen.queryByRole('button', { name: 'Add to calendar' })).not.toBeInTheDocument();
+      expect(screen.queryByRole('button', { name: 'Apple, Outlook or phone (.ics)' })).not.toBeInTheDocument();
     });
 
     it('explains a cancelled climb instead of hiding the shared link', async () => {

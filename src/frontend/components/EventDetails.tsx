@@ -1,9 +1,9 @@
 import { lazy, Suspense, useState, type ReactNode } from 'react';
 import { Link } from 'react-router-dom';
 import { eventPath } from '../data/eventPaths';
-import { calendarFileName, eventCalendar } from '../data/calendar';
+import { eventEntry } from '../data/calendar';
 import { dateLabel } from '../data/entryBlocks';
-import { downloadIcs } from '../lib/downloadIcs';
+import AddToCalendar from './AddToCalendar';
 import type { CalendarEvent } from '../lib/monthGrid';
 import { useSiteSettings } from '../services/useSiteData';
 import { eventImage } from '../data/samplePoster';
@@ -79,7 +79,7 @@ function EventView({ event, canEdit, canRemove, setMode }: Omit<Props, 'onClose'
       {event.detail && <p className="event-where">{event.detail}</p>}
       <div className="event-bar">
         <div className="event-bar-actions">
-          <button type="button" className="btn" onClick={() => downloadIcs(eventCalendar(event, new Date()), calendarFileName(event.title))}>Add to calendar</button>
+          <AddToCalendar entry={eventEntry(event)} />
           <EventShare event={event} />
           <PageLink event={event} />
           {canEdit && <button type="button" className="btn" onClick={() => setMode('edit')}>Edit event</button>}
