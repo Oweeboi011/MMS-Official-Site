@@ -42,7 +42,8 @@ service cloud.firestore {
       return d.get('accountType', '') in ['', 'member', 'guest'] &&
         d.get('membershipStage', '') in ['', 'trainee', 'probationary', 'full'] &&
         (d.get('memberSince', null) == null || (d.memberSince is int && d.memberSince >= 1994 && d.memberSince <= request.time.year())) &&
-        (d.get('accountType', '') != 'guest' || (d.get('membershipStage', '') == '' && d.get('memberSince', null) == null));
+        (d.get('memberNo', '') == '' || (d.memberNo is string && d.memberNo.matches('^[0-9]{2}-[0-9]{6}$'))) &&
+        (d.get('accountType', '') != 'guest' || (d.get('membershipStage', '') == '' && d.get('memberSince', null) == null && d.get('memberNo', '') == ''));
     }
     // ADR 0010: admins, BOT and ExeCom review every page; TCom handles its own pages.
     function isContentReviewer() {
@@ -107,7 +108,7 @@ service cloud.firestore {
     match /users/{userId} {
       allow read: if isAdmin() || isOwner(userId);
       allow create: if isOwner(userId) && request.resource.data.role == 'member' &&
-        !request.resource.data.keys().hasAny(['canEmailMembers', 'groups', 'accountType', 'membershipStage', 'memberSince']);
+        !request.resource.data.keys().hasAny(['canEmailMembers', 'groups', 'accountType', 'membershipStage', 'memberSince', 'memberNo']);
       // Owners may maintain their own profile but never their own role —
       // `create` pins it to 'member', and without this an update could hand
       // the whole admin surface to anyone with a browser console.
@@ -118,7 +119,7 @@ service cloud.firestore {
       // Groups: admins and BOT set them; BOT may touch nothing else.
       allow update: if (isAdmin() && !affected().hasAny(['canEmailMembers', 'createdAt']) && groupsAreValid(request.resource.data) && membershipIsValid(request.resource.data)) ||
         (hasGroup('bot') && affected().hasOnly(['groups', 'updatedAt']) && groupsAreValid(request.resource.data)) ||
-        (isOwner(userId) && !affected().hasAny(['role', 'groups', 'canEmailMembers', 'createdAt', 'accountType', 'membershipStage', 'memberSince']));
+        (isOwner(userId) && !affected().hasAny(['role', 'groups', 'canEmailMembers', 'createdAt', 'accountType', 'membershipStage', 'memberSince', 'memberNo']));
       allow delete: if isAdmin();
     }
 

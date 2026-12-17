@@ -60,7 +60,7 @@ export default function ProfileCard({ r, admin }: { r: FullRow; admin: boolean }
   const [open, setOpen] = useState('');
   const climbLink = (id: string) => (admin ? `/admin/climbs/${id}` : `/climbs/${id}`);
   const headline = headlineOf(r);
-  const meta = [known(r.batch) ? `Batch ${r.batch}` : '', r.committee, r.experience].filter(known).join(' · ');
+  const meta = [known(r.batch) ? `Batch ${r.batch}` : '', r.memberNo ? `No. ${r.memberNo}` : '', r.committee, r.experience].filter(known).join(' · ');
   const stats = `${r.joined.length} climbs joined · ${r.officerOn.length} led · ${r.trained.length} training · ${r.speaker.length} talks`;
   const facts: [string, string][] = [...(admin ? [['Email', r.email] as [string, string]] : []), ['Site role', r.role], ['On the site since', r.since ? joinedLabel(r.since) : '']];
   const [main, side] = lists(r, climbLink);

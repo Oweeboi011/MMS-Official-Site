@@ -38,7 +38,7 @@ export async function setRole(uid: string, role: 'member' | 'admin', label = '')
 // Admin only (rules): account type, stage, member-since. Guests carry no stage or year.
 export async function setMembership(uid: string, m: Membership, label = ''): Promise<void> {
   if (!writesEnabled) throw new Error(readOnlyMessage);
-  await updateDoc(doc(firebase().db, 'users', uid), { accountType: m.accountType, membershipStage: m.stage, memberSince: m.memberSince, updatedAt: serverTimestamp() });
+  await updateDoc(doc(firebase().db, 'users', uid), { accountType: m.accountType, membershipStage: m.stage, memberSince: m.memberSince, memberNo: m.memberNo, updatedAt: serverTimestamp() });
   await logAudit({ action: 'membership changed', targetType: 'user', targetId: uid, targetLabel: label, details: membershipLabel(m) });
 }
 

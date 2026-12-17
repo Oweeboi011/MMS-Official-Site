@@ -1,6 +1,6 @@
 import { useState, type FormEvent } from 'react';
 import { manilaYear } from '../../lib/manila';
-import { ACCOUNT_TYPES, FIRST_YEAR, STAGES, type AccountType, type Membership, type Stage } from '../../data/membership';
+import { ACCOUNT_TYPES, FIRST_YEAR, MEMBER_NO, STAGES, type AccountType, type Membership, type Stage } from '../../data/membership';
 
 type Run = (task: () => Promise<void>) => Promise<boolean>;
 
@@ -11,7 +11,8 @@ export default function MembershipForm({ value, busy, run, onSave }: { value: Me
   const thisYear = manilaYear(new Date());
   const years = Array.from({ length: thisYear - FIRST_YEAR + 1 }, (_, i) => thisYear - i);
   const changed = JSON.stringify(m) !== JSON.stringify(value);
-  const submit = (e: FormEvent) => { e.preventDefault(); void run(() => onSave(guest ? { accountType: 'guest', stage: '', memberSince: null } : m)); };
+  const badNo = !guest && m.memberNo.trim() !== '' && !MEMBER_NO.test(m.memberNo.trim());
+  const submit = (e: FormEvent) => { e.preventDefault(); void run(() => onSave(guest ? { accountType: 'guest', stage: '', memberSince: null, memberNo: '' } : { ...m, memberNo: m.memberNo.trim() })); };
   return (
     <form className="user-edit" onSubmit={submit}>
       <h3 className="fee-group">Membership</h3>
@@ -27,7 +28,11 @@ export default function MembershipForm({ value, busy, run, onSave }: { value: Me
         <select id="ms-since" value={guest || !m.memberSince ? '' : String(m.memberSince)} disabled={guest} onChange={(e) => setM({ ...m, memberSince: e.target.value ? Number(e.target.value) : null })}>
           <option value="">Not set</option>{years.map((y) => <option key={y}>{y}</option>)}
         </select></div>
-      <button type="submit" className="btn" disabled={busy || !changed}>Save membership</button>
+      <div className="editor-field"><label htmlFor="ms-no">Membership number</label>
+        <input id="ms-no" value={guest ? '' : m.memberNo} disabled={guest} placeholder="24-000370" aria-describedby="ms-no-hint" aria-invalid={badNo}
+          onChange={(e) => setM({ ...m, memberNo: e.target.value })} />
+        <small id="ms-no-hint" className={badNo ? 'field-error' : 'climb-muted'}>From the batch's Board resolution: two digits, a dash, six digits.</small></div>
+      <button type="submit" className="btn" disabled={busy || !changed || badNo}>Save membership</button>
     </form>
   );
 }

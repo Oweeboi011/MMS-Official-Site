@@ -14,7 +14,7 @@ type JoinedClimb = MyClimb & { kind: string };
 // One climb as the directory needs it: its date (label override, else start to end) and linked officers.
 export interface DirectoryClimb { id: string; title: string; dateLabel: string; start?: Date; end?: Date; officers: { uid: string; role: string }[]; cancelled?: boolean; kind?: string }
 interface DirectoryRow {
-  uid: string; name: string; email: string; role: string; committee: string; stage: string; batch: string; member: boolean; since: number; // account created
+  uid: string; name: string; email: string; role: string; committee: string; stage: string; batch: string; memberNo: string; member: boolean; since: number; // account created
   joined: JoinedClimb[]; officerOn: OfficerClimb[];
 }
 export type FullRow = DirectoryRow & Contributions;
@@ -62,7 +62,7 @@ export function buildDirectory(users: UserRow[], regs: { userId: string; climb: 
     return {
       uid: u.uid, name: u.name || u.email || u.uid, email: u.email, role: roleLabel(u.role, []), since: u.createdAt,
       committee: GROUPS.filter(([k]) => u.groups.includes(k)).map(([, n]) => n).join(', ') || '—',
-      stage: stageLabel(m), batch: batchLabel(m), member: m.accountType === 'member',
+      stage: stageLabel(m), batch: batchLabel(m), memberNo: m.accountType === 'member' ? m.memberNo : '', member: m.accountType === 'member',
       joined: newest(withLed(u.uid)), officerOn: newest(ledBy.get(u.uid)), ...(more.get(u.uid) ?? NONE),
     };
   }).sort((a, b) => a.name.localeCompare(b.name));
@@ -82,9 +82,9 @@ export function filterDirectory(rows: FullRow[], f: DirectoryFilter): FullRow[] 
 
 const titles = (items: { title: string }[]) => items.map((c) => c.title).join('; ');
 export const directoryCsv = (rows: FullRow[]) => csvRows([
-  ['Name', 'Email', 'Site role', 'Committee', 'Organization posts', 'Stage', 'Batch', 'Experience', 'Climbs joined', 'Joined climbs', 'Officer on', 'Officer climbs',
+  ['Name', 'Email', 'Site role', 'Committee', 'Organization posts', 'Stage', 'Batch', 'Membership no.', 'Experience', 'Climbs joined', 'Joined climbs', 'Officer on', 'Officer climbs',
     'Training attended', 'Speaker at'],
-  ...rows.map((r) => [r.name, r.email, r.role, r.committee, r.posts.join('; '), r.stage, r.batch, r.experience, r.joined.length, titles(r.joined),
+  ...rows.map((r) => [r.name, r.email, r.role, r.committee, r.posts.join('; '), r.stage, r.batch, r.memberNo, r.experience, r.joined.length, titles(r.joined),
     r.officerOn.length, r.officerOn.map((c) => `${c.role}: ${c.title}`).join('; '), titles(r.trained), r.speaker.map((e) => [e.title, e.note].filter(Boolean).join(': ')).join('; ')]),
 ]);
 
