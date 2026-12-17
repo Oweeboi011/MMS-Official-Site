@@ -19,7 +19,7 @@ export interface ContributionSources {
 export interface RoleItem { org: string; title: string; term: string; current: boolean }
 export interface Contributions { posts: string[]; roles: RoleItem[]; experience: string; trained: EventItem[]; speaker: EventItem[] }
 
-const BODY: Record<string, string> = { execom: 'ExeCom', tcomm: 'TCom', bot: 'BOT' };
+const BODY: Record<string, string> = { execom: 'ExeCom', tcomm: 'TCom', bot: 'BOT', appointed: 'MMS' }; // appointed: auditor, tribe reps
 const LEVEL = new Map<string, string>(LEVELS);
 const nameKey = (s: string) => s.trim().toLowerCase().replace(/\s+/g, ' ');
 const push = <T>(m: Map<string, T[]>, k: string, v: T) => m.set(k, [...(m.get(k) ?? []), v]);
@@ -92,7 +92,7 @@ export function contributions(users: { uid: string; name: string }[], s: Contrib
 }
 
 // Until Leadership is entered in the editor, the posts the Leadership page shows by default (terms where known).
-const BODY_OF: Record<string, string> = { 'Executive Committee': 'execom', 'Training Committee': 'tcomm', 'Board of Trustees': 'bot' };
+const BODY_OF: Record<string, string> = { 'Executive Committee': 'execom', 'Training Committee': 'tcomm', 'Board of Trustees': 'bot', 'Appointed officers': 'appointed' };
 export function defaultPosts(blocks: { type: string; eyebrow?: string; items?: unknown }[]): Post[] {
   return blocks.flatMap((b) => {
     const body = b.type === 'people' ? BODY_OF[b.eyebrow ?? ''] : undefined;
