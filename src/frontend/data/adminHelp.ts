@@ -7,6 +7,7 @@ export const adminHelpTopics: HelpTopic[] = [
     steps: [
       'Sign in on `/admin`. Admin rights are given in the Firebase console by the site owner; ask them if you see “not an admin”.',
       'Edit on **www.metropolitanms.org**: the preview site is read-only.',
+      'The tabs under the page title move between tools: **Climbs**, **Tasks**, **Content**, **Finance**, **People** and **System**; the row of buttons below picks a page inside the tab. Officers who aren’t admins see Tasks, Content and Finance only.',
     ],
   },
   {
@@ -41,7 +42,7 @@ export const adminHelpTopics: HelpTopic[] = [
   {
     id: 'content', title: 'Site content',
     steps: [
-      'Announcements, Leadership, Committees, Surveys, FAQs, Glossary, Media, Reviews and Site settings each have a tab in `/admin`. Changes show on the public pages right away.',
+      'Announcements, Leadership, Committees, Surveys, FAQs, Glossary, Media, Reviews and Site settings each have a tab in **Content → Site content** (`/admin/site-content`). Changes show on the public pages right away.',
       '**Release notes** tell members what changed on the site: publish one and members see it under **What’s new**.',
       'Only enter facts the officers have confirmed: names, fees, dates and trail classes.',
     ],

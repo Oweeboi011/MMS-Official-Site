@@ -16,7 +16,7 @@ export interface MapPage { path: string; label: string; area: string; state: Pag
 
 export const STATE_LABEL: Record<PageState, string> = { live: 'Live', partial: 'Partial', sample: 'Sample copy', off: 'Off' };
 const SAMPLE = 'Sample copy, not confirmed by officers.';
-const EDIT = '/admin#site-content';
+const EDIT = '/admin/site-content';
 const SUBMIT = '/content';
 
 type Verdict = Pick<MapPage, 'state' | 'note' | 'fix'>;
@@ -90,7 +90,7 @@ function features(f: PageFacts): MapPage[] {
 
 const ADMIN_PAGES: [string, string][] = [
   ['/admin', 'Admin home'], ['/admin/registrations', 'All registrations'], ['/admin/treasurer', 'Payments and treasurer'], ['/admin/users', 'Accounts and roles'], ['/admin/members', 'Members'],
-  ['/admin/audit', 'Audit log'], ['/admin/insights', 'Insights'], ['/admin/sitemap', 'Site map'], ['/admin/help', 'Officer guide'],
+  ['/admin/site-content', 'Site content'], ['/admin/audit', 'Audit log'], ['/admin/insights', 'Insights'], ['/admin/sitemap', 'Site map'], ['/admin/help', 'Officer guide'],
 ];
 
 export function siteMapPages(f: PageFacts): MapPage[] {

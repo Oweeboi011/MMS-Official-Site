@@ -66,7 +66,7 @@ function Committees() {
 export default function AdminCommitteesPage() {
   return (
     <>
-      <PageHero compact crumb={{ to: '/admin', label: 'Admin' }} eyebrow="Admin" title="Committee members" intro="Who is in BOT, ExeCom and TCom. Add or remove people here; it changes the same groups as Accounts and roles." image="/images/page-bmc.webp" />
+      <PageHero compact eyebrow="Admin" title="Committee members" intro="Who is in BOT, ExeCom and TCom. Add or remove people here; it changes the same groups as Accounts and roles." image="/images/page-bmc.webp" />
       <main><section className="section page-section"><div className="shell">
         <AdminGate>{() => <Committees />}</AdminGate>
       </div></section></main>

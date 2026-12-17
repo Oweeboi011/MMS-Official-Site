@@ -7,8 +7,10 @@ export const FIRST_YEAR = 1994; // MMS founded
 
 export type AccountType = '' | (typeof ACCOUNT_TYPES)[number][0];
 export type Stage = '' | (typeof STAGES)[number][0];
-export interface Membership { accountType: AccountType; stage: Stage; memberSince: number | null }
-export const NO_MEMBERSHIP: Membership = { accountType: '', stage: '', memberSince: null };
+// memberNo: the number on the batch's Board resolution, e.g. 24-000370 (batch year, then a running number).
+export interface Membership { accountType: AccountType; stage: Stage; memberSince: number | null; memberNo: string }
+export const NO_MEMBERSHIP: Membership = { accountType: '', stage: '', memberSince: null, memberNo: '' };
+export const MEMBER_NO = /^\d{2}-\d{6}$/;
 
 const pick = <T extends string>(v: unknown, options: readonly (readonly [T, string])[]): T | '' =>
   (options.find(([k]) => k === v)?.[0] ?? '');
@@ -21,6 +23,7 @@ export function toMembership(d: Record<string, unknown>, now: Date): Membership 
     accountType,
     stage: accountType === 'guest' ? '' : pick(d.membershipStage, STAGES), // guests have no stage
     memberSince: accountType === 'guest' || !validYear(d.memberSince, now) ? null : d.memberSince,
+    memberNo: accountType !== 'guest' && typeof d.memberNo === 'string' && MEMBER_NO.test(d.memberNo) ? d.memberNo : '',
   };
 }
 
@@ -33,7 +36,8 @@ export function stageLabel(m: Membership): string {
 }
 export const batchLabel = (m: Membership) => (m.accountType === 'member' && m.memberSince ? String(m.memberSince) : '—');
 
-// "Full-fledged member · Batch 2019", "Guest", or "Not set".
+// "Full-fledged member · Batch 2019 · No. 19-000301", "Guest", or "Not set".
 export function membershipLabel(m: Membership): string {
-  return [stageLabel(m), m.accountType === 'member' && m.memberSince ? `Batch ${m.memberSince}` : ''].filter(Boolean).join(' · ');
+  const member = m.accountType === 'member';
+  return [stageLabel(m), member && m.memberSince ? `Batch ${m.memberSince}` : '', member && m.memberNo ? `No. ${m.memberNo}` : ''].filter(Boolean).join(' · ');
 }

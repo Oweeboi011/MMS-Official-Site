@@ -70,7 +70,7 @@ function Games() {
 export default function AdminSportfestPage() {
   return (
     <>
-      <PageHero compact crumb={{ to: '/admin', label: 'Admin' }} eyebrow="Admin" title="Sportfest scoreboard" intro="Games, placements and the tribe standings for Sportfest and Beachineering." image="/images/page-surveys.webp" />
+      <PageHero compact eyebrow="Admin" title="Sportfest scoreboard" intro="Games, placements and the tribe standings for Sportfest and Beachineering." image="/images/page-surveys.webp" />
       <main><section className="section page-section"><div className="shell"><AdminGate>{() => <Games />}</AdminGate></div></section></main>
     </>
   );

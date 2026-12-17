@@ -9,6 +9,7 @@ export function accountLinks(who: { admin: boolean; officer: boolean }): Account
     { to: '/account/climbs', label: 'My climbs' },
     { to: '/account/orders', label: 'My orders' },
     { to: '/account/activities', label: 'Activities' },
+    { to: '/account/whats-new', label: 'What’s new' },
     { to: '/chat', label: 'Chats' },
     ...(staff ? [{ to: '/admin/tasks', label: 'Tasksboard' }, { to: '/content', label: 'Page content' }, { to: '/finance', label: 'Finance' }, { to: '/gear', label: 'Gear' }] : []),
     ...(who.admin ? [{ to: '/admin', label: 'Admin' }, { to: '/admin/users', label: 'User accounts' }] : []),

@@ -54,9 +54,6 @@ describe('sign-in and admin pages', () => {
     state = { status: 'signedIn', account: { uid: 'a1', email: 'a@x.com', role: 'admin', emailVerified: true } };
     renderAt('/admin');
     expect(await screen.findByRole('button', { name: 'Climbs' })).toBeInTheDocument();
-    expect(screen.getByRole('button', { name: 'Leadership' })).toBeInTheDocument();
-    expect(screen.getByRole('button', { name: 'Committees' })).toBeInTheDocument();
-    expect((await screen.findAllByRole('button', { name: /BMC open/ })).length).toBeGreaterThan(0); // climbs tab: date · title · status (site content tab shows rows too)
     expect((await screen.findAllByRole('link', { name: 'Mt. Pulag' }))[0]).toHaveAttribute('href', '/admin/climbs/c1'); // the climb row, and the recent registration
     expect(screen.getByText('3 left')).toBeInTheDocument();
     expect(screen.getByText('12 · 4 · 2', { exact: false })).toBeInTheDocument();
@@ -64,8 +61,12 @@ describe('sign-in and admin pages', () => {
     expect(screen.getByRole('link', { name: /Unpaid registrations/ })).toHaveAttribute('href', '/admin/registrations?payment=unpaid');
     expect(screen.getByText('Recent registrations')).toBeInTheDocument();
     expect(screen.getByText('Completed', { exact: false })).toBeInTheDocument();
-    expect(screen.getByRole('heading', { level: 2, name: 'Site content' })).toBeInTheDocument();
-    expect(screen.getByRole('link', { name: /Payments and treasurer/ })).toHaveAttribute('href', '/admin/treasurer');
-    expect(screen.getByRole('link', { name: /Accounts and roles/ })).toHaveAttribute('href', '/admin/users');
+  });
+
+  it('an admin edits site content on its own page', async () => {
+    state = { status: 'signedIn', account: { uid: 'a1', email: 'a@x.com', role: 'admin', emailVerified: true } };
+    renderAt('/admin/site-content');
+    expect(await screen.findByRole('button', { name: 'Leadership' })).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'Committees' })).toBeInTheDocument();
   });
 });

@@ -7,10 +7,10 @@ const reg = (userId: string, climbId: string, status: string, noShow = false) =>
 
 describe('members directory', () => {
   const rows = buildDirectory(
-    [user('ana', { groups: ['execom'], membership: { accountType: 'member', stage: 'full', memberSince: 2015 } }), user('ben')],
+    [user('ana', { groups: ['execom'], membership: { accountType: 'member', stage: 'full', memberSince: 2015, memberNo: '' } }), user('ben')],
     [reg('ana', 'c1', 'confirmed'), reg('ana', 'Apo', 'confirmed', true), reg('ana', 'Tarak', 'pending'), reg('ana', 'Future', 'confirmed'), reg('ben', 'c1', 'cancelled')],
     [
-      { id: 'c1', title: 'Pulag', dateLabel: '', start: new Date('2026-01-10T00:00:00+08:00'), end: new Date('2026-01-11T00:00:00+08:00'), officers: [{ uid: 'ana', role: 'Team Leader' }, { uid: '', role: 'Sweeper' }] },
+      { id: 'c1', title: 'Pulag', dateLabel: '', start: new Date('2026-01-10T00:00:00+08:00'), end: new Date('2026-01-11T00:00:00+08:00'), kind: 'major', officers: [{ uid: 'ana', role: 'Team Leader' }, { uid: '', role: 'Sweeper' }] },
       { id: 'Future', title: 'Future', dateLabel: 'Next year', start: new Date('2027-05-01T00:00:00+08:00'), officers: [] },
     ],
     undefined,
@@ -19,8 +19,8 @@ describe('members directory', () => {
 
   it('joins role, membership, climbs joined (confirmed, over, no-shows out) and climbs led', () => {
     expect(rows[0]).toMatchObject({ name: 'ana', role: 'Standard', committee: 'ExeCom', stage: 'Full-fledged member', batch: '2015', member: true });
-    expect(rows[0].joined.map((c) => c.climbId)).toEqual(['c1']); // not the no-show, the pending or the future climb
-    expect(rows[0].officerOn).toEqual([{ climbId: 'c1', title: 'Pulag', date: expect.stringMatching(/^Jan 10\s–\s11, 2026$/), role: 'Team Leader' }]); // Intl puts thin spaces round the dash
+    expect(rows[0].joined.map((c) => [c.climbId, c.kind])).toEqual([['c1', 'Major']]); // not the no-show, the pending or the future climb
+    expect(rows[0].officerOn).toEqual([{ climbId: 'c1', title: 'Pulag', date: expect.stringMatching(/^Jan 10\s–\s11, 2026$/), role: 'Team Leader', kind: 'Major' }]); // Intl puts thin spaces round the dash
     expect(rows[1]).toMatchObject({ name: 'ben', stage: 'Not set', batch: '—', joined: [], officerOn: [] });
   });
 
@@ -29,6 +29,28 @@ describe('members directory', () => {
     expect(filterDirectory(rows, { text: '', view: 'officers' }).map((r) => r.uid)).toEqual(['ana']);
     expect(filterDirectory(rows, { text: 'BEN@', view: 'all' }).map((r) => r.uid)).toEqual(['ben']);
     expect(filterDirectory(rows, { text: '2015', view: 'committee' }).map((r) => r.uid)).toEqual(['ana']);
-    expect(directoryCsv(rows).split('\r\n')[1]).toBe('"ana","ana@x.com","Standard","ExeCom","","Full-fledged member","2015","—","1","c1","1","Team Leader: Pulag","",""');
+    expect(directoryCsv(rows).split('\r\n')[1]).toBe('"ana","ana@x.com","Standard","ExeCom","","Full-fledged member","2015","","—","1","c1","1","Team Leader: Pulag","",""');
+  });
+});
+
+describe('profile history order', () => {
+  it('lists climbs led and joined newest first, undated last', () => {
+    const climb = (id: string, start?: string) => ({ id, title: id, dateLabel: '', start: start ? new Date(start) : undefined, officers: [{ uid: 'ana', role: 'Sweeper' }] });
+    const [ana] = buildDirectory(
+      [user('ana')],
+      [reg('ana', 'old', 'confirmed'), reg('ana', 'new', 'confirmed')],
+      [climb('old', '2024-03-01'), climb('none'), climb('new', '2026-02-01')],
+      undefined,
+      new Date('2026-12-01'),
+    );
+    expect(ana.officerOn.map((c) => c.climbId)).toEqual(['new', 'old', 'none']);
+    expect(ana.joined.map((c) => c.climbId)).toEqual(['new', 'old', 'none']); // led 'none' (undated, old data) counts once
+  });
+  it('counts climbs someone led as joined, once, but not future or cancelled ones', () => {
+    const climb = (id: string, start: string, cancelled = false) => ({ id, title: id, dateLabel: '', start: new Date(start), officers: [{ uid: 'mj', role: 'Team Leader' }], cancelled });
+    const [mj] = buildDirectory([user('mj')], [reg('mj', 'irid', 'confirmed')],
+      [climb('irid', '2026-03-01'), climb('kap', '2026-05-01'), climb('off', '2026-06-01', true), climb('later', '2027-01-01')], undefined, new Date('2026-12-01'));
+    expect(mj.joined.map((c) => c.climbId)).toEqual(['kap', 'irid']);
+    expect(mj.officerOn).toHaveLength(4);
   });
 });

@@ -4,6 +4,7 @@ import ContentBlocks from '../components/ContentBlocks';
 import Modal from '../components/Modal';
 import PageHero from '../components/PageHero';
 import EventAside from '../components/EventAside';
+import { pageTrail } from '../data/breadcrumbs';
 import { eventPageBlocks } from '../data/eventPage';
 import { eventId } from '../data/eventRsvp';
 import { SAMPLE_SESSION_DETAILS } from '../data/sampleSessionDetails';
@@ -19,6 +20,7 @@ const EventEditor = lazy(() => import('../components/EventEditor'));
 const TrainingParticipants = lazy(() => import('../components/TrainingParticipants'));
 
 const CALENDAR = '/activities/calendar';
+const CALENDAR_TRAIL = pageTrail('activities', 'calendar');
 const HERO_IMAGE = '/images/section-training.webp';
 const courseName = (key?: string) => TRAINING_COURSES.find(([k]) => k === key)?.[1] ?? '';
 
@@ -33,7 +35,7 @@ function Event({ event: given }: { event: CalendarEvent }) {
   const [editing, setEditing] = useState(false);
   return (
     <>
-      <PageHero eyebrow={course ? `Training · ${course}` : event.kind} title={event.title} intro={eventWhen(event)} image={event.poster ?? HERO_IMAGE} />
+      <PageHero trail={course ? [...pageTrail('training'), { to: `/training/${event.course}`, label: course }] : CALENDAR_TRAIL} eyebrow={course ? `Training · ${course}` : event.kind} title={event.title} intro={eventWhen(event)} image={event.poster ?? HERO_IMAGE} />
       <main>
         <section className="section page-section climb-page">
           <div className="shell climb-layout">
@@ -65,7 +67,7 @@ export default function EventPage() {
   const loading = blocks === undefined;
   return (
     <>
-      <PageHero eyebrow="Calendar" title={loading ? 'Loading event…' : 'Event not found'} intro={loading ? '' : 'This event isn’t on the calendar. It may have been removed or the link is wrong.'} image={HERO_IMAGE} />
+      <PageHero trail={CALENDAR_TRAIL} eyebrow="Calendar" title={loading ? 'Loading event…' : 'Event not found'} intro={loading ? '' : 'This event isn’t on the calendar. It may have been removed or the link is wrong.'} image={HERO_IMAGE} />
       <main><section className="section"><div className="shell">{!loading && <Link className="btn btn-primary" to={CALENDAR}>Calendar of activities</Link>}</div></section></main>
     </>
   );

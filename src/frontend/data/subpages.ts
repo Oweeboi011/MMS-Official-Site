@@ -21,7 +21,7 @@ export type ContentBlock = BlockHead & (
   | { type: 'steps'; items: { title: string; description: string }[] }
   | { type: 'table'; columns: string[]; rows: string[][]; pageSize?: number; links?: string[] } // links: per row, on column 2
   | { type: 'timeline'; items: { year: string; title: string; description: string }[] }
-  | { type: 'people'; items: { role: string; name: string; note?: string; photo?: string; batch?: string; uid?: string }[] }
+  | { type: 'people'; items: { role: string; name: string; note?: string; photo?: string; batch?: string; uid?: string; term?: string }[] }
   | { type: 'quotes'; items: { quote: string; name: string; meta: string }[] }
   | { type: 'checklist'; items: string[] }
   | { type: 'rich'; text: string } // officer text: **bold**, *italic*, - lists, https links (RichDoc)
@@ -48,6 +48,9 @@ export const subpageContent: Record<string, ContentBlock[]> = {
       type: 'cards', eyebrow: 'Traditions', title: 'How we do things.',
       items: [
         { title: 'Batches named after mountains', description: 'Since 1996, every BMC batch carries the name of a mountain, and the first two batches were named too: Halcon (1994), Pulag (1995), Guiting-guiting (1996).' },
+        { title: 'Anniversary Climb', description: 'Every March, a climb to celebrate the founding of MMS.' }, // traditional climbs: Board Resolution MMS-08-003
+        { title: "President's Climb", description: 'Near the end of the year, the organization’s thanksgiving climb.' },
+        { title: 'Exposure Climbs', description: 'From July to November, climbs that show prospective members what climbing with MMS is like, with night socials and a talk on MMS.' },
         { title: 'Hardcore', description: 'Since 1998, members who summit Mt. Halcon earn the title “Hardcore.”' },
         { title: 'Sportsfest & the Four Tribes', description: 'An annual games weekend where the Aeta, Badjao, Mangyan, and Tasaday tribes compete for the championship.' },
         { title: 'Beachineering', description: 'The annual beach outing that closes the training season before graduation.' },
@@ -87,11 +90,11 @@ export const subpageContent: Record<string, ContentBlock[]> = {
     {
       type: 'text', eyebrow: 'The MMS Creed', title: 'Once an MMS, forever an MMS.',
       paragraphs: [
-        'We the members of the Metropolitan Mountaineering Society protect and preserve nature. We share in that responsibility by engaging and promoting outdoor related activities by actively practicing an environment friendly lifestyle.',
+        'We the members of the Metropolitan Mountaineering Society protect and preserve nature. We share in that responsibility by engaging and promoting outdoor related activities and by actively participating in an environment friendly lifestyle.',
         'We the members of the Metropolitan Mountaineering Society abide by and uphold the MMS Constitution. We respect and follow our leaders, our culture and our traditions. We commit ourselves to the organization. We support its projects and activities.',
         'We the members of the Metropolitan Mountaineering Society value camaraderie. We respect each other and we complement our differences. We will always be responsible for each other at all times.',
         'We the members of the Metropolitan Mountaineering Society believe that we have a responsibility to ourselves. We practice and cultivate a healthy physical, mental and spiritual way of life. We continuously enrich ourselves with the skills related to our sports and the environment.',
-        'And in all of these, we shall always remember, that “Once an MMS! Forever an MMS!”',
+        'And in all of these, we shall always remember that “Once an MMS, forever an MMS!”', // wording: MMS Creed.pdf (official records)
       ],
     },
     {
@@ -105,7 +108,7 @@ export const subpageContent: Record<string, ContentBlock[]> = {
     {
       type: 'people', eyebrow: 'Executive Committee', title: 'Execom.',
       items: [
-        { role: 'President', name: 'Admer Dablio' },
+        { role: 'President', name: 'Admer Dablio', term: '2025–2027' }, // terms: owner, 2026-12-17
         { role: 'Vice President', name: 'Kenneth Esguerra' },
         { role: 'Secretary', name: 'Daniella Ruanes' },
         { role: 'Treasurer', name: 'Elizabeth Villacino' },
@@ -115,9 +118,9 @@ export const subpageContent: Record<string, ContentBlock[]> = {
     {
       type: 'people', eyebrow: 'Training Committee', title: 'TComm.',
       items: [
-        { role: 'Chairman', name: 'Faye Roderos' },
-        { role: 'Assistant Chairman', name: 'Anna Labao' },
-        { role: 'Secretary', name: 'Jean La Valle' },
+        { role: 'Chairman', name: 'Faye Roderos', term: '2026' },
+        { role: 'Assistant Chairman', name: 'Anna Labao', term: '2026' },
+        { role: 'Finance Officer', name: 'Jean La Valle', term: '2026' }, // MMS EO No. 01 s. 2026
       ],
     },
     {
@@ -128,6 +131,16 @@ export const subpageContent: Record<string, ContentBlock[]> = {
         { role: 'Trustee', name: 'Herbert Ymata' },
         { role: 'Trustee', name: 'Emoi Dedicatoria' },
         { role: 'Trustee', name: 'Apolinario Nacino' },
+      ],
+    },
+    {
+      type: 'people', eyebrow: 'Appointed officers', title: 'Appointed.', // MMS EO Nos. 03 and 04, s. 2026
+      items: [
+        { role: 'Financial Auditor', name: 'Mericris Galvan', term: '2026' },
+        { role: 'Tribe Representative (Aeta)', name: 'Mericris Galvan', term: '2026' },
+        { role: 'Tribe Representative (Badjao)', name: 'Rafael Garlan', term: '2026' },
+        { role: 'Tribe Representative (Mangyan)', name: 'Julius Irvin Ramirez', term: '2026' },
+        { role: 'Tribe Representative (Tasaday)', name: 'Charissma Jadie', term: '2026' },
       ],
     },
     {
