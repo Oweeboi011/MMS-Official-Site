@@ -1,12 +1,12 @@
 // Officer and admin tool pages, grouped into the tabs of the workspace bar. Navigation only: each page and the
 // Firestore rules still check the real rights. `also` lists paths that belong to a page (detail pages under it).
-export type Audience = 'admin' | 'staff';
+type Audience = 'admin' | 'staff';
 export interface WorkspacePage { to: string; label: string; audience: Audience; also?: string[]; crumb?: string }
 export interface WorkspaceTab { id: string; label: string; pages: WorkspacePage[] }
 export interface Who { admin: boolean; officer: boolean }
 export interface Crumb { to: string; label: string }
 
-export const workspaceTabs: WorkspaceTab[] = [
+const workspaceTabs: WorkspaceTab[] = [
   { id: 'climbs', label: 'Climbs', pages: [
     { to: '/admin', label: 'Overview', crumb: 'Admin', audience: 'admin', also: ['/admin/climbs/', '/admin/merch/'] },
     { to: '/admin/registrations', label: 'Registrations', audience: 'admin' },
