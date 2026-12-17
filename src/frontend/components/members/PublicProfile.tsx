@@ -1,4 +1,5 @@
 import { useEffect, useState, useSyncExternalStore } from 'react';
+import { createPortal } from 'react-dom';
 import { Link } from 'react-router-dom';
 import BadgedAvatar from './BadgedAvatar';
 import Modal from '../Modal';
@@ -65,7 +66,7 @@ function aboutOf(docs: Doc[] | null | undefined, climbs: Doc[] | null | undefine
   const roles = [...postsOf(posts, uid, name), ...heads.map((h) => h.role)];
   return {
     roles: [...roles, ...groupRoles(facts.groups, roles), ...(founder ? [FOUNDER] : [])],
-    climbs: officerClimbs(name, climbs ?? [], '', new Date()),
+    climbs: officerClimbs(name, climbs ?? [], '', new Date(), uid),
     batch: facts.batch ? String(facts.batch) : batchOf(posts, uid, name).replace(/^batch\s*/i, ''),
     about: { ...ORG_ABOUT, ...Object.fromEntries(heads.filter((h) => h.about).map((h) => [h.role.org, h.about])), ...(founder ? { MMS: FOUNDED } : {}) },
   };
@@ -87,21 +88,34 @@ function useAbout(uid: string, name: string, signedIn: boolean): About | null {
   return about;
 }
 
+// The header's lines: top current role, where it was opened from (unless it only repeats a role), batch, counts.
+const countLine = (about: About) => when(`${about.roles.length} MMS ${about.roles.length === 1 ? 'role' : 'roles'}`, about.climbs.length ? `${about.climbs.length} climbs as an officer` : '');
+// Where it was opened from, unless it only repeats a role shown above ("President · Executive Committee").
+const contextLine = (roles: RoleItem[], here?: ProfileContext) =>
+  (here && !roles.some((r) => r.title.toLowerCase().includes(here.role.toLowerCase())) ? when(here.role, here.title, here.dates) : '');
+
+// The header's lines: top current role, where it was opened from, batch, counts.
+function headerLines(about: About | null, here?: ProfileContext): string[] {
+  const roles = about?.roles ?? [];
+  const top = roles.find((r) => r.current) ?? roles[0]; // e.g. a founder with no current post
+  return [top ? when(top.title, top.org, top.term) : '', contextLine(roles, here), about?.batch ? `Batch ${about.batch}` : '', about ? countLine(about) : ''];
+}
+
 function Header({ uid, name, here, about }: { uid: string; name: string; here?: ProfileContext; about: About | null }) {
   const signedIn = useSyncExternalStore(subscribeSignedInHint, readSignedInHint, () => false);
   const roles = about?.roles ?? [];
   const current = roles.filter((r) => r.current);
   const badge = roleBadge({ committee: [...new Set(current.map((r) => r.org))].join(', ') || '—', roles });
-  const top = current[0];
+  const [headline, context, batch, stats] = headerLines(about, here);
   return (
     <header className="profile-id">
       <BadgedAvatar uid={uid} name={name} size="large" badge={badge} photo={Boolean(uid)} />
       <div>
         <h2>{name}</h2>
-        {top && <p className="profile-headline">{when(top.title, top.org, top.term)}</p>}
-        {here && <p className="profile-sub">{when(here.role, here.title, here.dates)}</p>}
-        {about?.batch && <p className="profile-sub">Batch {about.batch}</p>}
-        {about && <p className="profile-stats">{when(`${roles.length} MMS ${roles.length === 1 ? 'role' : 'roles'}`, `${about.climbs.length} climbs as an officer`)}</p>}
+        {headline && <p className="profile-headline">{headline}</p>}
+        {context && <p className="profile-sub">{context}</p>}
+        {batch && <p className="profile-sub">{batch}</p>}
+        {stats && <p className="profile-stats">{stats}</p>}
         {!signedIn && uid && <p className="climb-muted">Sign in to see their photo.</p>}
       </div>
     </header>
@@ -112,7 +126,8 @@ function Header({ uid, name, here, about }: { uid: string; name: string; here?: 
 export default function PublicProfile({ uid, name, here, onClose }: { uid: string; name: string; here?: ProfileContext; onClose: () => void }) {
   const signedIn = useSyncExternalStore(subscribeSignedInHint, readSignedInHint, () => false);
   const about = useAbout(uid, name, signedIn);
-  return (
+  // A portal: opened from inside a card, the card's styles would otherwise reach into the pop-up.
+  return createPortal(
     <Modal title={`${name}'s profile`} cover wide onClose={onClose}>
       <article className="profile-card" aria-label={`${name}'s profile`}>
         <Header uid={uid} name={name} here={here} about={about} />
@@ -123,6 +138,7 @@ export default function PublicProfile({ uid, name, here, onClose }: { uid: strin
           </div>
         ) : <p role="status" className="climb-muted profile-foot">Loading…</p>}
       </article>
-    </Modal>
+    </Modal>,
+    document.body,
   );
 }
