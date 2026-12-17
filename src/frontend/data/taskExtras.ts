@@ -6,25 +6,27 @@ import { COMMITTEES, REPEATS, STATUSES, isOverdue, type Task, type TaskInput, ty
 
 export interface CheckItem { text: string; done: boolean; remark?: string }
 
-// A tab splits item from remark: inputs cannot type one, so it never shows up inside either.
+// A tab splits item from remark: inputs cannot type one. Remark line breaks are stored as U+2028 (one line per item).
+const LS = ' ';
 const split = (rest: string, done: boolean): CheckItem => {
   const [text, ...remark] = rest.split('\t');
-  return remark.length ? { text, done, remark: remark.join(' ') } : { text, done };
+  return remark.length ? { text, done, remark: remark.join(' ').replaceAll(LS, '\n') } : { text, done };
 };
 
 // One line per item: "[x] done thing" or "[ ] open thing", then an optional tab and remark; a plain line counts as open.
 export const parseChecklist = (s: string): CheckItem[] =>
   s.split('\n').filter((l) => l.trim()).map((line) => {
     const l = line.trimStart();
-    const m = /^\[([ xX])\] ?(.*)$/.exec(l);
+    const m = /^\[([ xX])\] ?(.*)$/s.exec(l);
     // Item text keeps its trailing space so a person can type a multi-word item in the editor.
     return m ? split(m[2], m[1] !== ' ') : split(l.trimEnd(), false);
   });
 
 const oneLine = (s: string) => s.replace(/[\t\r\n]/g, ' ');
+const keepBreaks = (s: string) => s.replace(/\t/g, ' ').replace(/\r\n?|\n/g, LS);
 
 export const formatChecklist = (items: CheckItem[]): string =>
-  items.map((i) => `[${i.done ? 'x' : ' '}] ${oneLine(i.text)}${i.remark ? '\t' + oneLine(i.remark) : ''}`).join('\n');
+  items.map((i) => `[${i.done ? 'x' : ' '}] ${oneLine(i.text)}${i.remark ? '\t' + keepBreaks(i.remark) : ''}`).join('\n');
 
 export function checklistProgress(s: string): string {
   const items = parseChecklist(s);

@@ -1,4 +1,7 @@
-import { calendarFileName, climbCalendar, eventCalendar } from '../../src/frontend/data/calendar';
+import { calendarFileName, climbEntry, eventEntry, googleCalendarUrl, icsOf } from '../../src/frontend/data/calendar';
+
+const climbCalendar = (c: Parameters<typeof climbEntry>[0], origin: string, stamp: Date) => { const e = climbEntry(c, origin); return e && icsOf(e, stamp); };
+const eventCalendar = (e: Parameters<typeof eventEntry>[0], stamp: Date) => icsOf(eventEntry(e), stamp);
 
 const stamp = new Date('2026-11-10T01:02:03.456Z');
 const climb = { id: 'abc', title: 'Mt. Pulag, Benguet; day 1', location: 'Benguet', dates: 'Nov 20-22', start: new Date('2026-11-20T00:00:00+08:00'), end: new Date('2026-11-22T00:00:00+08:00') };
@@ -39,5 +42,13 @@ describe('calendar activity file', () => {
   });
   it('gives an event a plain UID from its date and title', () => {
     expect(eventCalendar({ title: 'School supply drive', start: '2026-12-05' }, new Date(Date.UTC(2026, 0, 1)))).toContain('UID:2026-12-05-school-supply-drive@metropolitanms.org');
+  });
+});
+
+describe('Google Calendar link', () => {
+  it('fills in title, all-day dates, place and details', () => {
+    const url = new URL(googleCalendarUrl(eventEntry({ title: 'Mt. Polis & co', start: '2027-02-20', end: '2027-02-21', detail: 'Bauko', details: 'Cook fest' })));
+    expect(url.origin + url.pathname).toBe('https://calendar.google.com/calendar/render');
+    expect(Object.fromEntries(url.searchParams)).toEqual({ action: 'TEMPLATE', text: 'Mt. Polis & co', dates: '20270220/20270222', details: 'Cook fest', location: 'Bauko' });
   });
 });

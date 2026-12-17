@@ -75,7 +75,7 @@ describe('ActivityCalendar', () => {
     expect(within(dialog).getByRole('link', { name: 'More info (opens in new tab)' })).toHaveAttribute('href', 'https://example.org/marami');
     expect(within(dialog).getByRole('link', { name: 'Call' })).toHaveAttribute('href', 'tel:+639456831874');
     expect(within(dialog).getByRole('link', { name: 'Email us' }).getAttribute('href')).toContain('mailto:join@example.org?subject=');
-    expect(within(dialog).getByRole('button', { name: 'Add to calendar' })).toBeInTheDocument();
+    expect(within(dialog).getByRole('link', { name: 'Google Calendar' })).toBeInTheDocument();
   });
 
   it('opens details from a timeline title', () => {
