@@ -40,16 +40,16 @@ export const subpageContent: Record<string, ContentBlock[]> = {
       type: 'text', eyebrow: 'Who we are', title: 'Founded on the summit of Mt. Makiling.',
       paragraphs: [
         'The Metropolitan Mountaineering Society, also known as MMS or MetropolitanMS, is a Manila-based outdoor organization registered with the Philippine Securities and Exchange Commission as a non-stock, non-profit organization.',
-        'MMS was founded in March 1994 at the summit of Mt. Makiling in Laguna by eight founding members: Dennis Sacro, Ed Ocampo, Long Henson, Anne De Leon-Sacro, Jeric Yaya, Joey Avila, Richard Kahulugan, and Boying Amio.',
+        'MMS was founded on March 13, 1994 at the summit of Mt. Makiling in Laguna by the eight founding members below.',
         'Most members still come from Metro Manila, but the society now has members across the country and abroad. Wherever enough members live close together, an informal chapter forms, like the MMS-US chapter, to celebrate the bond that ties every member.',
       ],
     },
+    { type: 'stats', items: [{ value: '1994', label: 'Founded on Mt. Makiling' }, { value: '8', label: 'Founding members' }, { value: '30+', label: 'Years on the trail' }, { value: 'MMS-US', label: 'Overseas chapter' }] },
     {
       type: 'people', eyebrow: 'Founding members', title: 'The eight on Mt. Makiling, March 1994.',
       items: ['Dennis Sacro', 'Ed Ocampo', 'Long Henson', 'Anne De Leon-Sacro', 'Jeric Yaya', 'Joey Avila', 'Richard Kahulugan', 'Boying Amio']
         .map((name) => ({ role: 'Founding member', name, ...(name === 'Long Henson' ? { uid: 'QBIPNT85d9fMPZWfoX8EhtqNCBR2' } : {}) })), // uid: account by sign-in email
     },
-    { type: 'stats', items: [{ value: '1994', label: 'Founded on Mt. Makiling' }, { value: '8', label: 'Founding members' }, { value: '30+', label: 'Years on the trail' }, { value: 'MMS-US', label: 'Overseas chapter' }] },
     {
       type: 'cards', eyebrow: 'Traditions', title: 'How we do things.',
       items: [
@@ -62,6 +62,16 @@ export const subpageContent: Record<string, ContentBlock[]> = {
         { title: 'Beachineering', description: 'The annual beach outing that closes the training season before graduation.' },
         { title: 'MMS Kiddie Camp', description: 'First held at Mt. Makiling in 2000 for the Don Bosco Youth Group, and still part of the BMC season.' },
         { title: 'Awards Night & oath taking', description: 'Members are recognized at the year-end Christmas party, where new members take their oath.' },
+      ],
+    },
+    {
+      // Tribe representatives, appointed by MMS Executive Orders 03–04 s. 2026 (same people as Leadership → Appointed).
+      type: 'people', eyebrow: 'The Four Tribes', title: 'Who leads each tribe, 2026.',
+      items: [
+        { role: 'Aeta representative', name: 'Mericris Galvan', uid: 'WXi0xn4gBDXe7sEvQnOC2Qwinkt1' },
+        { role: 'Badjao representative', name: 'Rafael Garlan', uid: '1R4u6WPUucJeVs6AwHnI' },
+        { role: 'Mangyan representative', name: 'Julius Irvin Ramirez', uid: 'tK4sQMyaxhK4Di1A4AYO' },
+        { role: 'Tasaday representative', name: 'Charissma Jadie', uid: 'mUyultXzf0R4Gs2YcMcVqSyrESz2' },
       ],
     },
   ],
