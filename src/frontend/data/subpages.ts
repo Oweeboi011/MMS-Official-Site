@@ -117,7 +117,7 @@ export const subpageContent: Record<string, ContentBlock[]> = {
       items: [
         { role: 'Chairman', name: 'Faye Roderos', term: '2026' },
         { role: 'Assistant Chairman', name: 'Anna Labao', term: '2026' },
-        { role: 'Secretary', name: 'Jean La Valle', term: '2026' },
+        { role: 'Finance Officer', name: 'Jean La Valle', term: '2026' }, // MMS EO No. 01 s. 2026
       ],
     },
     {
