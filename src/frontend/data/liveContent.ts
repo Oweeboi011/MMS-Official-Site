@@ -194,7 +194,8 @@ export const committeesPath = '/about/committees';
 // Committees page: the cards come from Firestore; a card with no head name shows just the head's title.
 export function committeesBlocks(blocks: ContentBlock[], docs: Doc[]): ContentBlock[] {
   const items = [...docs].sort(byOrderField).filter((d) => str(d.title)).map((d) => ({
-    tag: str(d.tag), title: str(d.title), meta: str(d.headName) ? `${str(d.headTitle)}: ${str(d.headName)}` : str(d.headTitle), description: str(d.description),
+    tag: str(d.tag), title: str(d.title), description: str(d.description),
+    ...(str(d.headName) ? { person: { role: str(d.headTitle) || 'Head', name: str(d.headName), uid: str(d.headUid) || undefined } } : { meta: str(d.headTitle) }),
   }));
   return blocks.map((b) => (b.type === 'cards' && items.length ? { ...b, items } : b));
 }

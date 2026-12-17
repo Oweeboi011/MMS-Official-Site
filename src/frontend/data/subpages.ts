@@ -12,7 +12,8 @@ interface BlockHead {
 }
 
 // href: external link (e.g. a Google Drive / Photos album), opened in a new tab.
-interface CardItem { title: string; description: string; tag?: string; meta?: string; href?: string; linkLabel?: string }
+// person: someone the card names (a committee head), shown with their photo and opening their profile.
+interface CardItem { title: string; description: string; tag?: string; meta?: string; href?: string; linkLabel?: string; person?: { role: string; name: string; uid?: string } }
 
 export type ContentBlock = BlockHead & (
   | { type: 'text'; paragraphs: string[] }
@@ -42,6 +43,11 @@ export const subpageContent: Record<string, ContentBlock[]> = {
         'MMS was founded in March 1994 at the summit of Mt. Makiling in Laguna by eight founding members: Dennis Sacro, Ed Ocampo, Long Henson, Anne De Leon-Sacro, Jeric Yaya, Joey Avila, Richard Kahulugan, and Boying Amio.',
         'Most members still come from Metro Manila, but the society now has members across the country and abroad. Wherever enough members live close together, an informal chapter forms, like the MMS-US chapter, to celebrate the bond that ties every member.',
       ],
+    },
+    {
+      type: 'people', eyebrow: 'Founding members', title: 'The eight on Mt. Makiling, March 1994.',
+      items: ['Dennis Sacro', 'Ed Ocampo', 'Long Henson', 'Anne De Leon-Sacro', 'Jeric Yaya', 'Joey Avila', 'Richard Kahulugan', 'Boying Amio']
+        .map((name) => ({ role: 'Founding member', name, ...(name === 'Long Henson' ? { uid: 'QBIPNT85d9fMPZWfoX8EhtqNCBR2' } : {}) })), // uid: account by sign-in email
     },
     { type: 'stats', items: [{ value: '1994', label: 'Founded on Mt. Makiling' }, { value: '8', label: 'Founding members' }, { value: '30+', label: 'Years on the trail' }, { value: 'MMS-US', label: 'Overseas chapter' }] },
     {
@@ -169,14 +175,14 @@ export const subpageContent: Record<string, ContentBlock[]> = {
       type: 'cards', eyebrow: 'Working teams', title: 'Our committees.',
       intro: 'Every member is encouraged to join at least one committee.',
       items: [
-        { tag: 'Climbs', title: 'Climbs Committee', meta: 'Head: Mikee Santos', description: 'Plans the climb calendar, assigns team leaders, and coordinates permits and transport.' },
-        { tag: 'Training', title: 'Training Committee', meta: 'Head: Edgar Lualhati', description: 'Runs BMCM and AMC, outdoor skills workshops, and instructor development.' },
+        { tag: 'Climbs', title: 'Climbs Committee', person: { role: 'Head', name: 'Mikee Santos' }, description: 'Plans the climb calendar, assigns team leaders, and coordinates permits and transport.' },
+        { tag: 'Training', title: 'Training Committee', person: { role: 'Head', name: 'Edgar Lualhati' }, description: 'Runs BMCM and AMC, outdoor skills workshops, and instructor development.' },
         { tag: 'Safety', title: 'SART', meta: 'Commander: Benjie Ocampo', description: 'Climb risk reviews, incident response, and first aid drills.' },
-        { tag: 'Outreach', title: 'Outreach & Conservation', meta: 'Head: Tess Navarro', description: 'School drives, tree planting, trail clean-ups, and partner LGU programs.' },
-        { tag: 'Media', title: 'Media & Publications', meta: 'Head: Ivan Cruz', description: 'Newsletter, social media, photo archives, and the coffee table book.' },
-        { tag: 'Membership', title: 'Membership Committee', meta: 'Head: Joanna Mercado', description: 'Applications, member records, dues, and new-member orientation.' },
-        { tag: 'Logistics', title: 'Equipment & Logistics', meta: 'Head: Rex Bautista', description: 'MMS gear inventory, rentals, and transport coordination.' },
-        { tag: 'Finance', title: 'Ways & Means', meta: 'Head: Paolo Sison', description: 'Budgets, fundraising, and sponsorship partnerships.' },
+        { tag: 'Outreach', title: 'Outreach & Conservation', person: { role: 'Head', name: 'Tess Navarro' }, description: 'School drives, tree planting, trail clean-ups, and partner LGU programs.' },
+        { tag: 'Media', title: 'Media & Publications', person: { role: 'Head', name: 'Ivan Cruz' }, description: 'Newsletter, social media, photo archives, and the coffee table book.' },
+        { tag: 'Membership', title: 'Membership Committee', person: { role: 'Head', name: 'Joanna Mercado' }, description: 'Applications, member records, dues, and new-member orientation.' },
+        { tag: 'Logistics', title: 'Equipment & Logistics', person: { role: 'Head', name: 'Rex Bautista' }, description: 'MMS gear inventory, rentals, and transport coordination.' },
+        { tag: 'Finance', title: 'Ways & Means', person: { role: 'Head', name: 'Paolo Sison' }, description: 'Budgets, fundraising, and sponsorship partnerships.' },
       ],
     },
   ],
