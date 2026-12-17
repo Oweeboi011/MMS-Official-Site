@@ -10,7 +10,7 @@ import type { UserRow } from './users';
 
 interface OfficerClimb { climbId: string; title: string; date: string; role: string; kind: string }
 // A climb someone was on, with its type (Minor, Major, Special, Training; '' when not set).
-export type JoinedClimb = MyClimb & { kind: string };
+type JoinedClimb = MyClimb & { kind: string };
 // One climb as the directory needs it: its date (label override, else start to end) and linked officers.
 export interface DirectoryClimb { id: string; title: string; dateLabel: string; start?: Date; end?: Date; officers: { uid: string; role: string }[]; cancelled?: boolean; kind?: string }
 interface DirectoryRow {
