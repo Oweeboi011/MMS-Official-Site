@@ -73,7 +73,7 @@ export default function AdminMerchPage() {
   const title = item?.title || 'Merch';
   return (
     <>
-      <PageHero compact crumb={{ to: '/admin', label: 'Admin' }} eyebrow="Admin · Merch orders" title={title} intro="Orders, receipts and pieces per size." image="/images/page-surveys.webp" />
+      <PageHero compact eyebrow="Admin · Merch orders" title={title} intro="Orders, receipts and pieces per size." image="/images/page-surveys.webp" />
       <main><section className="section page-section"><div className="shell">
         <AdminGate>{(admin) => <Orders id={id} title={title} admin={admin} />}</AdminGate>
         <p><Link className="btn" to={`/merch/${id}`}>View item page</Link></p>

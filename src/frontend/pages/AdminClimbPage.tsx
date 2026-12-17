@@ -19,6 +19,7 @@ import WalkInForm from '../components/admin/WalkInForm';
 import { useAdminList } from '../components/admin/useAdminList';
 import { summary, toCsv } from '../data/adminRegistrations';
 import type { ClimbDetail } from '../data/climbDetail';
+import { climbTrail } from '../data/breadcrumbs';
 import { isTraining } from '../data/climbs';
 import { downloadCsv } from '../lib/download';
 import type { Account } from '../services/auth';
@@ -88,7 +89,7 @@ export default function AdminClimbPage() {
   const training = climb === undefined ? undefined : Boolean(climb && isTraining(climb));
   return (
     <>
-      <PageHero compact crumb={training ? { to: `/climbs/${id}`, label: 'Training page' } : { to: '/admin', label: 'Admin' }} eyebrow={training ? 'Training · Enrolments' : 'Admin · Registrations'} title={climb?.title ?? 'Climb'} intro={climb ? [climb.dates, climb.location].filter(Boolean).join(' · ') : ''} image="/images/page-surveys.webp" />
+      <PageHero compact trail={training ? [...climbTrail(true), { to: `/climbs/${id}`, label: climb?.title ?? 'Training page' }] : undefined} here={training ? 'Enrolments' : undefined} eyebrow={training ? 'Training · Enrolments' : 'Admin · Registrations'} title={climb?.title ?? 'Climb'} intro={climb ? [climb.dates, climb.location].filter(Boolean).join(' · ') : ''} image="/images/page-surveys.webp" />
       <main><section className="section page-section"><div className="shell">
         <ClimbManagerGate training={training}>{(manager) => (
           <>

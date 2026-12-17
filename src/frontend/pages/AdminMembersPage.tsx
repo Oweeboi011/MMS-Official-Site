@@ -81,7 +81,7 @@ export default function AdminMembersPage() {
   if (uid) return <Suspense fallback={<p role="status">Loading profile…</p>}><AdminMemberProfilePage uid={uid} /></Suspense>;
   return (
     <>
-      <PageHero compact crumb={{ to: '/admin', label: 'Admin' }} eyebrow="Admin" title="Members" intro="Everyone with their committee, batch, climbs, training and talks, and who leads the boards." image="/images/page-surveys.webp" />
+      <PageHero compact eyebrow="Admin" title="Members" intro="Everyone with their committee, batch, climbs, training and talks, and who leads the boards." image="/images/page-surveys.webp" />
       <main><section className="section page-section"><div className="shell">
         <AdminGate>{() => <Directory />}</AdminGate>
       </div></section></main>

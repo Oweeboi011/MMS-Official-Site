@@ -12,6 +12,7 @@ import PageHero from '../components/PageHero';
 import RichText from '../components/RichText';
 import TrailMaps from '../components/TrailMaps';
 import { defaultPacking, type ClimbDetail } from '../data/climbDetail';
+import { climbTrail } from '../data/breadcrumbs';
 import { isTraining } from '../data/climbs';
 import type { MyClimb } from '../data/myClimbs';
 import { leaveNoTrace } from '../data/leaveNoTrace';
@@ -85,7 +86,7 @@ function prep(climb: ClimbDetail): ContentBlock[] {
 function Missing({ loading }: { loading: boolean }) {
   return (
     <>
-      <PageHero eyebrow="Open climbs" title={loading ? 'Loading climb…' : 'Climb not found'} intro={loading ? '' : 'This climb isn’t on the schedule. It may have been removed or the link is wrong.'} image={HERO_IMAGE} />
+      <PageHero trail={climbTrail(false)} eyebrow="Open climbs" title={loading ? 'Loading climb…' : 'Climb not found'} intro={loading ? '' : 'This climb isn’t on the schedule. It may have been removed or the link is wrong.'} image={HERO_IMAGE} />
       <main><section className="section"><div className="shell">{!loading && <Link className="btn btn-primary" to={SCHEDULE}>See all open climbs</Link>}</div></section></main>
     </>
   );
@@ -116,7 +117,7 @@ export default function ClimbPage() {
   const note = notice(climb);
   return (
     <>
-      <PageHero eyebrow={eyebrow(climb)} title={climb.title} intro={[climb.dates, climb.location].filter(Boolean).join(' · ')} image={heroOf(climb)} />
+      <PageHero trail={climbTrail(isTraining(climb))} eyebrow={eyebrow(climb)} title={climb.title} intro={[climb.dates, climb.location].filter(Boolean).join(' · ')} image={heroOf(climb)} />
       <main>
         <section className="section page-section climb-page">
           <div className="shell climb-layout">

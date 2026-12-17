@@ -9,7 +9,7 @@ import { isOfficer } from '../data/contentRights';
 export default function AdminHelpPage() {
   return (
     <>
-      <PageHero compact crumb={{ to: '/admin', label: 'Admin' }} eyebrow="Admin" title="Officer guide" intro="Setting up a climb, running registrations, climb day, and site content." image="/images/page-surveys.webp" />
+      <PageHero compact eyebrow="Admin" title="Officer guide" intro="Setting up a climb, running registrations, climb day, and site content." image="/images/page-surveys.webp" />
       <main>
         <section className="section page-section">
           <div className="shell register-shell legal-page">

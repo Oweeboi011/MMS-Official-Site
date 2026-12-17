@@ -7,7 +7,6 @@ import type { FullRow } from '../data/memberDirectory';
 import type { EventItem } from '../data/memberContributions';
 import { useMemberDirectory } from '../services/useMemberDirectory';
 
-const MEMBERS = { to: '/admin/members', label: 'Members' };
 
 // One titled list, or a quiet "none" so every profile has the same sections.
 function Section({ title, count, children }: { title: string; count: number; children: ReactNode }) {
@@ -57,7 +56,7 @@ function Profile({ uid }: { uid: string }) {
 export default function AdminMemberProfilePage({ uid }: { uid: string }) {
   return (
     <>
-      <PageHero compact crumb={MEMBERS} eyebrow="Admin · Members" title="Member profile" intro="Role, committee, batch, experience, climbs, training and talks." image="/images/page-surveys.webp" />
+      <PageHero compact eyebrow="Admin · Members" title="Member profile" intro="Role, committee, batch, experience, climbs, training and talks." image="/images/page-surveys.webp" />
       <main><section className="section page-section"><div className="shell">
         <AdminGate>{() => <Profile uid={uid} />}</AdminGate>
       </div></section></main>
