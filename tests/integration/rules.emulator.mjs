@@ -36,6 +36,9 @@ async function seed() {
     await db.doc("users/bot1").set({ role: "member", groups: ["bot"] });
     await db.doc("users/exec1").set({ role: "member", groups: ["execom"] });
     await db.doc("users/tcom1").set({ role: "member", groups: ["tcom"] });
+    await db.doc("users/con1").set({ role: "contributor" });
+    await db.doc("users/plain1").set({ role: "member" });
+    await db.doc("users/tcom2").set({ role: "member", groups: ["tcom"] });
     await db.doc("climbs/c1").set({ status: "open", title: "Pulag" });
     await db.doc("climbs/train1").set({ status: "open", title: "BMCM training climb", type: "training" });
     await db.doc("climbInternal/c1").set({ registeredUserIds: ["m1"], officerEmails: [{ email: "o@x.com" }] });
@@ -382,6 +385,7 @@ const png = new Uint8Array([137, 80, 78, 71]);
 const sm1 = () => env.authenticatedContext("m1", { email: "m1@x.com" }).storage();
 const sm2 = () => env.authenticatedContext("m2", { email: "m2@x.com" }).storage();
 const sad = () => env.authenticatedContext("admin", { email: "a@x.com", admin: true }).storage();
+const scon = () => env.authenticatedContext("con1", { email: "c@x.com", contributor: true }).storage();
 await ok("member uploads own receipt", () => sm1().ref("payment-proofs/c1/m1/1_r.png").put(png, { contentType: "image/png" }));
 await ok("member reads own receipt", () => sm1().ref("payment-proofs/c1/m1/1_r.png").getMetadata());
 await no("other member cannot read it", () => sm2().ref("payment-proofs/c1/m1/1_r.png").getMetadata());
@@ -407,6 +411,10 @@ await no("guest cannot upload a poster", () => env.unauthenticatedContext().stor
 await ok("member uploads own shared photo", () => sm1().ref("member-photos/m1/avatar").put(png, { contentType: "image/png" }));
 await no("member cannot set another member's photo", () => sm2().ref("member-photos/m1/avatar").put(png, { contentType: "image/png" }));
 await ok("admin sets a member's photo", () => sad().ref("member-photos/m1/avatar").put(png, { contentType: "image/png" }));
+await ok("contributor reads a member's payment receipt", () => scon().ref("payment-proofs/c1/m1/r.png").getMetadata().catch((e) => { if (e.code !== "storage/object-not-found") throw e; }));
+await no("contributor cannot read a merch receipt", () => scon().ref("merch-receipts/x/m1/r.png").getMetadata());
+await ok("contributor uploads a climb poster", () => scon().ref("climbs/c1/poster.png").put(png, { contentType: "image/png" }));
+await no("contributor cannot delete a climb image", () => scon().ref("climbs/c1/poster.png").delete());
 await ok("public reads GCash QR", () => env.unauthenticatedContext().storage().ref("gcash-qr/c1/qr.png").getMetadata());
 await ok("admin uploads then deletes template", async () => { await sad().ref("permit-templates/c1/t.pdf").put(png, { contentType: "application/pdf" }); await sad().ref("permit-templates/c1/t.pdf").delete(); });
 
@@ -419,6 +427,24 @@ await ok("admin sets groups", () => admin().doc("users/m1").update({ groups: ["t
 await no("admin cannot set an unknown group", () => admin().doc("users/m2").update({ groups: ["king"] }));
 await ok("BOT member changes someone's groups", () => as("bot1").doc("users/m2").update({ groups: ["execom"], updatedAt: FV.serverTimestamp() }));
 await no("BOT member cannot change a role", () => as("bot1").doc("users/m2").update({ role: "admin" }));
+
+// ADR 0021: admin comes with a committee; contributors run every climb, nothing else.
+await no("admin cannot make a non-committee account an admin", () => admin().doc("users/plain1").update({ role: "admin" }));
+await ok("admin makes a committee member an admin", () => admin().doc("users/tcom2").update({ role: "admin" }));
+await ok("admin makes an account a contributor", () => admin().doc("users/plain1").update({ role: "contributor" }));
+await no("admin cannot set an unknown role", () => admin().doc("users/plain1").update({ role: "owner" }));
+await ok("contributor creates a climb", () => as("con1").doc("climbs/con_new").set({ status: "draft", title: "Talamitam" }));
+await ok("contributor edits a climb", () => as("con1").doc("climbs/c1").update({ title: "Pulag (Ambangeg)" }));
+await no("contributor cannot delete a climb", () => as("con1").doc("climbs/c1").delete());
+await ok("contributor reads a climb's registrations", () => as("con1").collection("registrations").where("climbId", "==", "c1").get());
+await ok("contributor verifies a payment", () => as("con1").doc("registrations/r_unpaid").update({ paymentStatus: "verified" }));
+await no("contributor cannot move a registration to another climb", () => as("con1").doc("registrations/r_unpaid").update({ climbId: "c2" }));
+await no("contributor cannot delete a registration", () => as("con1").doc("registrations/r_unpaid").delete());
+await ok("contributor saves climb contacts", () => as("con1").doc("climbContacts/c1").set({ title: "Pulag", contacts: [] }));
+await ok("contributor logs a registration change", () => as("con1").collection("auditLog").add({ actorUid: "con1", action: "payment verified", targetType: "registration", targetId: "r_unpaid", createdAt: FV.serverTimestamp() }));
+await no("contributor cannot read accounts", () => as("con1").doc("users/m1").get());
+await no("contributor cannot change roles", () => as("con1").doc("users/m2").update({ role: "contributor" }));
+await no("contributor cannot read the audit log", () => as("con1").collection("auditLog").get());
 await no("ExeCom cannot change groups", () => as("exec1").doc("users/m2").update({ groups: ["bot"] }));
 await seed();
 await ok("TCom submits a trails entry", () => as("tcom1").collection("contentEntries").add(entry("tcom1", "trails")));

@@ -13,10 +13,12 @@ function stored(): string | null {
 
 export const readSignedInHint = (): boolean => stored() !== null;
 export const readAdminHint = (): boolean => stored() === 'admin'; // shows Admin in the account menu; /admin still checks the real role
+export const readClimbsHint = (): boolean => stored() === 'admin' || stored() === 'contributor'; // climb admin pages
 export const readOfficerHint = (): boolean => stored() === 'admin' || stored() === 'officer'; // Tasks and Page content
 
 function hintValue(role?: string, officer = false): string {
   if (role === 'admin') return 'admin';
+  if (role === 'contributor' && !officer) return 'contributor';
   return officer ? 'officer' : '1';
 }
 

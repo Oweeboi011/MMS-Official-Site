@@ -1,5 +1,6 @@
 import { createPortal } from 'react-dom';
 import { climbsSpec } from '../data/climbSchema';
+import { canManageClimb } from '../data/contentRights';
 import { useAccount } from '../services/useAccount';
 import CollectionEditor from './CollectionEditor';
 import Modal from './Modal';
@@ -11,7 +12,7 @@ type Preset = Parameters<typeof CollectionEditor>[0]['preset'];
 export default function ClimbEditModal({ id, title, preset, onClose }: { id?: string; title: string; preset?: Preset; onClose: () => void }) {
   const state = useAccount();
   let body = <p role="status">Opening…</p>;
-  if (state.status === 'signedIn' && state.account.role !== 'admin') body = <p>Only admins can add or edit climbs.</p>;
+  if (state.status === 'signedIn' && !canManageClimb({ role: state.account.role, groups: state.account.groups ?? [] }, true)) body = <p>Only admins and contributors can add or edit climbs.</p>;
   else if (state.status === 'signedIn') {
     const saved = (newId: string) => (id ? window.location.reload() : window.location.assign(`/admin?edit=${encodeURIComponent(newId)}`));
     body = <CollectionEditor spec={climbsSpec} initialId={id} preset={preset} only onSaved={saved} />;

@@ -29,7 +29,8 @@ export async function loadUser(uid: string): Promise<UserRow | null> {
   return snap.exists() ? toUserRow(uid, snap.data(), new Date()) : null;
 }
 
-export async function setRole(uid: string, role: 'member' | 'admin', label = ''): Promise<void> {
+export type SiteRole = 'member' | 'contributor' | 'admin';
+export async function setRole(uid: string, role: SiteRole, label = ''): Promise<void> {
   if (!writesEnabled) throw new Error(readOnlyMessage);
   await updateDoc(doc(firebase().db, 'users', uid), { role, updatedAt: serverTimestamp() });
   await logAudit({ action: 'role changed', targetType: 'user', targetId: uid, targetLabel: label, details: role });

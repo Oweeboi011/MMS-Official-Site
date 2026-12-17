@@ -14,6 +14,10 @@ service firebase.storage {
       // .get(): reading a claim the token doesn't carry is an evaluation error.
       return request.auth != null && request.auth.token.get('admin', false) == true;
     }
+    // Contributors run climbs (ADR 0021): the same claim mirror, for climb files only.
+    function isClimbStaff() {
+      return isAdmin() || (request.auth != null && request.auth.token.get('contributor', false) == true);
+    }
     function isOwner(userId) {
       return request.auth != null && request.auth.uid == userId;
     }
@@ -41,8 +45,8 @@ service firebase.storage {
     // overwrite or delete one: a submitted receipt is evidence. (`resource ==
     // null` because an upload onto an existing path is also a create.)
     match /payment-proofs/{climbId}/{userId}/{fileName} {
-      allow read: if isOwner(userId) || isAdmin();
-      allow create: if resource == null && (isOwner(userId) || isAdmin()) && underLimit() && isImageOrPdf();
+      allow read: if isOwner(userId) || isClimbStaff();
+      allow create: if resource == null && (isOwner(userId) || isClimbStaff()) && underLimit() && isImageOrPdf();
       allow update, delete: if isAdmin();
     }
     // Merch order receipts (ADR 0017): same as climb receipts, per item.
@@ -52,23 +56,23 @@ service firebase.storage {
       allow update, delete: if isAdmin();
     }
     match /registration-form-uploads/{climbId}/{userId}/{fileName} {
-      allow read: if isOwner(userId) || isAdmin();
-      allow create: if resource == null && (isOwner(userId) || isAdmin()) && underLimit() && isDocument();
+      allow read: if isOwner(userId) || isClimbStaff();
+      allow create: if resource == null && (isOwner(userId) || isClimbStaff()) && underLimit() && isDocument();
       allow update, delete: if isAdmin();
     }
     match /medical-cert-uploads/{climbId}/{userId}/{fileName} {
-      allow read: if isOwner(userId) || isAdmin();
-      allow create: if resource == null && (isOwner(userId) || isAdmin()) && underLimit() && isDocument();
+      allow read: if isOwner(userId) || isClimbStaff();
+      allow create: if resource == null && (isOwner(userId) || isClimbStaff()) && underLimit() && isDocument();
       allow update, delete: if isAdmin();
     }
     match /permit-uploads/{climbId}/{userId}/{fileName} {
-      allow read: if isOwner(userId) || isAdmin();
-      allow create: if resource == null && (isOwner(userId) || isAdmin()) && underLimit() && isDocument();
+      allow read: if isOwner(userId) || isClimbStaff();
+      allow create: if resource == null && (isOwner(userId) || isClimbStaff()) && underLimit() && isDocument();
       allow update, delete: if isAdmin();
     }
     match /waiver-doc-uploads/{climbId}/{userId}/{fileName} {
-      allow read: if isOwner(userId) || isAdmin();
-      allow create: if resource == null && (isOwner(userId) || isAdmin()) && underLimit() && isDocument();
+      allow read: if isOwner(userId) || isClimbStaff();
+      allow create: if resource == null && (isOwner(userId) || isClimbStaff()) && underLimit() && isDocument();
       allow update, delete: if isAdmin();
     }
 
@@ -108,37 +112,37 @@ service firebase.storage {
     match /climbs/{allPaths=**} {
       allow read: if true;
       allow delete: if isAdmin();
-      allow create, update: if isAdmin() && underLimit() && request.resource.contentType.matches('image/.*');
+      allow create, update: if isClimbStaff() && underLimit() && request.resource.contentType.matches('image/.*');
     }
     match /trail-images/{allPaths=**} {
       allow read: if true;
       allow delete: if isAdmin();
-      allow create, update: if isAdmin() && underLimit() && request.resource.contentType.matches('image/.*');
+      allow create, update: if isClimbStaff() && underLimit() && request.resource.contentType.matches('image/.*');
     }
     match /gcash-qr/{allPaths=**} {
       allow read: if true;
       allow delete: if isAdmin();
-      allow create, update: if isAdmin() && underLimit() && request.resource.contentType.matches('image/.*');
+      allow create, update: if isClimbStaff() && underLimit() && request.resource.contentType.matches('image/.*');
     }
     match /registration-form-templates/{allPaths=**} {
       allow read: if true;
       allow delete: if isAdmin();
-      allow create, update: if isAdmin() && underLimit() && isDocument();
+      allow create, update: if isClimbStaff() && underLimit() && isDocument();
     }
     match /medical-cert-samples/{allPaths=**} {
       allow read: if true;
       allow delete: if isAdmin();
-      allow create, update: if isAdmin() && underLimit() && isDocument();
+      allow create, update: if isClimbStaff() && underLimit() && isDocument();
     }
     match /permit-templates/{allPaths=**} {
       allow read: if true;
       allow delete: if isAdmin();
-      allow create, update: if isAdmin() && underLimit() && isDocument();
+      allow create, update: if isClimbStaff() && underLimit() && isDocument();
     }
     match /waiver-doc-templates/{allPaths=**} {
       allow read: if true;
       allow delete: if isAdmin();
-      allow create, update: if isAdmin() && underLimit() && isDocument();
+      allow create, update: if isClimbStaff() && underLimit() && isDocument();
     }
 
     // Deny everything else by default.
