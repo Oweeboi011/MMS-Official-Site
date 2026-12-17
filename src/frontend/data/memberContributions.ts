@@ -21,10 +21,21 @@ const BODY: Record<string, string> = { execom: 'ExeCom', tcomm: 'TCom', bot: 'BO
 const LEVEL = new Map<string, string>(LEVELS);
 const nameKey = (s: string) => s.trim().toLowerCase().replace(/\s+/g, ' ');
 const push = <T>(m: Map<string, T[]>, k: string, v: T) => m.set(k, [...(m.get(k) ?? []), v]);
+// TCom's posts by their full title (owner, 2026-12-17), whatever short form the Leadership row uses.
+const TCC = 'Training Committee Chairman (TCC)';
+const ATCC = 'Assistant Training Committee Chairman (ATCC)';
+const TFO = 'Training Finance Officer (TFO)';
+const TCOM_TITLE: Record<string, string> = {
+  chairman: TCC, chair: TCC, tcc: TCC, 'training committee chairman': TCC,
+  'assistant chairman': ATCC, 'assistant chair': ATCC, atcc: ATCC, 'assistant training committee chairman': ATCC,
+  'finance officer': TFO, tfo: TFO, 'training finance officer': TFO,
+};
+const roleTitle = (p: Post) => (p.body === 'tcomm' ? TCOM_TITLE[nameKey(p.role)] ?? p.role : p.role);
+
 // "ExeCom President, 2025–2027 (current)": the term shows for current posts too (owner ask 2026-12-17).
 function postLabel(p: Post): string {
   const term = p.term ? `, ${p.term}` : '';
-  const post = `${BODY[p.body] ?? p.body} ${p.role}${term}`;
+  const post = `${BODY[p.body] ?? p.body} ${roleTitle(p)}${term}`;
   return p.current ? `${post} (current)` : post;
 }
 
@@ -47,19 +58,37 @@ function byEvent(s: ContributionSources) {
   return { trained, speaker };
 }
 
+// A Leadership row without a linked account: the one account with that name, else the one whose name holds every
+// word of it ("Admer Dablio" → "Admer Rey Dablio"). Two candidates: nobody's, never guessed.
+function ownerByName(users: { uid: string; name: string }[], name: string): string {
+  const words = (s: string) => nameKey(s).split(' ').filter(Boolean);
+  const exact = users.filter((u) => nameKey(u.name) === nameKey(name) && name.trim());
+  if (exact.length) return exact.length === 1 ? exact[0].uid : '';
+  const want = words(name);
+  if (want.length < 2) return '';
+  const loose = users.filter((u) => { const have = new Set(words(u.name)); return want.every((w) => have.has(w)); });
+  return loose.length === 1 ? loose[0].uid : '';
+}
+
 export function contributions(users: { uid: string; name: string }[], s: ContributionSources): Map<string, Contributions> {
   const { trained, speaker } = byEvent(s);
   const linked = new Map<string, string[]>();
-  const byName = new Map<string, string[]>();
   for (const p of s.posts) {
-    if (p.uid) push(linked, p.uid, postLabel(p));
-    else push(byName, nameKey(p.name), postLabel(p));
+    const uid = p.uid || ownerByName(users, p.name);
+    if (uid) push(linked, uid, postLabel(p));
   }
-  const named = new Map<string, number>();
-  for (const u of users) named.set(nameKey(u.name), (named.get(nameKey(u.name)) ?? 0) + 1);
-  const postsByName = (name: string) => (name && named.get(nameKey(name)) === 1 ? byName.get(nameKey(name)) ?? [] : []); // a shared name: nobody's
   return new Map(users.map((u) => [u.uid, {
-    posts: [...(linked.get(u.uid) ?? []), ...postsByName(u.name)], experience: LEVEL.get(s.experience.get(u.uid) ?? '') ?? '—',
+    posts: linked.get(u.uid) ?? [], experience: LEVEL.get(s.experience.get(u.uid) ?? '') ?? '—',
     trained: trained.get(u.uid) ?? [], speaker: speaker.get(u.uid) ?? [],
   }]));
+}
+
+// Until Leadership is entered in the editor, the posts the Leadership page shows by default (terms where known).
+const BODY_OF: Record<string, string> = { 'Executive Committee': 'execom', 'Training Committee': 'tcomm', 'Board of Trustees': 'bot' };
+export function defaultPosts(blocks: { type: string; eyebrow?: string; items?: unknown }[]): Post[] {
+  return blocks.flatMap((b) => {
+    const body = b.type === 'people' ? BODY_OF[b.eyebrow ?? ''] : undefined;
+    if (!body || !Array.isArray(b.items)) return [];
+    return (b.items as { role?: string; name?: string; term?: string }[]).map((i) => ({ name: i.name ?? '', role: i.role ?? '', body, term: i.term ?? '', current: true }));
+  });
 }

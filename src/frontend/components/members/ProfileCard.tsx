@@ -1,7 +1,7 @@
 import { useState, type ReactNode } from 'react';
 import { Link } from 'react-router-dom';
-import Avatar from '../Avatar';
-import { committeeRoles, roleSummary, type FullRow } from '../../data/memberDirectory';
+import BadgedAvatar from './BadgedAvatar';
+import { committeeRoles, roleBadge, roleSummary, type FullRow } from '../../data/memberDirectory';
 import type { EventItem } from '../../data/memberContributions';
 import { joinedLabel } from '../../data/users';
 
@@ -49,7 +49,7 @@ export default function ProfileCard({ r, admin }: { r: FullRow; admin: boolean }
   return (
     <article className="profile-card" aria-label={`${r.name}'s profile`}>
       <header className="profile-id">
-        <Avatar uid={r.uid} name={r.name} size="large" />
+        <BadgedAvatar uid={r.uid} name={r.name} size="large" badge={roleBadge(r)} />
         <div>
           <h2>{r.name}</h2>
           {sub && <p className="profile-sub">{sub}</p>}

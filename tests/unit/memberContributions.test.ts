@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { contributions } from '../../src/frontend/data/memberContributions';
+import { contributions, defaultPosts } from '../../src/frontend/data/memberContributions';
 import { eventId } from '../../src/frontend/data/eventRsvp';
 import { buildDirectory } from '../../src/frontend/data/memberDirectory';
 import { leaderboards } from '../../src/frontend/data/memberLeaderboard';
@@ -28,6 +28,13 @@ describe('member contributions and leaderboards', () => {
     expect([twins.get('a')?.posts, twins.get('b')?.posts]).toEqual([[], []]); // a shared name: not guessed
     const linked = contributions([user('a', 'Juan Cruz'), user('b', 'juan cruz')], { events: [], participants: [], experience: new Map(), posts: [{ name: 'Juan Cruz', role: 'Head', body: 'SART', term: '', current: true, uid: 'b' }] });
     expect([linked.get('a')?.posts, linked.get('b')?.posts]).toEqual([[], ['SART Head (current)']]); // the linked account wins
+    const loose = contributions([user('a', 'Admer Rey Dablio'), user('b', 'Rey Cruz')], { events: [], participants: [], experience: new Map(), posts: [
+      { name: 'Admer Dablio', role: 'President', body: 'execom', term: '2025–2027', current: true },
+      { name: 'Rey', role: 'PRO', body: 'execom', term: '', current: true }, // one word: too loose to match
+      { name: 'Faye Roderos', role: 'Chairman', body: 'tcomm', term: '2026', current: true, uid: 'b' },
+    ] });
+    expect(loose.get('a')?.posts).toEqual(['ExeCom President, 2025–2027 (current)']); // every word of the Leadership name
+    expect(loose.get('b')?.posts).toEqual(['TCom Training Committee Chairman (TCC), 2026 (current)']); // TCom posts by full title
     expect(more.get('ben')?.trained.map((e) => e.title)).toEqual(['BMC Proper']);
   });
 
@@ -37,5 +44,19 @@ describe('member contributions and leaderboards', () => {
     expect(boards[0].leaders).toEqual([]);
     expect(boards[2].leaders).toEqual([{ uid: 'ben', name: 'Ben Santos', count: 1, label: '1 session' }]);
     expect(boards[3].leaders).toEqual([{ uid: 'ana', name: 'Ana Cruz', count: 1, label: '1 talk' }]);
+  });
+});
+
+describe('default Leadership posts', () => {
+  it('reads the Leadership page people blocks by committee, with no term', () => {
+    const posts = defaultPosts([
+      { type: 'people', eyebrow: 'Executive Committee', items: [{ role: 'President', name: 'Admer Dablio' }] },
+      { type: 'people', eyebrow: 'Training Committee', items: [{ role: 'Chairman', name: 'Faye Roderos' }] },
+      { type: 'text', eyebrow: 'Preamble' },
+    ]);
+    expect(posts).toEqual([
+      { name: 'Admer Dablio', role: 'President', body: 'execom', term: '', current: true },
+      { name: 'Faye Roderos', role: 'Chairman', body: 'tcomm', term: '', current: true },
+    ]);
   });
 });

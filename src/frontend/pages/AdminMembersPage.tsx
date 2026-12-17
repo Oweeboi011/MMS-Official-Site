@@ -1,11 +1,11 @@
-import Avatar from '../components/Avatar';
+import BadgedAvatar from '../components/members/BadgedAvatar';
 import { useState } from 'react';
 import { Link, useNavigate, useParams } from 'react-router-dom';
 import AdminStats from '../components/admin/AdminStats';
 import { AdminGate } from '../components/admin/RegistrationTable';
 import ProfileModal from '../components/members/ProfileModal';
 import PageHero from '../components/PageHero';
-import { directoryCsv, filterDirectory, profilePath, type DirectoryView, type FullRow } from '../data/memberDirectory';
+import { directoryCsv, filterDirectory, profilePath, roleBadge, type DirectoryView, type FullRow } from '../data/memberDirectory';
 import { leaderboards } from '../data/memberLeaderboard';
 import { downloadCsv } from '../lib/download';
 import { useMemberDirectory } from '../services/useMemberDirectory';
@@ -13,13 +13,15 @@ import { useMemberDirectory } from '../services/useMemberDirectory';
 const VIEWS: [DirectoryView, string][] = [['all', 'All accounts'], ['members', 'MMS members'], ['committee', 'Committees and organization posts'], ['officers', 'Climb officers'], ['speakers', 'Training speakers'], ['trainees', 'Attended training']];
 
 function Leaderboards({ rows }: { rows: FullRow[] }) {
+  const byUid = new Map(rows.map((r) => [r.uid, r]));
+  const badge = (uid: string) => { const r = byUid.get(uid); return r ? roleBadge(r) : null; };
   return (
     <div className="leaderboards">
       {leaderboards(rows).map((b) => (
         <section key={b.title} className="leaderboard" aria-label={b.title}>
           <h2>{b.title}</h2>
           {b.leaders.length ? (
-            <ol>{b.leaders.map((l) => <li key={l.uid}><Avatar uid={l.uid} name={l.name} /><Link to={profilePath(l.uid)}>{l.name}</Link><span className="climb-muted">{l.label}</span></li>)}</ol>
+            <ol>{b.leaders.map((l) => <li key={l.uid}><BadgedAvatar uid={l.uid} name={l.name} badge={badge(l.uid)} /><Link to={profilePath(l.uid)}>{l.name}</Link><span className="climb-muted">{l.label}</span></li>)}</ol>
           ) : <p className="climb-muted">No one yet.</p>}
         </section>
       ))}
@@ -36,7 +38,7 @@ function Table({ rows }: { rows: FullRow[] }) {
         <tbody>
           {rows.map((r) => (
             <tr key={r.uid}>
-              <th scope="row"><Avatar uid={r.uid} name={r.name} /> <Link to={profilePath(r.uid)}>{r.name}</Link><br /><small>{r.email}</small></th>
+              <th scope="row"><BadgedAvatar uid={r.uid} name={r.name} badge={roleBadge(r)} /> <Link to={profilePath(r.uid)}>{r.name}</Link><br /><small>{r.email}</small></th>
               <td>{r.role}</td>
               <td>{r.committee}{r.posts.length > 0 && <><br /><small>{r.posts.join('; ')}</small></>}</td>
               <td>{r.stage}</td><td>{r.batch}</td><td>{r.experience}</td>

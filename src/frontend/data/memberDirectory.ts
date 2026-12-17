@@ -86,3 +86,12 @@ export function committeeRoles(r: Pick<FullRow, 'committee' | 'posts'>): string[
   const groups = r.committee === '—' ? [] : r.committee.split(', ');
   return [...r.posts, ...groups.filter((g) => !r.posts.some((p) => p.startsWith(`${g} `))).map((g) => `${g} member (current)`)];
 }
+
+// The badge on someone's photo: the ExeCom President first, then BOT, ExeCom, TCom (owner ask 2026-12-17).
+export type RoleBadge = 'president' | 'bot' | 'execom' | 'tcom';
+export const BADGE_LABEL: Record<RoleBadge, string> = { president: 'MMS President', bot: 'BOT', execom: 'ExeCom', tcom: 'TCom' };
+export function roleBadge(r: Pick<FullRow, 'committee' | 'posts'>): RoleBadge | null {
+  if (r.posts.some((p) => p.startsWith('ExeCom President') && p.endsWith('(current)'))) return 'president';
+  const groups = r.committee.split(', ');
+  return (['bot', 'execom', 'tcom'] as const).find((g) => groups.includes(BADGE_LABEL[g])) ?? null;
+}

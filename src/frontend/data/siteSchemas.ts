@@ -127,7 +127,7 @@ export const siteCollections: CollectionSpec[] = [
     columns: [column('Name', 'name'), column('Role', 'role'), column('Body', 'body'), column('Term', 'term')],
     fields: [
       { key: 'body', label: 'Body', kind: 'select', required: true, options: ['execom', 'tcomm', 'bot'] },
-      { key: 'role', label: 'Role', kind: 'text', required: true, max: 120 },
+      { key: 'role', label: 'Role (ExeCom: President, Vice President, Secretary, Treasurer, PRO · TCom: TCC, ATCC, TFO)', kind: 'text', required: true, max: 120 },
       { key: 'uid', label: 'MMS account (fills the name; their photo shows if they allow it on My details)', kind: 'account', fills: 'name' },
       { key: 'name', label: 'Name', kind: 'text', required: true, max: 120 },
       { key: 'current', label: 'Current (untick for past officers)', kind: 'bool', defaultOn: true },

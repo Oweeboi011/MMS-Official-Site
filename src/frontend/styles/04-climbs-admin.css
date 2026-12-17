@@ -335,3 +335,7 @@ label.fee-row-main { cursor: pointer; }
 .profile-full ul { columns: 260px; column-gap: 28px; margin: 0; padding-left: 20px; }
 .profile-full li { break-inside: avoid; margin-bottom: 4px; }
 .profile-section .link-button { margin-top: 8px; }
+.badged { position: relative; display: inline-block; line-height: 0; vertical-align: middle; }
+.role-badge { position: absolute; right: -8%; bottom: -8%; display: grid; place-items: center; width: 44%; min-width: 14px; aspect-ratio: 1; border: 2px solid var(--surface); border-radius: 50%; }
+.role-badge svg { width: 62%; height: 62%; }
+.profile-id .role-badge { right: 4%; bottom: 4%; width: 26%; border-width: 3px; }
