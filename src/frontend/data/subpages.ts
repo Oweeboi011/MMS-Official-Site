@@ -139,9 +139,9 @@ export const subpageContent: Record<string, ContentBlock[]> = {
     {
       type: 'people', eyebrow: 'Training Committee', title: 'TComm.',
       items: [
-        { role: 'Chairman', name: 'Faye Roderos', uid: 'yW9THADpKpSqqsDz1KT5ftuVmlY2', term: '2026' },
-        { role: 'Assistant Chairman', name: 'Anna Labao', uid: 'x7yaVnDBjHZvXK7zHvCAvapg0GM2', term: '2026' },
-        { role: 'Finance Officer', name: 'Jean La Valle', uid: 'nriMfZJgFEfgtPDQEjZe5sh9nBK2', term: '2026' }, // MMS EO No. 01 s. 2026
+        { role: 'Training Committee Chairman (TCC)', name: 'Faye Roderos', uid: 'yW9THADpKpSqqsDz1KT5ftuVmlY2', term: '2026' },
+        { role: 'Assistant Training Committee Chairman (ATCC)', name: 'Anna Labao', uid: 'x7yaVnDBjHZvXK7zHvCAvapg0GM2', term: '2026' },
+        { role: 'Training Finance Officer (TFO)', name: 'Jean La Valle', uid: 'nriMfZJgFEfgtPDQEjZe5sh9nBK2', term: '2026' }, // MMS EO No. 01 s. 2026
       ],
     },
     {
