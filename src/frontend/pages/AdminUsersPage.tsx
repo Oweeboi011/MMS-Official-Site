@@ -7,6 +7,7 @@ import GroupBoxes from '../components/admin/GroupBoxes';
 import UserDetail from '../components/admin/UserDetail';
 import { useAdminList } from '../components/admin/useAdminList';
 import { addedByLabel, type UserRow } from '../data/users';
+import { duplicateReasons } from '../data/duplicateAccounts';
 import Avatar from '../components/Avatar';
 import { batchLabel, NO_MEMBERSHIP, stageLabel } from '../data/membership';
 import type { Account } from '../services/auth';
@@ -18,15 +19,17 @@ function Users({ admin }: { admin: Account }) {
   const [role, setRoleFilter] = useState('');
   const [openUid, setOpenUid] = useState('');
   if (!rows) return <p role="status">{message || 'Loading accounts…'}</p>;
-  const shown = rows.filter((u) => `${u.email} ${u.name}`.toLowerCase().includes(q.trim().toLowerCase()) && (!role || u.role === role));
+  const dupes = duplicateReasons(rows);
+  const shown = rows.filter((u) => `${u.email} ${u.name}`.toLowerCase().includes(q.trim().toLowerCase()) && (!role || (role === 'dupes' ? dupes.has(u.uid) : u.role === role)));
   const open: UserRow | undefined = rows.find((u) => u.uid === openUid);
   return (
     <>
-      <AdminStats items={[['Accounts', String(rows.length)], ['Admins', String(rows.filter((u) => u.role === 'admin').length)], ['Standard', String(rows.filter((u) => u.role !== 'admin').length)]]} />
+      <AdminStats items={[['Accounts', String(rows.length)], ['Admins', String(rows.filter((u) => u.role === 'admin').length)], ['Standard', String(rows.filter((u) => u.role !== 'admin').length)], ['Possible duplicates', String(dupes.size)]]} />
+      {dupes.size > 0 && <p className="dupe-note" role="status">{dupes.size} accounts look like duplicates (same email or same full name). Check them under Show → Possible duplicates before editing roles or membership.</p>}
       <div className="admin-filterbar">
         <div className="editor-field filter-wide"><label htmlFor="user-search">Search email or name</label><input id="user-search" type="search" value={q} onChange={(e) => setQ(e.target.value)} /></div>
-        <div className="editor-field"><label htmlFor="user-role">Site access</label>
-          <select id="user-role" value={role} onChange={(e) => setRoleFilter(e.target.value)}><option value="">All roles</option><option value="admin">Admins</option><option value="member">Standard</option></select>
+        <div className="editor-field"><label htmlFor="user-role">Show</label>
+          <select id="user-role" value={role} onChange={(e) => setRoleFilter(e.target.value)}><option value="">All roles</option><option value="admin">Admins</option><option value="member">Standard</option><option value="dupes">Possible duplicates</option></select>
         </div>
       </div>
       <AddAccount run={run} busy={busy} />
@@ -36,8 +39,8 @@ function Users({ admin }: { admin: Account }) {
           <thead><tr><th scope="col">Account</th><th scope="col">Role</th><th scope="col">Groups and content rights</th><th scope="col">Stage</th><th scope="col">Batch</th><th scope="col"><span className="sr-only">Actions</span></th></tr></thead>
           <tbody>
             {shown.map((u) => (
-              <tr key={u.uid}>
-                <td><span className="user-photo"><Avatar uid={u.uid} name={u.name || u.email} /></span><span className="user-cell"><strong>{u.name || u.email || u.uid}</strong>{u.uid === admin.uid && <span className="you-tag">You</span>}<small>{u.email}</small></span></td>
+              <tr key={u.uid} className={dupes.has(u.uid) ? 'is-dupe' : undefined}>
+                <td><span className="user-photo"><Avatar uid={u.uid} name={u.name || u.email} /></span><span className="user-cell"><strong>{u.name || u.email || u.uid}</strong>{u.uid === admin.uid && <span className="you-tag">You</span>}<small>{u.email}</small>{dupes.has(u.uid) && <small className="dupe-tag">⚠ Possible duplicate: {dupes.get(u.uid)}</small>}</span></td>
                 <td>
                   <label className="sr-only" htmlFor={`role-${u.uid}`}>Role for {u.email}</label>
                   {/* Your own role is locked here so an admin can't lock themselves out. */}

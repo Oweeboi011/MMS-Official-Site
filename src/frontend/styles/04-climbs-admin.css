@@ -344,3 +344,6 @@ label.fee-row-main { cursor: pointer; }
 .li-mark { display: grid; flex: none; place-items: center; width: 36px; height: 36px; border-radius: 8px; background: var(--tint); font-size: .75rem; font-weight: 800; }
 .li-section .link-button { margin-top: 10px; }
 @media (max-width: 700px) { .profile-cols { grid-template-columns: 1fr; } }
+.is-dupe td { background: color-mix(in srgb, var(--warn, #c98a00) 10%, transparent); }
+.dupe-tag { color: var(--warn, #c98a00); font-weight: 700; }
+.dupe-note { border-left: 4px solid var(--warn, #c98a00); padding: 8px 12px; }
