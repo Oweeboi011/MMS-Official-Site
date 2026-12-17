@@ -71,4 +71,13 @@ describe('ContentBlocks', () => {
     expect(await screen.findByText('BR')).toHaveClass('board-avatar');
     expect(screen.getByText('CL')).toHaveClass('is-large');
   });
+
+  it('opens profiles for people with and without a linked account', async () => {
+    render(<ContentBlocks blocks={[{ type: 'people', items: [
+      { role: 'President', name: 'Ana Cruz', uid: 'ana' },
+      { role: 'Trustee', name: 'Ben Lim' },
+    ] }]} />);
+    expect(await screen.findByRole('button', { name: 'Ana Cruz' })).toHaveAttribute('aria-haspopup', 'dialog');
+    expect(await screen.findByRole('button', { name: 'Ben Lim' })).toHaveAttribute('aria-haspopup', 'dialog');
+  });
 });

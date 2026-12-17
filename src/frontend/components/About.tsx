@@ -1,4 +1,5 @@
 import PersonFace from './PersonFace';
+import ProfileButton from './members/ProfileButton';
 import { paragraphsOf } from '../data/headings';
 import { useExecom, useHeading } from '../services/useSiteData';
 
@@ -20,7 +21,7 @@ export default function About() {
         {officers.length > 0 && (
           <div className="officers">
             {officers.map((o) => (
-              <div className="officer" key={o.role + o.name}><PersonFace photo={o.photo} uid={o.uid} name={o.name} /><span>{o.role}</span><strong>{o.name}</strong></div>
+              <div className="officer" key={o.role + o.name}><PersonFace photo={o.photo} uid={o.uid} name={o.name} /><span>{o.role}</span><ProfileButton uid={o.uid ?? ''} name={o.name} here={{ role: o.role, title: h.title }} /></div>
             ))}
           </div>
         )}
