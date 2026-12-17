@@ -126,7 +126,7 @@ export const subpageContent: Record<string, ContentBlock[]> = {
         { role: 'President', name: 'Admer Dablio', uid: 'WYtzIMUFEpbJpqQULA137AoQzLm1', term: '2025–2027' }, // terms: owner, 2026-12-17
         { role: 'Vice President', name: 'Kenneth Esguerra', uid: '3l86YaI3RaV7hMELcHDLDiAeRcm2' },
         { role: 'Secretary', name: 'Daniella Ruanes', uid: '61pXOyGKlfUdLWQ7qb0zxUXbn6v1' },
-        { role: 'Treasurer', name: 'Elizabeth Villacino' },
+        { role: 'Treasurer', name: 'Elizabeth Villacino', uid: '8CkjdO5LlcvXSI2jU9uy' },
         { role: 'PRO', name: 'Raven Arguelles', uid: 'rIHhjWt1QQTUfxJKWRpDdqESCnz2' },
       ],
     },
@@ -141,11 +141,11 @@ export const subpageContent: Record<string, ContentBlock[]> = {
     {
       type: 'people', eyebrow: 'Board of Trustees', title: 'BOT.',
       items: [
-        { role: 'Trustee', name: 'Enzo Nacino' },
+        { role: 'Trustee', name: 'Enzo Nacino', uid: 'ANtlDNf8VZP12c9AHJP9NFRXLDE2' },
         { role: 'Trustee', name: 'Mau Romarate', uid: 'Aed57BjPgibsJwNGgKPLT6mcmkI3' },
-        { role: 'Trustee', name: 'Herbert Ymata' },
-        { role: 'Trustee', name: 'Emoi Dedicatoria' },
-        { role: 'Trustee', name: 'Apolinario Nacino' },
+        { role: 'Trustee', name: 'Herbert Ymata', uid: 'P2qXV1k3iXnoxJAaqBvR' },
+        { role: 'Trustee', name: 'Emoi Dedicatoria', uid: 'EaanjfVV0MKd77ajjkJI' },
+        { role: 'Trustee', name: 'Apolinario Nacino', uid: '1mLZiI3dxeNomZzJSvKuyH2Bke62' },
       ],
     },
     {
@@ -153,8 +153,8 @@ export const subpageContent: Record<string, ContentBlock[]> = {
       items: [
         { role: 'Financial Auditor', name: 'Mericris Galvan', uid: 'WXi0xn4gBDXe7sEvQnOC2Qwinkt1', term: '2026' },
         { role: 'Tribe Representative (Aeta)', name: 'Mericris Galvan', uid: 'WXi0xn4gBDXe7sEvQnOC2Qwinkt1', term: '2026' },
-        { role: 'Tribe Representative (Badjao)', name: 'Rafael Garlan', term: '2026' },
-        { role: 'Tribe Representative (Mangyan)', name: 'Julius Irvin Ramirez', term: '2026' },
+        { role: 'Tribe Representative (Badjao)', name: 'Rafael Garlan', uid: '1R4u6WPUucJeVs6AwHnI', term: '2026' },
+        { role: 'Tribe Representative (Mangyan)', name: 'Julius Irvin Ramirez', uid: 'tK4sQMyaxhK4Di1A4AYO', term: '2026' },
         { role: 'Tribe Representative (Tasaday)', name: 'Charissma Jadie', uid: 'mUyultXzf0R4Gs2YcMcVqSyrESz2', term: '2026' },
       ],
     },
