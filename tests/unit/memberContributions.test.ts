@@ -17,11 +17,11 @@ describe('member contributions and leaderboards', () => {
     events: [session, party, gone],
     participants: [{ eventId: eventId(session), uid: 'ben', attended: true }, { eventId: eventId(session), uid: '', attended: true }],
     experience: new Map([['ana', 'experienced'], ['ben', 'junk']]),
-    posts: [{ name: ' ana  CRUZ ', role: 'President', body: 'execom', term: '', current: true }, { name: 'Ana Cruz', role: 'Trustee', body: 'bot', term: '2020–2022', current: false }],
+    posts: [{ name: ' ana  CRUZ ', role: 'President', body: 'execom', term: '2025–2027', current: true }, { name: 'Ana Cruz', role: 'Trustee', body: 'bot', term: '2020–2022', current: false }],
   });
 
   it('joins organization posts by name, experience, training attended, and talks', () => {
-    expect(more.get('ana')).toMatchObject({ posts: ['ExeCom President (current)', 'BOT Trustee, 2020–2022'], experience: 'Experienced', trained: [] });
+    expect(more.get('ana')).toMatchObject({ posts: ['ExeCom President, 2025–2027 (current)', 'BOT Trustee, 2020–2022'], experience: 'Experienced', trained: [] });
     expect(more.get('ana')?.speaker).toEqual([expect.objectContaining({ title: 'BMC Proper', note: 'Knots', to: expect.stringMatching(/^\/events\//) })]);
     expect(more.get('ben')).toMatchObject({ posts: [], experience: '—', speaker: [] });
     const twins = contributions([user('a', 'Juan Cruz'), user('b', 'juan cruz')], { events: [], participants: [], experience: new Map(), posts: [{ name: 'Juan Cruz', role: 'President', body: 'execom', term: '', current: true }] });

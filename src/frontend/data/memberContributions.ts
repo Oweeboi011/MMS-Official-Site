@@ -21,10 +21,11 @@ const BODY: Record<string, string> = { execom: 'ExeCom', tcomm: 'TCom', bot: 'BO
 const LEVEL = new Map<string, string>(LEVELS);
 const nameKey = (s: string) => s.trim().toLowerCase().replace(/\s+/g, ' ');
 const push = <T>(m: Map<string, T[]>, k: string, v: T) => m.set(k, [...(m.get(k) ?? []), v]);
+// "ExeCom President, 2025–2027 (current)": the term shows for current posts too (owner ask 2026-12-17).
 function postLabel(p: Post): string {
-  const post = `${BODY[p.body] ?? p.body} ${p.role}`;
-  if (p.current) return `${post} (current)`;
-  return p.term ? `${post}, ${p.term}` : post;
+  const term = p.term ? `, ${p.term}` : '';
+  const post = `${BODY[p.body] ?? p.body} ${p.role}${term}`;
+  return p.current ? `${post} (current)` : post;
 }
 
 function item(e: CalendarEvent, note?: string): EventItem {
