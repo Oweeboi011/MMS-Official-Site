@@ -2,6 +2,8 @@
 import type { RecordsKey } from './contentEntries';
 import type { Column } from './records';
 
+export const OFFICER_ROLES = ['Senior Team Leader', 'Team Leader', 'Assistant Team Leader', 'Scribe', 'Off-Site Monitoring'] as const;
+
 // Training sessions: who speaks on what (MMS member or outside speaker), and the session's run of show.
 const SPEAKER_COLUMNS: Column[] = [
   { key: 'uid', label: 'MMS account (admins; fills the name)', kind: 'account', fills: 'name' },
@@ -16,7 +18,7 @@ const AGENDA_COLUMNS: Column[] = [
 ];
 // Training hikes: officers on the trail (as on climbs) and the day-by-day plan.
 const OFFICER_COLUMNS: Column[] = [
-  { key: 'role', label: 'Role (e.g. Team leader, Training officer)', required: true, max: 80 },
+  { key: 'role', label: 'Role (e.g. Team leader, Training officer)', required: true, max: 80, suggestions: [...OFFICER_ROLES, 'Training officer'] },
   { key: 'uid', label: 'MMS account (admins; fills the name)', kind: 'account', fills: 'name' },
   { key: 'name', label: 'Name', required: true, max: 120 },
 ];

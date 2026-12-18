@@ -1,8 +1,9 @@
-import { Timestamp, addDoc, collection, deleteDoc, deleteField, doc, getDocs, limit, orderBy, query, serverTimestamp, setDoc } from 'firebase/firestore/lite';
+import { Timestamp, addDoc, collection, deleteDoc, deleteField, doc, getDocs, limit, orderBy, query, serverTimestamp, setDoc, where } from 'firebase/firestore/lite';
 import { fromForm, type CollectionSpec, type FormValues } from '../data/siteSchemas';
 import { firebase } from './firebase';
 import { readOnlyMessage, writesEnabled } from './firebaseEnv';
 import { forgetPublicData } from './publicData';
+import { deleteClimb, saveClimb } from './climbRoster';
 
 export interface Row {
   id: string;
@@ -18,9 +19,23 @@ export async function listRows(spec: CollectionSpec): Promise<Row[]> {
   return snap.docs.map((d) => ({ id: d.id, data: d.data() }));
 }
 
+export async function listTrainingRecords(): Promise<Row[]> {
+  const snap = await getDocs(query(collection(firebase().db, 'climbs'), where('type', '==', 'training'), limit(MAX_ROWS + 1)));
+  if (snap.docs.length > MAX_ROWS) throw new Error('Too many training records to list. Ask an admin for help.');
+  return snap.docs.map((d) => ({ id: d.id, data: d.data() }));
+}
+
 // Edits merge (keeps fields the form doesn't show, e.g. reviews.feedbackId); blanked fields are deleted.
 function assertWritable() {
   if (!writesEnabled) throw new Error(readOnlyMessage);
+}
+
+function omitLocked(fields: Record<string, unknown>, locked: string[]) {
+  for (const key of locked) {
+    const [head, tail] = key.split('.');
+    if (!tail) delete fields[head];
+    else if (fields[head] && typeof fields[head] === 'object') delete (fields[head] as Record<string, unknown>)[tail];
+  }
 }
 
 export async function saveRow(spec: CollectionSpec, id: string | null, values: FormValues, locked: string[] = []): Promise<string> {
@@ -28,12 +43,13 @@ export async function saveRow(spec: CollectionSpec, id: string | null, values: F
   const { db } = firebase();
   const docId = spec.singleton ?? id;
   const fields = fromForm(spec, values, Timestamp.fromDate, docId ? deleteField() : undefined);
-  for (const key of locked) { // never overwrite a value the form can't show
-    const [head, tail] = key.split('.');
-    if (!tail) delete fields[head];
-    else if (fields[head] && typeof fields[head] === 'object') delete (fields[head] as Record<string, unknown>)[tail];
-  }
+  omitLocked(fields, locked);
   const data = { ...fields, updatedAt: serverTimestamp() };
+  if (spec.id === 'climbs') {
+    const saved = await saveClimb(docId, data, String(values.startDate ?? ''), String(values.type ?? ''));
+    forgetPublicData();
+    return saved;
+  }
   const saved = docId ?? (await addDoc(collection(db, spec.id), data)).id;
   if (docId) await setDoc(doc(db, spec.id, docId), data, { merge: true });
   forgetPublicData();
@@ -42,6 +58,8 @@ export async function saveRow(spec: CollectionSpec, id: string | null, values: F
 
 export async function removeRow(spec: CollectionSpec, id: string): Promise<void> {
   assertWritable();
-  await deleteDoc(doc(firebase().db, spec.id, id));
+  const ref = doc(firebase().db, spec.id, id);
+  if (spec.id === 'climbs') await deleteClimb(ref);
+  else await deleteDoc(ref);
   forgetPublicData();
 }

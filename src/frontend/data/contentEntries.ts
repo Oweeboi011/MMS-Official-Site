@@ -9,7 +9,8 @@ export type RecordsKey = 'agenda' | 'speakers' | 'officers' | 'itinerary';
 export interface FieldDef { key: string; label: string; type: 'text' | 'textarea' | 'rich' | 'records' | 'date' | 'url' | 'select' | 'image'; max: number; required?: boolean; options?: readonly (readonly [string, string])[]; records?: RecordsKey; shows?: (data: Record<string, string>) => boolean } // records: its columns in recordColumns (editor only)
 
 // Training on a trail carries what a climb does: officers and an itinerary.
-const isHike = (d: Record<string, string>) => d.kind === 'training' && d.hike === '1';
+export const isTrainingEntry = (d: Record<string, string>) => d.kind === 'training' || Boolean(d.course);
+const isHike = (d: Record<string, string>) => isTrainingEntry(d) && d.hike === '1';
 
 const DETAILS: FieldDef = { key: 'details', label: 'Details', type: 'textarea', max: 2000 };
 const LINK: FieldDef = { key: 'url', label: 'Link', type: 'url', max: 500 };
@@ -22,14 +23,16 @@ export const FIELDS: Record<ContentPage, FieldDef[]> = {
     { key: 'place', label: 'Place', type: 'text', max: 200 },
     { key: 'kind', label: 'Type', type: 'select', max: 20, options: [['climb', 'Open Climb'], ['training', 'Training'], ['event', 'Organization'], ['outreach', 'Outreach'], ['conservation', 'Conservation'], ['special', 'Special']] },
     { key: 'course', label: 'Training course (shows the event on that training page)', type: 'select', max: 20, options: TRAINING_COURSES },
+    { key: 'trainingRecordId', label: 'Training record', type: 'select', max: 1000, shows: (d) => d.kind === 'training' && Boolean(d.course) },
+    { key: 'bmcProper', label: 'This session is BMC Proper', type: 'select', max: 1, options: [['1', 'Yes']], shows: (d) => d.kind === 'training' && d.course === 'bmcm' },
     { key: 'required', label: 'Required to graduate (BMCM)', type: 'select', max: 1, options: [['1', 'Yes']] },
     { key: 'activities', label: 'What trainees will do', type: 'rich', max: 2000 },
     { key: 'expectations', label: 'What is expected of trainees', type: 'rich', max: 2000 },
     { key: 'needs', label: 'What trainees need (one per line, or a formatted list)', type: 'rich', max: 2000 },
     { key: 'agenda', label: 'Agenda (event flow)', type: 'records', max: 4000, records: 'agenda' },
     { key: 'speakers', label: 'Speakers and topics', type: 'records', max: 4000, records: 'speakers' },
-    { key: 'hike', label: 'Hike or climb (training on a trail)', type: 'select', max: 1, options: [['1', 'Yes']], shows: (d) => d.kind === 'training' },
-    { key: 'officers', label: 'Officers joining (climb officers and training officers)', type: 'records', max: 4000, records: 'officers', shows: isHike },
+    { key: 'hike', label: 'Hike or climb (training on a trail)', type: 'select', max: 1, options: [['1', 'Yes']], shows: isTrainingEntry },
+    { key: 'officers', label: 'Officers joining (climb officers and training officers)', type: 'records', max: 4000, records: 'officers', shows: isTrainingEntry },
     { key: 'itinerary', label: 'Itinerary', type: 'records', max: 6000, records: 'itinerary', shows: isHike },
     { ...DETAILS, type: 'rich' },
     LINK,
@@ -86,6 +89,7 @@ export function cleanData(page: ContentPage, data: Record<string, string>): Reco
     const value = (data[f.key] ?? '').trim();
     if (value && (!f.shows || f.shows(data))) out[f.key] = value; // hidden fields aren't saved
   }
+  if (page === 'calendar' && data.rosterId) out.rosterId = data.rosterId;
   return out;
 }
 

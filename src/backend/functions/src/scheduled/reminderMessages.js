@@ -12,8 +12,8 @@ const plural = (n, word) => `${n} ${word}${n === 1 ? "" : "s"}`;
 const isUnpaid = (reg) => reg.paymentStatus === "unpaid" || reg.paymentStatus === "rejected";
 
 // Members may pay in batches, so chase the outstanding amount, not just the status.
-export function paymentReminder(reg, climb) {
-  const outstanding = getOutstanding(reg, climb);
+export function paymentReminder(reg, climb, priv) {
+  const outstanding = getOutstanding(reg, climb, priv);
   if (!isUnpaid(reg) && outstanding <= 0) return null;
   const paidSoFar = getCountedTotal(reg);
   const due = formatDueDate(getPaymentDueDate(climb));

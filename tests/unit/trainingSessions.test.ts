@@ -82,6 +82,13 @@ describe('training sessions from the calendar', () => {
     expect(eventPageBlocks(ev('Rope work', '2026-12-06', { course: 'bmcm' })).some((b) => b.eyebrow === 'Itinerary')).toBe(false);
   });
 
+  it('shows training officers on a session that is not a hike', () => {
+    const officers = JSON.stringify([{ role: 'Training officer', name: 'Ana Cruz', uid: 'u1' }]);
+    const blocks = eventPageBlocks(ev('Rope work', '2026-12-06', { course: 'bmcm', officers }));
+    expect(blocks.find((b) => b.title === 'Officers joining.')).toMatchObject({ type: 'people', items: [{ name: 'Ana Cruz', uid: 'u1' }] });
+    expect(blocks.some((b) => b.eyebrow === 'Itinerary')).toBe(false);
+  });
+
   it('has a program page for every training subpage but BMCM, and a calendar course for every training page', () => {
     const training = sitemap.find((s) => s.slug === 'training')!.pages.map((p) => p.slug);
     expect(trainingPages.map((p) => p.path.split('/').pop())).toEqual(training.filter((s) => s !== 'bmcm'));

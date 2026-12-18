@@ -1,4 +1,4 @@
-import { buildRegistrationDoc, feeLines, feeTotal, initialForm, validateRegistration, type FeeItem } from '../../src/frontend/data/registration';
+import { buildRegistrationDoc, feeLines, feeTotal, initialForm, prefillForm, validateRegistration, type FeeItem } from '../../src/frontend/data/registration';
 
 const fees: FeeItem[] = [
   { label: 'Guide Fee', amount: '1500', note: '', optional: false, isGuestFee: false },
@@ -9,6 +9,12 @@ const fees: FeeItem[] = [
 const filled = { ...initialForm(), fullName: 'Ana Cruz', mobile: '0917', ecName: 'B', ecMobile: '0918', ecRelationship: 'Sister', waiverAgreed: true, privacyConsent: true, sigName: 'Ana Cruz' };
 
 describe('registration', () => {
+  it('prefers the saved account name while preserving anything already typed', () => {
+    expect(prefillForm(initialForm(), { fullName: ' Account Name ' }, 'Login Name').form.fullName).toBe('Account Name');
+    expect(prefillForm({ ...initialForm(), fullName: 'Typed Name' }, { fullName: 'Account Name' }, 'Login Name').form.fullName).toBe('Typed Name');
+    expect(prefillForm(initialForm(), {}, 'Login Name').form.fullName).toBe('Login Name');
+  });
+
   it('requires contact, emergency contact, waiver, signature and privacy consent', () => {
     expect(Object.keys(validateRegistration(initialForm())).sort()).toEqual(['ecMobile', 'ecName', 'ecRelationship', 'fullName', 'mobile', 'privacyConsent', 'sigName', 'waiverAgreed'].sort());
     expect(validateRegistration(filled)).toEqual({});

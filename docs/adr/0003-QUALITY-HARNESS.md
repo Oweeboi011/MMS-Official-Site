@@ -6,6 +6,7 @@
 
 - **Status:** Accepted
 - **Date:** 2026-10-29, updated 2026-11-05 (gitleaks, `.githooks/`, commit-msg, parity, Quality Gates on)
+- **Related:** [ADR 0022 proposes replacing the duplication tool](0022-NODE-DUPLICATION-GATE.md).
 
 ## Context
 

@@ -16,10 +16,16 @@ export const onRegistrationDetailsWritten = onDocumentWritten(
     if (!details) return;
 
     try {
-      await db.doc(`memberDetails/${after.userId}`).set(
-        { ...details, sourceClimbTitle: after.climbTitle || "", updatedAt: FieldValue.serverTimestamp() },
-        { merge: true },
-      );
+      await db.runTransaction(async (tx) => {
+        const [account, operation] = await Promise.all([
+          tx.get(db.doc(`users/${after.userId}`)),
+          tx.get(db.doc(`profileCorrections/${after.userId}`)),
+        ]);
+        if (!account.exists || ["deletion-starting", "deletion-prepared"].includes(operation.get("stage"))) return;
+        tx.set(db.doc(`memberDetails/${after.userId}`),
+          { ...details, sourceClimbTitle: after.climbTitle || "", updatedAt: FieldValue.serverTimestamp() },
+          { merge: true });
+      });
     } catch (err) {
       logger.error("[onRegistrationDetailsWritten] save failed", {
         regId: event.params.regId,

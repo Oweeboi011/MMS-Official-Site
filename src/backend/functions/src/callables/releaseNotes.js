@@ -85,9 +85,7 @@ function isLocked(job, now = Date.now()) {
   return false;
 }
 
-// A job that stopped mid-send (hit the 9-minute limit, or crashed) is carried
-// on rather than restarted: the next send starts after the last batch it
-// finished. Members in the batch that was in flight may get it twice.
+// Resume only after the previous job's delivery outcome has been reconciled.
 function resumePoint(job) {
   if (!job || ["done", "superseded"].includes(job.status)) return null;
   const afterCursor = job.lastCursor || job.afterCursor || null;
@@ -99,12 +97,24 @@ async function readJob(jobId) {
   return jobId ? (await db.doc(`releaseNoteEmailJobs/${jobId}`).get()).data() || null : null;
 }
 
+function requireNoFailedRecipients(job, jobId) {
+  if ((jobId && !job) || job?.deliveryUncertain === true ||
+    (job && !["queued", "done", "superseded"].includes(job.status) && job.deliveryUncertain !== false)) {
+    throw new HttpsError("failed-precondition", "The previous email job has an uncertain outcome and needs manual reconciliation before sending again.");
+  }
+  if ((job?.failed || 0) > 0) {
+    throw new HttpsError("failed-precondition", "The previous email job had failed recipients and needs manual reconciliation before sending again.");
+  }
+}
+
 // What members would receive, and how many of them — shown before sending.
 // When the send would resume a stopped one, the count is what is left.
 export const previewReleaseNoteEmail = onCall(async (request) => {
   await requireEmailSender(request.auth?.uid);
   const note = await loadPublishedNote(request.data?.releaseNoteId);
-  const resume = resumePoint(await readJob(note.emailJob?.id));
+  const previous = await readJob(note.emailJob?.id);
+  requireNoFailedRecipients(previous, note.emailJob?.id);
+  const resume = resumePoint(previous);
   const recipients = (await emailRecipients()).filter((u) => isAfter(u, resume?.afterCursor));
   return {
     ...renderReleaseNoteEmail(note),
@@ -117,6 +127,9 @@ export const previewReleaseNoteEmail = onCall(async (request) => {
 export const sendReleaseNoteEmail = onCall(async (request) => {
   try {
     await requireEmailSender(request.auth?.uid);
+    if (process.env.EMAILS_ENABLED !== "true") {
+      throw new HttpsError("failed-precondition", "Email sending is disabled.");
+    }
     const { releaseNoteId } = request.data || {};
     await loadPublishedNote(releaseNoteId);
     const recipients = await emailRecipients();
@@ -129,6 +142,7 @@ export const sendReleaseNoteEmail = onCall(async (request) => {
       if (isLocked(currentJob)) {
         throw new HttpsError("failed-precondition", "This note is already being sent.");
       }
+      requireNoFailedRecipients(currentJob, current);
       const resume = resumePoint(currentJob);
       if (["queued", "sending"].includes(currentJob?.status)) {
         tx.update(db.doc(`releaseNoteEmailJobs/${current}`), { status: "failed", error: "Stalled; resumed by a new job." });

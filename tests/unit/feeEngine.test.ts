@@ -2,6 +2,7 @@
 import { expectedFees, feeItems, groupsFromDoc, groupsToDoc, itemLabel, selfPaidItems, type FeeContext, type FeeReg } from '../../src/frontend/data/feeEngine';
 import { ageOn, guestOwesFee, seatsFor } from '../../src/frontend/data/guests';
 import type { FeeItem } from '../../src/frontend/data/registration';
+import { getExpectedTotal } from '../../src/backend/functions/src/paymentMath.js';
 
 const fee = (label: string, amount: string, extra: Partial<FeeItem> = {}): FeeItem => ({ label, amount, note: '', optional: false, isGuestFee: false, ...extra });
 const base = [fee('Registration Fee', '500'), fee('Transportation Fee', '300', { optional: true }), fee('Guest Fee', '450', { optional: true, isGuestFee: true })];
@@ -78,5 +79,18 @@ describe('fees paid directly (not to MMS)', () => {
     expect(expectedFees({ ...reg, selfPaidFees: [] }, ctx(fees)).total).toBe(400);
     expect(selfPaidItems(reg, ctx(fees)).map((i) => i.label)).toEqual(['Accomodation (Tent)']);
     expect(feeItems(reg, ctx(fees), true)).toHaveLength(2);
+  });
+
+  it('matches server totals for guest fees, family, current amounts and shared services', () => {
+    const fees = [...base, fee('Porter', '1000', { optional: true, shareable: true })];
+    const groups = { Porter: [['a', 'b', 'c']] };
+    const priv = { serviceGroups: { Porter: [{ ids: ['a', 'b', 'c'] }] } };
+    const registrations = [
+      { id: 'a', memberType: 'member', feeBreakdown: [{ label: 'Guest Fee', selected: true }, { label: 'Porter', selected: true }], guests: [{ name: 'Guest', age: 30 }] },
+      { id: 'b', memberType: 'joiner', feeBreakdown: [{ label: 'Guest Fee', selected: false }, { label: 'Porter', selected: true }] },
+    ];
+    for (const reg of registrations) {
+      expect(getExpectedTotal(reg, { fees, startDate: '2026-12-12' }, priv)).toBeCloseTo(expectedFees(reg, ctx(fees, groups)).total, 3);
+    }
   });
 });

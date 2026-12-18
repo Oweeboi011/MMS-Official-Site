@@ -26,4 +26,24 @@ describe("paymentMath with a donation sent with fees", () => {
     const reg = { donation: { cashPledge: 300, payWithFees: false } };
     expect(getOutstanding(reg, climb)).toBe(1000);
   });
+
+});
+
+describe("guest-only fees", () => {
+  it.each([false, true])("uses account type instead of stored selection when optional is %s", (optional) => {
+    const climb = { fees: [{ label: "Guest fee", amount: "450", isGuestFee: true, optional }] };
+    const member = { memberType: "member", feeBreakdown: [{ label: "Guest fee", selected: true }] };
+    const guest = { memberType: "joiner", feeBreakdown: [{ label: "Guest fee", selected: false }] };
+    expect(getOutstanding(member, climb)).toBe(0);
+    expect(getOutstanding(guest, climb)).toBe(450);
+  });
+});
+
+it("splits a shared fee by registration with centavo-safe remainders", () => {
+  const climb = { fees: [{ label: "Porter", amount: "1000", shareable: true }] };
+  const priv = { serviceGroups: { Porter: [{ ids: ["a", "b", "c"] }] } };
+  expect(getOutstanding({ id: "a" }, climb, priv)).toBeCloseTo(333.34, 3);
+  expect(getOutstanding({ id: "b" }, climb, priv)).toBeCloseTo(333.33, 3);
+  expect(getOutstanding({ id: "c" }, climb, priv)).toBeCloseTo(333.33, 3);
+  expect(getOutstanding({ id: "d" }, climb, priv)).toBe(1000);
 });

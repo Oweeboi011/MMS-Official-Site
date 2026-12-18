@@ -6,7 +6,7 @@ import { useUpload } from './useUpload';
 
 // Saves at once, apart from the details form. Signed-in members see a new photo in chats and tasks.
 // `forMember`: an admin adding or changing someone else's photo (users list).
-export default function ProfilePhoto({ uid, forMember = false }: { uid: string; forMember?: boolean }) {
+export default function ProfilePhoto({ uid, forMember = false, onBusyChange }: { uid: string; forMember?: boolean; onBusyChange?: (busy: boolean) => void }) {
   const inputId = forMember ? `photo-${uid}` : 'd-photo';
   const [photo, setPhoto] = useState<MyPhoto>({ url: '', shared: false });
   const { url } = photo;
@@ -18,11 +18,14 @@ export default function ProfilePhoto({ uid, forMember = false }: { uid: string; 
 
   const run = async (task: () => Promise<MyPhoto>) => {
     setState({ busy: true, message: '' });
+    onBusyChange?.(true);
     try {
       setPhoto(await task());
       setState({ busy: false, message: '' });
     } catch (err) {
       setState({ busy: false, message: `Not saved. ${uploadErrorText(err)}` });
+    } finally {
+      onBusyChange?.(false);
     }
   };
   const pick = (e: ChangeEvent<HTMLInputElement>) => {

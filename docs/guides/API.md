@@ -18,6 +18,8 @@ Needs Project Billing Manager on the compute service account ([open items](../so
 
 Firestore database `openclimbs`. Emails only when `EMAILS_ENABLED=true`, and the daily reminder job (`sendReminderNotifications`: payment, paperwork and climb reminders, officer summaries, thank-yous) only when `REMINDERS_ENABLED=true`; both off until the switch. Tests: `tests/unit/functions`.
 
+The local changes report a skipped welcome email as not sent, reject release-note email jobs while sending is disabled, and surface missing Brevo credentials as failures. Release-note jobs are held as uncertain atomically when claimed; interrupted legacy jobs without a recorded outcome and missing job records also require manual reconciliation. Partial sends and uncertain thank-you deliveries are held rather than automatically retried. Client rules prevent changing a held thank-you recipient, attendance or status, deleting its registration, or editing delivery markers; unrelated registration edits still work. Admin SDK writers bypass these rules and must also be stopped during reconciliation. Provider responses and network error details are not included in error messages.
+
 | Group | Functions | Code |
 |-------|-----------|------|
 | Registration triggers | `onRegistrationCreated`, `onRegistrationUpdated`, `onRegistrationDeleted`, `onRegistrationDetailsWritten` | `triggers/registrations.js`, `triggers/memberDetails.js` |

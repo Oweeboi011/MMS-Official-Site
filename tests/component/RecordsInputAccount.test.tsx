@@ -13,7 +13,7 @@ const columns: Column[] = [
 ];
 
 describe('RecordsInput account column', () => {
-  it('fills the name from the picked account, and keeps a typed name when the account has none', async () => {
+  it('fills the name from the picked account and does not keep a typed override', async () => {
     const onChange = vi.fn();
     render(<RecordsInput id="o" label="Officers" columns={columns} value={rowsToForm([{ uid: '', name: 'typed' }])} disabled={false} onChange={onChange} />);
     const select = screen.getByLabelText('Account, row 1');
@@ -21,6 +21,18 @@ describe('RecordsInput account column', () => {
     fireEvent.change(select, { target: { value: 'u1' } });
     expect(rowsFromForm(onChange.mock.calls.at(-1)![0])).toEqual([{ uid: 'u1', name: 'Ana Cruz' }]);
     fireEvent.change(select, { target: { value: 'u2' } });
-    expect(rowsFromForm(onChange.mock.calls.at(-1)![0])).toEqual([{ uid: 'u2', name: 'typed' }]);
+    expect(rowsFromForm(onChange.mock.calls.at(-1)![0])).toEqual([{ uid: 'u2', name: '' }]);
+  });
+
+  it('does not allow editing an account-linked name', async () => {
+    render(<RecordsInput id="o" label="Officers" columns={columns} value={rowsToForm([{ uid: 'u1', name: 'Ana Cruz' }])} disabled={false} onChange={vi.fn()} />);
+    expect(screen.getByLabelText('Name, row 1')).toBeDisabled();
+    await screen.findByRole('option', { name: 'Ana Cruz (ana@example.org)' });
+  });
+
+  it('refreshes an existing linked name from its account', async () => {
+    const onChange = vi.fn();
+    render(<RecordsInput id="o" label="Officers" columns={columns} value={rowsToForm([{ uid: 'u1', name: 'Old name' }])} disabled={false} onChange={onChange} />);
+    await vi.waitFor(() => expect(rowsFromForm(onChange.mock.calls.at(-1)?.[0])).toEqual([{ uid: 'u1', name: 'Ana Cruz' }]));
   });
 });

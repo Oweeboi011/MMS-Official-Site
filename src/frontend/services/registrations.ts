@@ -1,5 +1,5 @@
 // Member side of `registrations` (rules: own docs only; create while the climb is open).
-import { addDoc, collection, doc, getDoc, getDocs, limit, query, serverTimestamp, updateDoc, where } from 'firebase/firestore/lite';
+import { collection, doc, getDoc, getDocs, limit, query, runTransaction, serverTimestamp, updateDoc, where } from 'firebase/firestore/lite';
 import type { Pledge } from '../data/donations';
 import { newestFirst, toMyClimb, type Details, type MyClimb } from '../data/myClimbs';
 import { buildRegistrationDoc, type ClimbRef, type FeeItem, type FeeLine, type RegistrationForm } from '../data/registration';
@@ -16,7 +16,14 @@ export async function hasRegistered(climbId: string, uid: string): Promise<boole
 
 export async function register(climb: ClimbRef, user: { uid: string; email: string }, form: RegistrationForm, fees: FeeItem[]): Promise<string> {
   if (!writesEnabled) throw new Error(readOnlyMessage);
-  const ref = await addDoc(collection(firebase().db, 'registrations'), buildRegistrationDoc(climb, user, form, fees, serverTimestamp()));
+  const db = firebase().db;
+  const ref = doc(collection(db, 'registrations'));
+  const claim = doc(db, 'registrationClaims', user.uid, 'climbs', climb.id);
+  await runTransaction(db, async (tx) => {
+    if ((await tx.get(claim)).exists()) throw new Error('You already have a registration for this climb.');
+    tx.set(ref, buildRegistrationDoc(climb, user, form, fees, serverTimestamp()));
+    tx.set(claim, { registrationId: ref.id });
+  });
   return ref.id;
 }
 

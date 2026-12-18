@@ -1,4 +1,4 @@
-import { climbSession, matchAccount, matchEntry, nameKey, parseSheet, planParticipants, sessionEventId } from '../../tools/admin/bmcmSeasonPlan.mjs';
+import { calendarEntryId, calendarRosterId, climbSession, matchAccount, matchEntry, nameKey, parseSheet, planParticipants, sessionEventId } from '../../tools/admin/bmcmSeasonPlan.mjs';
 
 const sessions = [{ sheet: 'BMC' }, { sheet: 'Land Navigation, Orienteering' }];
 
@@ -15,7 +15,7 @@ describe('BMCM season import plan', () => {
     expect(() => parseSheet('LAST NAME,GIVEN NAME,BMC\nA,B,TRUE', [...sessions])).toThrow(/Land Navigation/);
   });
 
-  it('matches calendar entries by date: same title first, then shared words, never guesses between several', () => {
+  it('matches exact titles and requires explicit confirmation for similar titles', () => {
     const entries = [
       { id: '1', date: '2026-02-21', title: 'First Minor Training Hike' },
       { id: '2', date: '2026-02-21', title: 'Cookfest and Cook Fest briefing' },
@@ -23,10 +23,40 @@ describe('BMCM season import plan', () => {
       { id: '4', date: '2026-03-07', title: 'Second minor hike' },
     ];
     expect(matchEntry({ date: '2026-02-21', title: 'First Minor Training Hike' }, entries).entry?.id).toBe('1');
-    expect(matchEntry({ date: '2026-02-21', title: 'Cook Fest' }, entries).entry?.id).toBe('2');
-    expect(matchEntry({ date: '2026-03-07', title: 'Night Trek' }, entries).entry?.id).toBe('3');
+    expect(matchEntry({ date: '2026-02-21', title: 'Cook Fest' }, entries).ambiguous).toEqual([entries[1]]);
+    expect(matchEntry({ date: '2026-03-07', title: 'Night Trek' }, entries).ambiguous).toEqual([entries[2]]);
     expect(matchEntry({ date: '2026-04-11', title: 'Rock Climb' }, entries)).toEqual({});
     expect(matchEntry({ date: '2026-03-07', title: 'Minor hike' }, entries).ambiguous).toHaveLength(2);
+  });
+
+  it('refuses duplicate exact calendar matches rather than choosing an arbitrary event', () => {
+    const entries = [
+      { id: '1', date: '2026-02-21', title: 'Cook Fest' },
+      { id: '2', date: '2026-02-21', title: 'Cook Fest' },
+    ];
+    expect(matchEntry({ date: '2026-02-21', title: 'Cook Fest' }, entries).ambiguous).toHaveLength(2);
+  });
+
+  it('requires an explicit entry ID when a matching event moved to another date', () => {
+    const entries = [{ id: 'moved', date: '2026-03-01', title: 'Cook Fest' }];
+    expect(matchEntry({ date: '2026-02-21', title: 'Cook Fest' }, entries).ambiguous).toEqual(entries);
+    expect(matchEntry({ date: '2026-02-21', title: 'Cook Fest', entryId: 'moved' }, entries).entry?.id).toBe('moved');
+    expect(() => matchEntry({ date: '2026-02-21', title: 'Cook Fest', createNew: true }, entries)).toThrow(/entryId/);
+    expect(matchEntry({ date: '2026-02-21', title: 'Cook Fest', entryId: 'new-event', createNew: true }, entries)).toEqual({});
+    expect(matchEntry({ date: '2026-02-21', title: 'Cook Fest', entryId: 'moved', createNew: true }, entries).entry?.id).toBe('moved');
+    expect(() => matchEntry({ date: '2026-02-21', title: 'Cook Fest', entryId: 'missing' }, entries)).toThrow(/missing/);
+  });
+
+  it('uses the existing stable roster or creates one from the new entry ID', () => {
+    expect(calendarRosterId({ date: '2026-02-21', course: 'bmcm' }, { id: 'existing', rosterId: '2026-01-01-m--legacy' })).toBe('2026-01-01-m--legacy');
+    expect(calendarRosterId({ date: '2026-02-21', course: 'bmcm' }, null, 'NewEvent')).toBe('2026-02-21-m--event--newevent');
+    expect(() => calendarRosterId({ date: '2026-02-21', course: 'bmcm' }, { id: 'legacy' })).toThrow(/migration/i);
+  });
+
+  it('requires an explicit new event ID when no existing event can be identified', () => {
+    expect(() => calendarEntryId({ title: 'Rescheduled training' }, undefined)).toThrow(/createNew/);
+    expect(calendarEntryId({ title: 'New training', entryId: 'new-training', createNew: true }, undefined)).toBe('new-training');
+    expect(calendarEntryId({ title: 'Renamed' }, { id: 'existing' })).toBe('existing');
   });
 
   it('links an account only on one exact name match', () => {

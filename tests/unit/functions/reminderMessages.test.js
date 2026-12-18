@@ -11,7 +11,15 @@ describe("daily reminder messages", () => {
       id: "payment_r1", type: "payment_reminder", title: "Payment still pending",
       message: "Don't forget to submit your GCash payment proof for Tarak Ridge.",
     });
+
     expect(paymentReminder({ ...reg, paymentStatus: "verified" }, {})).toBeNull();
+  });
+
+  it("does not chase a participant who paid their shared-service share", () => {
+    const reg = { id: "a", userId: "u1", paymentStatus: "verified", payments: [{ amount: 333.34, status: "verified" }] };
+    const climb = { fees: [{ label: "Porter", amount: "1000", shareable: true }] };
+    const priv = { serviceGroups: { Porter: [{ ids: ["a", "b", "c"] }] } };
+    expect(paymentReminder(reg, climb, priv)).toBeNull();
   });
 
   it("reminds confirmed joiners 7/5/3/1 days out, with the next meeting and unpaid note", () => {

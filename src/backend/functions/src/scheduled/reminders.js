@@ -41,7 +41,7 @@ function syncParticipantLists(regs, climbIds, climbPrivates) {
 // Payment, paperwork and upcoming-climb nudges; each re-surfaces as unread every run until resolved.
 async function remindRegistrant(reg, climb, priv, now, counts) {
   if (!reg.userId || isClimbCancelled(climb)) return;
-  const payment = paymentReminder(reg, climb);
+  const payment = paymentReminder(reg, climb, priv);
   if (payment) {
     await createNotification(payment);
     counts.paymentReminders++;
@@ -82,7 +82,7 @@ async function notifyOfficers(climbId, climb, summary) {
         missingDocsCount: summary.missingDocsCount,
         climbUrl,
       }),
-    }).catch(logFailure("Officer summary email failed", { climbId, email: officer.email }));
+    }).catch(logFailure("Officer summary email failed", { climbId }));
   }
 }
 
@@ -98,32 +98,80 @@ async function sendOfficerSummaries(regs, climbIds, climbs, now) {
   return sent;
 }
 
+function claimThankYou(reg) {
+  const ref = db.doc(`registrations/${reg.id}`);
+  return db.runTransaction(async (tx) => {
+    const snapshot = await tx.get(ref);
+    const current = snapshot.data();
+    if (!snapshot.exists || current.status !== "confirmed" || current.noShow ||
+      current.climbId !== reg.climbId || current.email !== reg.email ||
+      current.name !== reg.name || current.userId !== reg.userId ||
+      current.thankYouEmailSentAt || current.thankYouEmailAttemptAt) return false;
+    tx.update(ref, { thankYouEmailAttemptAt: FieldValue.serverTimestamp() });
+    return true;
+  });
+}
+
+function notifyFeedback(reg, climbId, climb) {
+  const ref = db.doc(`registrations/${reg.id}`);
+  return db.runTransaction(async (tx) => {
+    const snapshot = await tx.get(ref);
+    const current = snapshot.data();
+    if (!snapshot.exists || current.status !== "confirmed" || current.noShow ||
+      current.climbId !== climbId || current.userId !== reg.userId || current.thankYouFeedbackSentAt) return false;
+    const id = `feedback_${climbId}_${reg.userId}`;
+    const existing = await tx.get(db.collection("notifications").doc(id));
+    if (!existing.exists) {
+      await createNotification({
+        userId: reg.userId,
+        type: "feedback_request",
+        title: "How was your climb?",
+        message: `Share your feedback on ${climb.title} — it only takes a minute.`,
+        link: `/feedback/${climbId}`,
+        id,
+        transaction: tx,
+      });
+    }
+    tx.update(ref, { thankYouFeedbackSentAt: FieldValue.serverTimestamp() });
+    return !existing.exists;
+  });
+}
+
 async function thankJoiner(reg, climbId, climb, counts) {
-  if (reg.email) {
-    await sendEmail({
-      to: reg.email,
-      toName: reg.name,
-      subject: `Thank You for Climbing With Us — ${climb.title} | MMS Open Climbs`,
-      html: tplThankYou({
-        name: reg.name,
-        climbTitle: climb.title,
-        appUrl: appUrl(),
-        feedbackUrl: `${appUrl()}/feedback/${climbId}`,
-        beneficiary: reg.donationReceived ? climb.donationDrive?.beneficiary || "the outreach" : "",
-      }),
-    }).then(() => { counts.thankYouEmails++; }, logFailure("Thank-you email failed", { climbId, email: reg.email }));
+  let emailComplete = !reg.email || Boolean(reg.thankYouEmailSentAt);
+  if (!emailComplete) {
+    const claimed = process.env.EMAILS_ENABLED !== "true" || await claimThankYou(reg);
+    if (!claimed) {
+      logger.error("[sendReminderNotifications] Thank-you delivery needs reconciliation or changed during processing", { climbId, registrationId: reg.id });
+    } else {
+      const sent = await sendEmail({
+        to: reg.email,
+        toName: reg.name,
+        subject: `Thank You for Climbing With Us — ${climb.title} | MMS Open Climbs`,
+        html: tplThankYou({
+          name: reg.name,
+          climbTitle: climb.title,
+          appUrl: appUrl(),
+          feedbackUrl: `${appUrl()}/feedback/${climbId}`,
+          beneficiary: reg.donationReceived ? climb.donationDrive?.beneficiary || "the outreach" : "",
+        }),
+      }).catch((err) => {
+        logFailure("Thank-you email failed", { climbId })(err);
+        return false;
+      });
+      if (sent) {
+        await db.doc(`registrations/${reg.id}`).update({
+          thankYouEmailSentAt: FieldValue.serverTimestamp(), thankYouEmailAttemptAt: FieldValue.delete(),
+        });
+        counts.thankYouEmails++;
+        emailComplete = true;
+      }
+    }
   }
-  if (reg.userId) {
-    await createNotification({
-      userId: reg.userId,
-      type: "feedback_request",
-      title: "How was your climb?",
-      message: `Share your feedback on ${climb.title} — it only takes a minute.`,
-      link: `/feedback/${climbId}`,
-      id: `feedback_${climbId}_${reg.userId}`,
-    });
-    counts.feedbackNotifications++;
+  if (reg.userId && !reg.thankYouFeedbackSentAt) {
+    if (await notifyFeedback(reg, climbId, climb)) counts.feedbackNotifications++;
   }
+  return emailComplete;
 }
 
 // Thank-you email + feedback request to every confirmed joiner who showed up, once per finished climb.
@@ -132,8 +180,11 @@ async function sendThankYous(regs, climbIds, climbs, now, counts) {
     const climb = climbs[climbId];
     if (!isThankYouDue(climb, now)) continue;
     const joiners = regs.filter((r) => r.climbId === climbId && r.status === "confirmed" && !r.noShow);
-    for (const reg of joiners) await thankJoiner(reg, climbId, climb, counts);
-    await db.doc(`climbs/${climbId}`).update({ thankYouSentAt: FieldValue.serverTimestamp() });
+    let complete = true;
+    for (const reg of joiners) {
+      if (!await thankJoiner(reg, climbId, climb, counts)) complete = false;
+    }
+    if (complete) await db.doc(`climbs/${climbId}`).update({ thankYouSentAt: FieldValue.serverTimestamp() });
   }
 }
 
@@ -148,8 +199,8 @@ async function sendTaskDigests(now) {
       const user = (await db.doc(`users/${uid}`).get()).data();
       if (!user?.email) continue;
       const name = user.name || user.displayName || "there";
-      await sendEmail({ to: user.email, toName: name, subject: digestSubject(digest), html: tplTaskDigest({ name, ...digest, appUrl: appUrl() }) });
-      handled++;
+      const sent = await sendEmail({ to: user.email, toName: name, subject: digestSubject(digest), html: tplTaskDigest({ name, ...digest, appUrl: appUrl() }) });
+      if (sent) handled++;
     } catch (err) {
       logFailure("Task digest email failed", { uid })(err);
     }
@@ -162,6 +213,8 @@ export const sendReminderNotifications = onSchedule(
     schedule: "every day 09:00",
     timeZone: "Asia/Manila",
     secrets: ["BREVO_API_KEY", "BREVO_FROM_EMAIL"],
+    maxInstances: 1,
+    concurrency: 1,
   },
   async () => {
     await sendTaskDigests(Date.now()).catch(logFailure("Task digests failed", {}));

@@ -48,6 +48,7 @@ export { syncAdminClaim } from './triggers/adminClaim.js';
 export { linkPublicPhoto, syncPublicPhoto } from './triggers/publicPhoto.js';
 export { openTrainingFile } from './callables/trainingFiles.js';
 export { ensureAdminClaim, createUser, updateUserProfile, deleteUserAccount, listAccountNames, listExperienceLevels, getProfileFacts } from './callables/users.js';
+export { getProfileClimbs } from './callables/profileClimbs.js';
 export { sendReleaseNoteEmail, previewReleaseNoteEmail, getReleaseNoteCommitOptions, generateReleaseNoteDraft } from './callables/releaseNotes.js';
 export { onReleaseNoteEmailJobCreated } from './triggers/releaseNoteEmailJobs.js';
 export { getEmailStats, getStorageUsage, getFunctionHealth, getBillingCost } from './callables/insights.js';

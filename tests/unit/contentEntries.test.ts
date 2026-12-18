@@ -54,6 +54,31 @@ describe('toEntry', () => {
 });
 
 describe('training hikes', () => {
+  it('only keeps the BMC Proper marker on a BMCM training session', () => {
+    expect(cleanData('calendar', { date: '2026-12-06', kind: 'training', course: 'bmcm', bmcProper: '1' }))
+      .toMatchObject({ bmcProper: '1' });
+    expect(cleanData('calendar', { date: '2026-12-06', kind: 'training', course: 'first-aid', bmcProper: '1' }))
+      .not.toHaveProperty('bmcProper');
+  });
+
+  it('keeps a training record link only for a course session', () => {
+    expect(cleanData('calendar', { date: '2026-12-06', kind: 'training', course: 'amc', trainingRecordId: 'batch-1' }))
+      .toMatchObject({ trainingRecordId: 'batch-1' });
+    expect(cleanData('calendar', { date: '2026-12-06', kind: 'event', trainingRecordId: 'batch-1' }))
+      .not.toHaveProperty('trainingRecordId');
+  });
+
+  it('keeps officers and hike details for an event tagged with a training course', () => {
+    const officers = '[{"role":"Training officer","name":"Ana","uid":"ana"}]';
+    const itinerary = '[{"day":"Day 1","activity":"Trail walk"}]';
+    expect(cleanData('calendar', { date: '2026-12-06', course: 'first-aid', hike: '1', officers, itinerary }))
+      .toMatchObject({ hike: '1', officers, itinerary });
+  });
+
+  it('keeps officers for training sessions without a hike', () => {
+    const rows = '[{"role":"Training officer","name":"Ana","uid":"ana"}]';
+    expect(cleanData('calendar', { date: '2026-12-06', kind: 'training', officers: rows })).toMatchObject({ officers: rows });
+  });
   it('keeps officers and itinerary only for a training marked as a hike', () => {
     const rows = '[{"role":"Training officer","name":"Ana"}]';
     expect(cleanData('calendar', { date: '2026-12-06', kind: 'training', hike: '1', officers: rows })).toMatchObject({ hike: '1', officers: rows });

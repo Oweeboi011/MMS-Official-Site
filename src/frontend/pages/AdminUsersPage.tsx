@@ -40,7 +40,7 @@ function Users({ admin }: { admin: Account }) {
           <tbody>
             {shown.map((u) => (
               <tr key={u.uid} className={dupes.has(u.uid) ? 'is-dupe' : undefined}>
-                <td><span className="user-photo"><Avatar uid={u.uid} name={u.name || u.email} /></span><span className="user-cell"><strong>{u.name || u.email || u.uid}</strong>{u.uid === admin.uid && <span className="you-tag">You</span>}<small>{u.email}</small>{dupes.has(u.uid) && <small className="dupe-tag">⚠ Possible duplicate: {dupes.get(u.uid)}</small>}</span></td>
+                <td><span className="user-photo"><Avatar uid={u.uid} name={u.name || u.email} /></span><span className="user-cell"><button type="button" className="link-button" onClick={() => setOpenUid(u.uid)}><strong>{u.name || u.email || u.uid}</strong></button>{u.uid === admin.uid && <span className="you-tag">You</span>}<small>{u.email}</small>{dupes.has(u.uid) && <small className="dupe-tag">⚠ Possible duplicate: {dupes.get(u.uid)}</small>}</span></td>
                 <td>
                   <label className="sr-only" htmlFor={`role-${u.uid}`}>Role for {u.email}</label>
                   {/* Your own role is locked here so an admin can't lock themselves out. */}
@@ -55,14 +55,14 @@ function Users({ admin }: { admin: Account }) {
                 <td><GroupBoxes user={u} busy={busy} onChange={(groups) => void run(() => setGroups(u.uid, groups, u.email, u.name))} /></td>
                 <td>{stageLabel(u.membership ?? NO_MEMBERSHIP)}</td>
                 <td>{batchLabel(u.membership ?? NO_MEMBERSHIP)}</td>
-                <td><button type="button" className="chip" onClick={() => setOpenUid(u.uid)}>Details</button>{u.uid !== admin.uid && <> <DeleteAccount user={u} run={run} busy={busy} /></>}</td>
+                <td>{u.uid !== admin.uid && <DeleteAccount user={u} run={run} busy={busy} />}</td>
               </tr>
             ))}
           </tbody>
         </table>
       </div>
       <p className="climb-muted">Admins can edit content, climbs and every registration, including health details. Give it only to officers who need it. You can&apos;t change your own role or delete your own account.</p>
-      {open && <UserDetail user={open} self={open.uid === admin.uid} addedBy={addedByLabel(open, rows)} run={run} busy={busy} onClose={() => setOpenUid('')} />}
+      {open && <UserDetail user={open} self={open.uid === admin.uid} addedBy={addedByLabel(open, rows)} run={run} busy={busy} message={message} onClose={() => setOpenUid('')} />}
     </>
   );
 }

@@ -7,10 +7,7 @@ import { db } from "../shared/admin.js";
 import { SEAT_HOLDING_STATUSES, pickPromotions, seatsTaken, waitlistOpen } from "./waitlist.js";
 
 // ── Helper: registrant roster ─────────────────────────────────────────────────
-// The uids of a climb's active registrants, kept in admin-only
-// climbInternal/{climbId}. The climbPrivate and feedback rules check it
-// (Firestore rules can't query registrations by climbId + userId). It used to
-// sit on the public climb doc, where anyone could enumerate every registrant.
+// The denormalized list remains for compatibility; authorization uses registration claims.
 function updateRoster(climbId, userId, add) {
   return db.doc(`climbInternal/${climbId}`).set(
     {
@@ -194,7 +191,7 @@ async function promoteFromWaitlist(climbId) {
 // Another live registration by the same account for the same climb, if any.
 // The client checks before registering, but that check is advisory — a
 // double submit or a scripted write gets past it.
-async function findOtherActiveRegistration({ climbId, userId, regId }) {
+async function findOtherActiveRegistration({ climbId, userId, regId, statuses = ACTIVE_REG_STATUSES }) {
   if (!climbId || !userId) return null;
   const snap = await db
     .collection("registrations")
@@ -205,7 +202,7 @@ async function findOtherActiveRegistration({ climbId, userId, regId }) {
       (d) =>
         d.id !== regId &&
         d.data().climbId === climbId &&
-        ACTIVE_REG_STATUSES.includes(d.data().status),
+        statuses.includes(d.data().status),
     ) || null
   );
 }
@@ -245,7 +242,7 @@ async function getNotifyLists(climb, climbId) {
 // ── Helper: upsert an in-app notification for the bell dropdown ──────────────
 // `id` makes the write idempotent (dedupe key) — pass one when a reminder
 // should re-surface as unread instead of piling up duplicate rows.
-async function createNotification({ userId, type, title, message, link, id }) {
+async function createNotification({ userId, type, title, message, link, id, transaction }) {
   const payload = {
     userId,
     type,
@@ -256,8 +253,11 @@ async function createNotification({ userId, type, title, message, link, id }) {
     createdAt: FieldValue.serverTimestamp(),
   };
   if (id) {
-    await db.collection("notifications").doc(id).set(payload, { merge: true });
+    const ref = db.collection("notifications").doc(id);
+    if (transaction) transaction.set(ref, payload, { merge: true });
+    else await ref.set(payload, { merge: true });
   } else {
+    if (transaction) throw new Error("A transaction requires a notification ID.");
     await db.collection("notifications").add(payload);
   }
 }

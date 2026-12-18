@@ -21,6 +21,7 @@ const climbStore = {};
 const climbPrivateStore = {};
 const userStore = {};
 const regStore = {};
+const claimStore = {};
 const climbInternalStore = {};
 const climbUpdates = [];
 // Every set() call, in order — the roster writes to climbInternal/ go here.
@@ -33,6 +34,7 @@ function resetStores() {
   for (const k of Object.keys(climbPrivateStore)) delete climbPrivateStore[k];
   for (const k of Object.keys(userStore)) delete userStore[k];
   for (const k of Object.keys(regStore)) delete regStore[k];
+  for (const k of Object.keys(claimStore)) delete claimStore[k];
   for (const k of Object.keys(climbInternalStore)) delete climbInternalStore[k];
   climbUpdates.length = 0;
   docSets.length = 0;
@@ -44,12 +46,14 @@ function storeFor(col) {
   if (col === "climbPrivate") return climbPrivateStore;
   if (col === "users") return userStore;
   if (col === "registrations") return regStore;
+  if (col === "registrationClaims") return claimStore;
   if (col === "climbInternal") return climbInternalStore;
   return notifStore;
 }
 
 function docRef(path) {
-  const [col, id] = path.split("/");
+  const [col, ...segments] = path.split("/");
+  const id = segments.join("/");
   const store = storeFor(col);
   return {
     get: async () => ({
@@ -58,6 +62,12 @@ function docRef(path) {
     }),
     update: async (patch) => {
       climbUpdates.push({ path, patch });
+      if (col === "registrations" && store[id]) {
+        for (const [key, value] of Object.entries(patch)) {
+          if (value === "__delete") delete store[id][key];
+          else store[id][key] = value;
+        }
+      }
     },
     set: async (payload, opts) => {
       docSets.push({ path, payload });
@@ -94,6 +104,12 @@ function collectionRef(name) {
 const mockDb = {
   doc: vi.fn((path) => docRef(path)),
   collection: vi.fn((name) => collectionRef(name)),
+  runTransaction: async (run) => run({
+    get: (ref) => ref.get(),
+    delete: (ref) => ref.delete(),
+    update: (ref, patch) => ref.update(patch),
+    set: (ref, data, opts) => ref.set(data, opts),
+  }),
 };
 
 vi.mock("firebase-admin/app", () => ({ initializeApp: vi.fn() }));
@@ -198,6 +214,7 @@ beforeEach(() => {
   FieldValue.arrayRemove.mockImplementation((...vals) => ({ __arrayRemove: vals }));
   process.env.BREVO_API_KEY = "k";
   process.env.BREVO_FROM_EMAIL = "noreply@mms.ph";
+  process.env.EMAILS_ENABLED = "true";
   global.fetch = vi.fn().mockResolvedValue({
     ok: true,
     json: () => Promise.resolve({}),
@@ -273,10 +290,10 @@ describe("onRegistrationCreated", () => {
     ).toBe(false);
   });
 
-  it("drops a duplicate live registration for the same climb before emailing anyone", async () => {
+  it("retains duplicate registrations for manual review without losing their payment history", async () => {
     climbStore["climb-1"] = { title: "Mt. Pulag", officers: [] };
     regStore["reg-original"] = { climbId: "climb-1", userId: "user-1", status: "confirmed" };
-    regStore["reg-dup"] = { climbId: "climb-1", userId: "user-1", status: "pending" };
+    regStore["reg-dup"] = { climbId: "climb-1", userId: "user-1", status: "pending", payments: [{ amount: 500 }] };
     await createdHandler({
       data: {
         data: () => ({
@@ -290,10 +307,23 @@ describe("onRegistrationCreated", () => {
       },
       params: { regId: "reg-dup" },
     });
-    expect(regStore["reg-dup"]).toBeUndefined();
+    expect(regStore["reg-dup"].payments).toEqual([{ amount: 500 }]);
     expect(regStore["reg-original"]).toBeDefined();
-    expect(global.fetch).not.toHaveBeenCalled();
-    expect(docSets.some((s) => s.path.startsWith("climbInternal/"))).toBe(false);
+    expect(Object.values(notifStore)).toContainEqual(expect.objectContaining({
+      type: "registration", source: "onRegistrationCreated", registrationId: "reg-dup",
+    }));
+  });
+
+  it("does not delete the registration protected by the unique claim", async () => {
+    climbStore["climb-1"] = { title: "Mt. Pulag", officers: [] };
+    regStore["reg-original"] = { climbId: "climb-1", userId: "user-1", status: "confirmed" };
+    regStore["reg-claimed"] = { climbId: "climb-1", userId: "user-1", status: "pending" };
+    claimStore["user-1/climbs/climb-1"] = { registrationId: "reg-claimed" };
+    await createdHandler({
+      data: { data: () => regStore["reg-claimed"] },
+      params: { regId: "reg-claimed" },
+    });
+    expect(regStore["reg-claimed"]).toBeDefined();
   });
 
   it("waitlists a registration that arrives after every seat is taken", async () => {
@@ -1043,6 +1073,7 @@ describe("onRegistrationUpdated", () => {
       },
       params: { regId: "reg-1" },
     });
+
     expect(docSets).toContainEqual({
       path: "climbInternal/climb-1",
       payload: { registeredUserIds: { __arrayRemove: ["user-1"] } },
@@ -1060,6 +1091,48 @@ describe("onRegistrationUpdated", () => {
       path: "climbInternal/climb-1",
       payload: { registeredUserIds: { __arrayUnion: ["user-1"] } },
     });
+  });
+
+  it("keeps roster access when another registration is still active", async () => {
+    climbStore["climb-1"] = { title: "Mt. Pulag", officers: [] };
+    regStore["other"] = { climbId: "climb-1", userId: "user-1", status: "confirmed" };
+    await updatedHandler({
+      data: {
+        before: { data: () => ({ status: "confirmed", climbId: "climb-1", userId: "user-1" }) },
+        after: { data: () => ({ status: "cancelled", climbId: "climb-1", userId: "user-1" }) },
+      },
+      params: { regId: "reg-1" },
+    });
+    expect(docSets.some((d) => d.payload.registeredUserIds?.__arrayRemove)).toBe(false);
+  });
+
+  it("adds a linked walk-in account to the active climb roster", async () => {
+    climbStore["climb-1"] = { title: "Mt. Pulag", officers: [] };
+    await updatedHandler({
+      data: {
+        before: { data: () => ({ status: "confirmed", climbId: "climb-1", userId: "" }) },
+        after: { data: () => ({ status: "confirmed", climbId: "climb-1", userId: "user-1" }) },
+      },
+      params: { regId: "reg-1" },
+    });
+
+    expect(docSets).toContainEqual({
+      path: "climbInternal/climb-1",
+      payload: { registeredUserIds: { __arrayUnion: ["user-1"] } },
+    });
+  });
+
+  it("moves active roster access when a registration is reassigned", async () => {
+    climbStore["climb-1"] = { title: "Mt. Pulag", officers: [] };
+    await updatedHandler({
+      data: {
+        before: { data: () => ({ status: "confirmed", climbId: "climb-1", userId: "old" }) },
+        after: { data: () => ({ status: "confirmed", climbId: "climb-1", userId: "new" }) },
+      },
+      params: { regId: "reg-1" },
+    });
+    expect(docSets).toContainEqual({ path: "climbInternal/climb-1", payload: { registeredUserIds: { __arrayRemove: ["old"] } } });
+    expect(docSets).toContainEqual({ path: "climbInternal/climb-1", payload: { registeredUserIds: { __arrayUnion: ["new"] } } });
   });
 
   it("re-increments registrationCount when a cancelled registration is reinstated", async () => {
@@ -1206,7 +1279,8 @@ describe("onRegistrationDeleted", () => {
     });
   });
 
-  it("keeps the roster when a dropped duplicate is deleted and the original is still live", async () => {
+  it("keeps the roster when a duplicate is deleted and the original is still live", async () => {
+    climbStore["climb-1"] = { title: "Mt. Pulag" };
     regStore["reg-original"] = { climbId: "climb-1", userId: "user-1", status: "confirmed" };
     await deletedHandler({
       data: { data: () => ({ climbId: "climb-1", userId: "user-1", status: "pending" }) },
@@ -1216,6 +1290,22 @@ describe("onRegistrationDeleted", () => {
     expect(climbUpdates).toContainEqual({
       path: "climbs/climb-1",
       patch: { registrationCount: { __increment: -1 } },
+    });
+    expect(climbUpdates).toContainEqual({
+      path: "climbs/climb-1",
+      patch: { docsCompleteCount: { __increment: -1 } },
+    });
+  });
+
+  it("removes roster access when the only other registration is waitlisted", async () => {
+    regStore["reg-waitlisted"] = { climbId: "climb-1", userId: "user-1", status: "waitlisted" };
+    await deletedHandler({
+      data: { data: () => ({ climbId: "climb-1", userId: "user-1", status: "confirmed" }) },
+      params: { regId: "reg-1" },
+    });
+    expect(docSets).toContainEqual({
+      path: "climbInternal/climb-1",
+      payload: { registeredUserIds: { __arrayRemove: ["user-1"] } },
     });
   });
 
@@ -2067,6 +2157,106 @@ describe("sendReminderNotifications", () => {
     expect(Object.keys(notifStore)).not.toContain("feedback_climb-1_user-2");
     // No-shows are confirmed but weren't there: no thank-you, no feedback ask.
     expect(Object.keys(notifStore)).not.toContain("feedback_climb-1_user-3");
+  });
+
+  it("holds uncertain thank-yous until reconciled without resending successful emails", async () => {
+    regStore["reg-ok"] = { status: "confirmed", userId: "user-1", climbId: "climb-1", name: "First", email: "ok@x.com" };
+    regStore["reg-fail"] = { status: "confirmed", userId: "user-2", climbId: "climb-1", name: "Second", email: "fail@x.com" };
+    climbStore["climb-1"] = { title: "Climb", endDate: { toDate: () => new Date(Date.now() - 2 * 86400000) } };
+    global.fetch = vi.fn(async (_url, options) => ({
+      ok: JSON.parse(options.body).to[0].email !== "fail@x.com", status: 503,
+    }));
+
+    await scheduleHandler({});
+    expect(regStore["reg-ok"].thankYouEmailSentAt).toBe("SERVER_TS");
+    expect(regStore["reg-ok"].thankYouEmailAttemptAt).toBeUndefined();
+    expect(regStore["reg-fail"].thankYouEmailSentAt).toBeUndefined();
+    expect(regStore["reg-fail"].thankYouEmailAttemptAt).toBe("SERVER_TS");
+    expect(climbUpdates.some((u) => u.path === "climbs/climb-1" && u.patch.thankYouSentAt)).toBe(false);
+    notifStore["feedback_climb-1_user-1"].read = true;
+    global.fetch.mockClear().mockResolvedValue({ ok: true });
+
+    await scheduleHandler({});
+    expect(global.fetch).not.toHaveBeenCalled();
+    expect(notifStore["feedback_climb-1_user-1"].read).toBe(true);
+
+    delete regStore["reg-fail"].thankYouEmailAttemptAt;
+    await scheduleHandler({});
+    expect(global.fetch).toHaveBeenCalledTimes(1);
+    expect(JSON.parse(global.fetch.mock.calls[0][1].body).to[0].email).toBe("fail@x.com");
+    expect(notifStore["feedback_climb-1_user-1"].read).toBe(true);
+    expect(climbUpdates).toContainEqual({ path: "climbs/climb-1", patch: { thankYouSentAt: "SERVER_TS" } });
+  });
+
+  it("does not mark skipped thank-you emails as sent while email is disabled", async () => {
+    process.env.EMAILS_ENABLED = "false";
+    regStore["reg-done"] = { status: "confirmed", userId: "user-1", climbId: "climb-1", name: "First", email: "ok@x.com" };
+    climbStore["climb-1"] = { title: "Climb", endDate: { toDate: () => new Date(Date.now() - 2 * 86400000) } };
+    await scheduleHandler({});
+    expect(global.fetch).not.toHaveBeenCalled();
+    expect(regStore["reg-done"].thankYouEmailSentAt).toBeUndefined();
+    expect(climbUpdates.some((u) => u.path === "climbs/climb-1" && u.patch.thankYouSentAt)).toBe(false);
+    expect(notifStore["feedback_climb-1_user-1"]).toBeDefined();
+  });
+
+  it("does not send if another worker has already claimed the thank-you", async () => {
+    regStore["reg-done"] = { status: "confirmed", userId: "user-1", climbId: "climb-1", name: "First", email: "ok@x.com" };
+    climbStore["climb-1"] = { title: "Climb", endDate: { toDate: () => new Date(Date.now() - 2 * 86400000) } };
+    const transaction = mockDb.runTransaction;
+    mockDb.runTransaction = async (run) => {
+      regStore["reg-done"].thankYouEmailAttemptAt = "SERVER_TS";
+      return transaction(run);
+    };
+    try {
+      await scheduleHandler({});
+      expect(global.fetch).not.toHaveBeenCalled();
+      expect(climbUpdates.some((u) => u.path === "climbs/climb-1" && u.patch.thankYouSentAt)).toBe(false);
+    } finally {
+      mockDb.runTransaction = transaction;
+    }
+  });
+
+  it.each(["name", "userId"])("does not send a thank-you using a stale %s", async (field) => {
+    regStore["reg-done"] = { status: "confirmed", userId: "user-1", climbId: "climb-1", name: "First", email: "ok@x.com" };
+    climbStore["climb-1"] = { title: "Climb", endDate: { toDate: () => new Date(Date.now() - 2 * 86400000) } };
+    const transaction = mockDb.runTransaction;
+    mockDb.runTransaction = async (run) => {
+      regStore["reg-done"][field] = "changed";
+      return transaction(run);
+    };
+    try {
+      await scheduleHandler({});
+      expect(global.fetch).not.toHaveBeenCalled();
+      expect(regStore["reg-done"].thankYouEmailAttemptAt).toBeUndefined();
+    } finally {
+      mockDb.runTransaction = transaction;
+    }
+  });
+
+  it("does not reset feedback already recorded by another worker", async () => {
+    regStore["reg-done"] = { status: "confirmed", userId: "user-1", climbId: "climb-1", name: "First" };
+    climbStore["climb-1"] = { title: "Climb", endDate: { toDate: () => new Date(Date.now() - 2 * 86400000) } };
+    notifStore["feedback_climb-1_user-1"] = { userId: "user-1", read: true };
+    const transaction = mockDb.runTransaction;
+    mockDb.runTransaction = async (run) => {
+      regStore["reg-done"].thankYouFeedbackSentAt = "SERVER_TS";
+      return transaction(run);
+    };
+    try {
+      await scheduleHandler({});
+      expect(notifStore["feedback_climb-1_user-1"].read).toBe(true);
+    } finally {
+      mockDb.runTransaction = transaction;
+    }
+  });
+
+  it("preserves an existing feedback notice for another registration of the same participant", async () => {
+    regStore["reg-done"] = { status: "confirmed", userId: "user-1", climbId: "climb-1", name: "First" };
+    climbStore["climb-1"] = { title: "Climb", endDate: { toDate: () => new Date(Date.now() - 2 * 86400000) } };
+    notifStore["feedback_climb-1_user-1"] = { userId: "user-1", read: true };
+    await scheduleHandler({});
+    expect(notifStore["feedback_climb-1_user-1"].read).toBe(true);
+    expect(regStore["reg-done"].thankYouFeedbackSentAt).toBe("SERVER_TS");
   });
 
   it("thanks donors for their donation in the post-climb email", async () => {

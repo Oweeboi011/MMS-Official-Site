@@ -5,7 +5,7 @@ vi.mock("firebase-functions/v2/scheduler", () => ({ onSchedule: (_opts, fn) => f
 vi.mock("firebase-functions/v2/https", () => ({ onCall: (fn) => fn, HttpsError: class extends Error {} }));
 vi.mock("../../../src/backend/functions/src/callables/users.js", () => ({ requireAdmin: async () => { throw new Error("Only admins can do this."); } }));
 vi.mock("../../../src/backend/functions/src/shared/admin.js", () => ({ db: {} }));
-const { refreshFinanceNow, summarizeFinance } = await import("../../../src/backend/functions/src/scheduled/financeSummary.js");
+const { computeFinance, refreshFinanceNow, summarizeFinance } = await import("../../../src/backend/functions/src/scheduled/financeSummary.js");
 
 const climb = { title: "Pulag", officers: [{ role: "Senior Team Leader", name: "Ben" }, { role: "Team Leader", name: "Cara" }], startDate: { toDate: () => new Date("2026-12-05T00:00:00Z") }, fees: [{ label: "Fee", amount: 1000 }] };
 
@@ -22,9 +22,50 @@ describe("training sessions (ADR 0020)", () => {
     expect(climbs.find((c) => c.climbId === "c1")).toMatchObject({ training: false });
     expect(climbs.find((c) => c.climbId === "c1").sessions).toBeUndefined();
   });
+
+  it("uses the current payable fee amounts for session totals", () => {
+    const batch = { type: "training", fees: [
+      { label: "Rope", amount: "400", optional: true, session: "Session 1" },
+      { label: "Materials", amount: "100", session: "Session 1" },
+      { label: "Guest", amount: "200", isGuestFee: true, optional: true, session: "Session 1" },
+    ] };
+    const regs = [
+      { climbId: "b1", status: "confirmed", memberType: "member", feeBreakdown: [{ label: "Rope", amount: "100", selected: true }, { label: "Guest", amount: "50", selected: true }] },
+      { climbId: "b1", status: "confirmed", memberType: "joiner", feeBreakdown: [{ label: "Guest", amount: "50", selected: false }] },
+    ];
+    const { climbs } = summarizeFinance(new Map([["b1", batch]]), regs, new Map());
+    expect(climbs[0].expected).toBe(800);
+    expect(climbs[0].sessions).toEqual([{ session: "Session 1", fees: 800, expenses: 0 }]);
+  });
+
+  it("counts a shared session fee once across its participants", () => {
+    const batch = { type: "training", fees: [{ label: "Porter", amount: "1000", shareable: true, session: "Session 1" }] };
+    const regs = ["a", "b", "c"].map((id) => ({ id, climbId: "b1", status: "confirmed" }));
+    const privates = new Map([["b1", { serviceGroups: { Porter: [{ ids: ["a", "b", "c"] }] } }]]);
+    const { climbs } = summarizeFinance(new Map([["b1", batch]]), regs, new Map(), privates);
+    expect(climbs[0].expected).toBe(1000);
+    expect(climbs[0].sessions).toEqual([{ session: "Session 1", fees: 1000, expenses: 0 }]);
+  });
 });
 
 describe("summarizeFinance", () => {
+  it("loads shared-service groups for the live climbs that need them", async () => {
+    const doc = (id, value) => ({ id, data: () => value });
+    const rows = {
+      climbs: [doc("b1", { type: "training", fees: [{ label: "Porter", amount: "600", shareable: true, session: "Session 1" }] }), doc("b2", { fees: [{ label: "Guide", amount: "100" }] })],
+      registrations: [doc("a", { climbId: "b1", status: "confirmed" }), doc("b", { climbId: "b1", status: "confirmed" })],
+      climbExpenses: [], merch: [], merchOrders: [],
+    };
+    const reads = [];
+    const firestore = {
+      collection: (name) => ({ get: async () => ({ docs: rows[name] }) }),
+      doc: (path) => ({ get: async () => { reads.push(path); return { id: "b1", exists: true, data: () => ({ serviceGroups: { Porter: [{ ids: ["a", "b"] }] } }) }; } }),
+    };
+    const result = await computeFinance(firestore);
+    expect(reads).toEqual(["climbPrivate/b1"]);
+    expect(result.climbs[0]).toMatchObject({ expected: 600, sessions: [{ session: "Session 1", fees: 600, expenses: 0 }] });
+  });
+
   it("totals money per climb with no personal data", () => {
     const regs = [
       { climbId: "c1", status: "confirmed", name: "Ana", email: "a@x.com", payments: [{ amount: 1000, status: "verified" }] },

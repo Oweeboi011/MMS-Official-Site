@@ -88,12 +88,12 @@ describe('Open Climbs on the calendar', () => {
     expect(climbEvents([withPoster, bad]).map((e) => e.poster)).toEqual(['https://x.test/p.jpg', undefined]);
   });
 
-  it('lets a climb take the place of a calendar event with its title or dates', () => {
+  it('keeps a different calendar event even when it shares the climb dates', () => {
     const events = [
       { start: '2026-11-20', end: '2026-11-22', title: 'Mt. Pulag via Tawangan', kind: 'Open Climb' },
       { start: '2026-11-14', title: 'Wilderness First Aid', kind: 'Training' },
     ];
-    expect(withClimbEvents(events, climbEvents([pulag])).map((e) => e.title)).toEqual(['Wilderness First Aid', 'Mt. Pulag']);
+    expect(withClimbEvents(events, climbEvents([pulag])).map((e) => e.title)).toEqual(['Wilderness First Aid', 'Mt. Pulag via Tawangan', 'Mt. Pulag']);
     expect(withClimbEvents(events, [])).toBe(events);
   });
 });

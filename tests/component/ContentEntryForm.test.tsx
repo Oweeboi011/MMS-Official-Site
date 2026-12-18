@@ -1,0 +1,58 @@
+import { fireEvent, render, screen, within } from '@testing-library/react';
+import ContentEntryForm from '../../src/frontend/components/admin/ContentEntryForm';
+import { listTrainingRecords } from '../../src/frontend/services/siteData';
+
+vi.mock('../../src/frontend/services/siteData', () => ({ listTrainingRecords: vi.fn() }));
+beforeEach(() => { vi.mocked(listTrainingRecords).mockResolvedValue([{ id: 'amc-2027', data: { title: 'AMC batch' } }]); });
+
+it('keeps the poster upload visible and blocks navigation and saving until it finishes', async () => {
+  let rejectUpload: (error: Error) => void = (error) => { throw error; };
+  const upload = () => new Promise<string>((_resolve, reject) => { rejectUpload = reject; });
+  render(<div className="modal-body"><ContentEntryForm person={{ role: 'admin', groups: [] }} busy={false} onSave={vi.fn()} onCancel={vi.fn()} onUpload={upload} /></div>);
+  const sections = screen.getByRole('navigation', { name: 'Form sections' });
+  fireEvent.click(within(sections).getByRole('button', { name: /Details/ }));
+  fireEvent.change(screen.getByLabelText('Upload poster'), { target: { files: [new File(['image'], 'poster.png', { type: 'image/png' })] } });
+  expect(within(sections).getByRole('button', { name: /Basics/ })).toBeDisabled();
+  expect(screen.getByRole('button', { name: 'Save draft' })).toBeDisabled();
+  rejectUpload(new Error('Upload unavailable'));
+  expect(await screen.findByRole('alert')).toHaveTextContent('Upload unavailable');
+  expect(within(sections).getByRole('button', { name: /Basics/ })).toBeEnabled();
+});
+
+it('lets an editor identify a BMCM training session as BMC Proper', () => {
+  const onSave = vi.fn().mockResolvedValue(false);
+  render(<ContentEntryForm person={{ role: 'admin', groups: [] }} draft={{ page: 'calendar', title: 'Proper', data: { date: '2026-12-06', kind: 'training', course: 'bmcm' } }} busy={false} onSave={onSave} onCancel={vi.fn()} onUpload={vi.fn()} />);
+  fireEvent.change(screen.getByLabelText('This session is BMC Proper'), { target: { value: '1' } });
+  fireEvent.click(screen.getByRole('button', { name: 'Save draft' }));
+  expect(onSave).toHaveBeenCalledWith(expect.objectContaining({ data: expect.objectContaining({ bmcProper: '1' }) }));
+});
+
+it('lets an editor link a session to an existing training record', async () => {
+  const onSave = vi.fn().mockResolvedValue(false);
+  render(<ContentEntryForm person={{ role: 'admin', groups: [] }} draft={{ page: 'calendar', title: 'Session', data: { date: '2026-12-06', kind: 'training', course: 'amc' } }} busy={false} onSave={onSave} onCancel={vi.fn()} onUpload={vi.fn()} />);
+  await screen.findByRole('option', { name: /AMC batch/ });
+  fireEvent.change(screen.getByLabelText('Training record'), { target: { value: 'amc-2027' } });
+  fireEvent.click(screen.getByRole('button', { name: 'Save draft' }));
+  expect(onSave).toHaveBeenCalledWith(expect.objectContaining({ data: expect.objectContaining({ trainingRecordId: 'amc-2027' }) }));
+});
+
+it('retains the originally loaded event for concurrent-edit checks', () => {
+  const onSave = vi.fn().mockResolvedValue(false);
+  const entry = {
+    id: 'event', page: 'calendar' as const, title: 'Original', data: { date: '2026-12-06', place: 'Hall' },
+    status: 'draft' as const, submittedBy: 'editor', submittedByName: 'Editor', reviewedBy: '', note: '', updatedAt: 0,
+  };
+  render(<ContentEntryForm person={{ role: 'admin', groups: [] }} entry={entry} busy={false} onSave={onSave} onCancel={vi.fn()} onUpload={vi.fn()} />);
+  fireEvent.change(screen.getByLabelText('Title *'), { target: { value: 'Changed' } });
+  fireEvent.click(screen.getByRole('button', { name: 'Save draft' }));
+  expect(onSave).toHaveBeenCalledWith(expect.objectContaining({
+    title: 'Changed', original: { title: 'Original', data: entry.data, status: 'draft' },
+  }));
+});
+
+it('explains when training records cannot be loaded', async () => {
+  vi.mocked(listTrainingRecords).mockRejectedValue(new Error('Training records unavailable.'));
+  render(<ContentEntryForm person={{ role: 'admin', groups: [] }} draft={{ page: 'calendar', title: 'Session', data: { date: '2026-12-06', kind: 'training', course: 'amc' } }} busy={false} onSave={vi.fn()} onCancel={vi.fn()} onUpload={vi.fn()} />);
+  expect(await screen.findByRole('alert')).toHaveTextContent('Training records unavailable.');
+  expect(screen.getByLabelText('Training record')).toBeDisabled();
+});
