@@ -34,15 +34,17 @@ async function emailOfficers({ officerEmails, adminEmails }, subject, html) {
 
 // ── Create ────────────────────────────────────────────────────────────────────
 
-// A second live registration for the same climb is a duplicate: drop it before anything is emailed. The count
-// was already bumped so the delete trigger's decrement balances; roster and docs count stay with the original.
-async function dropIfDuplicate(reg, regId) {
-  if (!reg.userId || reg.status === "cancelled") return false;
+// Preserve both records: a duplicate can already contain payments or attendance that need human reconciliation.
+async function reportDuplicate(reg, regId) {
+  if (!reg.userId || reg.status === "cancelled") return;
   const original = await findOtherActiveRegistration({ climbId: reg.climbId, userId: reg.userId, regId });
-  if (!original) return false;
-  logger.warn("[onRegistrationCreated] duplicate dropped", { regId, originalId: original.id, climbId: reg.climbId, userId: reg.userId });
-  await db.doc(`registrations/${regId}`).delete();
-  return true;
+  if (!original) return;
+  logger.error("[onRegistrationCreated] duplicate registrations need review", { regId, originalId: original.id });
+  await logFailedRequest({
+    type: "registration", source: "onRegistrationCreated",
+    message: `Duplicate registrations need review: ${regId}, ${original.id}`,
+    userId: reg.userId, climbId: reg.climbId, registrationId: regId,
+  });
 }
 
 // Past maxParticipants a new pending registration goes to the waitlist; the status change sends the waitlist
@@ -78,8 +80,8 @@ async function emailNewRegistration(reg, regId, climb, waitlisted) {
     regId,
     appUrl: appUrl(),
   }));
-  logger.info("[onRegistrationCreated] Confirmation sent", {
-    email: reg.email, officerCount: lists.officerEmails.length, adminCount: lists.adminEmails.length, climbTitle: climb.title,
+  logger.info("[onRegistrationCreated] Confirmation processed", {
+    officerCount: lists.officerEmails.length, adminCount: lists.adminEmails.length, climbTitle: climb.title,
   });
 }
 
@@ -92,10 +94,9 @@ async function handleNewRegistration(reg, regId) {
   const climb = climbSnap.data();
   // Unconditional: the app always creates "pending"; update/delete keep it to non-cancelled from here.
   await bump(reg.climbId, "registrationCount", regHeadcount(reg));
-  if (await dropIfDuplicate(reg, regId)) return;
+  await reportDuplicate(reg, regId);
   const waitlisted = await waitlistIfFull(reg, regId, climb);
   const isActive = reg.status !== "cancelled";
-  // The roster gates climbPrivate (meeting details, resource links) to actual registrants.
   if (reg.userId && isActive && !waitlisted) await updateRoster(reg.climbId, reg.userId, true);
   await syncParticipantList(reg.climbId);
   if (isActive && regDocsComplete(climb, reg)) await bump(reg.climbId, "docsCompleteCount", 1);
@@ -249,15 +250,26 @@ async function syncDocsComplete(before, after, wasActive, isActive) {
   if (wasComplete !== isComplete) await bump(after.climbId, "docsCompleteCount", isComplete ? 1 : -1);
 }
 
-// Participant list, roster (the climbPrivate rule), registrationCount (non-cancelled, walk-ins too) and docs
+// Participant list, roster, registrationCount (non-cancelled, walk-ins too) and docs
 // count. Runs before the status-change early return so reinstating re-increments, not just cancelling.
-async function syncClimbDenorm(before, after) {
+async function syncRegistrationRoster(before, after, regId, wasActive, isActive) {
+  const identityChanged = before.userId !== after.userId || before.climbId !== after.climbId;
+  if (wasActive && before.userId && (!isActive || identityChanged)) {
+    const other = await findOtherActiveRegistration({ climbId: before.climbId, userId: before.userId, regId, statuses: ACTIVE });
+    if (!other) await updateRoster(before.climbId, before.userId, false);
+  }
+  if (isActive && after.userId && (!wasActive || identityChanged)) {
+    await updateRoster(after.climbId, after.userId, true);
+  }
+}
+
+async function syncClimbDenorm(before, after, regId) {
   if (before.status !== after.status || before.name !== after.name || before.memberType !== after.memberType) {
     await syncParticipantList(after.climbId);
   }
   const wasActive = ACTIVE.includes(before.status);
   const isActive = ACTIVE.includes(after.status);
-  if (wasActive !== isActive && after.userId) await updateRoster(after.climbId, after.userId, isActive);
+  await syncRegistrationRoster(before, after, regId, wasActive, isActive);
   // Cancel/reinstate moves the count by the whole party; an officer editing guests moves it by the difference.
   const counted = (r) => (r.status !== "cancelled" ? regHeadcount(r) : 0);
   const delta = counted(after) - counted(before);
@@ -292,8 +304,8 @@ async function announceStatus(after) {
   await emailOfficers(lists, `[Status Update] ${after.name} → ${after.status.toUpperCase()} — ${climb.title}`, tplOfficerStatusUpdate({
     registrantName: after.name, registrantEmail: after.email, climbTitle: climb.title, newStatus: after.status, reason, appUrl: appUrl(),
   }));
-  logger.info("[onRegistrationUpdated] Status email sent", {
-    status: after.status, email: after.email, officerCount: lists.officerEmails.length, adminCount: lists.adminEmails.length,
+  logger.info("[onRegistrationUpdated] Status email processed", {
+    status: after.status, officerCount: lists.officerEmails.length, adminCount: lists.adminEmails.length,
   });
 }
 
@@ -326,19 +338,18 @@ export const onRegistrationUpdated = onDocumentUpdatedWithAuthContext(
     await notifyRejectedInstalments(before, after, regId);
     await notifyRefund(before, after);
     await clearPaperworkReminders(before, after, regId);
-    await syncClimbDenorm(before, after);
+    await syncClimbDenorm(before, after, regId);
     await handleStatusChange(before, after, regId);
   },
 );
 
 // ── Delete (admin action) ─────────────────────────────────────────────────────
 
-// registeredUserIds / docsCompleteCount track only the active set and real accounts. A dropped duplicate
-// never entered them, and the original registration still holds them.
+// registeredUserIds / docsCompleteCount track only the active set and real accounts.
 async function releaseRoster(reg, regId) {
   if (!reg.userId || !ACTIVE.includes(reg.status)) return;
-  if (await findOtherActiveRegistration({ climbId: reg.climbId, userId: reg.userId, regId })) return;
-  await updateRoster(reg.climbId, reg.userId, false);
+  const other = await findOtherActiveRegistration({ climbId: reg.climbId, userId: reg.userId, regId, statuses: ACTIVE });
+  if (!other) await updateRoster(reg.climbId, reg.userId, false);
   const snap = await climbRef(reg.climbId).get();
   if (snap.exists && regDocsComplete(snap.data(), reg)) await bump(reg.climbId, "docsCompleteCount", -1);
 }

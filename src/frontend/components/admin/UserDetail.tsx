@@ -1,15 +1,17 @@
 import DataTable from '../DataTable';
-import { useEffect, useState, type FormEvent } from 'react';
+import { useEffect, useState, type FormEvent, type ReactNode } from 'react';
 import { Link } from 'react-router-dom';
 import type { MyClimb } from '../../data/myClimbs';
 import { joinedLabel, type UserRow } from '../../data/users';
-import { setMembership, updateProfile, userClimbs } from '../../services/users';
+import { setGroups, setMembership, updateProfile, userClimbs } from '../../services/users';
 import MemberRecord from '../MemberRecord';
 import MemberDetailsPanel from './MemberDetailsPanel';
 import MembershipForm from './MembershipForm';
 import { NO_MEMBERSHIP } from '../../data/membership';
 import Modal from '../Modal';
 import ProfilePhoto from '../ProfilePhoto';
+import { EditorSteps, type EditorStep } from './EditorSections';
+import GroupBoxes from './GroupBoxes';
 
 type Run = (a: () => Promise<void>) => Promise<boolean>;
 
@@ -51,22 +53,33 @@ function ClimbTable({ rows }: { rows: MyClimb[] | null }) {
   );
 }
 
-export default function UserDetail({ user, self, addedBy, run, busy, onClose }: { user: UserRow; self: boolean; addedBy: string; run: Run; busy: boolean; onClose: () => void }) {
-  return (
-    <Modal title={user.name || user.email} onClose={onClose}>
+export default function UserDetail({ user, self, addedBy, run, busy, message, onClose }: { user: UserRow; self: boolean; addedBy: string; run: Run; busy: boolean; message: string; onClose: () => void }) {
+  const [photoBusy, setPhotoBusy] = useState(false);
+  const steps: EditorStep<ReactNode>[] = [
+    { title: 'Account', filled: 0, total: 0, missing: [], fields: [<div key="account">
       <p className="user-sub">{user.email}{self && <span className="you-tag">You</span>}</p>
-      <ProfilePhoto uid={user.uid} forMember />
+      <ProfilePhoto uid={user.uid} forMember onBusyChange={setPhotoBusy} />
       <dl className="receipt-grid">
         <div><dt>Joined</dt><dd>{joinedLabel(user.createdAt)}</dd></div>
         <div><dt>Added by</dt><dd>{addedBy}</dd></div>
         {user.role === 'admin' && <div><dt>Can email members</dt><dd>{user.canEmailMembers ? 'Yes' : 'No'}</dd></div>}
       </dl>
       {user.role === 'admin' && <p className="climb-muted">Emailing every member is granted by the owner outside the app (tools/admin/grant-email-members).</p>}
-      <MemberDetailsPanel uid={user.uid} label={user.name || user.email} />
-      <MembershipForm key={user.uid + JSON.stringify(user.membership)} value={user.membership ?? NO_MEMBERSHIP} busy={busy} run={run} onSave={(m) => setMembership(user.uid, m, user.email)} />
       <EditProfile key={user.uid + user.email + user.name} user={user} run={run} busy={busy} />
-      <h3 className="fee-group">Climbs and activity</h3>
-      <UserClimbs user={user} />
+    </div>] },
+    { title: 'Private details', filled: 0, total: 0, missing: [], fields: [<MemberDetailsPanel key="details" uid={user.uid} label={user.name || user.email} />] },
+    { title: 'Membership', filled: 0, total: 0, missing: [], fields: [<MembershipForm key={user.uid + JSON.stringify(user.membership)} value={user.membership ?? NO_MEMBERSHIP} busy={busy} run={run} onSave={(m) => setMembership(user.uid, m, user.email)} />] },
+    { title: 'MMS roles', filled: 0, total: 0, missing: [], fields: [<div key="roles">
+      <h3 className="fee-group">Committee access</h3>
+      <GroupBoxes user={user} busy={busy} onChange={(groups) => void run(() => setGroups(user.uid, groups, user.email, user.name))} />
+      <p className="climb-muted">Leadership positions and terms are managed in Site content → Leadership.</p>
+    </div>] },
+    { title: 'Activity', filled: 0, total: 0, missing: [], fields: [<div key="activity"><h3 className="fee-group">Climbs and activity</h3><UserClimbs user={user} /></div>] },
+  ];
+  return (
+    <Modal title={user.name || user.email} onClose={onClose} busy={busy || photoBusy} wide>
+      <EditorSteps steps={steps} renderField={(field) => field} disabled={busy || photoBusy} keepMounted showProgress={false} />
+      {message && <p role="status">{message}</p>}
     </Modal>
   );
 }

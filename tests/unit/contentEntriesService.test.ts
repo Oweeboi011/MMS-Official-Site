@@ -10,9 +10,13 @@ vi.mock('firebase/firestore/lite', () => ({
 vi.mock('../../src/frontend/services/firebase', () => ({ firebase: () => ({ db: {} }) }));
 vi.mock('../../src/frontend/services/firebaseEnv', () => ({ writesEnabled: true, readOnlyMessage: 'Read only' }));
 vi.mock('../../src/frontend/services/auditLog', () => ({ logAudit: calls.audit }));
+vi.mock('../../src/frontend/services/trainingEventSave', () => ({
+  saveCalendar: async () => { throw calls.failure; },
+  reviewCalendar: async () => { throw calls.failure; },
+}));
 
 const account: Account = { uid: 'u1', name: 'Admin', email: 'admin@example.test', role: 'admin', emailVerified: true };
-const input: EntryInput = { id: 'event1', page: 'calendar', title: 'Training', data: { date: '2027-01-31', kind: 'training', hike: '1' }, status: 'published' };
+const input: EntryInput = { id: 'event1', page: 'calendar', title: 'Training', data: { date: '2027-01-31', kind: 'training', hike: '1' }, status: 'published', original: { title: 'Training', data: { date: '2027-01-31', kind: 'training', hike: '1' }, status: 'draft' } };
 
 beforeEach(() => { calls.audit.mockClear(); });
 

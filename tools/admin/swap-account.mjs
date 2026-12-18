@@ -10,9 +10,16 @@ const adminRequire = createRequire(new URL('../../src/backend/functions/package.
 const { getAuth } = adminRequire('firebase-admin/auth');
 const { getApp } = adminRequire('firebase-admin/app');
 
+function validateApply(flags) {
+  if (!flags.includes('--confirm-writes-paused') || !flags.includes('--confirm-identities-verified') || !flags.includes('--confirm-backup-verified')) {
+    throw new Error('Apply requires --confirm-writes-paused, --confirm-identities-verified and --confirm-backup-verified.');
+  }
+}
+
 await main(async () => {
   const { project, flags } = args();
   const apply = flags.includes('--apply');
+  if (apply) validateApply(flags);
   const db = connect(project).db;
   connectNamed('old', 'mms-open-climbs');
   const newAuth = getAuth(getApp());
@@ -22,13 +29,18 @@ await main(async () => {
     const old = oldUsers.find((o) => o.email && o.email.toLowerCase() === mine.email?.toLowerCase() && o.uid !== mine.uid);
     if (!old) continue;
     found += 1;
-    console.log(`${mine.email}: new id ${mine.uid.slice(0, 6)}… → old id ${old.uid.slice(0, 6)}…${apply ? '' : ' (dry run)'}`);
+    console.log(`New id ${mine.uid} → old id ${old.uid}${apply ? '' : ' (dry run)'}`);
     if (!apply) continue;
+    const [currentOperation, incomingOperation] = await Promise.all([
+      db.doc(`profileCorrections/${mine.uid}`).get(), db.doc(`profileCorrections/${old.uid}`).get(),
+    ]);
+    if (currentOperation.exists || incomingOperation.exists) throw new Error('An account operation is in progress or needs reconciliation.');
     await newAuth.deleteUser(mine.uid);
     await db.doc(`users/${mine.uid}`).delete();
     await db.doc(`memberDetails/${mine.uid}`).delete();
     const result = await newAuth.importUsers([toImportRecord(old)]);
-    console.log(`  imported ${result.successCount}, failed ${result.failureCount}`, result.errors.map((e) => e.error.message));
+    if (result.failureCount) throw new Error('Account import failed after deletion; keep writes paused and follow the recovery procedure.');
+    console.log(`  imported ${result.successCount}`);
   }
   if (!found) console.log('No accounts share an email with a different id.');
   else if (!apply) console.log('Dry run. Add --apply to swap.');

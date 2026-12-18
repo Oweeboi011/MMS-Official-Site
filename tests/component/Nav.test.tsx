@@ -35,6 +35,41 @@ describe('Nav', () => {
     expect(screen.getByRole('link', { name: 'Sign in' })).toBeInTheDocument();
   });
 
+  it('reflects sign-in and sign-out when browser storage is blocked', () => {
+    const fail = () => { throw new Error('Storage unavailable'); };
+    vi.spyOn(Storage.prototype, 'getItem').mockImplementation(fail);
+    vi.spyOn(Storage.prototype, 'setItem').mockImplementation(fail);
+    vi.spyOn(Storage.prototype, 'removeItem').mockImplementation(fail);
+    try {
+      setSignedInHint(false);
+      renderNav('/');
+      act(() => setSignedInHint(true, 'admin'));
+      expect(screen.getByRole('button', { name: 'My account' })).toBeInTheDocument();
+      act(() => setSignedInHint(false));
+      expect(screen.getByRole('link', { name: 'Sign in' })).toBeInTheDocument();
+    } finally {
+      vi.restoreAllMocks();
+      setSignedInHint(false);
+    }
+  });
+
+  it('uses the current session when storage reads work but writes fail', () => {
+    const fail = () => { throw new Error('Storage unavailable'); };
+    setSignedInHint(false);
+    vi.spyOn(Storage.prototype, 'setItem').mockImplementation(fail);
+    vi.spyOn(Storage.prototype, 'removeItem').mockImplementation(fail);
+    try {
+      renderNav('/');
+      act(() => setSignedInHint(true));
+      expect(screen.getByRole('button', { name: 'My account' })).toBeInTheDocument();
+      act(() => setSignedInHint(false));
+      expect(screen.getByRole('link', { name: 'Sign in' })).toBeInTheDocument();
+    } finally {
+      vi.restoreAllMocks();
+      setSignedInHint(false);
+    }
+  });
+
   it('adds Tasksboard, Page content, Finance and Gear for officers, and Admin for admins', () => {
     setSignedInHint(true, 'member', true);
     renderNav('/');

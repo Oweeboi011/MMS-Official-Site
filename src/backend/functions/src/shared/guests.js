@@ -7,7 +7,10 @@ export function regHeadcount(reg) {
 
 function parseIso(value) {
   const m = /^(\d{4})-(\d{2})-(\d{2})$/.exec(String(value || ""));
-  return m ? { y: Number(m[1]), mo: Number(m[2]), d: Number(m[3]) } : null;
+  if (!m) return null;
+  const y = Number(m[1]), mo = Number(m[2]), d = Number(m[3]);
+  const date = new Date(Date.UTC(y, mo - 1, d));
+  return date.getUTCFullYear() === y && date.getUTCMonth() === mo - 1 && date.getUTCDate() === d ? { y, mo, d } : null;
 }
 
 const manilaIso = (date) => date.toLocaleDateString("en-CA", { timeZone: "Asia/Manila" });

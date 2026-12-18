@@ -1,7 +1,7 @@
 // #135 admin user management: list accounts and set roles (rules: admins update any users/{uid} except
 // canEmailMembers / createdAt; the syncAdminClaim trigger mirrors role into the token claim).
 import { getFunctions, httpsCallable } from 'firebase/functions';
-import { collection, doc, getDoc, getDocs, limit, query, serverTimestamp, updateDoc, where, writeBatch } from 'firebase/firestore/lite';
+import { collection, doc, getDoc, getDocs, limit, query, runTransaction, serverTimestamp, updateDoc, where, writeBatch } from 'firebase/firestore/lite';
 import { toMyClimb, newestFirst, type MyClimb } from '../data/myClimbs';
 import { cleanGroups } from '../data/contentRights';
 import { membershipLabel, toMembership, type Membership } from '../data/membership';
@@ -68,27 +68,34 @@ export async function createAccount(email: string, displayName: string): Promise
 }
 
 // deleteUserAccount callable: removes the Auth account and profile (it refuses your own).
-export async function deleteAccount(uid: string, label: string): Promise<void> {
+export async function deleteAccount(uid: string): Promise<void> {
   if (!writesEnabled) throw new Error(readOnlyMessage);
   await callable<{ uid: string }, { success: boolean }>('deleteUserAccount')({ uid });
-  await logAudit({ action: 'account deleted', targetType: 'user', targetId: uid, targetLabel: label });
 }
 
-// A walk-in (added by an officer, no account) joins an account by email, so it shows on their My Climbs.
-export async function linkWalkIn(registrationId: string, email: string, label: string): Promise<void> {
+// An admin explicitly links a walk-in to a verified account.
+export async function linkWalkIn(registrationId: string, uid: string): Promise<void> {
   if (!writesEnabled) throw new Error(readOnlyMessage);
-  const snap = await getDocs(query(collection(firebase().db, 'users'), where('email', '==', email.trim().toLowerCase()), limit(1)));
-  if (snap.empty) throw new Error(`No account with ${email}. Create it under Accounts and roles first.`);
-  const uid = snap.docs[0].id;
-  await updateDoc(doc(firebase().db, 'registrations', registrationId), { userId: uid, email: email.trim().toLowerCase(), updatedAt: serverTimestamp() });
-  await logAudit({ action: 'walk-in linked', targetType: 'registration', targetId: registrationId, targetLabel: label, details: email });
+  const db = firebase().db;
+  await runTransaction(db, async (tx) => {
+    const ref = doc(db, 'registrations', registrationId);
+    const [registration, account] = await Promise.all([tx.get(ref), tx.get(doc(db, 'users', uid))]);
+    if (!registration.exists() || registration.data().userId) throw new Error('This registration is no longer an unlinked walk-in.');
+    if (!account.exists() || typeof account.data().email !== 'string' || !account.data().email.trim()) throw new Error('The selected account has no email. Check it and try again.');
+    const climbId = registration.data().climbId;
+    if (typeof climbId !== 'string' || !climbId || climbId.includes('/')) throw new Error('This registration has no valid climb.');
+    const claim = doc(db, 'registrationClaims', uid, 'climbs', climbId);
+    if ((await tx.get(claim)).exists()) throw new Error('This account already has a registration for this climb.');
+    tx.update(ref, { userId: uid, email: account.data().email.trim().toLowerCase(), updatedAt: serverTimestamp() });
+    tx.set(claim, { registrationId });
+  });
+  await logAudit({ action: 'walk-in linked', targetType: 'registration', targetId: registrationId });
 }
 
 // updateUserProfile callable: corrects the sign-in account and the profile together.
 export async function updateProfile(uid: string, change: { name: string; email: string }): Promise<void> {
   if (!writesEnabled) throw new Error(readOnlyMessage);
   await callable<{ uid: string; email: string; displayName: string }, { success: boolean }>('updateUserProfile')({ uid, email: change.email, displayName: change.name });
-  await logAudit({ action: 'profile corrected', targetType: 'user', targetId: uid, targetLabel: change.email });
 }
 
 // Everything one account registered for (admins read all registrations).

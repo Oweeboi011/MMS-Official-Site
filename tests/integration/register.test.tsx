@@ -1,12 +1,15 @@
 import { fireEvent, screen } from '@testing-library/react';
 import { renderAt } from '../helpers';
 
-const reg = vi.hoisted(() => ({ calls: [] as unknown[][], already: false, saved: {} as Record<string, unknown>, type: 'minor', membership: undefined as { accountType: string } | undefined }));
+const reg = vi.hoisted(() => ({ calls: [] as unknown[][], already: false, checkFails: false, saved: {} as Record<string, unknown>, type: 'minor', membership: undefined as { accountType: string } | undefined }));
 vi.mock('../../src/frontend/services/memberDetails', () => ({ savedForRegistration: async () => reg.saved }));
 vi.mock('../../src/frontend/services/firebaseEnv', async (original) => ({ ...(await original<object>()), registrationEnabled: true }));
 vi.mock('../../src/frontend/services/useAccount', () => ({ useAccount: () => ({ status: 'signedIn', account: { uid: 'u1', email: 'ana@x.com', role: 'member', membership: reg.membership } }) }));
 vi.mock('../../src/frontend/services/registrations', () => ({
-  hasRegistered: async () => reg.already,
+  hasRegistered: async () => {
+    if (reg.checkFails) throw new Error('Unavailable');
+    return reg.already;
+  },
   register: async (...args: unknown[]) => { reg.calls.push(args); return 'r1'; },
 }));
 vi.mock('../../src/frontend/services/publicData', () => ({
@@ -20,16 +23,15 @@ vi.mock('../../src/frontend/services/publicData', () => ({
 const type = (id: string, value: string) => fireEvent.change(document.getElementById(id)!, { target: { value } });
 
 describe('climb registration (switch on)', () => {
-  beforeEach(() => { reg.calls = []; reg.already = false; reg.saved = {}; reg.type = 'minor'; reg.membership = undefined; });
+  beforeEach(() => { reg.calls = []; reg.already = false; reg.checkFails = false; reg.saved = {}; reg.type = 'minor'; reg.membership = undefined; });
 
   it('blocks an incomplete form, then registers a guest with the guest fee', async () => {
     renderAt('/climbs/c1/register');
     fireEvent.click(await screen.findByRole('button', { name: 'Register' }));
     expect(await screen.findByRole('alert')).toHaveTextContent(/Please fix 8 item/);
     expect(document.querySelector('.fee-total')).toHaveTextContent('Total₱1,950');
-    fireEvent.click(screen.getByLabelText('MMS member'));
-    expect(document.querySelector('.fee-total')).toHaveTextContent('Total₱1,500');
-    fireEvent.click(screen.getByLabelText(/Guest \(not an MMS member\)/));
+    expect(screen.getByLabelText('MMS member')).toBeDisabled();
+    expect(screen.getByText(/ask an admin to mark your account as an MMS member/i)).toBeInTheDocument();
     type('reg-fullName', 'Ana Cruz');
     type('reg-mobile', '0917');
     type('reg-ecName', 'Ben');
@@ -50,18 +52,47 @@ describe('climb registration (switch on)', () => {
   it('says so when already registered', async () => {
     reg.already = true;
     renderAt('/climbs/c1/register');
-    expect(await screen.findByText('You’re already registered for this climb.')).toBeInTheDocument();
+    expect(await screen.findByText(/If it was cancelled or rejected, ask an admin about reinstating it/)).toBeInTheDocument();
   });
 
-  it('starts from the details given on the last registration, without overriding typing', async () => {
-    reg.saved = { mobile: '0917 111', ecName: 'Ben', ecMobile: '0918 222', ecRelationship: 'Brother', medicalConditions: 'Asthma', experienceLevel: 'experienced', memberType: 'member' };
+  it('blocks registration and allows retry when the existing registration check fails', async () => {
+    reg.checkFails = true;
     renderAt('/climbs/c1/register');
-    expect(await screen.findByText(/We filled in your details from your last registration/)).toBeInTheDocument();
+    expect(await screen.findByRole('alert')).toHaveTextContent('Could not check your registrations.');
+    expect(screen.queryByRole('button', { name: 'Register' })).not.toBeInTheDocument();
+    reg.checkFails = false;
+    fireEvent.click(screen.getByRole('button', { name: 'Retry registration check' }));
+    expect(await screen.findByRole('button', { name: 'Register' })).toBeInTheDocument();
+  });
+
+  it('starts from saved account details', async () => {
+    reg.membership = { accountType: 'member' };
+    reg.saved = { fullName: 'Ana Cruz', mobile: '0917 111', ecName: 'Ben', ecMobile: '0918 222', ecRelationship: 'Brother', medicalConditions: 'Asthma', experienceLevel: 'experienced', memberType: 'member' };
+    renderAt('/climbs/c1/register');
+    expect(await screen.findByText(/We filled in your saved account details/)).toBeInTheDocument();
+    expect(document.getElementById('reg-fullName')).toHaveValue('Ana Cruz');
     expect(document.getElementById('reg-mobile')).toHaveValue('0917 111');
     expect(document.getElementById('reg-ecName')).toHaveValue('Ben');
     expect(document.getElementById('reg-ecRelationship')).toHaveValue('Brother');
     expect(document.getElementById('reg-experience')).toHaveValue('experienced');
     expect(screen.getByLabelText('MMS member')).toBeChecked();
+  });
+
+  it('does not apply saved member pricing to an unverified account', async () => {
+    reg.saved = { fullName: 'Ana Cruz', memberType: 'member' };
+    renderAt('/climbs/c1/register');
+    expect(await screen.findByText(/We filled in your saved account details/)).toBeInTheDocument();
+    expect(screen.getByLabelText('MMS member')).toBeDisabled();
+    expect(screen.getByLabelText(/Guest \(not an MMS member\)/)).toBeChecked();
+    expect(document.querySelector('.fee-total')).toHaveTextContent('Total₱1,950');
+  });
+
+  it('lets a verified MMS member select the member rate', async () => {
+    reg.membership = { accountType: 'member' };
+    renderAt('/climbs/c1/register');
+    await screen.findByRole('button', { name: 'Register' });
+    fireEvent.click(screen.getByLabelText('MMS member'));
+    expect(document.querySelector('.fee-total')).toHaveTextContent('Total₱1,500');
   });
 
   it('training climb: turns away accounts not marked MMS member', async () => {

@@ -1,4 +1,4 @@
-import { useState, type FormEvent } from 'react';
+import { useEffect, useState, type FormEvent } from 'react';
 import { FIELDS, validateEntry, type Entry, type EntryStatus, type FieldDef } from '../../data/contentEntries';
 import { CONTENT_PAGES, rightsFor, type ContentPage } from '../../data/contentRights';
 import type { EntryInput } from '../../services/contentEntries';
@@ -7,8 +7,50 @@ import RichTextArea from './RichTextArea';
 import RecordsInput from '../RecordsInput';
 import { RECORD_COLUMNS } from '../../data/recordColumns';
 import type { Uploader } from '../useUpload';
+import { EditorSteps, type EditorStep } from './EditorSections';
+import { listTrainingRecords, type Row } from '../../services/siteData';
 
 interface Person { role: string; groups: readonly string[] }
+
+const EVENT_SECTIONS = [
+  { title: 'Basics', keys: ['date', 'endDate', 'place', 'kind', 'course', 'trainingRecordId', 'bmcProper', 'required', 'hike'] },
+  { title: 'Training', keys: ['activities', 'expectations', 'needs', 'officers'] },
+  { title: 'Program', keys: ['agenda', 'speakers'] },
+  { title: 'Hike', keys: ['itinerary'] },
+  { title: 'Details', keys: ['details', 'url', 'poster'] },
+];
+
+function eventSteps(data: Record<string, string>): EditorStep<FieldDef>[] {
+  const visible = FIELDS.calendar.filter((f) => !f.shows || f.shows(data));
+  const assigned = new Set(EVENT_SECTIONS.flatMap((s) => s.keys));
+  return EVENT_SECTIONS.map(({ title, keys }, index) => {
+    const fields = visible.filter((f) => keys.includes(f.key) || (index === 0 && !assigned.has(f.key)));
+    const filled = fields.filter((f) => data[f.key]?.trim()).length;
+    return { title, fields, filled, total: fields.length, missing: fields.filter((f) => f.required && !data[f.key]?.trim()).map((f) => f.label) };
+  }).filter((s) => s.fields.length);
+}
+
+function TrainingRecordField({ value, onChange }: { value: string; onChange: (v: string) => void }) {
+  const [rows, setRows] = useState<Row[] | null>(null);
+  const [error, setError] = useState('');
+  useEffect(() => {
+    let active = true;
+    listTrainingRecords().then((items) => { if (active) setRows(items); }, (e: unknown) => { if (active) setError(e instanceof Error ? e.message : 'Could not load training records.'); });
+    return () => { active = false; };
+  }, []);
+  const unavailableLabel = error ? 'Unavailable' : 'Loading…';
+  return (
+    <div className="editor-field">
+      <label htmlFor="ce-trainingRecordId">Training record</label>
+      <select id="ce-trainingRecordId" value={value} disabled={!rows} aria-describedby={error ? 'ce-trainingRecordId-error' : undefined} onChange={(e) => onChange(e.target.value)}>
+        <option value="">{rows ? 'No training record' : unavailableLabel}</option>
+        {value && rows && !rows.some((r) => r.id === value) && <option value={value}>Selected record unavailable</option>}
+        {rows?.map((r) => <option key={r.id} value={r.id}>{String(r.data.title || 'Untitled')} ({r.id})</option>)}
+      </select>
+      {error && <span id="ce-trainingRecordId-error" role="alert">{error}</span>}
+    </div>
+  );
+}
 
 function Field({ def, value, onChange }: { def: FieldDef; value: string; onChange: (v: string) => void }) {
   const id = `ce-${def.key}`;
@@ -28,6 +70,17 @@ function Field({ def, value, onChange }: { def: FieldDef; value: string; onChang
   return <div className={wide ? 'editor-field editor-span' : 'editor-field'}><label htmlFor={id}>{def.label}{def.required ? ' *' : ''}</label>{input}</div>;
 }
 
+function Actions({ locked, canPublish, submit, onCancel }: { locked: boolean; canPublish: boolean; submit: (status: EntryStatus) => void; onCancel: () => void }) {
+  return (
+    <div className="editor-actions">
+      <button type="button" className="btn" disabled={locked} onClick={() => submit('draft')}>Save draft</button>
+      <button type="submit" className="btn" disabled={locked}>Send for review</button>
+      {canPublish && <button type="button" className="btn btn-primary" disabled={locked} onClick={() => submit('published')}>Publish</button>}
+      <button type="button" className="link-button" disabled={locked} onClick={onCancel}>Cancel</button>
+    </div>
+  );
+}
+
 // New or edited entry. Anyone with rights can save for review; publishing needs the publish right (BOT, ExeCom, admins, TCom on its pages).
 export default function ContentEntryForm({ person, entry, draft, busy, onSave, onCancel, onUpload }: {
   person: Person; entry?: Entry; draft?: { page: ContentPage; title: string; data: Record<string, string> } | null; busy: boolean; onSave: (input: EntryInput) => Promise<boolean>; onCancel: () => void; onUpload: Uploader;
@@ -38,32 +91,39 @@ export default function ContentEntryForm({ person, entry, draft, busy, onSave, o
   const [title, setTitle] = useState(start?.title ?? '');
   const [data, setData] = useState<Record<string, string>>(start?.data ?? {});
   const [error, setError] = useState('');
+  const [uploading, setUploading] = useState(false);
+  const locked = busy || uploading;
+  const upload: Uploader = async (file, onProgress) => {
+    setUploading(true);
+    try { return await onUpload(file, onProgress); } finally { setUploading(false); }
+  };
   const submit = async (status: EntryStatus, e?: FormEvent) => {
     e?.preventDefault();
+    if (locked) return;
     const problem = validateEntry(page, title, data);
     setError(problem);
-    if (!problem && (await onSave({ id: entry?.id, page, title, data, status }))) onCancel();
+    const original = entry && page === 'calendar' ? { title: entry.title, data: entry.data, status: entry.status } : undefined;
+    if (!problem && (await onSave({ id: entry?.id, page, title, data, status, ...(original && { original }) }))) onCancel();
+  };
+  const field = (def: FieldDef) => {
+    const props = { def, value: data[def.key] ?? '', onChange: (v: string) => setData((d) => ({ ...d, [def.key]: v })) };
+    if (def.key === 'trainingRecordId') return <TrainingRecordField key={def.key} value={props.value} onChange={props.onChange} />;
+    return def.type === 'image' ? <PosterField key={def.key} {...props} onUpload={upload} /> : <Field key={def.key} {...props} />;
   };
   return (
     <form className="register-form" onSubmit={(e) => void submit('pending', e)} noValidate>
       <div className="editor-field">
         <label htmlFor="ce-page">Page</label>
-        <select id="ce-page" value={page} disabled={Boolean(start)} onChange={(e) => { setPage(e.target.value as ContentPage); setData({}); }}>
+        <select id="ce-page" value={page} disabled={Boolean(start) || uploading} onChange={(e) => { setPage(e.target.value as ContentPage); setData({}); }}>
           {pages.map(([p, label]) => <option key={p} value={p}>{label}</option>)}
         </select>
       </div>
       <div className="editor-field"><label htmlFor="ce-title">Title *</label><input id="ce-title" maxLength={200} value={title} onChange={(e) => setTitle(e.target.value)} /></div>
-      {FIELDS[page].filter((def) => !def.shows || def.shows(data)).map((def) => {
-        const props = { def, value: data[def.key] ?? '', onChange: (v: string) => setData((d) => ({ ...d, [def.key]: v })) };
-        return def.type === 'image' ? <PosterField key={def.key} {...props} onUpload={onUpload} /> : <Field key={def.key} {...props} />;
-      })}
+      {page === 'calendar'
+        ? <div className="editor-span"><EditorSteps steps={eventSteps(data)} renderField={field} disabled={locked} /></div>
+        : FIELDS[page].filter((def) => !def.shows || def.shows(data)).map(field)}
       {error && <p role="alert" className="field-error">{error}</p>}
-      <div className="editor-actions">
-        <button type="button" className="btn" disabled={busy} onClick={() => void submit('draft')}>Save draft</button>
-        <button type="submit" className="btn" disabled={busy}>Send for review</button>
-        {rightsFor(person, page).publish && <button type="button" className="btn btn-primary" disabled={busy} onClick={() => void submit('published')}>Publish</button>}
-        <button type="button" className="link-button" onClick={onCancel}>Cancel</button>
-      </div>
+      <Actions locked={locked} canPublish={rightsFor(person, page).publish} submit={(status) => void submit(status)} onCancel={onCancel} />
     </form>
   );
 }

@@ -33,17 +33,24 @@ function Shell({ climb, children }: { climb?: ClimbDetail; children: ReactNode }
 
 const climbLink = (id: string) => <Link className="btn" to={`/climbs/${id}`}>Back to the climb</Link>;
 
-// undefined = checking; true / false = already registered or not.
-function useAlreadyRegistered(climbId: string, uid: string | null) {
-  const [state, setState] = useState<{ key: string; value: boolean } | null>(null);
-  const key = `${climbId}|${uid}`;
+// undefined = checking; 'error' never grants access to the registration form.
+function useAlreadyRegistered(climbId: string, uid: string | null, attempt: number) {
+  const [state, setState] = useState<{ key: string; value: boolean | 'error' } | null>(null);
+  const key = `${climbId}|${uid}|${attempt}`;
   useEffect(() => {
     if (!uid) return undefined;
     let live = true;
-    hasRegistered(climbId, uid).then((value) => { if (live) setState({ key, value }); }, () => { if (live) setState({ key, value: false }); });
+    hasRegistered(climbId, uid).then((value) => { if (live) setState({ key, value }); }, () => { if (live) setState({ key, value: 'error' }); });
     return () => { live = false; };
   }, [climbId, uid, key]);
   return state?.key === key ? state.value : undefined;
+}
+
+function registrationPricing(form: RegistrationForm, account: Account, membersOnly: boolean) {
+  const canJoinAsMember = membersOnly || account.membership?.accountType === 'member';
+  const memberType = membersOnly || (canJoinAsMember && form.memberType === 'member') ? 'member' : 'joiner';
+  const registrationForm: RegistrationForm = { ...form, memberType };
+  return { canJoinAsMember, registrationForm };
 }
 
 function Form({ climb, account }: { climb: ClimbDetail; account: Account }) {
@@ -66,6 +73,7 @@ function Form({ climb, account }: { climb: ClimbDetail; account: Account }) {
     setErrors((e) => ({ ...e, [key]: undefined }));
   };
   const membersOnly = isTraining(climb);
+  const { canJoinAsMember, registrationForm } = registrationPricing(form, account, membersOnly);
   const startIso = climb.start ? manilaDay(climb.start) : '';
   const submit = async (e: FormEvent) => {
     e.preventDefault();
@@ -74,7 +82,7 @@ function Form({ climb, account }: { climb: ClimbDetail; account: Account }) {
     if (Object.keys(found).length) return setMessage(`Please fix ${Object.keys(found).length} item(s) below.`);
     setStatus('saving');
     try {
-      await register({ id: climb.id ?? '', title: climb.title, dateLabel: climb.dates, location: climb.location }, account, membersOnly ? { ...form, memberType: 'member' } : form, climb.feeItems);
+      await register({ id: climb.id ?? '', title: climb.title, dateLabel: climb.dates, location: climb.location }, account, registrationForm, climb.feeItems);
       setStatus('done');
     } catch (err) {
       setStatus('error');
@@ -90,14 +98,14 @@ function Form({ climb, account }: { climb: ClimbDetail; account: Account }) {
       </div>
     );
   }
-  const props = { form: membersOnly ? { ...form, memberType: 'member' as const } : form, errors, set };
+  const props = { form: registrationForm, errors, set };
   return (
     <form className="register-form" onSubmit={(e) => void submit(e)} noValidate>
       {message && <p className="climb-notice" role="alert">{message}</p>}
       <p className="climb-muted">Signed in as {account.email}. Fields marked * are required.</p>
-      {filled && <p className="form-hint" role="note">We filled in your details from your last registration. Check they’re still right.</p>}
+      {filled && <p className="form-hint" role="note">We filled in your saved account details. Check they’re still right.</p>}
       {climb.slotsLeft !== undefined && climb.slotsLeft < 1 + form.guests.length && <p className="climb-notice" role="note">Not enough slots left for your party: you’ll join the waitlist and move up when slots open.</p>}
-      <RegisterFields {...props} membersOnly={membersOnly} />
+      <RegisterFields {...props} membersOnly={membersOnly} canJoinAsMember={canJoinAsMember} />
       {!membersOnly && (
         <fieldset className="register-section">
           <legend>Bringing family?</legend>
@@ -114,9 +122,11 @@ function Form({ climb, account }: { climb: ClimbDetail; account: Account }) {
 }
 
 function Signed({ climb, account }: { climb: ClimbDetail; account: Account }) {
-  const already = useAlreadyRegistered(climb.id ?? '', account.uid);
+  const [attempt, setAttempt] = useState(0);
+  const already = useAlreadyRegistered(climb.id ?? '', account.uid, attempt);
   if (already === undefined) return <p role="status">Checking your registrations…</p>;
-  if (already) return <><p>You’re already registered for this climb.</p>{climbLink(climb.id ?? '')}</>;
+  if (already === 'error') return <><p role="alert">Could not check your registrations. Check your connection and try again.</p><button type="button" className="btn" onClick={() => setAttempt((n) => n + 1)}>Retry registration check</button> {climbLink(climb.id ?? '')}</>;
+  if (already) return <><p>You already have a registration for this climb. If it was cancelled or rejected, ask an admin about reinstating it.</p>{climbLink(climb.id ?? '')}</>;
   return <Form climb={climb} account={account} />;
 }
 

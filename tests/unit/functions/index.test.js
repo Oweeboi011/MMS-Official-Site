@@ -35,16 +35,19 @@ const mockDb = {
   set: vi.fn().mockResolvedValue(),
   update: vi.fn().mockResolvedValue(),
   delete: vi.fn().mockResolvedValue(),
+  runTransaction: vi.fn(),
 };
 mockDb.doc.mockReturnValue(mockDb);
 
 const mockAdminAuth = {
   createUser: vi.fn(),
+  getUser: vi.fn(),
   updateUser: vi.fn().mockResolvedValue(),
   generatePasswordResetLink: vi.fn().mockResolvedValue("https://reset.link"),
   getUserByEmail: vi.fn(),
   deleteUser: vi.fn().mockResolvedValue(),
 };
+const mockDeleteFiles = vi.fn();
 
 const mockBigQueryQuery = vi.fn();
 vi.mock("@google-cloud/bigquery", () => ({
@@ -58,7 +61,11 @@ vi.mock("firebase-admin/firestore", () => ({
   FieldValue: {
     serverTimestamp: vi.fn(() => "SERVER_TS"),
     increment: vi.fn((n) => ({ n })),
+    delete: vi.fn(() => "DELETE"),
   },
+}));
+vi.mock("firebase-admin/storage", () => ({
+  getStorage: () => ({ bucket: () => ({ deleteFiles: mockDeleteFiles }) }),
 }));
 
 // Every Firestore trigger's options object, captured at registration so the
@@ -347,6 +354,21 @@ describe("createUser callable — auth guard", () => {
     expect(mockDb.set).toHaveBeenCalled();
   });
 
+  it("reports that a welcome email was not sent when email is disabled", async () => {
+    mockDb.get.mockResolvedValueOnce({ exists: true, data: () => ({ role: "admin" }) });
+    mockAdminAuth.createUser.mockResolvedValueOnce({ uid: "new-u" });
+    vi.stubEnv("EMAILS_ENABLED", "false");
+    try {
+      const result = await indexModule.createUser({
+        auth: { uid: "admin-1" },
+        data: { email: "new@new.com", displayName: "New User", role: "member" },
+      });
+      expect(result).toEqual({ uid: "new-u", emailSent: false });
+    } finally {
+      vi.unstubAllEnvs();
+    }
+  });
+
   it("self-heals an orphaned Auth account with no Firestore profile", async () => {
     mockDb.get
       .mockResolvedValueOnce({ exists: true, data: () => ({ role: "admin" }) })
@@ -435,9 +457,32 @@ describe("createUser callable — auth guard", () => {
 
 describe("updateUserProfile callable", () => {
   beforeEach(() => {
-    mockDb.doc.mockReturnValue(mockDb);
+    const records = new Map();
+    mockDb.doc.mockImplementation((path) => ({ path, get: () => mockDb.get() }));
     mockDb.update.mockResolvedValue();
     mockAdminAuth.updateUser.mockResolvedValue();
+    mockAdminAuth.getUser.mockResolvedValue({ email: "old@example.test", displayName: "Old Name" });
+    mockDb.runTransaction.mockImplementation(async (run) => {
+      const writes = [];
+      await run({
+        get: async (ref) => {
+          if (ref.path.startsWith("profileCorrections/")) {
+            const data = records.get(ref.path);
+            return { exists: !!data, data: () => data, get: (key) => data?.[key] };
+          }
+          if (ref.path.startsWith("groupMembers/")) return (await mockDb.get()) ?? { exists: false };
+          return { exists: true };
+        },
+        create: (ref, data) => writes.push(() => records.set(ref.path, data)),
+        update: (ref, data) => writes.push(() => {
+          if (ref.path.startsWith("profileCorrections/")) return records.set(ref.path, { ...records.get(ref.path), ...data });
+          return mockDb.update(data);
+        }),
+        set: (_ref, data, options) => writes.push(() => mockDb.set(data, options)),
+        delete: (ref) => writes.push(() => records.delete(ref.path)),
+      });
+      for (const write of writes) await write();
+    });
   });
 
   it("throws unauthenticated when request has no auth", async () => {
@@ -485,7 +530,7 @@ describe("updateUserProfile callable", () => {
       .mockResolvedValueOnce({ exists: true, data: () => ({ role: "admin" }) })
       .mockResolvedValueOnce({ exists: false });
     await indexModule.updateUserProfile({ auth: { uid: "admin-1" }, data: { uid: "target", displayName: "New Name" } });
-    expect(mockDb.update).not.toHaveBeenCalledWith(expect.objectContaining({ name: "New Name" }));
+    expect(mockDb.update).toHaveBeenCalledTimes(1);
   });
 
   it("updates Auth and the Firestore profile together", async () => {
@@ -503,8 +548,16 @@ describe("updateUserProfile callable", () => {
       displayName: "New Name",
     });
     expect(mockDb.update).toHaveBeenCalledWith(
-      expect.objectContaining({ email: "new@new.com", displayName: "New Name" }),
+      expect.objectContaining({ email: "new@new.com", name: "New Name", displayName: "New Name" }),
     );
+    expect(mockDb.doc).toHaveBeenCalledWith("memberDetails/target");
+    expect(mockDb.set).toHaveBeenCalledWith(expect.objectContaining({ fullName: "New Name" }), { merge: true });
+  });
+
+  it("does not change saved account details for an email-only correction", async () => {
+    mockDb.get.mockResolvedValueOnce({ exists: true, data: () => ({ role: "admin" }) });
+    await indexModule.updateUserProfile({ auth: { uid: "admin-1" }, data: { uid: "target", email: "new@new.com" } });
+    expect(mockDb.doc).not.toHaveBeenCalledWith("memberDetails/target");
   });
 
   it("maps auth/email-already-exists to already-exists", async () => {
@@ -524,14 +577,42 @@ describe("updateUserProfile callable", () => {
       handler({ auth: { uid: "admin-1" }, data: { uid: "gone", displayName: "X" } }),
     ).rejects.toMatchObject({ code: "not-found" });
   });
+
+  it("reports when Auth changes but saving account records fails", async () => {
+    mockDb.get.mockResolvedValueOnce({ exists: true, data: () => ({ role: "admin" }) });
+    mockDb.update.mockRejectedValueOnce(new Error("database unavailable"));
+    await expect(
+      indexModule.updateUserProfile({ auth: { uid: "admin-1" }, data: { uid: "target", displayName: "New Name" } }),
+    ).rejects.toMatchObject({ code: "internal", message: expect.stringMatching(/sign-in.*reconcil/i) });
+  });
 });
 
 describe("deleteUserAccount callable", () => {
+  let records;
   beforeEach(() => {
-    mockDb.doc.mockReturnValue(mockDb);
+    records = new Map();
+    mockDb.doc.mockImplementation((path) => ({
+      path,
+      get: () => path.startsWith("profileCorrections/")
+        ? Promise.resolve({ exists: records.has(path), data: () => records.get(path), get: (key) => records.get(path)?.[key] })
+        : mockDb.get(),
+      delete: () => mockDb.delete(),
+    }));
     mockDb.delete.mockResolvedValue();
     mockAdminAuth.deleteUser.mockResolvedValue();
+    mockAdminAuth.getUser.mockResolvedValue({ metadata: { creationTime: "original" } });
+    mockDeleteFiles.mockResolvedValue();
+    mockDb.collection = () => ({ where: () => ({ get: async () => ({ docs: [] }) }) });
+    mockDb.runTransaction.mockImplementation(async (run) => {
+      await run({
+        get: async (ref) => ({ exists: records.has(ref.path), data: () => records.get(ref.path), get: (key) => records.get(ref.path)?.[key] }),
+        create: (ref, data) => records.set(ref.path, data),
+        update: (ref, data) => records.set(ref.path, { ...records.get(ref.path), ...data }),
+        delete: (ref) => records.delete(ref.path),
+      });
+    });
   });
+  afterEach(() => { delete mockDb.collection; });
 
   it("throws unauthenticated when request has no auth", async () => {
     const handler = indexModule.deleteUserAccount;
@@ -587,6 +668,14 @@ describe("deleteUserAccount callable", () => {
     const result = await handler({ auth: { uid: "admin-1" }, data: { uid: "ghost" } });
     expect(result).toEqual({ success: true });
     expect(mockDb.delete).toHaveBeenCalled();
+  });
+
+  it("keeps the operation locked and reports a failed personal-data purge", async () => {
+    mockDb.get.mockResolvedValueOnce({ exists: true, data: () => ({ role: "admin" }) });
+    mockDeleteFiles.mockRejectedValueOnce(new Error("storage unavailable"));
+    await expect(indexModule.deleteUserAccount({ auth: { uid: "admin-1" }, data: { uid: "target" } }))
+      .rejects.toMatchObject({ code: "internal", message: expect.stringMatching(/reconcil/i) });
+    expect(records.get("profileCorrections/target")).toMatchObject({ stage: "deletion-prepared" });
   });
 });
 

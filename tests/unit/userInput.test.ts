@@ -24,6 +24,18 @@ describe('profileChanges', () => {
     expect(profileChanges({ displayName: 'Ana', email: '' })).toEqual({ displayName: 'Ana' });
     expect(code(() => profileChanges({}))).toBe('invalid-argument');
   });
+
+  it('validates and trims a corrected account name', () => {
+    expect(profileChanges({ displayName: '  Ana  ' })).toEqual({ displayName: 'Ana' });
+    expect(code(() => profileChanges({ displayName: '   ' }))).toBe('invalid-argument');
+    expect(code(() => profileChanges({ displayName: 'x'.repeat(121) }))).toBe('invalid-argument');
+  });
+
+  it('normalizes a corrected email and rejects malformed input', () => {
+    expect(profileChanges({ email: '  Ana@Example.Test ' })).toEqual({ email: 'ana@example.test' });
+    expect(code(() => profileChanges({ email: { value: 'ana@example.test' } }))).toBe('invalid-argument');
+    expect(code(() => profileChanges({ email: '  ' }))).toBe('invalid-argument');
+  });
 });
 
 describe('authUpdateError', () => {

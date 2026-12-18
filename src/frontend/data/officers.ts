@@ -5,5 +5,5 @@ export const officers: Officer[] = [
   { role: 'Vice President', name: 'Kenneth Esguerra', uid: '3l86YaI3RaV7hMELcHDLDiAeRcm2' },
   { role: 'Secretary', name: 'Daniella Ruanes', uid: '61pXOyGKlfUdLWQ7qb0zxUXbn6v1' },
   { role: 'Treasurer', name: 'Elizabeth Villacino', uid: '8CkjdO5LlcvXSI2jU9uy' },
-  { role: 'PRO', name: 'Raven Arguelles' },
+  { role: 'Public Relations Officer (PRO)', name: 'Raven Arguelles' },
 ];

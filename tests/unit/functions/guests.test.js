@@ -30,4 +30,9 @@ describe("guests take seats (old app shared/guests.js)", () => {
     const items = getFeeItems({ guests: [{ name: "Mia", age: 8 }], selfPaidFees: ["Tent"] }, climb);
     expect(items.map((i) => i.label)).toEqual(["Climb", "Climb"]);
   });
+
+  it("does not grant a child exemption for an impossible birth date", () => {
+    const fee = { label: "Entrance", guestFreeUpToAge: 8 };
+    expect(guestOwesFee({ dateOfBirth: "2020-02-31", age: 30 }, fee, { startDate: "2026-12-12" }, true)).toBe(true);
+  });
 });

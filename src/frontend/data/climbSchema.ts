@@ -4,6 +4,7 @@ import { fromSameMountain } from './climbReuse';
 import { setupGaps } from './climbSetup';
 import { REQUIRED_DOCS } from './requiredDocs';
 import { privateDetailIn } from './publicText';
+import { OFFICER_ROLES } from './recordColumns';
 import { column, dayColumn, type CollectionSpec, type Field, type FormValues } from './siteSchemas';
 
 // Old app's shapes: fees[{label, amount, note, optional, isGuestFee}], officers[{role, name}], itinerary[{day, entries[{time, activity}]}].
@@ -22,7 +23,6 @@ const noticeColumns: Column[] = [
   { key: 'message', label: 'Announcement', required: true, max: 6000 },
   { key: 'pinned', label: 'Pinned', kind: 'bool' },
 ];
-const OFFICER_ROLES = ['Senior Team Leader', 'Team Leader', 'Assistant Team Leader', 'Scribe', 'Off-Site Monitoring'] as const;
 const officerColumns: Column[] = [
   { key: 'role', label: 'Role', kind: 'select', required: true, options: OFFICER_ROLES },
   { key: 'uid', label: 'Account (fills the name, shows their photo)', kind: 'account', fills: 'name' },

@@ -1,6 +1,7 @@
 import { lazy, Suspense, useState } from 'react';
 import type { ClimbDetail } from '../data/climbDetail';
 import Avatar from './Avatar';
+import { MemberSummary } from './members/ProfileButton';
 
 const PublicProfile = lazy(() => import('./members/PublicProfile'));
 type Officer = ClimbDetail['officers'][number];
@@ -19,6 +20,7 @@ export default function ClimbOfficers({ climb }: { climb: ClimbDetail }) {
               <Avatar uid={o.uid} name={o.name} photo={Boolean(o.uid)} /> <strong>{o.name}</strong>
             </button>
             <span>{o.role}</span>
+            <MemberSummary uid={o.uid} name={o.name} />
           </li>
         ))}
       </ul>

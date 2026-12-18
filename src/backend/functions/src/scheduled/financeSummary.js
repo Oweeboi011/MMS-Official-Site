@@ -5,7 +5,7 @@ import { requireAdmin } from "../callables/users.js";
 import { FieldValue } from "firebase-admin/firestore";
 import { db } from "../shared/admin.js";
 import { isClimbCancelled } from "../shared/climbStatus.js";
-import { getExpectedTotal, getPaymentEntries, getRefundedTotal } from "../paymentMath.js";
+import { getExpectedTotal, getFeeItems, getPaymentEntries, getRefundedTotal } from "../paymentMath.js";
 
 // Money per climb, training (with its sessions) and merch item for BOT, ExeCom and TCom: totals only, no registrant names, so they never need
 // registrations access (RA 10173). The team leader (who remits) is already public on the climb page.
@@ -24,20 +24,21 @@ const sessionOf = (v) => (typeof v === "string" ? v.trim() : "");
 // Training batches (ADR 0020): fees trainees picked and expenses per session; blank session = the whole course.
 const listOf = (v) => (Array.isArray(v) ? v : []);
 const sessionFees = (climb) => new Map(listOf(climb?.fees).filter((f) => sessionOf(f?.session)).map((f) => [f.label, sessionOf(f.session)]));
-const pickedLines = (regs) => regs.flatMap((r) => listOf(r.feeBreakdown)).filter((l) => l?.selected);
 
-function sessionsOf(climb, liveRegs, items) {
+function sessionsOf(climb, liveRegs, items, priv) {
   const feeSession = sessionFees(climb);
   const costs = listOf(items);
   if (!feeSession.size && !costs.some((i) => sessionOf(i?.session))) return [];
   const by = new Map();
   const at = (name) => by.get(name) ?? by.set(name, { session: name, fees: 0, expenses: 0 }).get(name);
-  for (const l of pickedLines(liveRegs)) if (feeSession.has(l.label)) at(feeSession.get(l.label)).fees += amountOf(l.amount);
+  for (const l of liveRegs.flatMap((r) => getFeeItems(r, climb, priv))) {
+    if (!l.isDonation && feeSession.has(l.label)) at(feeSession.get(l.label)).fees += amountOf(l.amount);
+  }
   for (const i of costs) at(sessionOf(i?.session) || "Whole course").expenses += Number(i?.amount) || 0;
   return [...by.values()];
 }
 
-export function summarizeFinance(climbs, regs, expenses) {
+export function summarizeFinance(climbs, regs, expenses, privates = new Map()) {
   const rows = new Map();
   const row = (id) => {
     if (!rows.has(id)) {
@@ -53,7 +54,7 @@ export function summarizeFinance(climbs, regs, expenses) {
     const x = row(r.climbId);
     if (LIVE.has(r.status)) {
       x.people += 1;
-      x.expected += getExpectedTotal(r, climbs.get(r.climbId));
+      x.expected += getExpectedTotal(r, climbs.get(r.climbId), privates.get(r.climbId));
       x.donations += Number(r.donation?.cashPledge) || 0; // for the drive's beneficiary, not the organization's money
     }
     x.verified += paid(r, "verified");
@@ -62,7 +63,7 @@ export function summarizeFinance(climbs, regs, expenses) {
   }
   for (const [id, items] of expenses) row(id).expenses = costOf(items);
   for (const x of rows.values()) {
-    if (x.training) x.sessions = sessionsOf(climbs.get(x.climbId), regs.filter((r) => r.climbId === x.climbId && LIVE.has(r.status)), expenses.get(x.climbId));
+    if (x.training) x.sessions = sessionsOf(climbs.get(x.climbId), regs.filter((r) => r.climbId === x.climbId && LIVE.has(r.status)), expenses.get(x.climbId), privates.get(x.climbId));
   }
   const list = [...rows.values()]
     .map((x) => ({ ...x, outstanding: Math.max(x.expected - x.verified, 0), net: x.verified - x.refunds - x.expenses }))
@@ -98,7 +99,7 @@ export function summarizeMerch(items, orders) {
 }
 
 // ponytail: reads every registration once a day; filter by climb year if reads near the free quota.
-async function computeFinance(firestore) {
+export async function computeFinance(firestore) {
   const [climbsSnap, regsSnap, costsSnap, merchSnap, ordersSnap] = await Promise.all([
     firestore.collection("climbs").get(),
     firestore.collection("registrations").get(),
@@ -106,10 +107,14 @@ async function computeFinance(firestore) {
     firestore.collection("merch").get(),
     firestore.collection("merchOrders").get(),
   ]);
+  const liveClimbIds = new Set(regsSnap.docs.map((d) => d.data()).filter((r) => LIVE.has(r.status)).map((r) => r.climbId));
+  const sharedClimbs = climbsSnap.docs.filter((d) => liveClimbIds.has(d.id) && listOf(d.data().fees).some((fee) => fee?.shareable));
+  const privateSnaps = await Promise.all(sharedClimbs.map((d) => firestore.doc(`climbPrivate/${d.id}`).get()));
   const climbs = summarizeFinance(
     new Map(climbsSnap.docs.map((d) => [d.id, d.data()])),
-    regsSnap.docs.map((d) => d.data()),
+    regsSnap.docs.map((d) => ({ ...d.data(), id: d.id })),
     new Map(costsSnap.docs.map((d) => [d.id, d.data().items])),
+    new Map(privateSnaps.filter((d) => d.exists).map((d) => [d.id, d.data()])),
   );
   return { ...climbs, merch: summarizeMerch(new Map(merchSnap.docs.map((d) => [d.id, d.data()])), ordersSnap.docs.map((d) => d.data())) };
 }

@@ -2,10 +2,11 @@ import { useEffect, useState, useSyncExternalStore } from 'react';
 import { Link, useLocation } from 'react-router-dom';
 import { asset } from '../lib/asset';
 import { openNotifications } from '../lib/notificationsModal';
-import { readSignedInHint, subscribeSignedInHint } from '../lib/signedInHint';
+import { readSignedInHint, signedInHintStorageUnavailable, subscribeSignedInHint } from '../lib/signedInHint';
 import AccountMenu from './AccountMenu';
 import { sectionPath, sitemap } from '../data/sitemap';
 import { useSiteSettings } from '../services/useSiteData';
+import { firebaseConfigured } from '../services/firebaseEnv';
 
 // Which top-nav item is current: the section under the viewport on the home page, else the subpage's section.
 function useActiveSection() {
@@ -32,8 +33,22 @@ function useActiveSection() {
 // Notifications, Chats and the account menu (or Sign in), from the session hint.
 function AccountLinks({ pathname }: { pathname: string }) {
   const signedIn = useSyncExternalStore(subscribeSignedInHint, readSignedInHint, () => false);
+  const [recoveryFailed, setRecoveryFailed] = useState(false);
+  useEffect(() => {
+    if (!firebaseConfigured || !signedInHintStorageUnavailable()) return undefined;
+    let active = true;
+    let stop: (() => void) | undefined;
+    void import('../services/auth').then(({ watchAccount }) => {
+      if (active) stop = watchAccount(
+        () => { if (active) setRecoveryFailed(false); },
+        () => { if (active) setRecoveryFailed(true); },
+      );
+    }).catch(() => { if (active) setRecoveryFailed(true); });
+    return () => { active = false; stop?.(); };
+  }, []);
   return (
     <>
+    {recoveryFailed && <p role="alert">Could not restore your sign-in. <Link to="/account/sign-in">Open sign in to retry</Link>.</p>}
     {signedIn && <button type="button" className="nav-search nav-account nav-bell" aria-label="Notifications" onClick={openNotifications}><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M18 8a6 6 0 0 0-12 0c0 7-3 9-3 9h18s-3-2-3-9" /><path d="M13.7 21a2 2 0 0 1-3.4 0" /></svg></button>}
     {signedIn && <Link className="nav-search nav-account nav-bell nav-chat" to="/chat" aria-label="Chats" aria-current={pathname === '/chat' ? 'page' : undefined}><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M21 12a8 8 0 0 1-11.8 7L4 20.5 5.4 16A8 8 0 1 1 21 12z" /></svg></Link>}
     {signedIn

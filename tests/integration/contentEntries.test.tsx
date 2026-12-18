@@ -73,8 +73,9 @@ describe('page content', () => {
     calls.saved = [];
     who.account = { ...who.account, uid: 'x1', groups: ['execom'] };
     renderAt('/content');
+    expect(await screen.findByRole('note')).toHaveTextContent('need review');
     fireEvent.click(await screen.findByRole('button', { name: /^Publish the \d+ planned calendar events$/ }, { timeout: 5000 }));
-    await vi.waitFor(() => expect(calls.saved.length).toBeGreaterThan(10));
+    await screen.findByText('Saved.');
     const saved = calls.saved as { title: string; status: string; page: string }[];
     expect(saved.every((e) => e.status === 'published' && e.page === 'calendar')).toBe(true);
     expect(saved.some((e) => e.title.startsWith('School supply drive'))).toBe(false); // e1 already stands for that day

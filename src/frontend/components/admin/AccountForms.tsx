@@ -36,7 +36,7 @@ export function DeleteAccount({ user, run, busy }: { user: UserRow; run: Run; bu
   if (!confirm) return <button type="button" className="link-button" disabled={busy} onClick={() => setConfirm(true)}>Delete</button>;
   return (
     <>
-      <button type="button" className="chip" disabled={busy} onClick={() => void run(() => deleteAccount(user.uid, user.email))}>Confirm delete {user.email}</button>
+      <button type="button" className="chip" disabled={busy} onClick={() => void run(() => deleteAccount(user.uid))}>Confirm delete {user.email}</button>
       {' '}<button type="button" className="link-button" onClick={() => setConfirm(false)}>Keep</button>
     </>
   );

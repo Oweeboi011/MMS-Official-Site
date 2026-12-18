@@ -3,6 +3,24 @@
 
 export const slug = (s) => s.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '').slice(0, 80) || 'event';
 export const sessionEventId = (date, title) => `${date}-m--${slug(title)}`; // BMCM: members-only id
+export function calendarEntryId(want, entry) {
+  if (entry) return entry.id;
+  if (want.createNew !== true || !want.entryId) {
+    throw new Error(`No verified match for "${want.title}"; specify entryId or set createNew with a new entryId.`);
+  }
+  return want.entryId;
+}
+export function calendarRosterId(want, entry, newEntryId) {
+  if (!entry && (typeof newEntryId !== 'string' || !/^[A-Za-z0-9_-]{1,128}$/.test(newEntryId))) throw new Error('A new calendar entry needs a valid ID.');
+  const prefix = want.course === 'bmcm' ? 'm--' : '';
+  const id = entry ? entry.rosterId : `${want.date}-${prefix}event--${newEntryId.toLowerCase()}`;
+  if (!id) throw new Error(`Calendar entry ${entry.id} needs the roster migration before importing.`);
+  if (!/^\d{4}-\d{2}-\d{2}-(m--)?[a-z0-9-]{1,80}$/.test(id) ||
+      /^\d{4}-\d{2}-\d{2}-m--/.test(id) !== (want.course === 'bmcm')) {
+    throw new Error(`Invalid roster ID for "${want.title}".`);
+  }
+  return id;
+}
 const fold = (s) => s.normalize('NFKD').replace(/[\u0300-\u036f]/g, '').toLowerCase().replace(/[^a-z0-9]+/g, ' ').trim();
 export const nameKey = (name) => `n-${slug(fold(name))}`;
 const manilaDay = (d) => new Date(d.getTime() + 8 * 3600_000).toISOString().slice(0, 10);
@@ -54,14 +72,23 @@ export function parseSheet(text, sessions) {
 const words = (s) => new Set(fold(s).split(' ').filter((w) => w.length > 3 && !['training', 'and', 'with'].includes(w)));
 const overlap = (a, b) => [...words(a)].filter((w) => words(b).has(w)).length;
 
-// An existing calendar entry on the same date with the same id, else sharing title words; several → ambiguous.
+// Similar titles need confirmation; shared words do not establish event identity.
 export function matchEntry(want, entries) {
+  if (want.createNew === true && !want.entryId) throw new Error('A new event needs a fixed entryId for safe reruns.');
+  if (want.entryId) {
+    const entry = entries.find((e) => e.id === want.entryId && !e.removed);
+    if (!entry && want.createNew === true) return {};
+    if (!entry) throw new Error(`Calendar entry ${want.entryId} is missing or removed.`);
+    return { entry };
+  }
   const sameDay = entries.filter((e) => e.date === want.date && !e.removed);
-  const exact = sameDay.filter((e) => slug(e.title) === slug(want.title));
-  if (exact.length) return { entry: exact[0] };
+  const exact = sameDay.filter((e) => fold(e.title) === fold(want.title));
+  if (exact.length > 1) return { ambiguous: exact };
+  if (exact.length === 1) return { entry: exact[0] };
+  const moved = entries.filter((e) => !e.removed && fold(e.title) === fold(want.title));
+  if (moved.length) return { ambiguous: moved };
   const close = sameDay.filter((e) => overlap(e.title, want.title) > 0);
-  if (close.length > 1) return { ambiguous: close };
-  return close.length === 1 ? { entry: close[0] } : {};
+  return close.length ? { ambiguous: close } : {};
 }
 
 // Accounts whose name folds to the trainee's name, only when exactly one does.

@@ -1,0 +1,28 @@
+interface RoleDefinition { title: string; aliases: string[] }
+
+const roles: Record<string, RoleDefinition[]> = {
+  execom: [
+    { title: 'President', aliases: ['president'] },
+    { title: 'Vice President', aliases: ['vice president', 'vp'] },
+    { title: 'Secretary', aliases: ['secretary'] },
+    { title: 'Treasurer', aliases: ['treasurer'] },
+    { title: 'Public Relations Officer (PRO)', aliases: ['pro', 'public relations officer', 'public relations officer pro'] },
+  ],
+  tcomm: [
+    { title: 'Training Committee Chairman (TCC)', aliases: ['tcc', 'chairman', 'chair', 'training committee chairman', 'training committee chairman tcc'] },
+    { title: 'Assistant Training Committee Chairman (ATCC)', aliases: ['atcc', 'assistant chairman', 'assistant chair', 'assistant training committee chairman', 'assistant training committee chairman atcc'] },
+    { title: 'Training Finance Officer (TFO)', aliases: ['tfo', 'finance officer', 'training finance officer', 'training finance officer tfo'] },
+  ],
+};
+
+const normalized = (role: string) => role.toLowerCase().replace(/[^a-z0-9]+/g, ' ').trim();
+const indexOf = (body: string, role: string) => (roles[body] ?? []).findIndex((item) => item.aliases.includes(normalized(role)));
+
+export function leadershipRoleTitle(body: string, role: string): string {
+  return roles[body]?.[indexOf(body, role)]?.title ?? role;
+}
+
+export function leadershipRoleRank(body: string, role: string): number {
+  const index = indexOf(body, role);
+  return index < 0 ? (roles[body]?.length ?? 0) : index;
+}

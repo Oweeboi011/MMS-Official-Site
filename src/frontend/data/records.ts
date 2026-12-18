@@ -7,6 +7,7 @@ export interface Column {
   required?: boolean;
   max?: number;
   options?: readonly string[];
+  suggestions?: readonly string[];
 }
 export type RecordRow = Record<string, string | boolean>;
 export interface RecordsCodec {

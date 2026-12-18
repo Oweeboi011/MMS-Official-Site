@@ -1,0 +1,50 @@
+import assert from 'node:assert/strict';
+import { createRequire } from 'node:module';
+import { applySeason } from '../../tools/admin/bmcmSeasonApply.mjs';
+
+if (!process.env.FIRESTORE_EMULATOR_HOST) throw new Error('Run only with the Firestore emulator.');
+const require = createRequire(new URL('../../src/backend/functions/package.json', import.meta.url));
+const { initializeApp } = require('firebase-admin/app');
+const { getFirestore } = require('firebase-admin/firestore');
+const db = getFirestore(initializeApp({ projectId: 'demo-bmcm-import' }), 'openclimbs');
+const by = { uid: 'organizer', displayName: 'Organizer' };
+const rosterId = '2026-01-02-m--event--newentry';
+const newEvent = { entryId: 'newentry', eventId: rosterId, date: '2026-01-02', title: 'Training', course: 'bmcm' };
+const person = { id: `${rosterId}__member`, eventId: rosterId, uid: 'member', name: 'Member', attended: true };
+
+await db.doc(`eventRosterOwners/${rosterId}`).set({ entryId: 'other' });
+await assert.rejects(applySeason(db, by, [newEvent], [person], []), /owner|claimed/i);
+assert.equal((await db.doc('contentEntries/newentry').get()).exists, false);
+assert.equal((await db.doc(`eventParticipants/${person.id}`).get()).exists, false);
+await db.doc(`eventRosterOwners/${rosterId}`).delete();
+await applySeason(db, by, [newEvent], [person], [], true);
+assert.equal((await db.doc('contentEntries/newentry').get()).exists, false);
+await applySeason(db, by, [newEvent], [person], []);
+assert.equal((await db.doc('contentEntries/newentry').get()).get('data.rosterId'), rosterId);
+assert.equal((await db.doc(`eventRosterOwners/${rosterId}`).get()).get('entryId'), 'newentry');
+assert.equal((await db.doc(`eventParticipants/${person.id}`).get()).get('attended'), true);
+
+const existing = await db.doc('contentEntries/newentry').get();
+const reused = { ...newEvent, entry: { id: existing.id, version: existing.updateTime } };
+await applySeason(db, by, [reused], [], []);
+const change = { id: person.id, eventId: rosterId, attended: false, expectedVersion: (await db.doc(`eventParticipants/${person.id}`).get()).updateTime };
+await applySeason(db, by, [reused], [], [change]);
+assert.equal((await db.doc(`eventParticipants/${person.id}`).get()).get('attended'), false);
+await assert.rejects(applySeason(db, by, [reused], [], [change]), /changed since planning/i);
+await db.doc(`eventRosterOwners/${rosterId}`).update({ retired: true });
+await assert.rejects(applySeason(db, by, [reused], [], []), /retired|owner/i);
+assert.equal((await db.doc(`eventParticipants/${person.id}`).get()).get('attended'), false);
+
+const climbRoster = '2026-03-01-m--training-climb';
+await db.doc('climbs/training').set({ type: 'training', title: 'Training climb' });
+await db.doc(`eventRosterOwners/${climbRoster}`).set({ entryId: '' });
+const climb = { climbOnly: true, climb: 'training', title: 'Training climb', eventId: climbRoster, climbVersion: (await db.doc('climbs/training').get()).updateTime };
+await assert.rejects(applySeason(db, by, [climb], [], []), /owner/i);
+await db.doc(`eventRosterOwners/${climbRoster}`).update({ climbId: 'other' });
+await assert.rejects(applySeason(db, by, [climb], [], []), /owner/i);
+await db.doc(`eventRosterOwners/${climbRoster}`).update({ climbId: 'training' });
+await assert.rejects(applySeason(db, by, [climb], [], []), /changed|owner/i);
+await db.doc('climbs/training').update({ rosterId: climbRoster });
+const verifiedClimb = { ...climb, climbVersion: (await db.doc('climbs/training').get()).updateTime };
+await applySeason(db, by, [verifiedClimb], [], []);
+console.log('BMCM import is atomic and verifies roster ownership.');

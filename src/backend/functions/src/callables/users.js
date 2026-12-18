@@ -6,6 +6,9 @@ import { tplWelcome } from "../email/templates.js";
 import { logFailedRequest } from "../shared/registrationOps.js";
 import { db, adminAuth } from "../shared/admin.js";
 import { authUpdateError, profileChanges, validateNewUser } from "../shared/userInput.js";
+import { randomUUID } from "node:crypto";
+import { beginProfileCorrection, discardProfileCorrection, finishProfileCorrection, prepareProfileCorrection } from "../shared/profileCorrections.js";
+import { authAccount, beginAccountDeletion, finishAccountDeletion, prepareAccountDeletion } from "../shared/accountDeletion.js";
 
 // ── Callable: issue the caller's admin claim from their users/ role ─────────
 // syncAdminClaim only fires on users/ writes, so an admin promoted before it
@@ -73,15 +76,14 @@ async function provisionProfile({ userRecord, isFreshAccount }, { email, display
 
 async function sendWelcome({ email, displayName }, setupLink, uid) {
   try {
-    await sendEmail({
+    return await sendEmail({
       to: email,
       toName: displayName,
       subject: "Welcome to MMS Open Climbs — Set Up Your Account",
       html: tplWelcome({ displayName, setupLink }),
     });
-    return true;
   } catch (emailErr) {
-    logger.error("[createUser] Welcome email failed", { email, err: emailErr.message });
+    logger.error("[createUser] Welcome email failed", { err: emailErr.message });
     await logFailedRequest({ type: "email", source: "createUser", message: emailErr.message, userId: uid });
     return false;
   }
@@ -89,7 +91,7 @@ async function sendWelcome({ email, displayName }, setupLink, uid) {
 
 // onCall discards the message of a non-HttpsError, so unexpected failures get a reference id the admin can quote.
 function unexpectedError(err) {
-  const refId = Date.now().toString(36) + Math.random().toString(36).slice(2, 6);
+  const refId = randomUUID();
   logger.error("[createUser] Unexpected error", { refId, err: err.message });
   return new HttpsError("internal", `Unexpected error (ref ${refId}): ${err.message || String(err)}`);
 }
@@ -108,7 +110,7 @@ export const createUser = onCall({ secrets: ["BREVO_API_KEY", "BREVO_FROM_EMAIL"
     const setupLink = await provisionProfile(account, input, callerUid);
     const emailSent = await sendWelcome(input, setupLink, account.userRecord.uid);
 
-    logger.info("[createUser] Created user", { email: input.email, role: input.role, emailSent });
+    logger.info("[createUser] Created user", { role: input.role, emailSent });
     return { uid: account.userRecord.uid, emailSent };
   } catch (err) {
     throw err instanceof HttpsError ? err : unexpectedError(err);
@@ -125,90 +127,45 @@ async function requireAdmin(callerUid) {
   return callerSnap.data();
 }
 
-// The task owner list keeps a copy of the name (ADR 0012); only people who hold a group have one.
-async function renameGroupMember(uid, name) {
-  const ref = db.doc(`groupMembers/${uid}`);
-  if ((await ref.get()).exists) await ref.update({ name, updatedAt: FieldValue.serverTimestamp() });
-}
-
 // ── Callable: admin corrects a user's name and/or email ───────────────────────
 export const updateUserProfile = onCall(async (request) => {
   try {
     await requireAdmin(request.auth?.uid);
     const { uid } = request.data;
-    if (!uid) throw new HttpsError("invalid-argument", "uid is required.");
+    if (typeof uid !== "string" || !uid || uid.length > 128 || uid.includes("/")) throw new HttpsError("invalid-argument", "A valid uid is required.");
     const changes = profileChanges(request.data);
-
-    await adminAuth.updateUser(uid, changes).catch((err) => {
+    const operationId = randomUUID();
+    await beginProfileCorrection(db, uid, changes, request.auth.uid, operationId);
+    let before;
+    try {
+      const current = await adminAuth.getUser(uid);
+      before = Object.fromEntries(Object.keys(changes).map((key) => [key, current[key] ?? null]));
+    } catch (err) {
+      await discardProfileCorrection(db, uid, operationId);
       throw authUpdateError(err);
-    });
-    await db.doc(`users/${uid}`).update({ updatedAt: FieldValue.serverTimestamp(), ...changes });
-    if (changes.displayName) await renameGroupMember(uid, changes.displayName);
-
-    logger.info("[updateUserProfile] Updated", { uid, email: !!changes.email, displayName: !!changes.displayName });
+    }
+    await prepareProfileCorrection(db, uid, operationId, before);
+    try {
+      await adminAuth.updateUser(uid, changes);
+    } catch (err) {
+      if (["auth/email-already-exists", "auth/user-not-found", "auth/invalid-email", "auth/invalid-display-name"].includes(err.code)) {
+        await discardProfileCorrection(db, uid, operationId);
+        throw authUpdateError(err);
+      }
+      logger.error("[updateUserProfile] Auth update outcome is unknown; reconciliation required");
+      throw new HttpsError("internal", "The sign-in update could not be confirmed. Ask an admin to reconcile this correction before retrying.");
+    }
+    try {
+      await finishProfileCorrection(db, uid, operationId);
+    } catch (err) {
+      logger.error("[updateUserProfile] Firestore profile save failed after Auth update", { code: err.code });
+      throw new HttpsError("internal", "The sign-in profile changed, but account records could not be saved. Ask an admin to reconcile this correction before retrying.");
+    }
     return { success: true };
   } catch (err) {
     throw err instanceof HttpsError ? err : new HttpsError("internal", err.message);
   }
 });
-
-// ── Helper: remove a deleted account's personal data ────────────────────────
-// Registrations stay — they are the organization's payment and attendance record —
-// but the health and contact details on them, the member's saved details
-// (memberDetails), their notifications and every file they uploaded (medical
-// certificates, IDs, receipts) go with the account. Best effort: a failure here is logged, never surfaced, since the
-// account itself is already gone.
-const MEMBER_UPLOAD_PREFIXES = [
-  "payment-proofs",
-  "registration-form-uploads",
-  "medical-cert-uploads",
-  "permit-uploads",
-  "waiver-doc-uploads",
-];
-
-async function purgeUserPersonalData(uid) {
-  try {
-    const regs = await db.collection("registrations").where("userId", "==", uid).get();
-    await Promise.all(
-      regs.docs.map((d) =>
-        d.ref.update({
-          medicalConditions: FieldValue.delete(),
-          emergencyContact: FieldValue.delete(),
-          dateOfBirth: FieldValue.delete(),
-          address: FieldValue.delete(),
-          mobile: FieldValue.delete(),
-          accountDeletedAt: FieldValue.serverTimestamp(),
-        }),
-      ),
-    );
-
-    await db.doc(`memberDetails/${uid}`).delete();
-    await db.doc(`groupMembers/${uid}`).delete();
-    const owned = await db.collection("tasks").where("ownerUid", "==", uid).get();
-    await Promise.all(owned.docs.map((d) => d.ref.update({ ownerUid: "", ownerName: "" })));
-
-    const notifs = await db.collection("notifications").where("userId", "==", uid).get();
-    await Promise.all(notifs.docs.map((d) => d.ref.delete()));
-
-    const { getStorage } = await import("firebase-admin/storage");
-    const bucket = getStorage().bucket();
-    await bucket.deleteFiles({ prefix: `profile-photos/${uid}/` });
-    await bucket.deleteFiles({ prefix: `member-photos/${uid}/` });
-    const climbIds = [...new Set(regs.docs.map((d) => d.data().climbId).filter(Boolean))];
-    await Promise.all(
-      climbIds.flatMap((climbId) =>
-        MEMBER_UPLOAD_PREFIXES.map((prefix) =>
-          bucket.deleteFiles({ prefix: `${prefix}/${climbId}/${uid}/` }),
-        ),
-      ),
-    );
-  } catch (err) {
-    logger.error("[deleteUserAccount] personal data purge incomplete", {
-      uid,
-      err: err.message,
-    });
-  }
-}
 
 // If the Auth record is already gone, the Firestore profile is still cleaned up rather than dead-ending on a stale account.
 async function deleteAuthUser(uid) {
@@ -226,7 +183,7 @@ export const deleteUserAccount = onCall(async (request) => {
     await requireAdmin(callerUid);
 
     const { uid } = request.data;
-    if (!uid) throw new HttpsError("invalid-argument", "uid is required.");
+    if (typeof uid !== "string" || !uid || uid.length > 128 || uid.includes("/")) throw new HttpsError("invalid-argument", "A valid uid is required.");
     if (uid === callerUid) {
       throw new HttpsError(
         "failed-precondition",
@@ -234,9 +191,17 @@ export const deleteUserAccount = onCall(async (request) => {
       );
     }
 
-    await deleteAuthUser(uid);
-    await db.doc(`users/${uid}`).delete();
-    await purgeUserPersonalData(uid);
+    const operationId = randomUUID();
+    await beginAccountDeletion(db, uid, callerUid, operationId);
+    try {
+      const current = await authAccount(adminAuth, uid);
+      await prepareAccountDeletion(db, uid, operationId, current?.metadata.creationTime ?? null);
+      await deleteAuthUser(uid);
+      await finishAccountDeletion(db, uid, operationId);
+    } catch (err) {
+      logger.error("[deleteUserAccount] Account deletion needs reconciliation", { code: err.code });
+      throw new HttpsError("internal", "Account deletion could not be completed. Ask an admin to reconcile it before retrying.");
+    }
 
     logger.info("[deleteUserAccount] Deleted", { uid });
     return { success: true };

@@ -18,8 +18,31 @@ describe("sendEmail switch (EMAILS_ENABLED)", () => {
     vi.stubEnv("BREVO_FROM_EMAIL", "noreply@x.com");
     const fetch = vi.fn();
     vi.stubGlobal("fetch", fetch);
-    await sendEmail(mail);
+    await expect(sendEmail(mail)).resolves.toBe(false);
     expect(fetch).not.toHaveBeenCalled();
+  });
+
+  it("reports missing credentials when sending is enabled", async () => {
+    vi.stubEnv("EMAILS_ENABLED", "true");
+    vi.stubEnv("BREVO_API_KEY", "");
+    vi.stubEnv("BREVO_FROM_EMAIL", "");
+    await expect(sendEmail(mail)).rejects.toThrow("Brevo credentials not configured");
+  });
+
+  it("does not expose provider response bodies in errors", async () => {
+    vi.stubEnv("EMAILS_ENABLED", "true");
+    vi.stubEnv("BREVO_API_KEY", "k");
+    vi.stubEnv("BREVO_FROM_EMAIL", "noreply@x.com");
+    vi.stubGlobal("fetch", vi.fn().mockResolvedValue({ ok: false, status: 400, text: () => Promise.resolve("private recipient data") }));
+    await expect(sendEmail(mail)).rejects.toThrow(/^Brevo API error 400$/);
+  });
+
+  it("does not expose network error details", async () => {
+    vi.stubEnv("EMAILS_ENABLED", "true");
+    vi.stubEnv("BREVO_API_KEY", "k");
+    vi.stubEnv("BREVO_FROM_EMAIL", "noreply@x.com");
+    vi.stubGlobal("fetch", vi.fn().mockRejectedValue(new Error("private recipient data")));
+    await expect(sendEmail(mail)).rejects.toThrow("Brevo connection failed; delivery outcome is unknown.");
   });
 
   it("sends through Brevo once switched on", async () => {
@@ -28,7 +51,7 @@ describe("sendEmail switch (EMAILS_ENABLED)", () => {
     vi.stubEnv("BREVO_FROM_EMAIL", "noreply@x.com");
     const fetch = vi.fn().mockResolvedValue({ ok: true, json: () => Promise.resolve({}) });
     vi.stubGlobal("fetch", fetch);
-    await sendEmail(mail);
+    await expect(sendEmail(mail)).resolves.toBe(true);
     expect(fetch).toHaveBeenCalledWith("https://api.brevo.com/v3/smtp/email", expect.objectContaining({ method: "POST" }));
   });
 });

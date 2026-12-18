@@ -6,8 +6,9 @@ process.env.REMINDERS_ENABLED = "true";
 // jest config had resetMocks: reset before every test, ahead of the file's own beforeEach.
 beforeEach(() => { vi.resetAllMocks(); });
 const mockSet = vi.fn();
-const mockDoc = vi.fn(() => ({ set: mockSet }));
-vi.mock("../../../src/backend/functions/src/shared/admin.js", () => ({ db: { doc: mockDoc } }));
+const mockDoc = vi.fn((path) => ({ path }));
+const mockTransaction = vi.fn();
+vi.mock("../../../src/backend/functions/src/shared/admin.js", () => ({ db: { doc: mockDoc, runTransaction: mockTransaction } }));
 vi.mock("firebase-admin/firestore", () => ({
   FieldValue: { serverTimestamp: () => "SERVER_TS" },
 }));
@@ -39,7 +40,13 @@ const event = (before, after) => ({
 
 beforeEach(() => {
   mockSet.mockResolvedValue();
-  mockDoc.mockImplementation(() => ({ set: mockSet }));
+  mockDoc.mockImplementation((path) => ({ path }));
+  mockTransaction.mockImplementation(async (run) => {
+    await run({
+      get: async (ref) => ref.path.startsWith("users/") ? { exists: true } : { get: () => undefined },
+      set: (_ref, data, options) => mockSet(data, options),
+    });
+  });
 });
 
 
@@ -128,7 +135,7 @@ describe("onRegistrationDetailsWritten", () => {
   });
 
   it("logs rather than throws when the save fails", async () => {
-    mockSet.mockRejectedValueOnce(new Error("offline"));
+    mockTransaction.mockRejectedValueOnce(new Error("offline"));
     await expect(onRegistrationDetailsWritten(event(null, reg()))).resolves.toBeUndefined();
   });
 });
