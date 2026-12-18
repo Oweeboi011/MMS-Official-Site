@@ -1,6 +1,6 @@
-import { fromForm, lockedKeys, siteCollections, toForm, validate } from '../../src/frontend/data/siteSchemas';
+import { fromForm, leadershipSpec, lockedKeys, siteCollections, toForm, validate } from '../../src/frontend/data/siteSchemas';
 
-const spec = (id: string) => siteCollections.find((c) => c.id === id)!;
+const spec = (id: string) => (id === 'officers' ? leadershipSpec('u1', 'Juan') : siteCollections.find((c) => c.id === id)!);
 const stamp = (d: Date) => ({ at: d.toISOString() });
 
 describe('site collection forms', () => {

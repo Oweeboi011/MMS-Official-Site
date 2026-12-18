@@ -15,6 +15,25 @@ interface Props {
 
 type Fill = Record<string, string>; // other columns a cell sets with its own (an account's name)
 
+// Fits a text box to its content where CSS field-sizing isn't supported (Firefox, older Safari).
+const grow = (el: HTMLTextAreaElement | null) => {
+  if (!el || (typeof CSS !== 'undefined' && CSS.supports('field-sizing', 'content'))) return;
+  el.style.height = 'auto';
+  el.style.height = `${el.scrollHeight + 2}px`;
+};
+
+// Which text box a free-text column gets: 'multi' (Enter = new line), 'wrap' (grows, one line) or none (short input, suggestions).
+const textBox = (column: Column): 'multi' | 'wrap' | null => {
+  if ((column.max ?? 0) > 300 || /^notes?$/.test(column.key)) return 'multi';
+  return !column.suggestions && (column.max ?? 999) > 20 ? 'wrap' : null;
+};
+
+function TextCell({ multiline, max, value, label, disabled, onChange }: { multiline: boolean; max?: number; value: string; label: string; disabled: boolean; onChange: (v: string) => void }) {
+  return <textarea ref={grow} aria-label={label} maxLength={max} rows={multiline ? 2 : 1} className={multiline ? undefined : 'records-wrap'} value={value} disabled={disabled}
+    onKeyDown={(e) => { if (!multiline && e.key === 'Enter') e.preventDefault(); }}
+    onChange={(e) => { grow(e.target); onChange(multiline ? e.target.value : e.target.value.replace(/[\r\n]+/g, ' ')); }} />;
+}
+
 function Cell({ column, value, label, disabled, onChange }: { column: Column; value: string | boolean; label: string; disabled: boolean; onChange: (v: string | boolean, fill?: Fill) => void }) {
   const suggestionsId = useId();
   if (column.kind === 'bool') return <input type="checkbox" aria-label={label} checked={value === true} disabled={disabled} onChange={(e) => onChange(e.target.checked)} />;
@@ -27,8 +46,9 @@ function Cell({ column, value, label, disabled, onChange }: { column: Column; va
       </select>
     );
   }
-  // Long text (announcements): a box that grows with what's written.
-  if (column.max && column.max > 300) return <textarea aria-label={label} maxLength={column.max} rows={2} value={String(value)} disabled={disabled} onChange={(e) => onChange(e.target.value)} />;
+  // Long text and notes: Enter starts a new line. Other text wraps and grows but stays one line (Enter does nothing).
+  const box = textBox(column);
+  if (box) return <TextCell multiline={box === 'multi'} max={column.max} value={String(value)} label={label} disabled={disabled} onChange={onChange} />;
   return <><input type="text" aria-label={label} maxLength={column.max} list={column.suggestions ? suggestionsId : undefined} value={String(value)} disabled={disabled} onChange={(e) => onChange(e.target.value)} />
     {column.suggestions && <datalist id={suggestionsId}>{column.suggestions.map((option) => <option key={option} value={option} />)}</datalist>}</>;
 }
@@ -64,11 +84,11 @@ function Cards({ id, label, columns, rows, disabled, set }: CardsProps) {
       {rows.map((row, i) => (
         <fieldset key={i /* position is the identity */} className="editor-form">
           <legend>{String(row[columns[0].key] || `Row ${i + 1}`)}</legend>
-          {columns.map((c) => (
-            <label key={c.key} className="editor-field">{c.label}{c.required ? ' *' : ''}
-              <Cell column={c} value={row[c.key] ?? ''} label={`${c.label}, row ${i + 1}`} disabled={disabled || accountControlled(columns, row, c.key)} onChange={(v, fill) => edit(i, c.key, v, fill)} />
-            </label>
-          ))}
+          {columns.map((c) => {
+            const cell = <Cell column={c} value={row[c.key] ?? ''} label={`${c.label}, row ${i + 1}`} disabled={disabled || accountControlled(columns, row, c.key)} onChange={(v, fill) => edit(i, c.key, v, fill)} />;
+            if (c.kind === 'bool') return <label key={c.key} className="editor-field editor-bool">{cell}{c.label}</label>;
+            return <label key={c.key} className={`editor-field${c.max && c.max <= 20 ? ' is-short' : ''}${textBox(c) === 'multi' ? ' is-full' : ''}`}>{c.label}{c.required ? ' *' : ''}{cell}</label>;
+          })}
           <div className="records-actions">
             {i > 0 && <button type="button" className="link-button" disabled={disabled} onClick={() => set([...rows.slice(0, i - 1), row, rows[i - 1], ...rows.slice(i + 1)])}>↑ Move up</button>}
             <button type="button" className="link-button" disabled={disabled} onClick={() => set(rows.filter((_, j) => j !== i))}>Remove</button>
@@ -82,7 +102,8 @@ function Cards({ id, label, columns, rows, disabled, set }: CardsProps) {
 
 // Rows of small inputs with add / remove / move up, for list fields (fees, routes, officers, itinerary).
 export default function RecordsInput({ id, label, columns, groupBy, cards, value, disabled, onChange }: Props) {
-  const rows = rowsFromForm(value);
+  // Rows saved before grouping (no day yet) start under Day 1.
+  const rows = rowsFromForm(value).map((r) => (groupBy && !r[groupBy] ? { ...r, [groupBy]: 'Day 1' } : r));
   useEffect(() => {
     const linked = columns.filter((column) => column.kind === 'account' && column.fills);
     if (!linked.some((column) => rowsFromForm(value).some((row) => row[column.key]))) return undefined;

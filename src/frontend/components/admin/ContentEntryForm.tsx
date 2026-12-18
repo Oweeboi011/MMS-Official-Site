@@ -1,14 +1,17 @@
-import { useEffect, useState, type FormEvent } from 'react';
-import { FIELDS, validateEntry, type Entry, type EntryStatus, type FieldDef } from '../../data/contentEntries';
+import { Fragment, useEffect, useState, type FormEvent } from 'react';
+import { FIELDS, validateEntry, type Entry, type EntryStatus, type FieldDef, type RecordsKey } from '../../data/contentEntries';
 import { CONTENT_PAGES, rightsFor, type ContentPage } from '../../data/contentRights';
 import type { EntryInput } from '../../services/contentEntries';
 import PosterField from './PosterField';
 import RichTextArea from './RichTextArea';
 import RecordsInput from '../RecordsInput';
-import { RECORD_COLUMNS } from '../../data/recordColumns';
+import { RECORD_CARDS, RECORD_COLUMNS, RECORD_GROUP_BY } from '../../data/recordColumns';
+import FeesSummary from './FeesSummary';
 import type { Uploader } from '../useUpload';
 import { EditorSteps, type EditorStep } from './EditorSections';
 import { listTrainingRecords, type Row } from '../../services/siteData';
+
+const recordsProps = (key?: RecordsKey) => ({ columns: key ? RECORD_COLUMNS[key] : [], groupBy: key ? RECORD_GROUP_BY[key] : undefined, cards: key ? RECORD_CARDS.has(key) : false });
 
 interface Person { role: string; groups: readonly string[] }
 
@@ -17,6 +20,7 @@ const EVENT_SECTIONS = [
   { title: 'Training', keys: ['activities', 'expectations', 'needs', 'officers'] },
   { title: 'Program', keys: ['agenda', 'speakers'] },
   { title: 'Hike', keys: ['itinerary'] },
+  { title: 'Fees and expenses', keys: ['fees', 'expenses'] },
   { title: 'Details', keys: ['details', 'url', 'poster'] },
 ];
 
@@ -57,7 +61,7 @@ function Field({ def, value, onChange }: { def: FieldDef; value: string; onChang
   let input = <input id={id} type={def.type === 'text' ? 'text' : def.type} maxLength={def.max} value={value} onChange={(e) => onChange(e.target.value)} />;
   if (def.type === 'textarea') input = <textarea id={id} maxLength={def.max} value={value} onChange={(e) => onChange(e.target.value)} />;
   if (def.type === 'rich') input = <RichTextArea id={id} max={def.max} value={value} onChange={onChange} />;
-  if (def.type === 'records') input = <RecordsInput id={id} label={def.label} columns={def.records ? RECORD_COLUMNS[def.records] : []} value={value} disabled={false} onChange={onChange} />;
+  if (def.type === 'records') input = <RecordsInput id={id} label={def.label} {...recordsProps(def.records)} value={value} disabled={false} onChange={onChange} />;
   if (def.type === 'select') {
     input = (
       <select id={id} value={value} onChange={(e) => onChange(e.target.value)}>
@@ -67,7 +71,7 @@ function Field({ def, value, onChange }: { def: FieldDef; value: string; onChang
     );
   }
   const wide = def.type === 'textarea' || def.type === 'rich' || def.type === 'records';
-  return <div className={wide ? 'editor-field editor-span' : 'editor-field'}><label htmlFor={id}>{def.label}{def.required ? ' *' : ''}</label>{input}</div>;
+  return <div className={wide ? 'editor-field editor-span' : 'editor-field'}><label htmlFor={id}>{def.label}{def.required ? ' *' : ''}</label>{def.hint && <small className="climb-muted">{def.hint}</small>}{input}</div>;
 }
 
 function Actions({ locked, canPublish, submit, onCancel }: { locked: boolean; canPublish: boolean; submit: (status: EntryStatus) => void; onCancel: () => void }) {
@@ -108,6 +112,7 @@ export default function ContentEntryForm({ person, entry, draft, busy, onSave, o
   const field = (def: FieldDef) => {
     const props = { def, value: data[def.key] ?? '', onChange: (v: string) => setData((d) => ({ ...d, [def.key]: v })) };
     if (def.key === 'trainingRecordId') return <TrainingRecordField key={def.key} value={props.value} onChange={props.onChange} />;
+    if (def.key === 'expenses') return <Fragment key={def.key}><Field {...props} /><FeesSummary fees={data.fees ?? ''} expenses={props.value} /></Fragment>;
     return def.type === 'image' ? <PosterField key={def.key} {...props} onUpload={upload} /> : <Field key={def.key} {...props} />;
   };
   return (

@@ -51,7 +51,7 @@ function Table({ columns, rows, pageSize, links, label }: { columns: string[]; r
           <tbody>
             {shown.map((row, r) => {
               const to = links?.[page * size + r];
-              return <tr key={row.join('|')}>{row.map((cell, i) => <td key={i}>{to && i === 1 ? <Link to={to}>{cell}</Link> : <GlossaryText text={cell} />}</td>)}</tr>;
+              return <tr key={row.join('|')}>{row.map((cell, i) => <td key={i} className={cell.length > 40 ? 'cell-long' : undefined}>{to && i === 1 ? <Link to={to}>{cell}</Link> : <GlossaryText text={cell} />}</td>)}</tr>;
             })}
           </tbody>
         </table>

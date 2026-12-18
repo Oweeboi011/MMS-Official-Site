@@ -148,7 +148,7 @@ export default function ClimbAside({ climb, id, registered }: { climb: ClimbDeta
       <Facts climb={climb} />
       <Fees climb={climb} />
       <Requirements climb={climb} />
-      <ClimbOfficers climb={climb} />
+      <ClimbOfficers officers={climb.officers} title={climb.title} dates={climb.dates} />
       <MemberContacts id={id} />
       {!climb.cancelled && <div className="aside-card"><ShareClimb climb={climb} /></div>}
     </aside>

@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { eventPageBlocks } from '../../src/frontend/data/eventPage';
+import { eventOfficers, eventPageBlocks } from '../../src/frontend/data/eventPage';
 import { SAMPLE_SESSION_DETAILS } from '../../src/frontend/data/sampleSessionDetails';
 import { eventPath } from '../../src/frontend/data/eventPaths';
 import { completedBlock, completedSessions, seasonBlock, seasonSessions, sessionsBlocks, upcomingSessions } from '../../src/frontend/data/trainingSessions';
@@ -28,7 +28,7 @@ describe('training sessions from the calendar', () => {
 
   it('lists sessions as a table linking to their pages, or says none are on the calendar yet', () => {
     expect(sessionsBlocks([ev('BLS', '2026-12-06', { detail: 'Members', details: 'Bring ID', entryId: 'e1' })]))
-      .toMatchObject([{ type: 'table', rows: [['Dec 6, 2026', 'BLS', 'Members', 'Bring ID']], links: ['/events/e1'] }]);
+      .toMatchObject([{ type: 'table', columns: ['Date', 'Session', 'Venue'], rows: [['Dec 6, 2026', 'BLS', 'Members']], links: ['/events/e1'] }]);
     expect(sessionsBlocks([])).toMatchObject([{ type: 'text' }]);
   });
 
@@ -71,22 +71,34 @@ describe('training sessions from the calendar', () => {
     expect(eventPageBlocks(ev('Sportsfest', '2026-12-06', { kind: 'Organization' })).map((b) => b.title)).toEqual(['Details.']);
   });
 
-  it('gives a training hike its officers and itinerary, posted soon until filled in', () => {
-    const officers = JSON.stringify([{ role: 'Training officer', name: 'Ana Cruz', uid: 'u1' }]);
+  it('lists what trainees spend on their own with the estimated total, and nothing when none is given', () => {
+    const expenses = JSON.stringify([{ item: 'Bus fare', amount: '600', note: 'one way' }, { item: 'Guide', amount: '' }, { item: '' }]);
+    const blocks = eventPageBlocks(ev('Major', '2027-04-03', { course: 'bmcm', expenses }));
+    expect(blocks.find((b) => b.title === 'Expected expenses.')).toMatchObject({ rows: [['Bus fare', '₱600', 'one way'], ['Guide', 'TBA', ''], ['Total (estimate)', '₱600', '']] });
+    expect(eventPageBlocks(ev('Major', '2027-04-03', { course: 'bmcm' })).some((b) => b.title === 'Expected expenses.')).toBe(false);
+  });
+
+  it('names each day once in a multi-day agenda and itinerary', () => {
+    const rows = JSON.stringify([{ day: 'Day 1', time: '08:00', activity: 'Lectures' }, { day: 'Day 1', time: '13:00', activity: 'Knots' }, { day: 'Day 2', time: '06:00', activity: 'Rappel' }]);
+    const blocks = eventPageBlocks(ev('BMC Proper', '2027-01-16', { course: 'bmcm', hike: true, agenda: rows, itinerary: rows }));
+    expect(blocks.find((b) => b.title === 'Event flow.')).toMatchObject({ columns: ['Day', 'Time', 'Activity', 'Led by'], rows: [['Day 1', '08:00', 'Lectures', ''], ['', '13:00', 'Knots', ''], ['Day 2', '06:00', 'Rappel', '']] });
+    expect(blocks.find((b) => b.title === 'The plan.')).toMatchObject({ rows: [['Day 1', '08:00', 'Lectures'], ['', '13:00', 'Knots'], ['Day 2', '06:00', 'Rappel']] });
+  });
+
+  it('gives a training hike its itinerary, posted soon until filled in', () => {
     const itinerary = JSON.stringify([{ day: 'Day 1', time: '05:00', activity: 'Jump-off' }]);
-    const hike = eventPageBlocks(ev('Training climb', '2026-12-06', { course: 'bmcm', hike: true, officers, itinerary }));
-    expect(hike.find((b) => b.title === 'Officers joining.')).toMatchObject({ type: 'people', items: [{ role: 'Training officer', name: 'Ana Cruz', uid: 'u1' }] });
+    const hike = eventPageBlocks(ev('Training climb', '2026-12-06', { course: 'bmcm', hike: true, itinerary }));
     expect(hike.find((b) => b.title === 'The plan.')).toMatchObject({ type: 'table', rows: [['Day 1', '05:00', 'Jump-off']] });
     const soon = eventPageBlocks(ev('Training climb', '2026-12-06', { course: 'bmcm', hike: true }));
-    expect(soon.filter((b) => b.eyebrow === 'Officers' || b.eyebrow === 'Itinerary').map((b) => b.type)).toEqual(['rich', 'rich']);
+    expect(soon.filter((b) => b.eyebrow === 'Itinerary').map((b) => b.type)).toEqual(['rich']);
     expect(eventPageBlocks(ev('Rope work', '2026-12-06', { course: 'bmcm' })).some((b) => b.eyebrow === 'Itinerary')).toBe(false);
   });
 
-  it('shows training officers on a session that is not a hike', () => {
-    const officers = JSON.stringify([{ role: 'Training officer', name: 'Ana Cruz', uid: 'u1' }]);
-    const blocks = eventPageBlocks(ev('Rope work', '2026-12-06', { course: 'bmcm', officers }));
-    expect(blocks.find((b) => b.title === 'Officers joining.')).toMatchObject({ type: 'people', items: [{ name: 'Ana Cruz', uid: 'u1' }] });
-    expect(blocks.some((b) => b.eyebrow === 'Itinerary')).toBe(false);
+  it('lists training officers for the side panel, not the page body', () => {
+    const officers = JSON.stringify([{ role: 'Training officer', name: 'Ana Cruz', uid: 'u1' }, { name: '' }]);
+    const event = ev('Rope work', '2026-12-06', { course: 'bmcm', officers });
+    expect(eventOfficers(event)).toEqual({ climb: [], training: [{ role: 'Training officer', name: 'Ana Cruz', uid: 'u1' }] });
+    expect(eventPageBlocks(event).some((b) => b.eyebrow === 'Officers')).toBe(false);
   });
 
   it('has a program page for every training subpage but BMCM, and a calendar course for every training page', () => {

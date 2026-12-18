@@ -4,7 +4,7 @@ import { Link } from 'react-router-dom';
 import BadgedAvatar from './BadgedAvatar';
 import Modal from '../Modal';
 import { kindSummary, roleBadge, roleSummary } from '../../data/memberDirectory';
-import { batchOf, committeeHeads, groupRoles, isFounder, leadershipPosts, ORG_ABOUT, postsOf, type RoleItem } from '../../data/memberContributions';
+import { committeeHeads, groupRoles, isFounder, leadershipPosts, ORG_ABOUT, postsOf, type RoleItem } from '../../data/memberContributions';
 import { officerClimbs, type OfficerClimb } from '../../data/officerProfile';
 import type { Doc } from '../../lib/firestoreRest';
 import { readSignedInHint, subscribeSignedInHint } from '../../lib/signedInHint';
@@ -20,6 +20,10 @@ const FOUNDER: RoleItem = { org: 'MMS', title: 'Founding member', term: '1994', 
 
 const SHOW = 4;
 const when = (...parts: (string | undefined)[]) => parts.filter(Boolean).join(' · ');
+const roleStatus = (role: RoleItem) => {
+  if (role.current) return 'Current';
+  return role.title === 'Founding member' ? '' : 'Past';
+};
 
 function Roles({ roles, about, incomplete }: { roles: RoleItem[]; about: Record<string, string>; incomplete: boolean }) {
   const orgs = [...new Set(roles.map((r) => r.org))].filter((o) => about[o]);
@@ -30,7 +34,7 @@ function Roles({ roles, about, incomplete }: { roles: RoleItem[]; about: Record<
         <ul>{roles.map((r, i) => (
           <li className="li-row" key={`${r.org}${r.title}${r.term}${i}`}>
             <span className="li-mark" aria-hidden="true">{r.org.slice(0, 2).toUpperCase()}</span>
-            <div><strong>{r.title}</strong><span>{r.org}</span><span className="climb-muted">{when(r.term, r.current ? 'Current' : '')}</span></div>
+            <div><strong>{r.title}</strong><span>{r.org}</span><span className="climb-muted">{when(r.term, roleStatus(r))}</span></div>
           </li>
         ))}</ul>
       ) : !incomplete && <p className="climb-muted">No committee or office listed on the Leadership page.</p>}
@@ -100,11 +104,12 @@ function aboutOf(docs: Doc[] | null | undefined, climbs: Doc[] | null | undefine
   const posts = leadershipPosts(docs);
   const heads = committeeHeads(committees, uid, name);
   const founder = isFounder(name, uid);
-  const roles = [...postsOf(posts, uid, name), ...heads.map((h) => h.role)];
+  const leadership = postsOf(posts, uid, name);
+  const current = [...leadership.filter((r) => r.current), ...heads.map((h) => h.role)];
   return {
-    roles: [...roles, ...groupRoles(facts.groups, roles), ...(founder ? [FOUNDER] : [])],
+    roles: [...current, ...groupRoles(facts.groups, current), ...leadership.filter((r) => !r.current), ...(founder ? [FOUNDER] : [])],
     climbs: officerClimbs(name, climbs ?? [], '', new Date(), uid),
-    batch: facts.batch ? String(facts.batch) : batchOf(posts, uid, name).replace(/^batch\s*/i, ''),
+    batch: facts.batch ? String(facts.batch) : '',
     about: { ...ORG_ABOUT, ...Object.fromEntries(heads.filter((h) => h.about).map((h) => [h.role.org, h.about])), ...(founder ? { MMS: FOUNDED } : {}) },
   };
 }
@@ -141,7 +146,7 @@ const contextLine = (roles: RoleItem[], here?: ProfileContext) =>
 // The header's lines: top current role, where it was opened from, batch, counts.
 function headerLines(about: About | null, here?: ProfileContext): string[] {
   const roles = about?.roles ?? [];
-  const top = roles.find((r) => r.current) ?? roles[0]; // e.g. a founder with no current post
+  const top = roles.find((r) => r.current) ?? roles.find((r) => r === FOUNDER);
   return [top ? when(top.title, top.org, top.term) : '', contextLine(roles, here), about?.batch ? `Batch ${about.batch}` : '', about ? countLine(about) : ''];
 }
 

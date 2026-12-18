@@ -18,6 +18,7 @@ import { useLiveBlocks } from '../services/useSiteData';
 
 const EventEditor = lazy(() => import('../components/EventEditor'));
 const TrainingParticipants = lazy(() => import('../components/TrainingParticipants'));
+const TraineeArea = lazy(() => import('../components/TraineeArea'));
 
 const CALENDAR = '/activities/calendar';
 const CALENDAR_TRAIL = pageTrail('activities', 'calendar');
@@ -44,7 +45,7 @@ function Event({ event: given }: { event: CalendarEvent }) {
             <div className="climb-main">
               {!event.entryId && <p className="climb-notice" role="note">Sample event: the organizers will post the real details.</p>}
               <div className="climb-profile"><ContentBlocks blocks={eventPageBlocks(event)} /></div>
-              {(event.kind === 'Training' || Boolean(event.course)) && <Suspense fallback={null}><TrainingParticipants eventId={id} /></Suspense>}
+              {(event.kind === 'Training' || Boolean(event.course)) && <Suspense fallback={null}><TraineeArea eventId={id} /><TrainingParticipants eventId={id} /></Suspense>}
             </div>
           </div>
         </section>

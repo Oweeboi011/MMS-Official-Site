@@ -27,11 +27,18 @@ describe('RecordsInput grouped by day', () => {
 });
 
 describe('RecordsInput long text', () => {
-  it('uses a growing text box for long columns such as announcements', () => {
-    const cols = [{ key: 'message', label: 'Announcement', max: 1000 }, { key: 'note', label: 'Note', max: 200 }];
-    render(<RecordsInput id="a" label="Announcements" columns={cols} value={rowsToForm([{ message: 'Line one\nLine two', note: 'x' }])} disabled={false} onChange={vi.fn()} />);
+  it('uses a growing text box for long columns and notes, a wrapping one-line box for text, an input for short values', () => {
+    const cols = [{ key: 'message', label: 'Announcement', max: 1000 }, { key: 'note', label: 'Note', max: 200 }, { key: 'item', label: 'Item', max: 120 }, { key: 'amount', label: 'Amount', max: 12 }];
+    const onChange = vi.fn();
+    render(<RecordsInput id="a" label="Announcements" columns={cols} value={rowsToForm([{ message: 'Line one\nLine two', note: 'x', item: 'y', amount: '5' }])} disabled={false} onChange={onChange} />);
     expect(screen.getByLabelText('Announcement, row 1').tagName).toBe('TEXTAREA');
-    expect(screen.getByLabelText('Note, row 1').tagName).toBe('INPUT');
+    expect(screen.getByLabelText('Note, row 1').tagName).toBe('TEXTAREA');
+    expect(screen.getByLabelText('Item, row 1').tagName).toBe('TEXTAREA');
+    expect(screen.getByLabelText('Amount, row 1').tagName).toBe('INPUT');
+    fireEvent.change(screen.getByLabelText('Item, row 1'), { target: { value: 'Bus\nfare' } });
+    expect(rowsFromForm(onChange.mock.calls[0][0])[0].item).toBe('Bus fare');
+    fireEvent.change(screen.getByLabelText('Note, row 1'), { target: { value: 'Line 1\nLine 2' } });
+    expect(rowsFromForm(onChange.mock.calls[1][0])[0].note).toBe('Line 1\nLine 2');
   });
 });
 

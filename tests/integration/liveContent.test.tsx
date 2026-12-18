@@ -112,15 +112,46 @@ describe('pages read site content from Firestore', () => {
     renderAt('/about/leadership');
     expect(await screen.findByText('Live President')).toBeInTheDocument();
     expect(screen.queryByText('Faye Roderos')).not.toBeInTheDocument(); // sample TComm
-    expect(screen.queryByText('Past presidents')).not.toBeInTheDocument();
+    expect(screen.queryByRole('heading', { name: /^Past .* leaders$/ })).not.toBeInTheDocument();
+    expect(screen.queryByRole('heading', { name: 'Upcoming leaders' })).not.toBeInTheDocument();
   });
 
   it('opens the linked profile of a past board member under their group', async () => {
     live.officers = [{ body: 'bot', role: 'Trustee', name: 'Former Trustee', uid: 'former', current: false, term: '2020–2022', order: 1 }];
     renderAt('/about/leadership');
-    expect(await screen.findByText('Past Board of Trustees')).toBeInTheDocument();
+    expect(await screen.findByRole('heading', { name: 'Past BOT leaders' })).toBeInTheDocument();
     fireEvent.click(await screen.findByRole('button', { name: 'Former Trustee' }));
     expect(await screen.findByRole('dialog', { name: "Former Trustee's profile" })).toBeInTheDocument();
+  });
+
+  it('keeps current leaders apart from past ones, grouped by ExeCom and TCom', async () => {
+    live.officers = [
+      ...live.officers,
+      { body: 'tcomm', role: 'TCC', name: 'Live TCC', current: true, order: 1 },
+      { body: 'execom', role: 'President', name: 'Former President', current: true, term: '2022–2024', order: 1 },
+      { body: 'tcomm', role: 'TCC', name: 'Former TCC', current: false, term: '2024', order: 1 },
+      { body: 'tcomm', role: 'TCC', name: 'Next TCC', current: true, term: '2099', order: 1 },
+    ];
+    renderAt('/about/leadership');
+    expect(await screen.findByText('Live President')).toBeInTheDocument();
+    const section = (name: string) => within(screen.getByRole('heading', { name }).closest('section')!);
+    const pastExecom = section('Past ExeCom leaders');
+    expect(pastExecom.getByText('Former President')).toBeInTheDocument();
+    expect(pastExecom.getByText('2022–2024')).toBeInTheDocument();
+    expect(pastExecom.queryByText('Former TCC')).not.toBeInTheDocument();
+    expect(pastExecom.queryByText('Live President')).not.toBeInTheDocument();
+    const pastTcom = section('Past TCom leaders');
+    expect(pastTcom.getByText('Former TCC')).toBeInTheDocument();
+    expect(pastTcom.getByText('2024')).toBeInTheDocument();
+    expect(pastTcom.queryByText('Live TCC')).not.toBeInTheDocument();
+    expect(pastTcom.queryByText('Next TCC')).not.toBeInTheDocument();
+    expect(screen.getByText('Live TCC')).toBeInTheDocument();
+    expect(screen.getAllByText('Former President')).toHaveLength(1);
+    expect(screen.getAllByText('Former TCC')).toHaveLength(1);
+    const upcoming = within(screen.getByRole('heading', { name: 'Upcoming leaders' }).closest('section')!);
+    expect(upcoming.getByText('Next TCC')).toBeInTheDocument();
+    expect(upcoming.getByText('TCom · 2099')).toBeInTheDocument();
+    expect(screen.getAllByText('Next TCC')).toHaveLength(1);
   });
 
   it('shows no sample contact while Firestore is still answering', () => {

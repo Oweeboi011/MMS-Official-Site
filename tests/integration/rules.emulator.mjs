@@ -936,6 +936,13 @@ await no("a member can't untick their own attendance", () => m2().doc(`eventPart
 await ok("pressing Going again keeps the tick", () => m2().doc(`eventParticipants/${EV}__m2`).set({ eventId: EV, uid: "m2", name: "Ana", addedBy: "m2", updatedAt: FV.serverTimestamp() }, { merge: true }));
 await no("a member can't delete a session TCom ticked as attended", () => m2().doc(`eventParticipants/${EV}__m2`).delete());
 await no("a member can't untick by rewriting", () => m2().doc(`eventParticipants/${EV}__m2`).set(part("m2", "m2", { attended: false })));
+const links = (extra = {}) => ({ meetings: [{ date: "2026-12-10", link: "https://meet.example/x" }], resources: [], updatedAt: FV.serverTimestamp(), ...extra });
+await ok("TCom posts a session's meeting links", () => as("tcom1").doc(`eventPrivate/${EV}`).set(links()));
+await no("a trainee can't post meeting links", () => m2().doc(`eventPrivate/${EV}`).set(links()));
+await no("meeting links reject extra fields", () => as("tcom1").doc(`eventPrivate/${EV}`).set(links({ participants: [] })));
+await ok("a trainee on the roster reads the meeting links", () => m2().doc(`eventPrivate/${EV}`).get());
+await no("someone not on the roster can't read the meeting links", () => as("stranger").doc(`eventPrivate/${EV}`).get());
+await no("signed-out visitors can't read the meeting links", () => anon().doc(`eventPrivate/${EV}`).get());
 const rec = (extra = {}) => ({ year: "2027", key: "m2", name: "Ana", ready: true, oathEventId: "2027-06-05-oath-taking", updatedBy: "tcom1", updatedAt: FV.serverTimestamp(), ...extra });
 await ok("TCom marks a trainee ready and schedules the oath", () => as("tcom1").doc("traineeRecords/2027__m2").set(rec()));
 await no("record sits under year and key", () => as("tcom1").doc("traineeRecords/2027__m1").set(rec()));
