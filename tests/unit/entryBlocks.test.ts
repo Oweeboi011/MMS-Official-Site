@@ -80,6 +80,12 @@ describe('entryBlocks', () => {
     expect(draft.data).toMatchObject({ details, agenda });
   });
 
+  it('pre-fills a planned BMCM training hike with its sample plan and notes, keeping text already given', () => {
+    const data = eventDraft({ start: '2027-04-03', title: 'First Major Training Hike', kind: 'Training', course: 'bmcm', hike: true, needs: 'Own list' }).data;
+    expect(data).toMatchObject({ hike: '1', needs: 'Own list', expectations: expect.stringContaining('Come on time') });
+    expect(JSON.parse(data.itinerary)[0]).toEqual({ day: 'Day 1', time: '', activity: 'Assembly and travel to the jump-off' });
+  });
+
   it('maps a sample event type to its entry type', () => {
     expect(eventDraft({ start: '2026-10-31', title: 'Clean-up', kind: 'Conservation' }).data.kind).toBe('conservation');
     expect(eventDraft({ start: '2026-12-19', title: 'Party', kind: 'Organization' }).data.kind).toBe('event');

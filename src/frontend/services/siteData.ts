@@ -15,7 +15,8 @@ export const MAX_ROWS = 200;
 
 export async function listRows(spec: CollectionSpec): Promise<Row[]> {
   const order = spec.orderBy ? [orderBy(spec.orderBy.field, spec.orderBy.desc ? 'desc' : 'asc')] : [];
-  const snap = await getDocs(query(collection(firebase().db, spec.id), ...order, limit(MAX_ROWS)));
+  const filter = spec.where ? [where(spec.where.field, '==', spec.where.value)] : [];
+  const snap = await getDocs(query(collection(firebase().db, spec.id), ...filter, ...order, limit(MAX_ROWS)));
   return snap.docs.map((d) => ({ id: d.id, data: d.data() }));
 }
 

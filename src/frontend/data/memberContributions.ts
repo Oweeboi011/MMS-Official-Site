@@ -9,10 +9,10 @@ import { rowsFromForm } from './records';
 import { subpageContent } from './subpages';
 import type { Membership } from './membership';
 import { yearSessions } from './traineeTracker';
-import { leadershipRoleTitle } from './leadershipRoles';
+import { leadershipRoleTitle, leadershipTermStatus } from './leadershipRoles';
 
 export interface EventItem { id: string; title: string; date: string; to: string; note?: string }
-export interface Post { name: string; role: string; body: string; term: string; current: boolean; uid?: string; batch?: string }
+export interface Post { name: string; role: string; body: string; term: string; current: boolean; uid?: string }
 export interface ContributionSources {
   events: CalendarEvent[]; // the calendar: titles, dates and speakers
   participants: { eventId: string; uid: string; attended: boolean }[];
@@ -111,23 +111,26 @@ export function defaultPosts(blocks: { type: string; eyebrow?: string; items?: u
   return blocks.flatMap((b) => {
     const body = b.type === 'people' ? BODY_OF[b.eyebrow ?? ''] : undefined;
     if (!body || !Array.isArray(b.items)) return [];
-    return (b.items as { role?: string; name?: string; term?: string; batch?: string; uid?: string }[]).map((i) => ({ name: i.name ?? '', role: i.role ?? '', body, term: i.term ?? '', current: true, ...(i.batch ? { batch: i.batch } : {}), ...(i.uid ? { uid: i.uid } : {}) }));
+    return (b.items as { role?: string; name?: string; term?: string; uid?: string }[]).map((i) => ({ name: i.name ?? '', role: i.role ?? '', body, term: i.term ?? '', current: true, ...(i.uid ? { uid: i.uid } : {}) }));
   });
 }
 
 // Leadership posts: the live list when there is one, else the page's default list. Never mixed.
 export function leadershipPosts(docs: Record<string, unknown>[] | null | undefined): Post[] {
   const text = (v: unknown) => (typeof v === 'string' ? v.trim() : '');
-  if (!docs?.length) return defaultPosts(subpageContent['/about/leadership'] ?? []);
-  return docs.map((o) => ({ name: text(o.name), role: text(o.role), body: text(o.body), term: text(o.term), current: o.current !== false, uid: text(o.uid), batch: text(o.batch) }));
+  const posts = docs?.length
+    ? docs.map((o) => ({ name: text(o.name), role: text(o.role), body: text(o.body), term: text(o.term), current: o.current === true, uid: text(o.uid) }))
+    : defaultPosts(subpageContent['/about/leadership'] ?? []);
+  return posts.flatMap((post) => {
+    const status = leadershipTermStatus(post.term, post.current);
+    return status === 'future' ? [] : [{ ...post, current: status === 'current' }];
+  });
 }
 
 // A linked profile only takes explicitly linked posts; name matching is for unlinked cards.
 const mine = (uid: string, name: string) => (p: { uid?: string; name: string }) => uid ? p.uid === uid : !p.uid && nameKey(p.name) === nameKey(name);
 export const postsOf = (posts: Post[], uid: string, name: string): RoleItem[] =>
   posts.filter(mine(uid, name)).map(roleItem).sort((a, b) => Number(b.current) - Number(a.current) || b.term.localeCompare(a.term));
-// Batch as the Leadership entry gives it (e.g. "BMC 2015"); a member's own batch stays private.
-export const batchOf = (posts: Post[], uid: string, name: string) => posts.find((p) => mine(uid, name)(p) && p.batch)?.batch ?? '';
 
 // Committees this person heads (Committees list): the post, and what the committee does.
 export function committeeHeads(docs: Record<string, unknown>[] | null | undefined, uid: string, name: string): { role: RoleItem; about: string }[] {

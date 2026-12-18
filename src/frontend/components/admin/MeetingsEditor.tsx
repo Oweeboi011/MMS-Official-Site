@@ -1,36 +1,42 @@
 import { useEffect, useState } from 'react';
 import { meetingCodec, meetingColumns, resourceCodec, resourceColumns } from '../../data/climbPrivate';
 import { rowsFromForm, rowsProblem, rowsToForm } from '../../data/records';
-import { loadClimbPrivateRaw, saveClimbPrivate } from '../../services/climbPrivate';
 import RecordsInput from '../RecordsInput';
 
-// Registrants-only meetings + resources for one climb (climbPrivate; admins write).
-export default function MeetingsEditor({ climbId, run, busy }: { climbId: string; run: (a: () => Promise<void>) => Promise<boolean>; busy: boolean }) {
+type Links = { meetings: unknown; resources: unknown };
+export interface LinksStore { load: () => Promise<Links>; save: (v: Links) => Promise<void> }
+interface Props { store: LinksStore; title: string; meetingsLabel: string; resourcesLabel?: string; run: (a: () => Promise<void>) => Promise<boolean>; busy: boolean }
+
+// Private meetings + links (climbPrivate for registrants, eventPrivate for trainees). Keep `store` stable: it drives the load.
+export default function MeetingsEditor({ store, title, meetingsLabel, resourcesLabel = 'Resources', run, busy }: Props) {
   const [meetings, setMeetings] = useState<string | null>(null);
   const [resources, setResources] = useState('[]');
   const [problem, setProblem] = useState('');
+  const [failed, setFailed] = useState(false);
   useEffect(() => {
     let live = true;
-    loadClimbPrivateRaw(climbId).then((d) => {
+    store.load().then((d) => {
       if (!live) return;
-      setMeetings(rowsToForm(meetingCodec.decode(d.preClimbMeetings)));
+      setMeetings(rowsToForm(meetingCodec.decode(d.meetings)));
       setResources(rowsToForm(resourceCodec.decode(d.resources)));
-    }, () => { if (live) setMeetings('[]'); });
+    }, () => { if (live) setFailed(true); });
     return () => { live = false; };
-  }, [climbId]);
+  }, [store]);
+  // Never offer an empty form after a failed load: saving it would replace what is stored.
+  if (failed) return <p role="alert">Could not load the saved meetings and {resourcesLabel.toLowerCase()}. Reload the page to edit them.</p>;
   if (meetings === null) return null;
   const save = () => {
-    const p = rowsProblem('Meetings', meetingColumns, rowsFromForm(meetings)) ?? rowsProblem('Resources', resourceColumns, rowsFromForm(resources));
+    const p = rowsProblem(meetingsLabel, meetingColumns, rowsFromForm(meetings)) ?? rowsProblem(resourcesLabel, resourceColumns, rowsFromForm(resources));
     setProblem(p ?? '');
-    if (!p) void run(() => saveClimbPrivate(climbId, { preClimbMeetings: meetingCodec.encode(rowsFromForm(meetings)), resources: resourceCodec.encode(rowsFromForm(resources)) }));
+    if (!p) void run(() => store.save({ meetings: meetingCodec.encode(rowsFromForm(meetings)), resources: resourceCodec.encode(rowsFromForm(resources)) }));
   };
   return (
     <details className="register-section">
-      <summary><strong>Pre-climb meetings and resources (registrants only)</strong></summary>
-      <RecordsInput id="pcm" label="Pre-climb meetings" columns={meetingColumns} value={meetings} disabled={busy} onChange={setMeetings} />
-      <RecordsInput id="res" label="Resources" columns={resourceColumns} value={resources} disabled={busy} onChange={setResources} />
+      <summary><strong>{title}</strong></summary>
+      <RecordsInput id="pcm" label={meetingsLabel} columns={meetingColumns} value={meetings} disabled={busy} onChange={setMeetings} />
+      <RecordsInput id="res" label={resourcesLabel} columns={resourceColumns} value={resources} disabled={busy} onChange={setResources} />
       {problem && <p role="alert" className="field-error">{problem}</p>}
-      <button type="button" className="btn btn-primary" disabled={busy} onClick={save}>Save meetings and resources</button>
+      <button type="button" className="btn btn-primary" disabled={busy} onClick={save}>Save meetings and {resourcesLabel.toLowerCase()}</button>
     </details>
   );
 }

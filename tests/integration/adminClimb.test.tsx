@@ -22,6 +22,7 @@ vi.mock('../../src/frontend/services/adminRegistrations', () => ({
   saveExpenses: async (id: string, items: unknown[]) => { svc.notes.push(['expenses', id, JSON.stringify(items)]); },
   applyBulk: async (steps: { reg: { id: string } }[], action: string) => { svc.statuses.push(...steps.map((st) => [st.reg.id, action])); },
 }));
+vi.mock('../../src/frontend/services/climbPrivate', () => ({ loadClimbPrivateRaw: async () => ({}), saveClimbPrivate: async () => undefined }));
 vi.mock('../../src/frontend/services/reviewsFromFeedback', () => ({
   climbFeedback: async () => [{ id: 'c1_u1', name: 'Ana', rating: 5, comments: 'Great climb', published: false }, { id: 'c1_u2', name: 'Ben', rating: 3, comments: '', published: false }],
   setReviewPublished: async (f: { id: string }, _c: string, _t: string, published: boolean) => { svc.notes.push(['review', f.id, String(published)]); },

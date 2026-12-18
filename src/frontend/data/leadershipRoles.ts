@@ -1,3 +1,5 @@
+import { manilaYear } from '../lib/manila';
+
 interface RoleDefinition { title: string; aliases: string[] }
 
 const roles: Record<string, RoleDefinition[]> = {
@@ -25,4 +27,17 @@ export function leadershipRoleTitle(body: string, role: string): string {
 export function leadershipRoleRank(body: string, role: string): number {
   const index = indexOf(body, role);
   return index < 0 ? (roles[body]?.length ?? 0) : index;
+}
+
+export function leadershipTermStatus(term: string, current: boolean, year = manilaYear(new Date())): 'current' | 'past' | 'future' {
+  const match = /^(\d{4})(?:\s*[-–—]\s*(\d{4}))?$/.exec(term.trim());
+  if (match) {
+    const start = Number(match[1]);
+    const end = Number(match[2] ?? match[1]);
+    if (start <= end) {
+      if (year < start) return 'future';
+      if (year > end) return 'past';
+    }
+  }
+  return current ? 'current' : 'past';
 }

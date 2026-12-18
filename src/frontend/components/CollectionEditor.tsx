@@ -37,7 +37,7 @@ function Control({ field, value, disabled, onChange }: InputProps) {
       return (
         <select id={id} disabled={disabled} value={text} onChange={onText}>
           <option value="">Choose…</option>
-          {field.options?.map((o) => <option key={o} value={o}>{o}</option>)}
+          {field.options?.map((o) => <option key={o} value={o}>{field.optionLabels?.[o] ?? o}</option>)}
         </select>
       );
     case 'records':
@@ -174,7 +174,7 @@ export default function CollectionEditor({ spec, onBusyChange, initialId, only =
   const open = useCallback((id: string | null, list: Row[]) => {
     current.current = id ?? NEW;
     setSelected(current.current);
-    const data = list.find((r) => r.id === id)?.data;
+    const data = list.find((r) => r.id === id)?.data ?? (id === null ? spec.defaults : undefined);
     setValues(toForm(spec, data));
     setLocked(lockedKeys(spec, data));
     setConfirmDelete(false);
@@ -204,11 +204,12 @@ export default function CollectionEditor({ spec, onBusyChange, initialId, only =
   };
 
   const save = () => run(async () => {
-    const problem = validate(spec, values, locked);
+    const final = spec.derive ? spec.derive(values) : values;
+    const problem = validate(spec, final, locked);
     if (problem) return setStatus(problem);
     const editing = selected;
     try {
-      const id = await saveRow(spec, editing === NEW ? null : editing, values, locked);
+      const id = await saveRow(spec, editing === NEW ? null : editing, final, locked);
       // From here the row exists: a second Save must update it, not add another.
       if (current.current === editing) { current.current = id; setSelected(id); }
       const list = await reload();
@@ -242,7 +243,7 @@ export default function CollectionEditor({ spec, onBusyChange, initialId, only =
   const form = selected && <EditorForm key={selected} spec={spec} values={values} others={others} locked={locked} busy={busy} confirmDelete={confirmDelete}
     canDelete={selected !== NEW && !spec.singleton && !only} onChange={setValues} onSave={save} onDelete={remove} />;
   const close = () => { current.current = null; setSelected(null); setStatus(null); };
-  const title = selected === NEW ? `${spec.label}: new` : String(rows.find((r) => r.id === selected)?.data[spec.titleField] ?? '') || spec.label;
+  const title = selected === NEW ? spec.newTitle ?? `${spec.label}: new` : String(rows.find((r) => r.id === selected)?.data[spec.titleField] ?? '') || spec.label;
   return <Layout spec={spec} only={only} loaded={loaded} error={error} message={status ?? error} list={<RowList spec={spec} rows={rows} selected={selected} busy={busy} onPick={pick} />} link={<RowLink spec={spec} selected={selected} />} form={form || null} title={title} onClose={close} busy={busy} />;
 }
 
