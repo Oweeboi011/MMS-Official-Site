@@ -114,8 +114,7 @@
 .fee-total small { font-weight: 600; color: var(--muted); }
 .fee-total strong { color: inherit; font-size: 1.15rem; }
 .fees-summary { display: grid; grid-template-columns: 1fr auto; gap: 6px 14px; margin: 0; padding: 10px 14px; border-radius: 12px; background: rgba(225, 184, 39, .18); }
-.fees-summary dt { font-weight: 600; }
-.fees-summary dd { margin: 0; font-weight: 800; text-align: right; }
+.fees-summary dd { margin: 0; font-weight: 800; }
 .fee-group { margin: 14px 0 6px; font-size: .8rem; text-transform: uppercase; letter-spacing: .04em; opacity: .75; }
 .fee-group small { text-transform: none; letter-spacing: 0; font-weight: 400; }
 .fee-lines { list-style: none; margin: 0; padding: 0; display: grid; gap: 6px; }
@@ -198,11 +197,9 @@ label.fee-row-main { cursor: pointer; }
 .modal-wide .editor-form { max-width: none; grid-template-columns: repeat(auto-fill, minmax(min(100%, 260px), 1fr)); gap: 14px 20px; align-items: start; }
 .modal-wide .editor-form > :is(.editor-todo, .editor-actions, .editor-longText, .editor-lines, .editor-records, .poster-field, .photos-field, .editor-section) { grid-column: 1 / -1; }
 .modal-wide .is-banner img { width: 100%; max-width: none; max-height: 320px; object-fit: cover; }
-/* Editor modals (Open Climbs, Edit event): compact text so long fields read and edit in full. */
 .modal-wide :is(.editor-form, .register-form) { font-size: .9rem; }
-.modal-wide .editor-field :is(input:not([type="checkbox"], [type="radio"], [type="file"]), select, textarea) { min-height: 38px; padding: 8px 10px; border-radius: 10px; font-size: .88rem; line-height: 1.45; }
+.modal-wide .editor-field :is(input:not([type="checkbox"]), select, textarea) { padding: 8px 10px; font-size: .88rem; }
 .modal-wide .editor-field textarea:not(.records textarea) { field-sizing: content; min-height: 5.5em; max-height: 60vh; }
-.modal-wide .editor-field small { font-size: .8rem; }
 .editor-section { margin: 14px 0 0; padding-top: 16px; border-top: 2px solid var(--line); font-size: 1.1rem; }
 .records-group input { width: calc(100% - 130px); margin: 10px 10px 0 0; font-weight: 700; }
 .photo-thumbs { display: flex; flex-wrap: wrap; gap: 10px; margin: 0; padding: 0; list-style: none; }

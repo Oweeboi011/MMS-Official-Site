@@ -110,8 +110,8 @@ a.program-card:hover { transform: translateY(-3px); }
 .data-table th, .data-table td { padding: 4px 8px; text-align: left; border-bottom: 1px solid var(--line); white-space: nowrap; }
 .data-table thead th { color: var(--muted); background: var(--paper); font-size: .7rem; font-weight: 850; letter-spacing: .1em; text-transform: uppercase; }
 .data-table td:first-child { font-weight: 800; }
-.data-table td { white-space: pre; } /* keeps line breaks typed in notes */
-.data-table td.cell-long { white-space: pre-line; min-width: 24ch; font-size: .9em; } /* long text wraps so it reads in full */
+.data-table td { white-space: pre; }
+.data-table .cell-long { white-space: pre-line; min-width: 24ch; font-size: .9em; }
 .data-table tbody tr:last-child td { border-bottom: 0; }
 .data-table tbody tr:nth-child(even) { background: var(--paper); }
 /* Controls inside any table: small, so rows stay one line (touch size is kept outside tables). */
@@ -200,21 +200,19 @@ abbr[title]:focus::after { content: " (" attr(title) ")"; font-weight: 400; } /*
 .records td { padding: 0 6px 6px 0; vertical-align: top; }
 .records td :is(input[type="text"], select, textarea) { width: 100%; min-width: 120px; }
 .records textarea { field-sizing: content; min-height: 3em; max-height: 60vh; }
-.records textarea.records-wrap { min-width: 180px; min-height: 0; resize: none; overflow: hidden; }
-.records :is(input[type="text"], select, textarea) { font-size: .86rem; line-height: 1.35; } /* more of a long value fits */
+.records .records-wrap { min-width: 180px; min-height: 0; resize: none; overflow: hidden; }
+.records :is(input, select, textarea) { font-size: .86rem; }
 .records-actions { white-space: nowrap; display: flex; gap: 12px; align-items: center; }
 .records > .chip { justify-self: start; }
 .editor-bool { grid-template-columns: auto 1fr; align-items: center; }
 .editor-bool label { order: 2; font-weight: 700; }
 /* Record cards (fees, per-mountain stats): one compact wrapping row per record. */
-.records > fieldset { display: flex; flex-wrap: wrap; align-items: flex-end; gap: 10px 14px; max-width: none; margin: 0; padding: 10px 14px 12px; border: 1px solid var(--line); border-radius: 12px; }
-.records > fieldset > legend { padding: 0 6px; color: var(--muted); font-size: .78rem; font-weight: 800; }
-.records > fieldset > .editor-field { flex: 1 1 220px; gap: 4px; font-size: .8rem; }
-.records > fieldset > .editor-field.is-short { flex: 0 1 130px; }
-.records > fieldset > .editor-field.is-full { flex-basis: 100%; }
-.records > fieldset > .editor-bool { display: flex; flex: 0 0 auto; align-items: center; gap: 8px; min-height: 38px; font-size: .86rem; font-weight: 700; cursor: pointer; }
-.records > fieldset input[type="checkbox"] { width: 18px; height: 18px; min-height: 0; margin: 0; padding: 0; }
-.records > fieldset > .records-actions { flex-basis: 100%; justify-content: flex-end; font-size: .86rem; }
+.records > fieldset { display: flex; flex-wrap: wrap; align-items: flex-end; gap: 10px 14px; margin: 0; padding: 10px 14px; border: 1px solid var(--line); border-radius: 12px; }
+.records > fieldset > * { flex: 1 1 220px; font-size: .86rem; }
+.records > fieldset > .is-short { flex: 0 1 130px; }
+.records > fieldset > :is(.is-full, .records-actions) { flex-basis: 100%; }
+.records > fieldset > .editor-bool { display: flex; flex: none; align-items: center; gap: 8px; }
+.records > fieldset [type="checkbox"] { width: 18px; height: 18px; min-height: 0; padding: 0; }
 .editor-actions { display: flex; gap: 12px; }
 @media (max-width: 720px) { .editor { grid-template-columns: 1fr; } }
 
