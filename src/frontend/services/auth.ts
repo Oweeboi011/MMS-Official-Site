@@ -49,7 +49,7 @@ async function profileOf(user: User): Promise<{ role: string; groups: string[]; 
 
 export function watchAccount(onChange: (account: Account | null) => void, onError: (e: Error) => void) {
   let latest = 0; // a slow role lookup must not overwrite a later sign-out or account switch
-  return onAuthStateChanged(firebase().auth, (user) => {
+  const stop = onAuthStateChanged(firebase().auth, (user) => {
     const call = ++latest;
     // Signed in: the hint waits for the role, so an admin's hint never flips to member (that unmounts admin pop-ups).
     if (!user) { setSignedInHint(false); return onChange(null); }
@@ -61,6 +61,7 @@ export function watchAccount(onChange: (account: Account | null) => void, onErro
       })
       .catch((e: Error) => { if (call === latest) onError(e); });
   });
+  return () => { latest++; stop(); };
 }
 
 // The signed-in account once, with its role (for one-off actions like removing an event).

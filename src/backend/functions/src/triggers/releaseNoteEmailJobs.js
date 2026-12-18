@@ -1,5 +1,5 @@
 // Works one queued release-note email job (created by sendReleaseNoteEmail):
-// sends in batches with a retry, writes progress to the job after every
+// sends in batches, writes progress to the job after every
 // batch, and stamps the note when done. A 9-minute budget at ~10 emails per
 // batch covers a few thousand members per job.
 
@@ -39,7 +39,7 @@ function claim(jobRef, noteRef, jobId) {
       tx.update(jobRef, { status: "superseded" });
       return "skip";
     }
-    tx.update(jobRef, { status: "sending", heartbeatAt: Date.now() });
+    tx.update(jobRef, { status: "sending", heartbeatAt: Date.now(), deliveryUncertain: true });
     tx.update(noteRef, { emailJob: { id: jobId, status: "sending" } });
     return "claimed";
   });
@@ -57,25 +57,37 @@ async function runJob(jobId, job, deps = {}) {
     logger.info("[releaseNoteEmailJobs] Skipped: not queued or replaced", { jobId });
     return;
   }
+  if (process.env.EMAILS_ENABLED !== "true") throw new Error("Email sending is disabled.");
   const noteSnap = await noteRef.get();
   const { subject, html } = renderReleaseNoteEmail(noteSnap.data());
   const recipients = (await emailRecipients()).filter((u) => isAfter(u, job.afterCursor));
   await jobRef.update({ total: recipients.length, heartbeatAt: Date.now() });
 
   const result = await sendInBatches(recipients, {
-    send: (u) => sendEmail({ to: u.email, toName: u.displayName || u.email, subject, html }),
+    send: async (u) => {
+      if (!await sendEmail({ to: u.email, toName: u.displayName || u.email, subject, html })) {
+        throw new Error("Email sending is disabled.");
+      }
+    },
     onProgress: ({ sent, failed }) =>
       jobRef.update({ sent, failed, lastCursor: cursorOf(recipients[sent + failed - 1]), heartbeatAt: Date.now() }),
-    onFailure: (u, message) =>
-      logFailedRequest({ type: "email", source: "releaseNoteEmailJobs", message, userId: u.id }),
+    onFailure: async (u, message) => {
+      const safeMessage = /^Brevo API error \d{3}$/.test(message) ? message : "Email delivery failed; provider outcome may be unknown.";
+      await db.doc(`releaseNoteEmailJobs/${jobId}/failedRecipients/${u.id}`).set({
+        message: safeMessage, createdAt: FieldValue.serverTimestamp(),
+      });
+      await logFailedRequest({ type: "email", source: "releaseNoteEmailJobs", message: `Job ${jobId}: ${safeMessage}`, userId: u.id });
+    },
     ...deps,
   });
 
-  await jobRef.update({ status: "done", heartbeatAt: Date.now(), finishedAt: FieldValue.serverTimestamp() });
-  // A resumed job counts the members the stopped one(s) already reached.
+  const status = result.failed ? "partial" : "done";
+  await jobRef.update({ status, heartbeatAt: Date.now(), finishedAt: FieldValue.serverTimestamp() });
   const emailSentCount = (job.sentBefore || 0) + result.sent;
-  await setNoteJob(noteRef, jobId, "done", { emailSentAt: FieldValue.serverTimestamp(), emailSentCount });
-  logger.info("[releaseNoteEmailJobs] Done", { jobId, ...result });
+  const summary = status === "done" ? { emailSentAt: FieldValue.serverTimestamp(), emailSentCount } : { emailSentCount };
+  await setNoteJob(noteRef, jobId, status, summary);
+  await jobRef.update({ deliveryUncertain: false });
+  logger.info("[releaseNoteEmailJobs] Finished", { jobId, status, ...result });
 }
 
 export { runJob as runReleaseNoteEmailJob };

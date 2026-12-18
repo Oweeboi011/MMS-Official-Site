@@ -38,14 +38,16 @@ function programBlocks(e: CalendarEvent): ContentBlock[] {
   return blocks;
 }
 
-// Training on a trail: officers and the itinerary, "posted soon" until filled in.
-function hikeBlocks(e: CalendarEvent): ContentBlock[] {
+function officerBlocks(e: CalendarEvent): ContentBlock[] {
   const officers = rowsFromForm(e.officers).filter((r) => cell(r, 'name'));
+  if (!officers.length) return e.hike ? [rich('Officers', 'Officers joining.')] : [];
+  return [{ type: 'people', eyebrow: 'Officers', title: 'Officers joining.', items: officers.map((r) => ({ role: cell(r, 'role') || 'Officer', name: cell(r, 'name'), uid: cell(r, 'uid') || undefined })) }];
+}
+
+// Training on a trail: the itinerary is "posted soon" until filled in.
+function hikeBlocks(e: CalendarEvent): ContentBlock[] {
   const plan = rowsFromForm(e.itinerary).filter((r) => cell(r, 'activity'));
   return [
-    officers.length
-      ? { type: 'people', eyebrow: 'Officers', title: 'Officers joining.', items: officers.map((r) => ({ role: cell(r, 'role') || 'Officer', name: cell(r, 'name'), uid: cell(r, 'uid') || undefined })) }
-      : rich('Officers', 'Officers joining.'),
     plan.length
       ? { type: 'table', eyebrow: 'Itinerary', title: 'The plan.', columns: ['Day', 'Time', 'Activity'], rows: plan.map((r) => [cell(r, 'day'), cell(r, 'time'), cell(r, 'activity')]) }
       : rich('Itinerary', 'The plan.'),
@@ -55,6 +57,6 @@ function hikeBlocks(e: CalendarEvent): ContentBlock[] {
 // Details first; training sessions (tagged with a course) add their sections, "posted soon" until filled in.
 export function eventPageBlocks(e: CalendarEvent): ContentBlock[] {
   const about = rich('About', e.course ? 'Course details.' : 'Details.', e.details);
-  if (!e.course) return [about, ...programBlocks(e)];
-  return [...(e.details ? [about] : []), ...(e.hike ? hikeBlocks(e) : []), ...programBlocks(e), ...trainingBlocks(e)];
+  if (!e.course) return [about, ...(e.kind === 'Training' ? [...officerBlocks(e), ...(e.hike ? hikeBlocks(e) : [])] : []), ...programBlocks(e)];
+  return [...(e.details ? [about] : []), ...officerBlocks(e), ...(e.hike ? hikeBlocks(e) : []), ...programBlocks(e), ...trainingBlocks(e)];
 }

@@ -21,7 +21,7 @@ function Text({ k, label, type = 'text', required, auto, form, errors, set }: Se
 
 // You, your emergency contact, health and experience.
 // membersOnly (training climbs): no Guest / Member choice; they register as MMS members.
-export default function RegisterFields({ membersOnly = false, ...props }: SectionProps & { membersOnly?: boolean }) {
+export default function RegisterFields({ membersOnly = false, canJoinAsMember, ...props }: SectionProps & { membersOnly?: boolean; canJoinAsMember: boolean }) {
   const { form, set } = props;
   return (
     <>
@@ -36,10 +36,11 @@ export default function RegisterFields({ membersOnly = false, ...props }: Sectio
           <div className="finder-options" role="radiogroup" aria-labelledby="reg-membertype">
             {([['joiner', 'Guest (not an MMS member)'], ['member', 'MMS member']] as const).map(([value, label]) => (
               <label key={value} className={form.memberType === value ? 'is-selected' : undefined}>
-                <input type="radio" name="memberType" checked={form.memberType === value} onChange={() => set('memberType', value)} /> {label}
+                <input type="radio" name="memberType" checked={form.memberType === value} disabled={value === 'member' && !canJoinAsMember} onChange={() => set('memberType', value)} /> {label}
               </label>
             ))}
           </div>
+          {!canJoinAsMember && <p className="form-hint">If you are an MMS member, ask an admin to mark your account as an MMS member before registering at the member rate.</p>}
         </div>}
         <div className="editor-field">
           <label htmlFor="reg-experience">Climbing experience</label>

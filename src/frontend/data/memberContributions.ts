@@ -9,6 +9,7 @@ import { rowsFromForm } from './records';
 import { subpageContent } from './subpages';
 import type { Membership } from './membership';
 import { yearSessions } from './traineeTracker';
+import { leadershipRoleTitle } from './leadershipRoles';
 
 export interface EventItem { id: string; title: string; date: string; to: string; note?: string }
 export interface Post { name: string; role: string; body: string; term: string; current: boolean; uid?: string; batch?: string }
@@ -26,16 +27,7 @@ const BODY: Record<string, string> = { execom: 'ExeCom', tcomm: 'TCom', bot: 'BO
 const LEVEL = new Map<string, string>(LEVELS);
 const nameKey = (s: string) => s.trim().toLowerCase().replace(/\s+/g, ' ');
 const push = <T>(m: Map<string, T[]>, k: string, v: T) => m.set(k, [...(m.get(k) ?? []), v]);
-// TCom's posts by their full title (owner, 2026-12-17), whatever short form the Leadership row uses.
-const TCC = 'Training Committee Chairman (TCC)';
-const ATCC = 'Assistant Training Committee Chairman (ATCC)';
-const TFO = 'Training Finance Officer (TFO)';
-const TCOM_TITLE: Record<string, string> = {
-  chairman: TCC, chair: TCC, tcc: TCC, 'training committee chairman': TCC,
-  'assistant chairman': ATCC, 'assistant chair': ATCC, atcc: ATCC, 'assistant training committee chairman': ATCC,
-  'finance officer': TFO, tfo: TFO, 'training finance officer': TFO,
-};
-const roleTitle = (p: Post) => (p.body === 'tcomm' ? TCOM_TITLE[nameKey(p.role)] ?? p.role : p.role);
+const roleTitle = (p: Post) => leadershipRoleTitle(p.body, p.role);
 const roleItem = (p: Post): RoleItem => ({ org: BODY[p.body] ?? p.body, title: roleTitle(p), term: p.term, current: p.current });
 
 // What each body does, in plain words (MMS 2003 Constitution and By-Laws; appointed: Executive Orders).
@@ -130,8 +122,8 @@ export function leadershipPosts(docs: Record<string, unknown>[] | null | undefin
   return docs.map((o) => ({ name: text(o.name), role: text(o.role), body: text(o.body), term: text(o.term), current: o.current !== false, uid: text(o.uid), batch: text(o.batch) }));
 }
 
-// One person's posts, by linked account or else by name (public pages: no account list to disambiguate).
-const mine = (uid: string, name: string) => (p: { uid?: string; name: string }) => Boolean(uid && p.uid === uid) || (!p.uid && nameKey(p.name) === nameKey(name));
+// A linked profile only takes explicitly linked posts; name matching is for unlinked cards.
+const mine = (uid: string, name: string) => (p: { uid?: string; name: string }) => uid ? p.uid === uid : !p.uid && nameKey(p.name) === nameKey(name);
 export const postsOf = (posts: Post[], uid: string, name: string): RoleItem[] =>
   posts.filter(mine(uid, name)).map(roleItem).sort((a, b) => Number(b.current) - Number(a.current) || b.term.localeCompare(a.term));
 // Batch as the Leadership entry gives it (e.g. "BMC 2015"); a member's own batch stays private.
@@ -144,9 +136,10 @@ export function committeeHeads(docs: Record<string, unknown>[] | null | undefine
     .map((c) => ({ role: { org: text(c.title), title: text(c.headTitle) || 'Head', term: '', current: true }, about: text(c.description) }));
 }
 
-// The eight who founded MMS on Mt. Makiling in March 1994 (Our Story).
-const FOUNDERS = ['Dennis Sacro', 'Ed Ocampo', 'Long Henson', 'Anne De Leon-Sacro', 'Jeric Yaya', 'Joey Avila', 'Richard Kahulugan', 'Boying Amio'];
-export const isFounder = (name: string) => FOUNDERS.some((f) => nameKey(f) === nameKey(name));
+const founders = (subpageContent['/about/our-story'] ?? []).flatMap((b) =>
+  b.type === 'people' && b.eyebrow === 'Founding members' ? b.items : []);
+export const isFounder = (name: string, uid = '') =>
+  founders.some((person) => uid ? person.uid === uid : nameKey(person.name) === nameKey(name));
 
 // Committees on the account (users.groups) that no Leadership post already names: "TCom member".
 const GROUP_ORG: Record<string, string> = { execom: 'ExeCom', tcom: 'TCom', bot: 'BOT' };

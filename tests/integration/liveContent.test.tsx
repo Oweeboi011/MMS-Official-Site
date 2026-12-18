@@ -2,7 +2,7 @@ import { fireEvent, screen, within } from '@testing-library/react';
 import { renderAt } from '../helpers';
 
 // Firestore answers are injected; the REST client itself is covered in unit/liveContent.
-const live = vi.hoisted(() => ({ entries: null as Record<string, unknown>[] | null, settings: null as Record<string, unknown> | null, announcements: null as Record<string, unknown>[] | null, climbs: null as Record<string, unknown>[] | null, climb: null as Record<string, unknown> | null }));
+const live = vi.hoisted(() => ({ entries: null as Record<string, unknown>[] | null, settings: null as Record<string, unknown> | null, announcements: null as Record<string, unknown>[] | null, climbs: null as Record<string, unknown>[] | null, climb: null as Record<string, unknown> | null, officers: [{ body: 'execom', role: 'President', name: 'Live President', current: true, order: 1 }] as Record<string, unknown>[] }));
 vi.mock('../../src/frontend/services/publicData', () => ({
   publicReadsEnabled: true,
   loadSettings: async () => live.settings,
@@ -18,7 +18,7 @@ vi.mock('../../src/frontend/services/publicData', () => ({
   loadCommittees: async () => null,
   loadGlossary: async () => null,
   loadMedia: async () => null,
-  loadOfficers: async () => [{ body: 'execom', role: 'President', name: 'Live President', current: true, order: 1 }],
+  loadOfficers: async () => live.officers,
   loadCurrentOfficers: async () => [{ body: 'execom', role: 'President', name: 'Live President', current: true, order: 1 }],
 }));
 
@@ -33,6 +33,7 @@ describe('pages read site content from Firestore', () => {
     live.announcements = null;
     live.climbs = null;
     live.climb = null;
+    live.officers = [{ body: 'execom', role: 'President', name: 'Live President', current: true, order: 1 }];
   });
 
   it('keeps sample content while Firestore has nothing', async () => {
@@ -45,7 +46,7 @@ describe('pages read site content from Firestore', () => {
     expect((await screen.findAllByText('Mt. Marami open climb')).length).toBeGreaterThan(0); // sample while nothing is published
   });
 
-  it('mixes published events into the planned calendar, each replacing its sample', async () => {
+  it('keeps different planned events visible when a published event shares their date', async () => {
     live.entries = [
       { title: 'Pulag climb', data: { date: '2026-12-12', endDate: '2026-12-13', kind: 'climb', place: 'Benguet' } },
       { title: 'Training day', data: { date: '2026-12-05', kind: 'training' } },
@@ -53,7 +54,7 @@ describe('pages read site content from Firestore', () => {
     renderAt('/activities/calendar');
     expect((await screen.findAllByText('Pulag climb')).length).toBeGreaterThan(0);
     expect(screen.getAllByText('Dec 12–13').length).toBeGreaterThan(0);
-    expect(screen.queryByText('Nasugbu Trilogy')).not.toBeInTheDocument(); // same dates: Pulag climb stands for it
+    expect(screen.getAllByText('Nasugbu Trilogy').length).toBeGreaterThan(0);
     expect(screen.getAllByText('Mt. Kinabalu').length).toBeGreaterThan(0); // other planned events stay
   });
 
@@ -112,6 +113,14 @@ describe('pages read site content from Firestore', () => {
     expect(await screen.findByText('Live President')).toBeInTheDocument();
     expect(screen.queryByText('Faye Roderos')).not.toBeInTheDocument(); // sample TComm
     expect(screen.queryByText('Past presidents')).not.toBeInTheDocument();
+  });
+
+  it('opens the linked profile of a past board member under their group', async () => {
+    live.officers = [{ body: 'bot', role: 'Trustee', name: 'Former Trustee', uid: 'former', current: false, term: '2020–2022', order: 1 }];
+    renderAt('/about/leadership');
+    expect(await screen.findByText('Past Board of Trustees')).toBeInTheDocument();
+    fireEvent.click(await screen.findByRole('button', { name: 'Former Trustee' }));
+    expect(await screen.findByRole('dialog', { name: "Former Trustee's profile" })).toBeInTheDocument();
   });
 
   it('shows no sample contact while Firestore is still answering', () => {

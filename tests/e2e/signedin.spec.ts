@@ -37,6 +37,7 @@ async function signIn(page: Page, email: string) {
   await page.getByLabel('Email').fill(email);
   await page.getByLabel('Password').fill(PASSWORD);
   await page.getByRole('button', { name: 'Sign in', exact: true }).click();
+  await expect(page.getByRole('button', { name: 'My account' })).toBeVisible();
 }
 
 // Violations as one readable line each, naming the elements, so a failure says what to fix.
@@ -86,6 +87,71 @@ test('a signed-in member without a group is told they have no access', async ({ 
   const email = await seedUser('plain', []);
   await signIn(page, email);
   await expect(page.getByText(/doesn’t have access to the task tracker/)).toBeVisible();
+});
+
+test('a signed-in session is restored on a public page when local storage is blocked', async ({ page }) => {
+  const email = await seedUser('storageblocked', []);
+  await signIn(page, email);
+  await page.addInitScript(() => {
+    for (const method of ['getItem', 'setItem', 'removeItem']) {
+      Object.defineProperty(Storage.prototype, method, { value: () => { throw new Error('Storage unavailable'); } });
+    }
+  });
+  await page.goto('/');
+  await expect(page.getByRole('button', { name: 'My account' })).toBeVisible();
+});
+
+test('a calendar editor publishes and deletes an event without releasing its roster', async ({ page }) => {
+  const email = await seedUser('calendar', ['execom']);
+  await signIn(page, email);
+  await page.goto('/content');
+  await page.getByRole('button', { name: 'New entry' }).click();
+  await page.getByLabel('Title *').fill('Roster ownership test');
+  await page.getByLabel('Date *', { exact: true }).fill('2027-01-19');
+  await page.getByLabel('Place', { exact: true }).fill('Training hall');
+  await page.getByLabel('Type', { exact: true }).selectOption('training');
+  await page.getByLabel('Training course (shows the event on that training page)').selectOption('bmcm');
+  await page.getByRole('button', { name: 'Publish', exact: true }).click();
+  let row = page.getByRole('row', { name: /Roster ownership test/ });
+  await expect(row).toBeVisible();
+  const firstResponse = await fetch(`${DOCS}/contentEntries`, { headers: { Authorization: 'Bearer owner' } });
+  const firstDocs = await firstResponse.json() as { documents: { name: string; fields: { title: { stringValue: string } } }[] };
+  const first = firstDocs.documents.find((doc) => doc.fields.title.stringValue === 'Roster ownership test');
+  if (!first) throw new Error('Published calendar entry was not stored.');
+  const id = first.name.split('/').pop();
+  await row.getByRole('button', { name: 'Unpublish' }).click();
+  await row.getByRole('button', { name: 'Edit', exact: true }).click();
+  await expect(page.getByLabel('Place', { exact: true })).toHaveValue('Training hall');
+  const concurrent = await fetch(`${DOCS}/contentEntries/${id}?updateMask.fieldPaths=data.details`, {
+    method: 'PATCH', headers: { 'content-type': 'application/json', Authorization: 'Bearer owner' },
+    body: JSON.stringify({ fields: { data: { mapValue: { fields: { details: { stringValue: 'Updated elsewhere' } } } } } }),
+  });
+  expect(concurrent.ok).toBe(true);
+  await page.getByLabel('Title *').fill('Roster ownership test updated');
+  await page.locator('form').getByRole('button', { name: 'Publish', exact: true }).click();
+  await expect(page.getByText(/This event changed after you opened it/)).toBeVisible();
+  await page.getByRole('button', { name: 'Cancel', exact: true }).click();
+  await row.getByRole('button', { name: 'Edit', exact: true }).click();
+  await expect(page.getByLabel('Place', { exact: true })).toHaveValue('Training hall');
+  await page.getByLabel('Title *').fill('Roster ownership test updated');
+  await page.locator('form').getByRole('button', { name: 'Publish', exact: true }).click();
+  row = page.getByRole('row', { name: /Roster ownership test updated/ });
+  await expect(row).toBeVisible();
+  const response = await fetch(`${DOCS}/contentEntries`, { headers: { Authorization: 'Bearer owner' } });
+  const { documents = [] } = (await response.json()) as { documents?: { name: string; fields: { title: { stringValue: string }; data: { mapValue: { fields: { rosterId: { stringValue: string }; place: { stringValue: string }; details: { stringValue: string } } } } } }[] };
+  const saved = documents.find((doc) => doc.fields.title.stringValue === 'Roster ownership test updated');
+  if (!saved) throw new Error('Published calendar entry was not stored.');
+  expect(saved.fields.data.mapValue.fields.place.stringValue).toBe('Training hall');
+  expect(saved.fields.data.mapValue.fields.details.stringValue).toBe('Updated elsewhere');
+  expect(saved.name.split('/').pop()).toBe(id);
+  const rosterId = saved.fields.data.mapValue.fields.rosterId.stringValue;
+  const ownerUrl = `${DOCS}/eventRosterOwners/${rosterId}`;
+  const owner = await fetch(ownerUrl, { headers: { Authorization: 'Bearer owner' } });
+  expect((await owner.json()).fields.entryId.stringValue).toBe(id);
+  await row.getByRole('button', { name: 'Delete' }).click();
+  await expect(row).toHaveCount(0);
+  const retiredOwner = await fetch(ownerUrl, { headers: { Authorization: 'Bearer owner' } });
+  expect((await retiredOwner.json()).fields.retired.booleanValue).toBe(true);
 });
 
 // The dark theme lives in its own PR; until it lands this runs on the light styles and still has to pass.
@@ -141,9 +207,14 @@ test('an admin opens a climb page, sees its registrants link and edits it in pla
   await fetch(`${DOCS}/${userPath}?updateMask.fieldPaths=role`, { method: 'PATCH', headers: { 'content-type': 'application/json', Authorization: 'Bearer owner' }, body: JSON.stringify({ fields: { role: str('admin') } }) });
   const id = `e2e-climb-${stamp}`;
   const title = `Mt. Test ${stamp}`;
+  const rosterId = `2026-01-01-climb--${id}`;
   await fetch(`${DOCS}/climbs/${id}`, {
     method: 'PATCH', headers: { 'content-type': 'application/json', Authorization: 'Bearer owner' },
-    body: JSON.stringify({ fields: { title: str(title), status: str('open'), type: str('minor'), location: str('Rizal'), startDate: { timestampValue: `${manilaDay(30)}T00:00:00+08:00` } } }),
+    body: JSON.stringify({ fields: { title: str(title), status: str('open'), type: str('minor'), location: str('Rizal'), rosterId: str(rosterId), startDate: { timestampValue: `${manilaDay(30)}T00:00:00+08:00` } } }),
+  });
+  await fetch(`${DOCS}/eventRosterOwners/${rosterId}`, {
+    method: 'PATCH', headers: { 'content-type': 'application/json', Authorization: 'Bearer owner' },
+    body: JSON.stringify({ fields: { entryId: str(''), climbId: str(id) } }),
   });
   await signIn(page, email);
   await expect(page.getByRole('button', { name: 'My account' })).toBeVisible();
@@ -154,6 +225,11 @@ test('an admin opens a climb page, sees its registrants link and edits it in pla
   await expect(editor.getByLabel('Climb name (e.g. Bakun Trilogy) *')).toHaveValue(title);
   await expect(page).toHaveURL(new RegExp(`/climbs/${id}$`));
   await expect(editor.getByRole('button', { name: 'Delete' })).toHaveCount(0);
+  await editor.getByLabel('Climb name (e.g. Bakun Trilogy) *').fill(`${title} renamed`);
+  await editor.getByRole('button', { name: 'Save', exact: true }).click();
+  await expect(page.getByRole('heading', { name: `${title} renamed` })).toBeVisible();
+  const stored = await (await fetch(`${DOCS}/climbs/${id}`, { headers: { Authorization: 'Bearer owner' } })).json() as { fields: { rosterId: { stringValue: string } } };
+  expect(stored.fields.rosterId.stringValue).toBe(rosterId);
 });
 
 // 1×1 PNG through the real file picker and Storage emulator. No Save: emulator links are http, which the editor rejects.

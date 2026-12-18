@@ -39,16 +39,24 @@ function Row({ entry, account, busy, canReview, onEdit, run }: { entry: Entry; a
 
 // Reviewers turn the planned (sample) calendar into real entries in one go, so each event can be edited from its modal.
 function PublishPlanned({ account, rows, busy, run }: { account: Account; rows: Entry[]; busy: boolean; run: (a: () => Promise<void>) => Promise<boolean> }) {
-  const left = samplesLeft(PLANNED_EVENTS, rows.filter((e) => e.page === 'calendar').map((e) => ({ start: e.data.date ?? '', end: e.data.endDate, title: e.title })));
-  if (!left.length) return null;
+  if (rows.length >= ENTRY_LIMIT) return <p role="note">Planned events cannot be published in bulk while the entry list is incomplete. Ask an admin to review them individually.</p>;
+  const existing = rows.filter((e) => e.page === 'calendar').map((e) => ({
+    start: e.data.date ?? '', end: e.data.endDate, title: e.title, rosterId: e.data.rosterId, course: e.data.course,
+  }));
+  const unmatched = samplesLeft(PLANNED_EVENTS, existing);
+  const ambiguous = unmatched.filter((event) => existing.some((entry) =>
+    event.start === entry.start || event.title.trim().toLowerCase() === entry.title.trim().toLowerCase()));
+  const left = unmatched.filter((event) => !ambiguous.includes(event));
+  if (!left.length && !ambiguous.length) return null;
   const publishAll = async () => {
     for (const event of left) await saveEntry(account, { ...eventDraft(event), status: 'published' }, true);
     forgetPublicData();
   };
   return (
     <p className="editor-actions">
-      <button type="button" className="btn" disabled={busy} onClick={() => void run(publishAll)}>Publish the {left.length} planned calendar events</button>
-      <span className="climb-muted">Makes each sample event a real entry you can edit.</span>
+      {left.length > 0 && <button type="button" className="btn" disabled={busy} onClick={() => void run(publishAll)}>Publish the {left.length} planned calendar events</button>}
+      {left.length > 0 && <span className="climb-muted">Makes each sample event a real entry you can edit.</span>}
+      {ambiguous.length > 0 && <span role="note">{ambiguous.length} planned event(s) resemble existing entries and need review before publishing.</span>}
     </p>
   );
 }

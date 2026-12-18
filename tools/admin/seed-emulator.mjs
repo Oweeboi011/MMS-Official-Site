@@ -7,9 +7,9 @@ process.env.FIREBASE_AUTH_EMULATOR_HOST = '127.0.0.1:9099';
 const PASSWORD = process.env.SEED_PASSWORD ?? ''; // you pick it; never printed or committed
 
 const day = (offset) => new Date(Date.now() + offset * 86400_000);
-const climb = (title, offset, extra) => ({
+const climb = (id, title, offset, extra) => ({
   title: `Sample: ${title}`, location: 'Sample location', startDate: day(offset), endDate: day(offset + 1),
-  status: 'open', type: 'minor', maxParticipants: 20, registrationCount: 0, ...extra,
+  status: 'open', type: 'minor', maxParticipants: 20, registrationCount: 0, rosterId: `0000-00-00-climb--${id}`, ...extra,
 });
 
 await main(async () => {
@@ -22,7 +22,13 @@ await main(async () => {
     await auth.createUser({ uid, ...user }).catch(() => auth.updateUser(uid, user)); // already seeded
     await db.doc(`users/${uid}`).set({ displayName: `Sample ${role}`, email, role, createdAt: new Date() });
   }
-  await db.doc('climbs/sample-minor').set(climb('Minor day hike', 14, {}));
-  await db.doc('climbs/sample-major').set(climb('Major overnight', 30, { type: 'major', maxParticipants: 15 }));
+  for (const [id, title, offset, extra] of [
+    ['sample-minor', 'Minor day hike', 14, {}],
+    ['sample-major', 'Major overnight', 30, { type: 'major', maxParticipants: 15 }],
+  ]) {
+    const data = climb(id, title, offset, extra);
+    await db.doc(`climbs/${id}`).set(data);
+    await db.doc(`eventRosterOwners/${data.rosterId}`).set({ entryId: '', climbId: id });
+  }
   console.log(`Seeded emulator (${project}): admin@example.test and member@example.test (password from SEED_PASSWORD), 2 sample climbs.`);
 });

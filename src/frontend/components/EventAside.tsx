@@ -4,9 +4,15 @@ import { dateLabel } from '../data/entryBlocks';
 import { rowsFromForm } from '../data/records';
 import AddToCalendar from './AddToCalendar';
 import type { CalendarEvent } from '../lib/monthGrid';
+import { useClimb } from '../services/useClimb';
 import type { Who } from '../services/useSignedIn';
 
 interface Props { event: CalendarEvent; course: string; who: Who; onEdit: () => void }
+
+function TrainingRecordLink({ id }: { id: string }) {
+  const record = useClimb(id);
+  return record?.type === 'Training' ? <Link className="btn" to={`/climbs/${encodeURIComponent(id)}`}>Training record</Link> : null;
+}
 
 // Back to the course, jump to the trainees, edit in place (the editor checks the real rights).
 function Actions({ event, course, who, onEdit }: Props) {
@@ -14,6 +20,7 @@ function Actions({ event, course, who, onEdit }: Props) {
     <div className="aside-actions">
       <AddToCalendar entry={eventEntry(event)} />
       {course ? <Link className="btn" to={`/training/${event.course}`}>All training courses</Link> : <Link className="btn" to="/activities/calendar">Calendar of activities</Link>}
+      {event.trainingRecordId && <TrainingRecordLink key={event.trainingRecordId} id={event.trainingRecordId} />}
       {event.course === 'bmcm' && who.editor && <Link className="btn" to="/training/trainees">Trainee tracker</Link>}
       {event.course === 'bmcm' && (who.member || who.admin) && <a className="btn" href="#trainees">Trainees</a>}
       {who.editor && <button type="button" className="btn" onClick={onEdit}>{event.course ? 'Edit course' : 'Edit event'}</button>}

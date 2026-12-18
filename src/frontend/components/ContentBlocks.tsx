@@ -1,8 +1,7 @@
 import PersonFace from './PersonFace';
-import Avatar from './Avatar';
+import Initials from './Initials';
 import { Link } from 'react-router-dom';
 import { Suspense, lazy, useState } from 'react';
-import ActivityCalendar from './ActivityCalendar';
 import GlossaryText from './GlossaryText';
 
 import type { ContentBlock } from '../data/subpages';
@@ -10,6 +9,8 @@ import type { CalendarEvent } from '../lib/monthGrid';
 import { useCalendarEvents } from '../services/useSiteData';
 
 const ProfileButton = lazy(() => import('./members/ProfileButton'));
+const Avatar = lazy(() => import('./Avatar'));
+const ActivityCalendar = lazy(() => import('./ActivityCalendar'));
 
 const RichDoc = lazy(() => import('./RichDoc')); // only pages with officer rich text load it
 
@@ -73,7 +74,8 @@ function Table({ columns, rows, pageSize, links, label }: { columns: string[]; r
 
 // Calendar events and the Open Climbs schedule together.
 function CalendarBlock({ events }: { events: CalendarEvent[] }) {
-  return <ActivityCalendar events={useCalendarEvents(events)} />;
+  const allEvents = useCalendarEvents(events);
+  return <Suspense fallback={<p role="status">Loading calendar…</p>}><ActivityCalendar events={allEvents} /></Suspense>;
 }
 
 function Block({ block }: { block: ContentBlock }) {
@@ -102,7 +104,9 @@ function Block({ block }: { block: ContentBlock }) {
               {item.meta && <span className="card-meta">{item.meta}</span>}
               {item.person && (
                 <span className="card-meta card-person">
-                  <Avatar uid={item.person.uid ?? ''} name={item.person.name} photo={Boolean(item.person.uid)} />
+                  <Suspense fallback={<Initials id={item.person.uid ?? ''} name={item.person.name} />}>
+                    <Avatar uid={item.person.uid ?? ''} name={item.person.name} photo={Boolean(item.person.uid)} />
+                  </Suspense>
                   <span>{item.person.role}: <Suspense fallback={<strong>{item.person.name}</strong>}><ProfileButton uid={item.person.uid ?? ''} name={item.person.name} here={{ role: item.person.role, title: item.title }} /></Suspense></span>
                 </span>
               )}
@@ -145,11 +149,10 @@ function Block({ block }: { block: ContentBlock }) {
       return (
         <div className="officers people">
           {block.items.map((p) => (
-            <div className="officer" key={p.role + p.name}>
+            <div className="officer" key={p.role + p.name + (p.note ?? '')}>
               <PersonFace photo={p.photo} uid={p.uid} name={p.name} />
               <span>{p.role}</span>
-              <Suspense fallback={<strong>{p.name}</strong>}><ProfileButton uid={p.uid ?? ''} name={p.name} here={{ role: p.role, title: block.eyebrow }} /></Suspense>
-              {p.batch && <small>Batch {p.batch}</small>}
+              <Suspense fallback={<><strong>{p.name}</strong>{p.batch && <small>Batch {p.batch}</small>}</>}><ProfileButton uid={p.uid ?? ''} name={p.name} here={{ role: p.role, title: block.eyebrow }} publishedBatch={p.batch} /></Suspense>
               {p.note && <small><GlossaryText text={p.note} /></small>}
             </div>
           ))}

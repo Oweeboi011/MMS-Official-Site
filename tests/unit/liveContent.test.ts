@@ -1,5 +1,5 @@
 import { decodeFields, decodeQuery, runQueryBody } from '../../src/frontend/lib/firestoreRest';
-import { leadershipBlocks, leadershipPath, storiesBlocks, storiesPath, toAnnouncement, toSettings, toSurveys } from '../../src/frontend/data/liveContent';
+import { currentExecom, leadershipBlocks, leadershipPath, storiesBlocks, storiesPath, toAnnouncement, toSettings, toSurveys } from '../../src/frontend/data/liveContent';
 import { subpageContent } from '../../src/frontend/data/subpages';
 
 describe('Firestore REST decoding', () => {
@@ -71,7 +71,7 @@ describe('live content mapping', () => {
       { body: 'execom', role: 'Vice President', name: 'B', current: true, order: 2 },
       { body: 'execom', role: 'President', name: 'A', current: true, order: 1, photo: 'https://x/a' },
       { body: 'execom', role: 'President', name: 'Old', current: false, term: '2018–2020', order: 1 },
-      { body: 'bot', role: 'Trustee', name: 'Older', current: false, term: '2016–2018', order: 1 },
+      { body: 'bot', role: 'Trustee', name: 'Older', uid: 'old-trustee', current: false, term: '2016–2018', order: 1 },
     ];
     expect(subpageContent[leadershipPath]).toBeDefined(); // a route rename must not silently turn live officers off
     const blocks = leadershipBlocks(subpageContent[leadershipPath], docs);
@@ -79,8 +79,10 @@ describe('live content mapping', () => {
     expect(execom?.type === 'people' && execom.items).toEqual([{ role: 'President', name: 'A', photo: 'https://x/a' }, { role: 'Vice President', name: 'B' }]);
     // No live TComm yet: left out, never filled with sample names.
     expect(blocks.find((b) => b.eyebrow === 'Training Committee')).toBeUndefined();
-    const past = blocks.find((b) => b.eyebrow === 'Past officers');
-    expect(past?.type === 'table' && past.rows).toEqual([['2018–2020', 'Execom', 'President', 'Old'], ['2016–2018', 'BOT', 'Trustee', 'Older']]);
+    const pastExecom = blocks.find((b) => b.eyebrow === 'Past Executive Committee');
+    expect(pastExecom?.type === 'people' && pastExecom.items).toEqual([{ role: 'President', name: 'Old', note: '2018–2020' }]);
+    const past = blocks.find((b) => b.eyebrow === 'Past Board of Trustees');
+    expect(past?.type === 'people' && past.items).toEqual([{ role: 'Trustee', name: 'Older', uid: 'old-trustee', note: '2016–2018' }]);
   });
 
   it('lists live appointed officers (auditor, tribe reps) in their own group', () => {
@@ -89,10 +91,65 @@ describe('live content mapping', () => {
     expect(appointed?.type === 'people' && appointed.items).toEqual([{ role: 'Financial Auditor', name: 'M' }]);
   });
 
+  it('orders known leadership roles by hierarchy and leaves custom roles in their existing order', () => {
+    const docs = [
+      { body: 'execom', role: 'PRO', name: 'PRO', current: true, order: 0 },
+      { body: 'execom', role: 'Custom B', name: 'B', current: true, order: 7 },
+      { body: 'execom', role: 'Treasurer', name: 'Treasurer', current: true, order: 1 },
+      { body: 'execom', role: 'VICE-PRESIDENT', name: 'VP', current: true, order: 8 },
+      { body: 'execom', role: 'Secretary', name: 'Secretary', current: true, order: 2 },
+      { body: 'execom', role: 'President', name: 'President', current: true, order: 9 },
+      { body: 'execom', role: 'Custom A', name: 'A', current: true, order: 6 },
+      { body: 'tcomm', role: 'TFO', name: 'TFO', current: true, order: 1 },
+      { body: 'tcomm', role: 'Training Committee Chairman (TCC)', name: 'TCC', current: true, order: 3 },
+      { body: 'tcomm', role: 'Assistant Training Committee Chairman', name: 'ATCC', current: true, order: 2 },
+      { body: 'bot', role: 'Trustee B', name: 'BOT B', current: true, order: 2 },
+      { body: 'bot', role: 'Trustee A', name: 'BOT A', current: true, order: 1 },
+    ];
+    const blocks = leadershipBlocks(subpageContent[leadershipPath], docs);
+    const names = (eyebrow: string) => {
+      const block = blocks.find((b) => b.eyebrow === eyebrow);
+      return block?.type === 'people' ? block.items.map((item) => item.name) : [];
+    };
+    expect(names('Executive Committee')).toEqual(['President', 'VP', 'Secretary', 'Treasurer', 'PRO', 'A', 'B']);
+    expect(currentExecom(docs).map((officer) => officer.name)).toEqual(names('Executive Committee'));
+    expect(names('Training Committee')).toEqual(['TCC', 'ATCC', 'TFO']);
+    expect(names('Board of Trustees')).toEqual(['BOT A', 'BOT B']);
+  });
+
+  it('shows full titles for abbreviated ExeCom and TCom roles', () => {
+    const docs = [
+      { body: 'execom', role: 'PRO', name: 'A', current: true, order: 0 },
+      { body: 'tcomm', role: 'ATCC', name: 'B', current: true, order: 0 },
+      { body: 'tcomm', role: 'TFO', name: 'C', current: true, order: 0 },
+    ];
+    const blocks = leadershipBlocks(subpageContent[leadershipPath], docs);
+    const titles = (eyebrow: string) => {
+      const block = blocks.find((b) => b.eyebrow === eyebrow);
+      return block?.type === 'people' ? block.items.map((item) => item.role) : [];
+    };
+    expect(titles('Executive Committee')).toEqual(['Public Relations Officer (PRO)']);
+    expect(titles('Training Committee')).toEqual(['Assistant Training Committee Chairman (ATCC)', 'Training Finance Officer (TFO)']);
+  });
+
+  it('shows past training leaders under their committee even without current leaders', () => {
+    const blocks = leadershipBlocks(subpageContent[leadershipPath], [
+      { body: 'tcomm', role: 'TFO', name: 'Former', current: false, term: '2024', order: 0 },
+    ]);
+    const past = blocks.find((b) => b.eyebrow === 'Past Training Committee');
+    expect(past?.type === 'people' && past.items).toEqual([{ role: 'Training Finance Officer (TFO)', name: 'Former', note: '2024' }]);
+  });
+
   it('carries an officer photo and batch when entered', () => {
     const docs = [{ body: 'execom', role: 'President', name: 'A', current: true, order: 1, photo: '/images/a.webp', batch: 'BMC 2015' }, { body: 'execom', role: 'VP', name: 'B', current: true, order: 2, uid: 'u2' }];
     const execom = leadershipBlocks(subpageContent[leadershipPath], docs).find((b) => b.eyebrow === 'Executive Committee');
-    expect(execom?.type === 'people' && execom.items).toEqual([{ role: 'President', name: 'A', photo: '/images/a.webp', batch: 'BMC 2015' }, { role: 'VP', name: 'B', uid: 'u2' }]);
+    expect(execom?.type === 'people' && execom.items).toEqual([{ role: 'President', name: 'A', photo: '/images/a.webp', batch: 'BMC 2015' }, { role: 'Vice President', name: 'B', uid: 'u2' }]);
+  });
+
+  it('avoids repeating the batch label already stored on a leadership record', () => {
+    const docs = [{ body: 'execom', role: 'President', name: 'A', current: true, batch: 'Batch 2021' }];
+    const execom = leadershipBlocks(subpageContent[leadershipPath], docs).find((b) => b.eyebrow === 'Executive Committee');
+    expect(execom?.type === 'people' && execom.items[0].batch).toBe('2021');
   });
 });
 

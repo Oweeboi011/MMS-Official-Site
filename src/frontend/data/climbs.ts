@@ -6,6 +6,7 @@ import type { Difficulty, OpenClimb } from './content';
 
 export interface ScheduleClimb extends OpenClimb {
   id?: string;
+  rosterId?: string;
   start?: Date;
   end?: Date;
   over: boolean;
@@ -73,6 +74,7 @@ export function mapClimb(d: Doc, now: Date): ScheduleClimb {
   const rating = str(d.difficulty);
   return {
     id: str(d.id) || undefined,
+    rosterId: str(d.rosterId) || undefined,
     start,
     end,
     over: isOver(d, end ?? start, now),
@@ -106,6 +108,6 @@ export function climbEvents(climbs: ScheduleClimb[]): CalendarEvent[] {
   return climbs.filter((c) => c.id && c.start).map((c) => ({
     start: manilaDay(c.start as Date), end: c.end ? manilaDay(c.end) : undefined, title: c.title, kind: isTraining(c) ? 'Training' : 'Open Climb',
     detail: c.location || undefined, details: [c.type, c.rating ? `${c.difficulty} (${c.rating})` : c.difficulty, c.postponed ? 'Postponed' : c.status].filter(Boolean).join(' \u00b7 '),
-    climbId: c.id, poster: c.poster,
+    climbId: c.id, rosterId: c.rosterId, poster: c.poster,
   }));
 }

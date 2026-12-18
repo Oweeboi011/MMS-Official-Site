@@ -54,12 +54,30 @@ describe('entryBlocks', () => {
   it('carries the training course onto the event and into a new entry made from a sample', () => {
     const [block] = entryBlocks('/activities/calendar', [{ title: 'BLS', data: { date: '2026-12-06', kind: 'training', course: 'first-aid' } }]);
     expect((block as { events: { course?: string }[] }).events[0].course).toBe('first-aid');
-    expect(eventDraft({ start: '2026-12-06', title: 'BLS', kind: 'Training', course: 'first-aid' }).data).toEqual({ date: '2026-12-06', kind: 'training', course: 'first-aid' });
+    expect(eventDraft({ start: '2026-12-06', title: 'BLS', kind: 'Training', course: 'first-aid' }).data).toEqual({ date: '2026-12-06', kind: 'training', course: 'first-aid', rosterId: '2026-12-06-bls' });
+  });
+
+  it('preserves an explicitly marked BMC Proper session through the calendar model', () => {
+    const [block] = entryBlocks('/activities/calendar', [{ title: 'Proper', data: { date: '2026-12-06', kind: 'training', course: 'bmcm', bmcProper: '1', trainingRecordId: 'batch-1' } }]);
+    const event = (block as { events: { start: string; title: string; kind: string; course?: string; bmcProper?: boolean; trainingRecordId?: string }[] }).events[0];
+    expect(event.bmcProper).toBe(true);
+    expect(eventDraft(event).data.bmcProper).toBe('1');
+    expect(event.trainingRecordId).toBe('batch-1');
+    expect(eventDraft(event).data.trainingRecordId).toBe('batch-1');
   });
 
   it('fills a new calendar entry from a sample event, known fields only', () => {
     expect(eventDraft({ start: '2026-12-12', end: '2026-12-13', title: 'Nasugbu Trilogy', detail: 'Members' }))
-      .toEqual({ page: 'calendar', title: 'Nasugbu Trilogy', data: { date: '2026-12-12', endDate: '2026-12-13', place: 'Members' } });
+      .toEqual({ page: 'calendar', title: 'Nasugbu Trilogy', data: { date: '2026-12-12', endDate: '2026-12-13', place: 'Members', rosterId: '2026-12-12-nasugbu-trilogy' } });
+  });
+
+  it('keeps oversized sample event details so validation can report them instead of discarding them', () => {
+    const title = 'T'.repeat(201);
+    const details = 'D'.repeat(2001);
+    const agenda = JSON.stringify([{ activity: 'A'.repeat(4000) }]);
+    const draft = eventDraft({ start: '2026-12-12', title, details, agenda });
+    expect(draft.title).toBe(title);
+    expect(draft.data).toMatchObject({ details, agenda });
   });
 
   it('maps a sample event type to its entry type', () => {
@@ -69,11 +87,22 @@ describe('entryBlocks', () => {
 
   it('keeps sample events a published event does not stand for', () => {
     const samples = [{ start: '2026-10-10', title: 'Marami' }, { start: '2026-10-17', title: 'Orientation' }, { start: '2026-10-24', end: '2026-10-26', title: 'Kibungan' }];
-    expect(samplesLeft(samples, [{ start: '2026-10-11', title: 'marami ' }, { start: '2026-10-24', end: '2026-10-26', title: 'Kibungan Cross Country' }]).map((e) => e.title)).toEqual(['Orientation']);
+    expect(samplesLeft(samples, [{ start: '2026-10-11', title: 'marami ', rosterId: '2026-10-10-marami' }, { start: '2026-10-24', end: '2026-10-26', title: 'Kibungan Cross Country' }]).map((e) => e.title)).toEqual(['Orientation', 'Kibungan']);
     const sample = [{ type: 'calendar' as const, title: 'Calendar of activities.', events: samples.map((e) => ({ ...e, kind: 'Climb' })) }];
-    const live = [{ type: 'calendar' as const, title: 'Calendar of activities.', events: [{ start: '2026-10-12', title: 'Marami', kind: 'Open Climb', entryId: 'e1' }] }];
+    const live = [{ type: 'calendar' as const, title: 'Calendar of activities.', events: [{ start: '2026-10-12', title: 'Marami', kind: 'Open Climb', entryId: 'e1', rosterId: '2026-10-10-marami' }] }];
     const merged = withSampleEvents(live, sample)[0] as { events: { title: string; entryId?: string }[] };
     expect(merged.events.map((e) => `${e.title}${e.entryId ? '*' : ''}`)).toEqual(['Marami*', 'Orientation', 'Kibungan']);
+  });
+
+  it('does not hide unrelated events that share only a date or a title', () => {
+    const samples = [{ start: '2026-10-10', title: 'Training' }, { start: '2026-10-17', title: 'Training' }];
+    expect(samplesLeft(samples, [{ start: '2026-10-10', title: 'Meeting' }])).toEqual(samples);
+    expect(samplesLeft(samples, [{ start: '2026-10-24', title: 'Training' }])).toEqual(samples);
+  });
+
+  it('does not conflate distinct owned rosters with the same title and date', () => {
+    const samples = [{ start: '2026-10-10', title: 'Training', rosterId: '2026-10-10-a' }];
+    expect(samplesLeft(samples, [{ start: '2026-10-10', title: 'Training', rosterId: '2026-10-10-b' }])).toEqual(samples);
   });
 
   it('hides a removed event and the sample it stands for', () => {

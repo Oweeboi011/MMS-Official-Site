@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
-import { eventId, nextRsvp, rsvpDocId, tallyOf, type Rsvp } from '../../src/frontend/data/eventRsvp';
+import { mapClimb } from '../../src/frontend/data/climbs';
+import { climbRsvpId, eventId, nextRsvp, rsvpDocId, tallyOf, type Rsvp } from '../../src/frontend/data/eventRsvp';
 
 describe('event RSVPs', () => {
   it('builds the id shape the rules expect', () => {
@@ -16,6 +17,17 @@ describe('event RSVPs', () => {
     expect(eventId({ start: '2026-12-12', title: 'Pulag', kind: 'Training', climbId: 'c1' })).toBe('2026-12-12-m--pulag');
     expect(eventId({ start: '2026-12-12', title: 'M -- trail', course: 'amc' })).toBe('2026-12-12-m-trail');
     expect(eventId({ start: '2026-12-12', title: 'Pulag', kind: 'Open Climb', climbId: 'c1' })).toBe('2026-12-12-pulag');
+  });
+  it('keeps an existing roster ID when a training event is renamed or rescheduled', () => {
+    expect(eventId({ start: '2027-01-03', title: 'New title', course: 'bmcm', rosterId: '2026-12-12-m--rope-work' }))
+      .toBe('2026-12-12-m--rope-work');
+  });
+  it('keeps a climb roster ID when its title and date change', () => {
+    const climb = mapClimb({
+      id: 'c1', title: 'New title', type: 'training', status: 'open', startDate: '2027-01-03',
+      rosterId: '2026-12-12-m--old-title',
+    }, new Date('2026-01-01T00:00:00Z'));
+    expect(climbRsvpId(climb)).toBe('2026-12-12-m--old-title');
   });
   it('counts going and interested, and knows my answer', () => {
     const rows: Rsvp[] = [

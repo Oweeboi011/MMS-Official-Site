@@ -1,6 +1,7 @@
 // Published contentEntries (ADR 0010) → the blocks public pages already render. Real entries replace a page's sample blocks.
 import type { Doc } from '../lib/firestoreRest';
 import { FIELDS } from './contentEntries';
+import { eventId } from './eventRsvp';
 import type { ContentPage } from './contentRights';
 import type { CalendarEvent } from '../lib/monthGrid';
 import type { ContentBlock } from './subpages';
@@ -38,8 +39,8 @@ const toEvent = (i: Item): CalendarEvent => {
   const d = i.data;
   return {
     start: d.date ?? '', end: given(d.endDate), title: i.title, kind: optionLabel('calendar', 'kind', d.kind ?? ''), detail: given(d.place),
-    details: given(d.details), url: https(d.url), poster: https(d.poster), course: given(d.course), activities: given(d.activities),
-    expectations: given(d.expectations), needs: given(d.needs), agenda: given(d.agenda), speakers: given(d.speakers), required: d.required === '1' || undefined, hike: d.hike === '1' || undefined, officers: given(d.officers), itinerary: given(d.itinerary), entryId: i.id, removed: d.removed === '1' || undefined,
+    details: given(d.details), url: https(d.url), poster: https(d.poster), course: given(d.course), trainingRecordId: given(d.trainingRecordId), bmcProper: d.bmcProper === '1' || undefined, activities: given(d.activities),
+    expectations: given(d.expectations), needs: given(d.needs), agenda: given(d.agenda), speakers: given(d.speakers), required: d.required === '1' || undefined, hike: d.hike === '1' || undefined, officers: given(d.officers), itinerary: given(d.itinerary), entryId: i.id, rosterId: given(d.rosterId), removed: d.removed === '1' || undefined,
   };
 };
 
@@ -118,12 +119,16 @@ export function entryBlocks(path: string, docs: Doc[]): ContentBlock[] {
 
 
 const name = (t: string) => t.trim().toLowerCase();
-const sameEvent = (a: EventLike, b: EventLike) => name(a.title) === name(b.title) || (a.start === b.start && (a.end ?? '') === (b.end ?? ''));
-// Sample events no real entry stands for yet (same title, or same dates).
+const sameEvent = (a: EventLike, b: EventLike) => {
+  if (a.rosterId && b.rosterId) return a.rosterId === b.rosterId;
+  if ((a.rosterId || b.rosterId) && eventId(a) === eventId(b)) return true;
+  return name(a.title) === name(b.title) && a.start === b.start && (a.end ?? '') === (b.end ?? '');
+};
+// Sample events no real entry stands for yet.
 export const samplesLeft = <T extends EventLike>(samples: T[], real: EventLike[]): T[] => samples.filter((s) => !real.some((e) => sameEvent(e, s)));
 
 // The calendar keeps the planned schedule: a published event takes the place of the sample it was made from
-// (same title, or same dates); the other sample events stay. A removed event still hides its sample.
+// (matching roster, or the same title and dates); the other sample events stay.
 export function withSampleEvents(live: ContentBlock[], samples: ContentBlock[] | undefined): ContentBlock[] {
   const real = live.find((b) => b.type === 'calendar');
   const sample = samples?.find((b) => b.type === 'calendar');
@@ -134,11 +139,11 @@ export function withSampleEvents(live: ContentBlock[], samples: ContentBlock[] |
   return samples.map((b) => (b === sample ? { ...sample, events, ...(real.updated && { updated: real.updated }) } : b));
 }
 
-// The calendar with the Open Climbs schedule: a climb takes the place of a calendar event with its title or dates.
+// A climb takes the place of a matching calendar event.
 export function withClimbEvents(events: CalendarEvent[], climbs: CalendarEvent[]): CalendarEvent[] {
   if (!climbs.length) return events;
   return [...samplesLeft(events, climbs), ...climbs].sort((a, b) => a.start.localeCompare(b.start));
 }
 
 // A calendar event as the editors and sample lists pass it around.
-export type EventLike = { start: string; end?: string; title: string; kind?: string; detail?: string; details?: string; url?: string; poster?: string; course?: string; activities?: string; expectations?: string; needs?: string; agenda?: string; speakers?: string; required?: boolean; hike?: boolean; officers?: string; itinerary?: string };
+export type EventLike = { start: string; end?: string; title: string; kind?: string; detail?: string; details?: string; url?: string; poster?: string; course?: string; trainingRecordId?: string; bmcProper?: boolean; rosterId?: string; activities?: string; expectations?: string; needs?: string; agenda?: string; speakers?: string; required?: boolean; hike?: boolean; officers?: string; itinerary?: string };

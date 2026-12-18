@@ -65,14 +65,26 @@ function savedFees(reg) {
   return Array.isArray(reg && reg.feeBreakdown) ? reg.feeBreakdown.filter((f) => f.selected) : [];
 }
 
-function getFeeItems(reg, climb) {
+function sharedFee(fee, reg, priv) {
+  const groups = priv?.serviceGroups?.[fee.label];
+  if (!fee.shareable || !reg.id || !Array.isArray(groups)) return fee;
+  const group = groups.map((g) => Array.isArray(g) ? g : g?.ids).find((ids) => Array.isArray(ids) && ids.includes(reg.id));
+  const amount = parseFloat(String(fee.amount ?? "").replace(/[^0-9.]/g, ""));
+  if (!group || group.length <= 1 || !Number.isFinite(amount)) return fee;
+  const cents = Math.round(amount * 100);
+  const share = Math.floor(cents / group.length) + (group.indexOf(reg.id) < cents % group.length ? 1 : 0);
+  return { ...fee, amount: String(share / 100) };
+}
+
+function getFeeItems(reg, climb, priv) {
   const hasFees = climb && Array.isArray(climb.fees) && climb.fees.length > 0;
   const fees = hasFees
     ? climb.fees.filter((fee) => {
+        if (fee.isGuestFee) return reg.memberType === "joiner";
         if (!fee.optional) return true;
         const stored = (reg.feeBreakdown || []).find((f) => f.label === fee.label);
         if (stored) return !!stored.selected;
-        return fee.isGuestFee && reg.memberType === "joiner";
+        return false;
       })
     : savedFees(reg);
   const stored = (label) => (reg.feeBreakdown || []).find((f) => f.label === label);
@@ -80,7 +92,7 @@ function getFeeItems(reg, climb) {
     ? reg.guests.flatMap((g) => climb.fees.filter((fee) => guestOwesFee(g, fee, climb, Boolean(stored(fee.label)?.selected))))
     : [];
   const donation = getDonationFeeItem(reg, climb);
-  const all = [...fees, ...guestItems, ...(donation ? [donation] : [])];
+  const all = [...fees.map((fee) => sharedFee(fee, reg, priv)), ...guestItems, ...(donation ? [donation] : [])];
   // Fees the party pays the venue or locals directly aren't owed to MMS.
   const own = Array.isArray(reg?.selfPaidFees) ? reg.selfPaidFees : [];
   return own.length ? all.filter((item) => !own.includes(item.label)) : all;
@@ -102,8 +114,8 @@ function getDonationFeeItem(reg, climb) {
   };
 }
 
-function getExpectedTotal(reg, climb) {
-  return getFeeItems(reg, climb).reduce(
+function getExpectedTotal(reg, climb, priv) {
+  return getFeeItems(reg, climb, priv).reduce(
     (sum, item) => sum + parseAmount(item.amount),
     0,
   );
@@ -112,8 +124,8 @@ function getExpectedTotal(reg, climb) {
 // Remaining balance. Zero when they're square, or when the climb's fees
 // aren't known well enough to say (no schedule and no snapshot) — the
 // reminder should stay quiet rather than chase a number it can't compute.
-function getOutstanding(reg, climb) {
-  const expected = getExpectedTotal(reg, climb);
+function getOutstanding(reg, climb, priv) {
+  const expected = getExpectedTotal(reg, climb, priv);
   if (expected <= 0) return 0;
   return Math.max(
     expected - (getCountedTotal(reg) - getRefundedTotal(reg)),

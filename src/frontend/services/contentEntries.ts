@@ -1,13 +1,15 @@
 // contentEntries: officers submit page data, reviewers publish (rules: firestore.rules, ADR 0010).
-import { addDoc, collection, deleteDoc, doc, getDoc, getDocs, limit, orderBy, query, serverTimestamp, updateDoc, where } from 'firebase/firestore/lite';
+import { addDoc, collection, deleteDoc, doc, getDoc, getDocs, limit, orderBy, query, serverTimestamp, setDoc, updateDoc, where } from 'firebase/firestore/lite';
 import { cleanData, toEntry, type Entry, type EntryStatus } from '../data/contentEntries';
 import type { ContentPage } from '../data/contentRights';
 import { logAudit } from './auditLog';
 import type { Account } from './auth';
 import { firebase } from './firebase';
 import { readOnlyMessage, writesEnabled } from './firebaseEnv';
+import { deleteCalendar, reviewCalendar, saveCalendar } from './trainingEventSave';
 
 const entries = () => collection(firebase().db, 'contentEntries');
+const newCalendarRef = (data: Record<string, string>) => data.rosterId ? doc(entries(), `sample--${data.rosterId}`) : doc(entries());
 const newestFirst = (rows: Entry[]) => [...rows].sort((a, b) => b.updatedAt - a.updatedAt);
 
 export const ENTRY_LIMIT = 300;
@@ -24,20 +26,38 @@ export async function loadEntry(id: string): Promise<Entry | null> {
   return snap.exists() ? toEntry(snap.id, snap.data()) : null;
 }
 
-export interface EntryInput { id?: string; page: ContentPage; title: string; data: Record<string, string>; status: EntryStatus }
+export interface EntryInput { id?: string; page: ContentPage; title: string; data: Record<string, string>; status: EntryStatus; original?: Pick<Entry, 'title' | 'data' | 'status'> }
+
+function entrySaveError(e: unknown, page: ContentPage): unknown {
+  if (page === 'calendar' && typeof e === 'object' && e !== null && 'code' in e && (e.code === 'permission-denied' || e.code === 'firestore/permission-denied')) {
+    return new Error('The database denied this event save (permission-denied). Your account may not have access, or the deployed Firestore rules may reject the event fields. The database does not identify the exact reason; ask an admin to check your access and deployed rules.', { cause: e });
+  }
+  return e;
+}
+
+function saveMetadata(account: Account, input: EntryInput, reviewer: boolean) {
+  const publishing = input.status === 'published';
+  return {
+    ...(input.id ? {} : { page: input.page, submittedBy: account.uid, submittedByName: account.name || account.email, createdAt: serverTimestamp() }),
+    ...(publishing ? { publishedAt: serverTimestamp() } : {}), ...(reviewer && publishing ? { reviewedBy: account.uid } : {}),
+  };
+}
+
+function writeEntry(account: Account, input: EntryInput, reviewer: boolean) {
+  const extra = saveMetadata(account, input, reviewer);
+  if (input.page === 'calendar') {
+    const ref = input.id ? doc(firebase().db, 'contentEntries', input.id) : newCalendarRef(input.data);
+    return saveCalendar(account, ref, input, extra, Boolean(input.id));
+  }
+  const body = { title: input.title.trim(), data: cleanData(input.page, input.data), status: input.status, updatedAt: serverTimestamp(), ...extra };
+  return input.id ? updateDoc(doc(firebase().db, 'contentEntries', input.id), body) : addDoc(entries(), body);
+}
 
 export async function saveEntry(account: Account, input: EntryInput, reviewer: boolean): Promise<void> {
   if (!writesEnabled) throw new Error(readOnlyMessage);
-  const body = { title: input.title.trim(), data: cleanData(input.page, input.data), status: input.status, updatedAt: serverTimestamp() };
-  const publishing = input.status === 'published';
-  if (input.id) {
-    await updateDoc(doc(firebase().db, 'contentEntries', input.id), { ...body, ...(publishing ? { publishedAt: serverTimestamp() } : {}), ...(reviewer && publishing ? { reviewedBy: account.uid } : {}) });
-  } else {
-    await addDoc(entries(), {
-      ...body, page: input.page, submittedBy: account.uid, submittedByName: account.name || account.email, createdAt: serverTimestamp(),
-      ...(publishing ? { publishedAt: serverTimestamp() } : {}), ...(reviewer && publishing ? { reviewedBy: account.uid } : {}),
-    });
-  }
+  if (input.page === 'calendar' && input.id && !input.original) throw new Error('Reopen this event before editing so its existing information can be checked.');
+  const write = writeEntry(account, input, reviewer);
+  await write.catch((e: unknown) => { throw entrySaveError(e, input.page); });
   await logAudit({ action: `content ${input.id ? 'edited' : 'submitted'} (${input.status})`, targetType: 'content', targetId: input.id ?? input.page, targetLabel: input.title, details: input.page });
 }
 
@@ -49,13 +69,16 @@ export async function reviewEntry(account: Account, entry: Entry, status: EntryS
     ...(reviewer || note ? { note: note.trim().slice(0, 500) } : {}), // keep a reviewer's note when the submitter publishes
     ...(reviewer ? { reviewedBy: account.uid } : {}), ...(status === 'published' ? { publishedAt: serverTimestamp() } : {}),
   };
-  await updateDoc(doc(firebase().db, 'contentEntries', entry.id), decided);
+  if (entry.page === 'calendar' && status === 'published') await reviewCalendar(account, doc(firebase().db, 'contentEntries', entry.id), status, decided);
+  else await updateDoc(doc(firebase().db, 'contentEntries', entry.id), decided);
   await logAudit({ action: `content ${status}`, targetType: 'content', targetId: entry.id, targetLabel: entry.title, details: entry.page });
 }
 
 export async function removeEntry(entry: Entry): Promise<void> {
   if (!writesEnabled) throw new Error(readOnlyMessage);
-  await deleteDoc(doc(firebase().db, 'contentEntries', entry.id));
+  const ref = doc(firebase().db, 'contentEntries', entry.id);
+  if (entry.page === 'calendar') await deleteCalendar(ref);
+  else await deleteDoc(ref);
   await logAudit({ action: 'content deleted', targetType: 'content', targetId: entry.id, targetLabel: entry.title, details: entry.page });
 }
 
@@ -63,10 +86,11 @@ export async function removeEntry(entry: Entry): Promise<void> {
 export async function removeCalendarEvent(account: Account, e: { entryId?: string; title: string }, draft: { title: string; data: Record<string, string> }, planned: boolean): Promise<void> {
   if (!writesEnabled) throw new Error(readOnlyMessage);
   const stamp = { status: 'published', updatedAt: serverTimestamp(), reviewedBy: account.uid };
-  if (e.entryId && !planned) await deleteDoc(doc(firebase().db, 'contentEntries', e.entryId));
+  if (e.entryId && !planned) await deleteCalendar(doc(firebase().db, 'contentEntries', e.entryId));
   else if (e.entryId) await updateDoc(doc(firebase().db, 'contentEntries', e.entryId), { 'data.removed': '1', ...stamp });
   else {
-    await addDoc(entries(), {
+    const ref = newCalendarRef(draft.data);
+    await setDoc(ref, {
       page: 'calendar', title: draft.title, data: { ...cleanData('calendar', draft.data), removed: '1' }, ...stamp,
       submittedBy: account.uid, submittedByName: account.name || account.email, createdAt: serverTimestamp(), publishedAt: serverTimestamp(),
     });

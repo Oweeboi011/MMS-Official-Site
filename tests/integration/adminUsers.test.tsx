@@ -37,6 +37,16 @@ describe('admin: accounts and roles', () => {
     await vi.waitFor(() => expect(svc.roles).toEqual([['groups', 'u2', 'tcom']]));
   });
 
+  it('updates committee access from the selected account modal', async () => {
+    svc.roles = [];
+    renderAt('/admin/users');
+    fireEvent.click(await screen.findByRole('button', { name: 'Ben' }, { timeout: 5000 }));
+    const dialog = await screen.findByRole('dialog', { name: 'Ben' });
+    fireEvent.click(within(dialog).getByRole('button', { name: /MMS roles/ }));
+    fireEvent.click(within(within(dialog).getByRole('group', { name: 'Groups for ben@x.com' })).getByLabelText('TCom'));
+    await vi.waitFor(() => expect(svc.roles).toContainEqual(['groups', 'u2', 'tcom']));
+  });
+
   it('creates and deletes accounts (never your own)', async () => {
     svc.roles = [];
     renderAt('/admin/users');
@@ -58,11 +68,16 @@ describe('admin: accounts and roles', () => {
     expect(within(me).getByText('2015')).toBeInTheDocument();
     expect(screen.getByRole('columnheader', { name: 'Batch' })).toBeInTheDocument();
     expect(screen.queryByRole('columnheader', { name: 'Joined' })).not.toBeInTheDocument();
-    fireEvent.click(screen.getAllByRole('button', { name: 'Details' })[1]);
+    expect(screen.queryByRole('button', { name: 'Details' })).not.toBeInTheDocument();
+    fireEvent.click(screen.getByRole('button', { name: 'Ben' }));
     const dialog = await screen.findByRole('dialog', { name: 'Ben' });
     expect(dialog).toHaveTextContent('Added by');
-    expect(await screen.findByRole('link', { name: 'Mt. Pulag' })).toHaveAttribute('href', '/admin/climbs/c1');
+    const sections = within(dialog).getByRole('navigation', { name: 'Form sections' });
     fireEvent.change(within(dialog).getByLabelText('Name'), { target: { value: 'Benedict' } });
+    fireEvent.click(within(sections).getByRole('button', { name: /Activity/ }));
+    expect(await screen.findByRole('link', { name: 'Mt. Pulag' })).toHaveAttribute('href', '/admin/climbs/c1');
+    fireEvent.click(within(sections).getByRole('button', { name: /Account/ }));
+    expect(within(dialog).getByLabelText('Name')).toHaveValue('Benedict');
     fireEvent.click(within(dialog).getByRole('button', { name: 'Save profile' }));
     await vi.waitFor(() => expect(svc.roles).toContainEqual(['profile', 'u2', 'Benedict', 'ben@x.com']));
   });

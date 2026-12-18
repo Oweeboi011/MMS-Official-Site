@@ -10,6 +10,7 @@ import { defaultHeadings, headingsOf, type Headings } from './headings';
 import { payToOf, type PayTo } from './payTo';
 import type { ProgramPageData } from './pages';
 import type { ContentBlock } from './subpages';
+import { leadershipRoleRank, leadershipRoleTitle } from './leadershipRoles';
 
 const str = (v: unknown) => (typeof v === 'string' ? v : '');
 const manilaDate = new Intl.DateTimeFormat('en-US', { month: 'short', day: 'numeric', year: 'numeric', timeZone: 'Asia/Manila' });
@@ -44,15 +45,16 @@ export function toSurveys(docs: Doc[], now: Date): Survey[] {
 interface OfficerDoc extends Officer { body: string; current: boolean; term: string; order: number }
 
 function toOfficer(d: Doc): OfficerDoc {
-  return { body: str(d.body), role: str(d.role), name: str(d.name), current: d.current === true, term: str(d.term), order: Number(d.order) || 0, photo: str(d.photo), batch: str(d.batch), uid: str(d.uid) };
+  return { body: str(d.body), role: str(d.role), name: str(d.name), current: d.current === true, term: str(d.term), order: Number(d.order) || 0, photo: str(d.photo), batch: str(d.batch).trim().replace(/^batch\b\s*/i, ''), uid: str(d.uid) };
 }
 
 const byOrder = (a: OfficerDoc, b: OfficerDoc) => a.order - b.order;
+const byHierarchy = (a: OfficerDoc, b: OfficerDoc) => leadershipRoleRank(a.body, a.role) - leadershipRoleRank(b.body, b.role) || byOrder(a, b);
 // Photo, batch and account only when entered.
-const roleAndName = ({ role, name, photo, batch, uid }: OfficerDoc): Officer => ({ role, name, ...(photo && { photo }), ...(batch && { batch }), ...(uid && { uid }) });
+const roleAndName = ({ body, role, name, photo, batch, uid }: OfficerDoc): Officer => ({ role: leadershipRoleTitle(body, role), name, ...(photo && { photo }), ...(batch && { batch }), ...(uid && { uid }) });
 
 function currentOf(docs: Doc[], body: string): Officer[] {
-  return docs.map(toOfficer).filter((o) => o.current && o.body === body).sort(byOrder).map(roleAndName);
+  return docs.map(toOfficer).filter((o) => o.current && o.body === body).sort(byHierarchy).map(roleAndName);
 }
 
 export const currentExecom = (docs: Doc[]) => currentOf(docs, 'execom');
@@ -78,12 +80,18 @@ export function leadershipBlocks(blocks: ContentBlock[], docs: Doc[]): ContentBl
   const past = docs.map(toOfficer).filter((o) => !o.current).sort((a, b) => b.term.localeCompare(a.term) || byOrder(a, b));
   return blocks.flatMap((b): ContentBlock[] => {
     if (b.type === 'people' && b.eyebrow && b.eyebrow in bodyByEyebrow) {
-      const items = currentOf(docs, bodyByEyebrow[b.eyebrow]);
-      return items.length ? [{ ...b, items }] : [];
+      const body = bodyByEyebrow[b.eyebrow];
+      const items = currentOf(docs, body);
+      const previous = past.filter((o) => o.body === body).sort((a, c) => c.term.localeCompare(a.term) || byHierarchy(a, c));
+      return [
+        ...(items.length ? [{ ...b, items }] : []),
+        ...(previous.length ? [{ ...b, eyebrow: `Past ${b.eyebrow}`, title: 'Past leaders.', items: previous.map((o) => ({ ...roleAndName(o), ...(o.term && { note: o.term }) })) }] : []),
+      ];
     }
     if (b.type === 'table' && b.eyebrow === 'Past presidents') {
-      if (!past.length) return [];
-      return [{ ...b, eyebrow: 'Past officers', columns: ['Term', 'Body', 'Role', 'Name'], rows: past.map((o) => [o.term, bodyLabel[o.body] ?? o.body, o.role, [o.name, o.batch].filter(Boolean).join(' · ')]) }];
+      const other = past.filter((o) => !Object.values(bodyByEyebrow).includes(o.body));
+      if (!other.length) return [];
+      return [{ ...b, eyebrow: 'Past officers', columns: ['Term', 'Body', 'Role', 'Name'], rows: other.map((o) => [o.term, bodyLabel[o.body] ?? o.body, o.role, [o.name, o.batch].filter(Boolean).join(' · ')]) }];
     }
     return [b];
   });

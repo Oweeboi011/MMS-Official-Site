@@ -102,11 +102,12 @@ function EventView({ event, canEdit, canRemove, setMode }: Omit<Props, 'onClose'
 // Edit and Remove (admins) happen in the same window.
 export default function EventDetails({ onClose, ...props }: Props) {
   const [mode, setMode] = useState<Mode>('view');
+  const [busy, setBusy] = useState(false);
   const back = () => setMode('view');
   return (
-    <Modal title={props.event.title} onClose={onClose} cover wide={mode === 'edit'}>
+    <Modal title={props.event.title} onClose={onClose} cover wide={mode === 'edit'} busy={busy}>
       <Cover event={props.event} />
-      {mode === 'edit' && <Suspense fallback={<p className="event-sheet" role="status">Opening…</p>}><EventEditor event={props.event} onDone={back} /></Suspense>}
+      {mode === 'edit' && <Suspense fallback={<p className="event-sheet" role="status">Opening…</p>}><EventEditor event={props.event} onDone={back} onBusyChange={setBusy} /></Suspense>}
       {mode === 'remove' && <Suspense fallback={<p className="event-sheet" role="status">Opening…</p>}><EventRemove event={props.event} onBack={back} /></Suspense>}
       {mode === 'view' && <EventView {...props} setMode={setMode} />}
     </Modal>

@@ -4,17 +4,14 @@ import * as logger from "firebase-functions/logger";
 async function sendEmail({ to, toName, subject, html, cc = [] }) {
   // Off until the switch: the old site still emails members during sync (SOLUTION-PLAN, Open Climbs migration).
   if (process.env.EMAILS_ENABLED !== "true") {
-    logger.info("Email skipped: EMAILS_ENABLED is off", { subject });
-    return;
+    logger.info("Email skipped: EMAILS_ENABLED is off");
+    return false;
   }
   const apiKey = process.env.BREVO_API_KEY;
   const fromEmail = process.env.BREVO_FROM_EMAIL;
 
   if (!apiKey || !fromEmail) {
-    logger.error(
-      "Brevo credentials not configured (BREVO_API_KEY / BREVO_FROM_EMAIL)",
-    );
-    return;
+    throw new Error("Brevo credentials not configured (BREVO_API_KEY / BREVO_FROM_EMAIL)");
   }
 
   const body = {
@@ -32,13 +29,14 @@ async function sendEmail({ to, toName, subject, html, cc = [] }) {
       "Content-Type": "application/json",
     },
     body: JSON.stringify(body),
+  }).catch(() => {
+    throw new Error("Brevo connection failed; delivery outcome is unknown.");
   });
 
   if (!res.ok) {
-    const body = await res.text();
-    throw new Error(`Brevo API error ${res.status}: ${body}`);
+    throw new Error(`Brevo API error ${res.status}`);
   }
-  return res.json();
+  return true;
 }
 
 export { sendEmail };

@@ -33,6 +33,7 @@ function Event({ event: given }: { event: CalendarEvent }) {
   const who = useSignedIn();
   const course = courseName(event.course);
   const [editing, setEditing] = useState(false);
+  const [busy, setBusy] = useState(false);
   return (
     <>
       <PageHero trail={course ? [...pageTrail('training'), { to: `/training/${event.course}`, label: course }] : CALENDAR_TRAIL} eyebrow={course ? `Training · ${course}` : event.kind} title={event.title} intro={eventWhen(event)} image={event.poster ?? HERO_IMAGE} />
@@ -43,13 +44,13 @@ function Event({ event: given }: { event: CalendarEvent }) {
             <div className="climb-main">
               {!event.entryId && <p className="climb-notice" role="note">Sample event: the organizers will post the real details.</p>}
               <div className="climb-profile"><ContentBlocks blocks={eventPageBlocks(event)} /></div>
-              {event.course === 'bmcm' && <Suspense fallback={null}><TrainingParticipants eventId={id} /></Suspense>}
+              {(event.kind === 'Training' || Boolean(event.course)) && <Suspense fallback={null}><TrainingParticipants eventId={id} /></Suspense>}
             </div>
           </div>
         </section>
         {editing && (
-          <Modal title={`Edit ${event.title}`} onClose={() => setEditing(false)} wide>
-            <Suspense fallback={<p role="status">Opening…</p>}><EventEditor event={given} onDone={() => setEditing(false)} /></Suspense>
+          <Modal title={`Edit ${event.title}`} onClose={() => setEditing(false)} wide busy={busy}>
+            <Suspense fallback={<p role="status">Opening…</p>}><EventEditor event={given} onDone={() => setEditing(false)} onBusyChange={setBusy} /></Suspense>
           </Modal>
         )}
       </main>

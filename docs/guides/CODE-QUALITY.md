@@ -26,14 +26,14 @@ flowchart LR
 | High | Accessibility patterns in JSX (alt text, roles, keyboard handlers) | eslint-plugin-jsx-a11y | `eslint.config.js` (3 rules off: they crash on our minimatch 11 override; axe e2e covers them) | ✅ |
 | High | Cycles, layers, orphans, dev deps in src | dependency-cruiser | `.config/dependency-cruiser.cjs` | ✅ |
 | High | Dead code, exports, types (models), deps | knip | `.config/knip.json` | ✅ |
-| High | Duplication > 1.5% (baseline 1.30%, 31 clones, 2026-11-24) | jscpd | `.config/jscpd.json` | ✅ |
+| High | Duplicate lines > 1.3%; matches require at least 60 tokens | `npm run check:dupes` | `tools/check-duplicates.mjs` | ✅ |
 | High | Vulnerable packages (high+), site + backend | `npm audit` | — | ✅ Quality Gates |
 | High | Build guards: types, bundle + image budgets, prod parity | tsc, `tests/performance`, `scripts/prod-parity.mjs` | — | ✅ build/deploy |
 | High | Reuse, SOLID, long comments | `/code-review` | `.claude/CLAUDE.md` | review |
 | Low | Style, naming, `no-console` | eslint | — | warn |
 | Low | Formatting | `.editorconfig` | — | editor |
 
-Generated `src/frontend/data/{credits,topMountains}.ts`: excluded from lint + dupes.
+The duplication check scans JS, TS, TSX, CSS and JSON in the frontend, function source, tools, scripts and tests. It skips ignored files and `src/frontend/data`, reports redundant copies (not the first occurrence), and counts overlapping duplicate lines once. Generated `src/frontend/data/{credits,topMountains}.ts` are also excluded from lint. See [ADR 0022](../adr/0022-NODE-DUPLICATION-GATE.md).
 
 ## Tests
 

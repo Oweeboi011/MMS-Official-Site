@@ -73,10 +73,38 @@ npx firebase-tools@15 deploy --only functions:<name>    # one function
 
 ### Release checklist
 
+The calendar roster migration below overrides the usual order for a release containing it.
+
 1. Release PR `development` → `main`: notes, risk, rollback target (previous tag). A human approves and merges.
 2. CD deploys the app. It does not deploy Firebase: run the backend deploy above, **rules first, then functions**, when either changed.
 3. One-time scripts the release needs (for example `tools/admin/backfill-group-members.mjs`), then `node tools/admin/check-rules-drift.mjs` (read-only: production rules must match the repo), then smoke checks as an officer (the automatic smoke only covers signed-out pages).
 4. Rollback: redeploy the previous tag's app; redeploy that tag's `firestore.rules` if rules changed.
+
+### Calendar roster ownership
+
+Before merging a release containing roster ownership, stop calendar, climb, RSVP and attendance writes, including Admin SDK jobs, and back up the named Firestore database. From the repository root, run `node tools/admin/claim-event-rosters.mjs --project <project-id>` (dry run). Resolve every reported collision manually; never guess which event owns attendance. The dry run counts account-linked attendance with mismatched IDs without printing identities; the migration blocks until an authorized operator verifies and reconciles each record. Verify each listed climb against its historical roster; empty legacy owner claims alone do not prove ownership. With writes still stopped, run the same command with `--apply --confirm-writes-paused --confirm-climb-owners` after verification, then rerun the dry run to check it. The script keeps existing event IDs and attendance, stores stable IDs on climbs, reserves planned and orphan IDs, retires removed sample claims without deleting their answers, and stops if a source changes during migration. An undated climb receives an opaque ID beginning `0000-00-00`; this is not its event date and its historical roster still requires review.
+
+Deploy the new rules and app while writes remain stopped; verify a new and a rescheduled climb, an existing event's attendance, a planned event, and deletion before reopening writes. Repeat the dry run and apply with writes paused whenever the built-in planned calendar changes, so removed samples are retired. Old clients cannot create or edit climbs under the new rules and do not understand stable IDs; require them to refresh. If rolling back, keep event access and writes stopped until attendance and RSVP IDs are reconciled and verified. Do not remove ownership records or overwrite post-migration data with the backup.
+
+### Registration uniqueness
+
+Before deploying the registration-claim rules, stop all registration creates, account linking, status changes, deletions and Admin SDK writers, then back up the named Firestore database. Run `node tools/admin/claim-registrations.mjs --project <project-id>` as a dry run. It reserves one registration per account and climb, including cancelled registrations, matching the existing registration screen. Resolve every duplicate, mismatched claim and legacy roster entry without a matching pending or confirmed registration manually; preserve payment and attendance history and never infer an account identity. Apply with `--apply --confirm-writes-paused`, then rerun the dry run until it reports zero pending claims. An interrupted apply is rerunnable with writes still paused.
+
+The inventory reads all registrations, public climbs, internal climb rosters and the `climbs` collection group once, plus two transaction reads per missing claim; estimate the read cost against the billing cap before running it. Private climb access and feedback require a claim referencing the viewer's pending or confirmed registration; stale legacy rosters no longer grant access. Deploy the new frontend, functions and rules together while writers remain paused, require old clients to refresh, and verify self-registration, duplicate rejection, walk-in linking and immediate access revocation after cancellation. If rolling back, keep registration writes paused until claims and registrations are reconciled; old clients cannot maintain the uniqueness invariant.
+
+The registration-created function retains unexpected duplicates and reports them in failed requests for review; it does not resolve them automatically. Review both records and preserve payments and attendance before correcting a conflict.
+
+Client rules reject moving an existing registration to another climb, even for admins: the current triggers cannot safely transfer its counts and history. Cross-climb corrections require a separately reviewed administrative procedure.
+
+### Recovering an account operation
+
+If a profile correction reports an uncertain result, leave its journal in place and stop new profile corrections and all other Auth writes for that account. An authorized operator must verify that every earlier correction invocation has finished (including retries and in-flight instances) before recovery; elapsed time alone is not proof. If that cannot be established, do not recover. With access restricted and writes still paused, run `node tools/admin/recover-profile-correction.mjs <uid> --project <project-id>` for a dry run, then use `--apply --confirm-worker-drained --confirm-auth-writes-paused` only after verifying both conditions.
+
+Recovery completes a correction only if Auth matches the intended values, or discards its journal if Auth remains unchanged. If an interrupted deletion has already removed Auth, recovery finishes the remaining personal-data purge; failures leave the journal for another attempt. If Auth still exists, independently verify it is the original account before adding `--confirm-original-account` to allow a fresh deletion request; the creation timestamp alone does not establish identity. If the account differs, or the journal is malformed, it stops for manual investigation; do not overwrite Auth or delete the journal blindly. A completed operation creates a privacy-minimized audit entry identifying the original admin; use the operator's cloud access audit trail for recovery attribution. Verify Auth, Firestore, and the audit record before resuming writes. A rollback must preserve and reconcile any journal; restoring old functions alone cannot undo a partially applied Auth update.
+
+Correction and deletion callables share the lock. Other Admin SDK tools and triggers bypass client rules and do not yet all share it; audit those writers and coordinate them before releasing this change.
+
+The legacy account-swap tool is not an identity matcher: email alone does not establish identity. Independently verify every proposed pair, confirm a restorable Auth and Firestore backup, and pause all account writers before applying it with `--confirm-writes-paused --confirm-identities-verified --confirm-backup-verified`. It stops on a pending account operation or failed import. If an import fails after deletion, keep writes paused and restore the affected Auth account and documents from the verified backup; rerunning the matching scan alone cannot restore the removed account.
 
 **Optional: deploy the backend from GitHub.** Workflow `Backend Deploy` (manual only, from `main`, needs a reviewer to approve the `production` environment) runs the two commands above in order, then the drift check. It does nothing until the repo secret `FIREBASE_DEPLOY_KEY` exists, which is a **write-capable** service-account key for the project: only add it if you accept that risk, scope the account to what `firebase deploy` needs, and prefer keeping deploys by hand if unsure. Never run in GitHub yet.
 

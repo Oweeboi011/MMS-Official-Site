@@ -64,10 +64,22 @@ describe('default Leadership posts', () => {
 });
 
 describe('public profile helpers', () => {
+  it('does not attach unlinked same-name roles or batches to an account', () => {
+    const posts = [{ name: 'Ana Cruz', role: 'President', body: 'execom', term: '2025', current: true, batch: '2020' }];
+    const committees = [{ title: 'Training', headName: 'Ana Cruz', headTitle: 'Head' }];
+    expect(postsOf(posts, 'other-account', 'Ana Cruz')).toEqual([]);
+    expect(batchOf(posts, 'other-account', 'Ana Cruz')).toBe('');
+    expect(committeeHeads(committees, 'other-account', 'Ana Cruz')).toEqual([]);
+    expect(postsOf(posts, '', 'Ana Cruz')).toHaveLength(1);
+    expect(committeeHeads(committees, '', 'Ana Cruz')).toHaveLength(1);
+    expect(isFounder('Long Henson', 'other-account')).toBe(false);
+    expect(isFounder('Corrected name', 'QBIPNT85d9fMPZWfoX8EhtqNCBR2')).toBe(true);
+  });
+
   it('finds posts and batch by account or name, committees headed, and founders', () => {
     const posts = [{ name: 'Ana Cruz', role: 'Chairman', body: 'tcomm', term: '2026', current: true, batch: 'BMC 2015' }, { name: 'Ana Cruz', role: 'President', body: 'execom', term: '2019–2021', current: false, uid: 'other' }];
-    expect(postsOf(posts, 'a1', 'ana cruz')).toEqual([{ org: 'TCom', title: 'Training Committee Chairman (TCC)', term: '2026', current: true }]); // a linked row is someone else's
-    expect(batchOf(posts, 'a1', 'Ana Cruz')).toBe('BMC 2015');
+    expect(postsOf(posts, '', 'ana cruz')).toEqual([{ org: 'TCom', title: 'Training Committee Chairman (TCC)', term: '2026', current: true }]);
+    expect(batchOf(posts, '', 'Ana Cruz')).toBe('BMC 2015');
     expect(committeeHeads([{ title: 'Search and Rescue', description: 'Responds to emergencies.', headTitle: 'Head', headName: 'Ana Cruz' }, { title: 'Photo', headName: 'Ben' }], '', 'Ana Cruz'))
       .toEqual([{ role: { org: 'Search and Rescue', title: 'Head', term: '', current: true }, about: 'Responds to emergencies.' }]);
     expect([isFounder('long henson'), isFounder('Ana Cruz')]).toEqual([true, false]);

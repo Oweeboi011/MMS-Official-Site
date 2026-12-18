@@ -14,8 +14,18 @@ export function profileChanges(data) {
   const { email, displayName } = data;
   if (!email && !displayName) throw new HttpsError("invalid-argument", "Provide an email and/or displayName to update.");
   const changes = {};
-  if (email) changes.email = email;
-  if (displayName) changes.displayName = displayName;
+  if (email) {
+    if (typeof email !== "string" || !email.trim() || email.trim().length > 254) {
+      throw new HttpsError("invalid-argument", "Enter a valid email address.");
+    }
+    changes.email = email.trim().toLowerCase();
+  }
+  if (displayName) {
+    if (typeof displayName !== "string" || !displayName.trim() || displayName.trim().length > 120) {
+      throw new HttpsError("invalid-argument", "Name must be between 1 and 120 characters.");
+    }
+    changes.displayName = displayName.trim();
+  }
   return changes;
 }
 
