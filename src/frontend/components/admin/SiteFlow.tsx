@@ -3,8 +3,8 @@ import '@xyflow/react/dist/style.css';
 import { buildFlow, type FlowState } from '../../data/siteFlow';
 import { STATE_LABEL, type MapPage, type PageFacts, type PageState } from '../../data/siteMapStatus';
 
-const COLOUR: Record<FlowState, string> = { live: '#2f7d4f', partial: '#c99a00', sample: '#252b73', off: '#a92e2a', info: '#6b7280' };
-const LEGEND: PageState[] = ['live', 'partial', 'sample', 'off'];
+const COLOUR: Record<FlowState, string> = { live: '#2f7d4f', partial: '#c99a00', sample: '#252b73', off: '#a92e2a', readonly: '#6b7280', unverified: '#6953a3', info: '#6b7280' };
+const LEGEND: PageState[] = ['live', 'partial', 'sample', 'off', 'readonly', 'unverified'];
 
 // How content reaches the site, and where it is stuck: admin-entered data → pages, switch-over features, unconfirmed copy.
 export default function SiteFlow({ pages, facts }: { pages: MapPage[]; facts: PageFacts }) {

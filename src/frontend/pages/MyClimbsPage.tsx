@@ -12,12 +12,16 @@ import Welcome from '../components/myclimbs/Welcome';
 import WhatsNewBanner from '../components/myclimbs/WhatsNewBanner';
 import RateClimb from '../components/myclimbs/RateClimb';
 import PledgeForm from '../components/myclimbs/PledgeForm';
+import TrainingAssignments from '../components/myclimbs/TrainingAssignments';
 import VerifyEmailBanner from '../components/VerifyEmailBanner';
 import { dueLabel, type ClimbDetail } from '../data/climbDetail';
-import { canCancel, draftCancellationPolicy, nextSteps, type MyClimb } from '../data/myClimbs';
+import { isTraining } from '../data/climbs';
+import { canCancel, draftCancellationPolicy, memberBalance, nextSteps, submittedAmount, type MyClimb } from '../data/myClimbs';
+import { cancelledTrainingNotice } from '../components/PrivateTrainingFees';
 import ReceiptButton from '../components/ReceiptModal';
 import { openNotifications } from '../lib/notificationsModal';
-import { registrationEnabled } from '../services/firebaseEnv';
+import { SITE_ORIGIN } from '../lib/siteUrl';
+import { writesEnabled } from '../services/firebaseEnv';
 import { cancelRegistration, myRegistrations } from '../services/registrations';
 import { useAccount } from '../services/useAccount';
 import { useClimb } from '../services/useClimb';
@@ -72,7 +76,7 @@ function PaymentLog({ row }: { row: MyClimb }) {
 
 function Money({ row, balance }: { row: MyClimb; balance: number }) {
   const tba = row.tba ? ' + TBA' : '';
-  return <p className="my-climb-money"><span>Total {peso(row.total)}{tba}</span><span>Paid {peso(row.paid)}</span><strong>Balance {peso(balance)}{tba}</strong></p>;
+  return <p className="my-climb-money"><span>{row.pricingUnavailable ? 'Recorded total' : 'Total'} {peso(row.total)}{tba}</span><span>Paid {peso(submittedAmount(row))}</span>{row.refunded > 0 && <span>Refunded {peso(row.refunded)}</span>}<strong>{row.pricingUnavailable ? 'Balance at recorded prices' : 'Balance'} {peso(balance)}{tba}</strong></p>;
 }
 
 // #169 sent receipts + #141 printable waiver.
@@ -94,11 +98,11 @@ function Closing({ row, over, uid, onChange }: { row: MyClimb; over: boolean; ui
 
 function DueNote({ row, climb, balance }: { row: MyClimb; climb: ClimbDetail | null | undefined; balance: number }) {
   const live = ['pending', 'confirmed', 'waitlisted'].includes(row.status);
-  if (!climb?.paymentDue || balance <= 0 || !live || row.status === 'waitlisted') return null;
+  if (!climb?.paymentDue || climb.cancelled || row.pricingUnavailable || balance <= 0 || !live || row.status === 'waitlisted') return null;
   return <p className="climb-muted">Please pay by {dueLabel(climb.paymentDue)}.</p>;
 }
 
-// Everything a member can do on a registration; hidden while this site is a read-only copy.
+// Everything a member can do on a registration; hidden when writes are disabled.
 function CardActions({ row, climb, uid, owes, onChange }: { row: MyClimb; climb: ClimbDetail; uid: string; owes: boolean; onChange: () => void }) {
   const live = ['pending', 'confirmed', 'waitlisted'].includes(row.status);
   return (
@@ -117,9 +121,13 @@ function CardActions({ row, climb, uid, owes, onChange }: { row: MyClimb; climb:
   );
 }
 
+function CancellationNotice({ climb }: { climb: ClimbDetail }) {
+  return <p role="note">{isTraining(climb) ? cancelledTrainingNotice : 'This climb is cancelled. Do not pay. Contact the organizers about any payment already made.'}</p>;
+}
+
 function Card({ row, uid, onChange, readOnly }: { row: MyClimb; uid: string; onChange: () => void; readOnly: boolean }) {
   const climb = useClimb(row.climbId);
-  const balance = Math.max(row.total - row.paid, 0);
+  const balance = memberBalance(row);
   const owes = balance > 0 || row.tba;
   return (
     <li className={`my-climb my-climb--${row.status}`}>
@@ -131,18 +139,23 @@ function Card({ row, uid, onChange, readOnly }: { row: MyClimb; uid: string; onC
         {row.pickup && <span className="my-climb-chip">Pickup: {row.pickup}</span>}
       </p>
       <Money row={row} balance={balance} />
+      {row.pricingUnavailable && <p className="climb-muted" role="status">Current fees are unavailable. These are the fees recorded on your registration, not a current quote.</p>}
+      {climb?.cancelled && <CancellationNotice climb={climb} />}
       <DueNote row={row} climb={climb} balance={balance} />
-      {climb && !readOnly ? <CardActions row={row} climb={climb} uid={uid} owes={owes} onChange={onChange} /> : <><PaymentLog row={row} /><Records row={row} /></>}
+      {climb && !climb.cancelled && !readOnly ? <CardActions row={row} climb={climb} uid={uid} owes={owes} onChange={onChange} /> : <><PaymentLog row={row} /><Records row={row} /></>}
     </li>
   );
 }
 
 // What a member can still do on a pending / confirmed / waitlisted registration.
 function LiveActions({ row, climb, uid, owes, onChange }: { row: MyClimb; climb: ClimbDetail; uid: string; owes: boolean; onChange: () => void }) {
+  const feeItems = isTraining(climb) ? row.trainingFees : climb.feeItems;
   return (
     <>
       <DocUploads row={row} climb={climb} uid={uid} onDone={onChange} />
-      {owes && <PayForm row={row} climb={climb} uid={uid} onDone={onChange} />}
+      {owes && !row.pricingUnavailable && (feeItems
+        ? <PayForm row={row} climb={{ ...climb, feeItems }} uid={uid} onDone={onChange} />
+        : <p className="climb-muted">Contact an officer for current payment instructions.</p>)}
       {climb.drive && <PledgeForm row={row} drive={climb.drive} onDone={onChange} />}
       <EditDetails row={row} onDone={onChange} />
     </>
@@ -165,7 +178,15 @@ function List({ uid, readOnly }: { uid: string; readOnly: boolean }) {
 function Body() {
   const state = useAccount();
   if (state.status === 'loading') return <p role="status">Checking your sign-in…</p>;
-  if (state.status === 'signedIn') return <><VerifyEmailBanner account={state.account} /><Welcome /><p><Link to="/account/whats-new">What’s new</Link> · <button type="button" className="link-button" onClick={openNotifications}>Notifications</button></p><WhatsNewBanner />{!registrationEnabled && <p className="climb-notice" role="note">This is a read-only copy of your registrations. To pay, upload documents or cancel, keep using the <a href="https://mms-open-climbs.web.app" target="_blank" rel="noopener noreferrer">Open Climbs app</a> until MMS switches over to this site.</p>}<List uid={state.account.uid} readOnly={!registrationEnabled} /></>;
+  if (state.status === 'signedIn') return <>
+    <VerifyEmailBanner account={state.account} />
+    <Welcome />
+    <p><Link to="/account/whats-new">What’s new</Link> · <button type="button" className="link-button" onClick={openNotifications}>Notifications</button></p>
+    <WhatsNewBanner />
+    {!writesEnabled && <p className="climb-notice" role="note">This build is read-only. You can view your registrations here, but payments, uploads and changes must be made on the <a href={`${SITE_ORIGIN}/account/climbs`}>official MMS site</a>.</p>}
+    <TrainingAssignments uid={state.account.uid} />
+    <List key={state.account.uid} uid={state.account.uid} readOnly={!writesEnabled} />
+  </>;
   if (state.status === 'error') return <p role="alert">Couldn’t check your sign-in: {state.error}</p>;
   return <><p>Sign in to see your climbs.</p><SignInForm /></>;
 }

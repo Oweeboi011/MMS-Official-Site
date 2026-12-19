@@ -1,23 +1,29 @@
-import { fireEvent, screen } from '@testing-library/react';
+import { fireEvent, render, screen, within } from '@testing-library/react';
+import { Link, MemoryRouter } from 'react-router-dom';
 import { renderAt } from '../helpers';
+import App from '../../src/frontend/App';
 import { toAdminReg } from '../../src/frontend/data/adminRegistrations';
 
-const svc = vi.hoisted(() => ({ groups: [] as string[], type: 'minor', role: 'admin', reviews: [] as unknown[][], statuses: [] as string[][], notes: [] as string[][], walkIns: [] as unknown[][] }));
+const svc = vi.hoisted(() => ({ groups: [] as string[], type: 'minor', role: 'admin', paymentStatus: 'submitted', legacyPayment: false, reviews: [] as unknown[][], statuses: [] as string[][], notes: [] as string[][], walkIns: [] as unknown[][] }));
+const loadExpenses = vi.hoisted(() => vi.fn(async () => [{ label: 'Permit', amount: 300 }]));
+const refunds = vi.hoisted(() => [] as { amount: number }[]);
+const recordRefund = vi.hoisted(() => vi.fn<(reg: { id: string }, amount: number, note: string, requestId: string) => Promise<void>>().mockResolvedValue(undefined));
 const ana = () => toAdminReg('r1', { name: 'Ana Cruz', email: 'ana@x.com', status: 'pending', memberType: 'joiner', climbId: 'c1', climbTitle: 'Mt. Pulag',
-  payments: [{ amount: 800, status: 'submitted', proofs: [{ url: 'https://x/r.jpg', fileName: 'r.jpg' }] }], amountPaid: 800,
+  refunds: [...refunds],
+  ...(svc.legacyPayment ? { paymentStatus: svc.paymentStatus } : { payments: [{ amount: 800, status: svc.paymentStatus, proofs: [{ url: 'https://x/r.jpg', fileName: 'r.jpg' }] }] }), amountPaid: 800,
   feeBreakdown: [{ label: 'Guide', amount: '1500', selected: true }] });
 const ben = () => toAdminReg('r2', { name: 'Ben Reyes', email: 'ben@x.com', status: 'confirmed', climbId: 'c2', climbTitle: 'Mt. Apo' });
 vi.mock('../../src/frontend/services/useAccount', () => ({ useAccount: () => ({ status: 'signedIn', account: { uid: 'a1', email: 'tl@x.com', role: svc.role, groups: svc.groups } }) }));
 vi.mock('../../src/frontend/services/adminRegistrations', () => ({
-  climbRegistrations: async () => [ana(), toAdminReg('r3', { name: 'Ben Reyes', status: 'pending', climbId: 'c1', climbTitle: 'Mt. Pulag' })],
+  climbRegistrations: async () => [ana(), toAdminReg('r3', { name: 'Ben Reyes', status: 'pending', climbId: 'c1', climbTitle: 'Mt. Pulag', guests: [{ name: 'Jo Reyes' }] })],
   recentRegistrations: async () => [ana(), ben()],
   reviewRegistrationPayment: async (reg: { id: string }, index: number, status: string) => { svc.reviews.push([reg.id, index, status]); },
   setRegistrationStatus: async (id: string, status: string) => { svc.statuses.push([id, status]); },
   setAdminNotes: async (id: string, notes: string) => { svc.notes.push([id, notes]); },
   addWalkIn: async (...args: unknown[]) => { svc.walkIns.push(args); },
-  recordRefund: async (reg: { id: string }, amount: number, note: string) => { svc.notes.push(['refund', reg.id, String(amount), note]); },
+  recordRefund,
   setNoShow: async (reg: { id: string }, v: boolean) => { svc.notes.push(['noshow', reg.id, String(v)]); },
-  loadExpenses: async () => [{ label: 'Permit', amount: 300 }],
+  loadExpenses,
   splitPayment: async (payer: { id: string }, _index: number, shares: { reg: { id: string }; amount: number }[]) => { svc.notes.push(['split', payer.id, shares[0].reg.id, String(shares[0].amount)]); },
   saveExpenses: async (id: string, items: unknown[]) => { svc.notes.push(['expenses', id, JSON.stringify(items)]); },
   applyBulk: async (steps: { reg: { id: string } }[], action: string) => { svc.statuses.push(...steps.map((st) => [st.reg.id, action])); },
@@ -29,7 +35,11 @@ vi.mock('../../src/frontend/services/reviewsFromFeedback', () => ({
 }));
 vi.mock('../../src/frontend/services/publicData', () => ({
   publicReadsEnabled: true,
-  climbLoader: async (id: string) => ({ id, title: 'Mt. Pulag', type: svc.type, status: 'open', location: 'Benguet', startDate: new Date(Date.now() + 864e6) }),
+  climbLoader: async (id: string) => id === 'waiting' ? new Promise<never>(() => undefined) : ({
+    id, title: 'Mt. Pulag', type: svc.type, status: 'open', location: 'Benguet', startDate: new Date(Date.now() + 864e6),
+    itinerary: [{ day: 'Day 1', entries: [{ time: '06:00', activity: 'Briefing at the jump-off' }] }, { day: 'Day 2', entries: [{ time: '04:00', activity: 'Start summit trek' }] }],
+    officers: [{ role: 'Team Leader', name: 'Sam Santos' }], pickupPoints: ['Cubao'],
+  }),
   climbsLoader: () => async () => null, announcementsLoader: () => async () => null, loadSettings: async () => null,
   loadSurveys: async () => null, loadOfficers: async () => null, loadCurrentOfficers: async () => null,
 }));
@@ -37,7 +47,41 @@ vi.mock('../../src/frontend/services/publicData', () => ({
 const wait = { timeout: 5000 };
 
 describe('admin: registrations', () => {
-  beforeEach(() => Object.assign(svc, { groups: [], type: 'minor', role: 'admin', reviews: [], statuses: [], notes: [], walkIns: [] }));
+  afterEach(() => { refunds.length = 0; });
+  beforeEach(() => Object.assign(svc, { groups: [], type: 'minor', role: 'admin', paymentStatus: 'submitted', legacyPayment: false, reviews: [], statuses: [], notes: [], walkIns: [] }));
+
+  it('prints the multi-day climb plan and field roster together', async () => {
+    const print = vi.spyOn(window, 'print').mockImplementation(() => {});
+    try {
+      renderAt('/admin/climbs/c1/sheet');
+      expect(await screen.findByText('Start summit trek', {}, wait)).toBeInTheDocument();
+      for (const text of ['Briefing at the jump-off', 'Cubao', /Sam Santos/, 'Ana Cruz']) {
+        expect(screen.getByText(text)).toBeInTheDocument();
+      }
+      const guest = screen.getByRole('row', { name: /Jo Reyes.*Guest of Ben Reyes.*Pending/ });
+      expect(within(guest).getByLabelText('Present: Jo Reyes')).toBeInTheDocument();
+      expect(within(guest).getByText(/verify guest requirements separately/)).toBeInTheDocument();
+      fireEvent.click(screen.getByRole('button', { name: 'Print or save as PDF' }));
+      expect(print).toHaveBeenCalledOnce();
+    } finally {
+      print.mockRestore();
+    }
+  });
+
+  it.each(['', '/sheet'])('clears the previous climb while navigating to another climb%s', async (suffix) => {
+    render(
+      <MemoryRouter initialEntries={[`/admin/climbs/c1${suffix}`]}>
+        <Link to={`/admin/climbs/waiting${suffix}`}>Switch climb</Link>
+        <App />
+      </MemoryRouter>,
+    );
+    expect(await screen.findByRole('heading', { level: 1, name: /Mt. Pulag/ }, wait)).toBeInTheDocument();
+    await screen.findAllByText('Ana Cruz', {}, wait);
+    fireEvent.click(screen.getByRole('link', { name: 'Switch climb' }));
+    expect(await screen.findByText('Checking your sign-in…', {}, wait)).toBeInTheDocument();
+    expect(screen.queryByRole('heading', { level: 1, name: /Mt. Pulag/ })).not.toBeInTheDocument();
+    expect(screen.queryAllByText('Ana Cruz')).toHaveLength(0);
+  });
 
   it('lists a climb’s registrants, verifies a payment, changes status, saves notes', async () => {
     renderAt('/admin/climbs/c1');
@@ -53,7 +97,7 @@ describe('admin: registrations', () => {
     fireEvent.change(screen.getByLabelText('Notes on Ana Cruz'), { target: { value: 'Paid cash balance' } });
     fireEvent.click(screen.getByRole('button', { name: 'Save notes' }));
     await vi.waitFor(() => expect(svc.notes).toEqual([['r1', 'Paid cash balance']]));
-    expect(screen.getByRole('button', { name: /Download CSV/ })).toBeEnabled();
+    expect(screen.getByRole('button', { name: 'Download confidential CSV', description: /not an LGU manifest/i })).toBeEnabled();
   });
 
   it('lists member ratings and publishes one with comments as a review', async () => {
@@ -92,22 +136,63 @@ describe('admin: registrations', () => {
     expect(screen.getByRole('button', { name: 'Download CSV (1)' })).toBeEnabled();
   });
 
-  it('shows nothing to non-admins', async () => {
+  it.each(['/admin/climbs/c1', '/admin/climbs/c1/sheet'])('keeps the roster private on %s', async (path) => {
     svc.role = 'member';
-    renderAt('/admin/climbs/c1');
+    renderAt(path);
     expect(await screen.findByText(/Admins only/, {}, wait)).toBeInTheDocument();
     expect(screen.queryAllByText('Ana Cruz')).toHaveLength(0);
+    expect(screen.queryByRole('button', { name: 'Print or save as PDF' })).not.toBeInTheDocument();
   });
 
-  it('records a refund, flags a no-show, and shows net funds after expenses', async () => {
+  it('records a refund and shows net funds after expenses', async () => {
+    recordRefund.mockClear().mockImplementationOnce(async (_reg, amount) => {
+      refunds.push({ amount });
+      throw new Error('Response lost');
+    });
+    svc.paymentStatus = 'verified';
     renderAt('/admin/climbs/c1');
     fireEvent.click((await screen.findAllByRole('button', { name: 'Record refund' }, wait))[0]);
-    fireEvent.change(screen.getByLabelText('Refund amount for Ana Cruz'), { target: { value: '200' } });
+    fireEvent.change(screen.getByLabelText('Refund amount for Ana Cruz'), { target: { value: '800.01' } });
+    expect(screen.getByRole('button', { name: 'Save refund' })).toBeDisabled();
+    fireEvent.change(screen.getByLabelText('Refund amount for Ana Cruz'), { target: { value: '800' } });
     fireEvent.change(screen.getByLabelText('Refund note for Ana Cruz'), { target: { value: 'GCash 123' } });
     fireEvent.click(screen.getByRole('button', { name: 'Save refund' }));
-    await vi.waitFor(() => expect(svc.notes).toContainEqual(['refund', 'r1', '200', 'GCash 123']));
-    expect(await screen.findByText(/Expenses and net funds/)).toBeInTheDocument();
-    expect(screen.getByText(/− expenses ₱300 =/)).toBeInTheDocument();
+    await screen.findByText(/Response lost/);
+    const requestId = recordRefund.mock.calls[0][3];
+    expect(requestId).toBeTruthy();
+    expect(screen.getByRole('button', { name: 'Save refund' })).toBeEnabled();
+    fireEvent.click(screen.getByRole('button', { name: 'Save refund' }));
+    await vi.waitFor(() => expect(recordRefund).toHaveBeenNthCalledWith(2, expect.objectContaining({ id: 'r1' }), 800, 'GCash 123', requestId));
+    expect(await screen.findByText(/− expenses ₱300 =/, {}, wait)).toBeInTheDocument();
+  });
+
+  it('includes verified legacy receipts in climb net funds', async () => {
+    svc.legacyPayment = true;
+    svc.paymentStatus = 'verified';
+    renderAt('/admin/climbs/c1');
+    const heading = await screen.findByText('Expenses and net funds', { selector: 'strong' }, wait);
+    await vi.waitFor(() => expect(heading.closest('summary')).toHaveTextContent('net ₱500'));
+  });
+
+  it('blocks expense saves after a failed load and restores saved costs on retry', async () => {
+    loadExpenses.mockRejectedValueOnce(new Error('Connection lost'));
+    renderAt('/admin/climbs/c1');
+    const summary = await screen.findByText('Expenses and net funds', {}, { timeout: 2000 });
+    fireEvent.click(summary);
+    expect(await screen.findByText(/expenses: Connection lost/)).toHaveAttribute('role', 'alert');
+    expect(screen.queryByRole('button', { name: 'Save expenses' })).not.toBeInTheDocument();
+    fireEvent.click(screen.getByRole('button', { name: 'Retry loading expenses' }));
+    expect(await screen.findByDisplayValue('Permit')).toBeInTheDocument();
+    expect(screen.getByDisplayValue('300')).toBeInTheDocument();
+  });
+
+  it('rejects a negative cost instead of saving it as positive', async () => {
+    renderAt('/admin/climbs/c1');
+    fireEvent.click(await screen.findByText('Expenses and net funds', {}, wait));
+    fireEvent.change(await screen.findByLabelText('Amount (₱), row 1'), { target: { value: '-300' } });
+    fireEvent.click(screen.getByRole('button', { name: 'Save expenses' }));
+    expect(screen.getByRole('alert')).toHaveTextContent(/row 1.*positive amount/i);
+    expect(svc.notes).toEqual([]);
   });
 
   it('splits a payment onto another registrant', async () => {
@@ -136,7 +221,7 @@ describe('admin: registrations', () => {
     Object.assign(svc, { role: 'member', groups: ['tcom'], type: 'training' });
     renderAt('/admin/climbs/c1');
     expect((await screen.findAllByText('Ana Cruz', {}, wait)).length).toBeGreaterThan(0);
-    expect(await screen.findByText('Expenses and net funds', { exact: false }, wait)).toBeInTheDocument();
+    expect(await screen.findByText('Expenses and net funds', {}, wait)).toBeInTheDocument();
     expect(screen.queryByText(/Contacts \(/)).not.toBeInTheDocument(); // admin-only panels hidden
   }, 15000);
 

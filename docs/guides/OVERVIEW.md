@@ -2,9 +2,9 @@
 
 > - **Purpose:** One-page summary of the whole project. **Start here.**
 > - **For:** Officers and leads · Members and guests · Site admins · Developers · Owner (accounts, billing)
-> - **In short:** MMS's official website, live at www.metropolitanms.org. It replaces the old Google Sites page and is taking over the Open Climbs registration app, so members and guests can find climbs, register and pay in one place.
+> - **In short:** MMS's only official website, live at www.metropolitanms.org, for public information, climb registration, payments, member accounts and officer administration.
 
-Official site of the **Metropolitan Mountaineering Society (MMS)**, live at https://www.metropolitanms.org/. Replaces the old Google Sites page; Open Climbs (registration, payments) moves in from `mms-open-climbs.web.app` ([plan](../solution-plan/SOLUTION-PLAN.md)).
+Official site of the **Metropolitan Mountaineering Society (MMS)**, live at https://www.metropolitanms.org/. This is MMS's website for public information, Open Climb registration and payments, member accounts and officer administration.
 
 - **Frontend:** React 19 + Vite SPA on Cloudflare Pages (free). Content in TypeScript data files ([DATA](DATA.md)).
 - **Backend:** Firebase project `mms-official-site-513809` (Blaze + hard stop): Auth (email + Google), Firestore `openclimbs`, Storage, 21 Open Climbs functions + `billingHardStop`. Live since 2026-11-08 but idle: no data until the sync (phase 2), emails off ([API](API.md)).

@@ -23,6 +23,7 @@ const userStore = {};
 const regStore = {};
 const claimStore = {};
 const climbInternalStore = {};
+const closeoutStore = {};
 const climbUpdates = [];
 // Every set() call, in order — the roster writes to climbInternal/ go here.
 const docSets = [];
@@ -36,6 +37,7 @@ function resetStores() {
   for (const k of Object.keys(regStore)) delete regStore[k];
   for (const k of Object.keys(claimStore)) delete claimStore[k];
   for (const k of Object.keys(climbInternalStore)) delete climbInternalStore[k];
+  for (const k of Object.keys(closeoutStore)) delete closeoutStore[k];
   climbUpdates.length = 0;
   docSets.length = 0;
   autoIdCounter = 0;
@@ -48,6 +50,7 @@ function storeFor(col) {
   if (col === "registrations") return regStore;
   if (col === "registrationClaims") return claimStore;
   if (col === "climbInternal") return climbInternalStore;
+  if (col === "climbCloseouts") return closeoutStore;
   return notifStore;
 }
 
@@ -83,6 +86,7 @@ function collectionRef(name) {
   const store = storeFor(name);
   return {
     doc: (id) => docRef(`${name}/${id}`),
+    get: async () => ({ docs: Object.entries(store).map(([id, data]) => ({ id, data: () => data })) }),
     add: async (payload) => {
       const id = `auto${autoIdCounter++}`;
       store[id] = payload;
@@ -159,7 +163,7 @@ vi.mock("firebase-functions/v2/firestore", () => ({
   },
   onDocumentUpdated: (opts, fn) => {
     if (opts.document === "climbs/{climbId}") {
-      climbUpdatedHandler = fn;
+      if (opts.secrets?.includes("BREVO_API_KEY")) climbUpdatedHandler = fn;
     } else {
       updatedHandler = fn;
     }
@@ -1608,7 +1612,7 @@ describe("onClimbUpdated", () => {
       userId: "user-1",
       type: "climb_announcement",
       message: "Bring extra water",
-      link: "/event/climb-1",
+      link: "/climbs/climb-1",
     });
     expect(notifStore["announcement_climb-1_1000_user-2"]).toMatchObject({
       userId: "user-2",
@@ -1956,7 +1960,7 @@ describe("sendReminderNotifications", () => {
     expect(notifStore["upcoming3_reg-3d"]).toMatchObject({
       userId: "user-2",
       type: "upcoming_climb",
-      link: "/event/climb-1",
+      link: "/climbs/climb-1",
     });
     expect(Object.keys(notifStore)).not.toContain("upcoming3_reg-far");
     expect(Object.keys(notifStore)).not.toContain("upcoming1_reg-far");
@@ -2066,7 +2070,7 @@ describe("sendReminderNotifications", () => {
       userId: "user-1",
       type: "upcoming_climb",
       title: "Your climb is in 7 days",
-      link: "/event/climb-1",
+      link: "/climbs/climb-1",
     });
     expect(notifStore["upcoming7_reg-7d-unpaid"].message).toMatch(/haven't submitted payment/);
     expect(notifStore["upcoming7_reg-7d-paid"].message).not.toMatch(/haven't submitted payment/);
@@ -2135,7 +2139,12 @@ describe("sendReminderNotifications", () => {
       endDate: { toDate: () => new Date(Date.now() - 2 * 86400000) },
     };
 
-    await scheduleHandler({});
+    vi.stubEnv("APP_URL", "https://retired.example.test");
+    try {
+      await scheduleHandler({});
+    } finally {
+      vi.unstubAllEnvs();
+    }
 
     expect(global.fetch).toHaveBeenCalledTimes(1);
     const [, opts] = global.fetch.mock.calls[0];
@@ -2143,7 +2152,8 @@ describe("sendReminderNotifications", () => {
     expect(body.to).toEqual([{ email: "juan@x.com", name: "Juan Cruz" }]);
     expect(body.htmlContent).toMatch(/Thank You, Juan Cruz/);
     expect(body.htmlContent).toMatch(/Share Your Feedback/);
-    expect(body.htmlContent).toContain("/feedback/climb-1");
+    expect(body.htmlContent).toContain("https://www.metropolitanms.org/account/climbs");
+    expect(body.htmlContent).not.toContain("retired.example.test");
     expect(climbUpdates).toContainEqual({
       path: "climbs/climb-1",
       patch: { thankYouSentAt: "SERVER_TS" },
@@ -2152,7 +2162,7 @@ describe("sendReminderNotifications", () => {
     expect(notifStore["feedback_climb-1_user-1"]).toMatchObject({
       userId: "user-1",
       type: "feedback_request",
-      link: "/feedback/climb-1",
+      link: "/account/climbs",
     });
     expect(Object.keys(notifStore)).not.toContain("feedback_climb-1_user-2");
     // No-shows are confirmed but weren't there: no thank-you, no feedback ask.

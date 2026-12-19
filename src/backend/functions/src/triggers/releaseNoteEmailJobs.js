@@ -6,19 +6,30 @@
 import * as logger from "firebase-functions/logger";
 import { onDocumentCreated } from "firebase-functions/v2/firestore";
 import { FieldValue } from "firebase-admin/firestore";
-import { sendEmail } from "../email/sendEmail.js";
+import { hasEmailCredentials, sendEmail } from "../email/sendEmail.js";
 import { logFailedRequest } from "../shared/registrationOps.js";
 import { sendInBatches } from "../shared/batchSend.js";
 import { emailRecipients, renderReleaseNoteEmail, cursorOf, isAfter } from "../callables/releaseNotes.js";
 import { db } from "../shared/admin.js";
 
-// Point the note at this job's status (plus any extra fields) — unless a
-// newer job has taken over.
-function setNoteJob(noteRef, jobId, status, extra = {}) {
+function setDeliveryState(jobRef, noteRef, jobId, status, jobPatch, notePatch = {}) {
   return db.runTransaction(async (tx) => {
-    const snap = await tx.get(noteRef);
-    if (snap.exists && snap.data().emailJob?.id === jobId) tx.update(noteRef, { emailJob: { id: jobId, status }, ...extra });
+    const job = (await tx.get(jobRef)).data();
+    if (job?.status !== "sending") return false;
+    const note = await tx.get(noteRef);
+    tx.update(jobRef, { status, ...jobPatch });
+    if (note.exists && note.data().emailJob?.id === jobId) tx.update(noteRef, { emailJob: { id: jobId, status }, ...notePatch });
+    return true;
   });
+}
+
+function preflightError(note) {
+  if (!note.exists) return "Release note no longer exists.";
+  if (note.data().status !== "published") return "Note was unpublished before sending.";
+  if (note.data().emailSentAt) return "This release note was already emailed.";
+  if (process.env.EMAILS_ENABLED !== "true") return "Email sending is disabled.";
+  if (!hasEmailCredentials()) return "Email credentials are not configured.";
+  return "";
 }
 
 // Start only if this job is still queued and still the note's current job.
@@ -27,21 +38,21 @@ function setNoteJob(noteRef, jobId, status, extra = {}) {
 function claim(jobRef, noteRef, jobId) {
   return db.runTransaction(async (tx) => {
     const job = (await tx.get(jobRef)).data();
+    if (job?.status !== "queued" || job.deliveryUncertain === true) return "skip";
     const note = await tx.get(noteRef);
-    if (!note.exists) return "missing";
-    if (note.data().status !== "published") {
-      if (job?.status === "queued") tx.update(jobRef, { status: "failed", error: "Note was unpublished before sending." });
-      return "skip";
-    }
-    // Already started or finished (e.g. a redelivered event): leave it be.
-    if (job?.status !== "queued") return "skip";
-    if (note.data().emailJob?.id !== jobId) {
+    if (note.exists && note.data().emailJob?.id !== jobId) {
       tx.update(jobRef, { status: "superseded" });
       return "skip";
     }
+    const error = preflightError(note);
+    if (error) {
+      tx.update(jobRef, { status: "failed", deliveryUncertain: false, error });
+      if (note.exists) tx.update(noteRef, { emailJob: { id: jobId, status: "failed" } });
+      return error;
+    }
     tx.update(jobRef, { status: "sending", heartbeatAt: Date.now(), deliveryUncertain: true });
     tx.update(noteRef, { emailJob: { id: jobId, status: "sending" } });
-    return "claimed";
+    return note.data();
   });
 }
 
@@ -49,17 +60,15 @@ async function runJob(jobId, job, deps = {}) {
   const jobRef = db.doc(`releaseNoteEmailJobs/${jobId}`);
   const noteRef = db.doc(`releaseNotes/${job.releaseNoteId}`);
   const claimed = await claim(jobRef, noteRef, jobId);
-  if (claimed === "missing") {
-    await jobRef.update({ status: "failed", error: "Release note no longer exists." });
-    return;
-  }
   if (claimed === "skip") {
     logger.info("[releaseNoteEmailJobs] Skipped: not queued or replaced", { jobId });
     return;
   }
-  if (process.env.EMAILS_ENABLED !== "true") throw new Error("Email sending is disabled.");
-  const noteSnap = await noteRef.get();
-  const { subject, html } = renderReleaseNoteEmail(noteSnap.data());
+  if (typeof claimed === "string") {
+    await logFailedRequest({ type: "email", source: "releaseNoteEmailJobs", message: claimed });
+    return;
+  }
+  const { subject, html } = renderReleaseNoteEmail(claimed);
   const recipients = (await emailRecipients()).filter((u) => isAfter(u, job.afterCursor));
   await jobRef.update({ total: recipients.length, heartbeatAt: Date.now() });
 
@@ -82,11 +91,12 @@ async function runJob(jobId, job, deps = {}) {
   });
 
   const status = result.failed ? "partial" : "done";
-  await jobRef.update({ status, heartbeatAt: Date.now(), finishedAt: FieldValue.serverTimestamp() });
   const emailSentCount = (job.sentBefore || 0) + result.sent;
   const summary = status === "done" ? { emailSentAt: FieldValue.serverTimestamp(), emailSentCount } : { emailSentCount };
-  await setNoteJob(noteRef, jobId, status, summary);
-  await jobRef.update({ deliveryUncertain: false });
+  const saved = await setDeliveryState(jobRef, noteRef, jobId, status, {
+    heartbeatAt: Date.now(), finishedAt: FieldValue.serverTimestamp(), deliveryUncertain: false,
+  }, summary);
+  if (!saved) throw new Error("Email job changed before its delivery result could be recorded.");
   logger.info("[releaseNoteEmailJobs] Finished", { jobId, status, ...result });
 }
 
@@ -105,21 +115,17 @@ export const onReleaseNoteEmailJobCreated = onDocumentCreated(
     const jobId = event.params.jobId;
     try {
       await runJob(jobId, event.data.data());
-    } catch (err) {
-      logger.error("[releaseNoteEmailJobs] Failed", { jobId, err: err.message });
-      const job = event.data.data();
+    } catch {
+      const message = "Email job stopped before its delivery state could be confirmed. Review existing progress before retrying.";
+      logger.error("[releaseNoteEmailJobs] Failed", { jobId, message });
+      const { releaseNoteId } = event.data.data();
       const jobRef = db.doc(`releaseNoteEmailJobs/${jobId}`);
-      if ((await jobRef.get()).data()?.status === "done") {
-        // Every email went out; only the closing stamp failed. Don't unlock a re-send.
-        await logFailedRequest({ type: "email", source: "releaseNoteEmailJobs", message: `after done: ${err.message}` });
-        return;
+      if (releaseNoteId) {
+        await setDeliveryState(jobRef, db.doc(`releaseNotes/${releaseNoteId}`), jobId, "failed", {
+          error: message, deliveryUncertain: true,
+        });
       }
-      await jobRef.update({ status: "failed", error: err.message.slice(0, 300) });
-      // Release the note so an admin can send again.
-      if (job?.releaseNoteId) {
-        await setNoteJob(db.doc(`releaseNotes/${job.releaseNoteId}`), jobId, "failed");
-      }
-      await logFailedRequest({ type: "email", source: "releaseNoteEmailJobs", message: err.message });
+      await logFailedRequest({ type: "email", source: "releaseNoteEmailJobs", message: `Job ${jobId}: ${message}` });
     }
   },
 );

@@ -9,6 +9,7 @@ import { authUpdateError, profileChanges, validateNewUser } from "../shared/user
 import { randomUUID } from "node:crypto";
 import { beginProfileCorrection, discardProfileCorrection, finishProfileCorrection, prepareProfileCorrection } from "../shared/profileCorrections.js";
 import { authAccount, beginAccountDeletion, finishAccountDeletion, prepareAccountDeletion } from "../shared/accountDeletion.js";
+import { SITE_ORIGIN } from "../shared/siteUrl.js";
 
 // ── Callable: issue the caller's admin claim from their users/ role ─────────
 // syncAdminClaim only fires on users/ writes, so an admin promoted before it
@@ -62,8 +63,7 @@ async function provisionProfile({ userRecord, isFreshAccount }, { email, display
       createdAt: FieldValue.serverTimestamp(),
       addedBy: callerUid,
     });
-    const appUrl = process.env.APP_URL || "https://mms-open-climbs.web.app";
-    return await adminAuth.generatePasswordResetLink(email, { url: `${appUrl}/login` });
+    return await adminAuth.generatePasswordResetLink(email, { url: `${SITE_ORIGIN}/account/sign-in` });
   } catch (err) {
     if (isFreshAccount) {
       await adminAuth.deleteUser(userRecord.uid).catch((deleteErr) =>

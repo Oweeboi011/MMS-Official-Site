@@ -32,7 +32,7 @@ export function paymentReminder(reg, climb, priv) {
     type: "payment_reminder",
     title: partial ? "Balance still outstanding" : "Payment still pending",
     message,
-    link: "/my-registrations",
+    link: "/account/climbs",
     id: `payment_${reg.id}`,
   };
 }
@@ -62,7 +62,7 @@ export function upcomingReminder(reg, climb, priv, now) {
     type: "upcoming_climb",
     title: daysUntil === 1 ? "Your climb is tomorrow!" : `Your climb is in ${daysUntil} days`,
     message,
-    link: `/event/${reg.climbId}`,
+    link: `/climbs/${reg.climbId}`,
     id: `upcoming${daysUntil}_${reg.id}`,
   };
 }

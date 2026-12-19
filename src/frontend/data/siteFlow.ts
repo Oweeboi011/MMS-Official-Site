@@ -10,6 +10,14 @@ export interface FlowEdge { id: string; from: string; to: string; state: FlowSta
 interface Source { id: string; label: string; ok: (f: PageFacts) => boolean; detail: (f: PageFacts) => string; pages: string[] }
 const entered = (f: PageFacts, c: string) => f.counts[c] ?? 0;
 const count = (c: string) => (f: PageFacts) => `${entered(f, c)} entered`;
+const registrationState = (f: PageFacts): PageState => {
+  if (!f.registrationOpen) return 'off';
+  return f.writesEnabled ? 'live' : 'readonly';
+};
+const registrationSub = (f: PageFacts) => {
+  if (!f.registrationOpen) return 'disabled in this build';
+  return f.writesEnabled ? 'enabled in this build' : 'read-only preview';
+};
 
 const SOURCES: Source[] = [
   { id: 'officers', label: 'Officers (Admin → Users → MMS roles)', ok: (f) => entered(f, 'officers') > 0, detail: count('officers'), pages: ['/about/leadership'] },
@@ -22,8 +30,18 @@ const SOURCES: Source[] = [
   { id: 'climbs', label: 'Published climbs', ok: (f) => f.openClimbs > 0, detail: (f) => `${f.openClimbs} open`, pages: ['/activities/upcoming', '/activities/open-climbs'] },
   { id: 'settings', label: 'Site settings (contact, socials)', ok: (f) => Boolean(f.settings.membershipEmail || f.settings.contactName), detail: (f) => (f.settings.membershipEmail || f.settings.contactName ? 'set' : 'blank'), pages: ['/', '/membership/join'] },
 ];
-const SWITCH_FEATURES = ['Register for a climb', 'Pay and upload receipts', 'Climb reminders'];
-const EMAIL_FEATURES = ['Emails to members'];
+const MODE_SOURCES = (f: PageFacts) => [
+  { id: 'registration', title: 'New registration intake', sub: registrationSub(f), state: registrationState(f) },
+  { id: 'writes', title: 'Existing-account write access', sub: f.writesEnabled ? 'enabled in this build' : 'read-only build', state: f.writesEnabled ? 'live' as const : 'readonly' as const },
+  { id: 'emails', title: 'Member email delivery', sub: 'verify EMAILS_ENABLED in deployed Cloud Functions', state: 'unverified' as const },
+  { id: 'reminders', title: 'Climb reminders', sub: 'verify REMINDERS_ENABLED in deployed Cloud Functions', state: 'unverified' as const },
+];
+const FEATURE_SOURCES = [
+  { label: 'Register for a climb', source: 'registration' },
+  { label: 'Pay and upload receipts', source: 'writes' },
+  { label: 'Emails to members', source: 'emails' },
+  { label: 'Climb reminders', source: 'reminders' },
+];
 
 const GAP = 84;
 const COL = [0, 330, 680];
@@ -38,8 +56,7 @@ export function buildFlow(pages: MapPage[], f: PageFacts): { nodes: FlowNode[]; 
 
   const sourceNodes: FlowNode[] = [
     ...col(SOURCES, (s, y) => ({ id: s.id, x: COL[0], y, title: s.label, sub: s.detail(f), state: s.ok(f) ? 'live' : 'partial' })),
-    { id: 'switch', x: COL[0], y: SOURCES.length * GAP, title: 'Registration and payments', sub: f.registrationOpen ? 'open on this site' : 'off until the switch', state: f.registrationOpen ? 'live' : 'off' },
-    { id: 'brevo', x: COL[0], y: (SOURCES.length + 1) * GAP, title: 'Brevo email account', sub: 'not set up', state: 'off' },
+    ...MODE_SOURCES(f).map((source, i) => ({ ...source, x: COL[0], y: (SOURCES.length + i) * GAP })),
   ];
   const edges: FlowEdge[] = [];
   const pageNodes: FlowNode[] = [];
@@ -49,8 +66,7 @@ export function buildFlow(pages: MapPage[], f: PageFacts): { nodes: FlowNode[]; 
     edges.push({ id: `${from}>${id}`, from, to: id, state: state(p) });
   };
   for (const s of SOURCES) for (const path of s.pages) addPage(`p:${path}`, byPath.get(path), byPath.get(path)?.label ?? path, s.id);
-  for (const label of SWITCH_FEATURES) addPage(`f:${label}`, byLabel.get(label), label, 'switch');
-  for (const label of EMAIL_FEATURES) addPage(`f:${label}`, byLabel.get(label), label, 'brevo');
+  for (const { label, source } of FEATURE_SOURCES) addPage(`f:${label}`, byLabel.get(label), label, source);
 
   const sections = sitemap.map((s) => {
     const sample = pages.filter((p) => p.area === s.label && p.state === 'sample' && !dataDriven.has(p.path));

@@ -104,6 +104,16 @@ body:not(:has(.hero)) main > .page-section:first-child { padding-top: 120px; }
 .desktop-links a { display: block; padding: 8px 12px; border-radius: 999px; white-space: nowrap; transition: background .2s ease, color .2s ease; }
 .desktop-links a:hover { background: rgba(255,255,255,.12); }
 .desktop-links a[aria-current] { color: #171913; background: var(--gold); }
+.desktop-links > li { position: relative; }
+.desktop-links summary { display: flex; align-items: center; gap: 8px; padding: 8px 12px; border-radius: 999px; cursor: pointer; list-style: none; }
+.desktop-links summary::-webkit-details-marker { display: none; }
+.desktop-links summary::after { width: 6px; height: 6px; border-right: 1.5px solid currentColor; border-bottom: 1.5px solid currentColor; content: ''; transform: rotate(45deg); }
+.desktop-links details[open] > summary::after { transform: rotate(225deg); }
+.desktop-links summary:hover, .desktop-links details.is-active > summary { background: rgba(255,255,255,.12); }
+.desktop-links :is(a, summary):focus-visible { outline: 2px solid #fff; outline-offset: 2px; }
+.nav-dropdown { position: absolute; z-index: 50; top: calc(100% + 8px); left: 0; display: grid; min-width: 190px; gap: 4px; padding: 8px; border: 1px solid var(--line); border-radius: 14px; background: var(--surface); box-shadow: 0 16px 45px rgba(0,0,0,.25); color: var(--navy-ink); }
+.nav-dropdown a { display: flex; min-height: 44px; align-items: center; white-space: normal; }
+.nav-dropdown a[aria-current] { color: var(--navy-ink); background: var(--paper); }
 
 .hero-content { padding: 132px 0 105px; }
 .hero .eyebrow { color: #f2d65d; }

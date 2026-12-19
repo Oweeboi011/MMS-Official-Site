@@ -22,4 +22,15 @@ describe('static fallback snapshot', () => {
     expect(snapshotFor('constructor:x', snap)).toBeUndefined(); // no prototype lookups
     expect(snapshotFor('__proto__', snap)).toBeUndefined();
   });
+
+  it('does not put a legacy Training schedule in public fallback data', () => {
+    const fields = { fees: { arrayValue: { values: [ { stringValue: 'Legacy schedule' } ] } }, startDate: { timestampValue: '2026-11-20T00:00:00Z' } };
+    const older = { ...snap, climbs: [doc('training', { ...fields, type: { stringValue: 'training' } }),
+      doc('open', { ...fields, type: { stringValue: 'major' } })] } as typeof snap;
+    expect(snapshotFor('climb:training', older)).not.toHaveProperty('fees');
+    expect(snapshotFor('climbs:2026:false', older)).toEqual([
+      { id: 'training', type: 'training', startDate: new Date('2026-11-20T00:00:00Z') },
+      { id: 'open', type: 'major', startDate: new Date('2026-11-20T00:00:00Z'), fees: ['Legacy schedule'] },
+    ]);
+  });
 });

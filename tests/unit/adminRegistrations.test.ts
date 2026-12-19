@@ -70,6 +70,15 @@ describe('refunds, no-shows, expenses', () => {
     expect(refundedTotal(toAdminReg('r2', { refunds: p.refunds }))).toBeCloseTo(350.56);
   });
 
+  it('allows refunds only up to the remaining verified payment', () => {
+    const r = toAdminReg('r', { refunds: [{ amount: 20.01 }], payments: [pay(60.03, 'verified'), pay(100), pay(50, 'rejected')] });
+    expect(() => refundPatch(r, 40.03, '', 'tl', 'STAMP', 'NOW')).toThrow(/remaining verified/);
+    expect(() => refundPatch(r, 0.001, '', 'tl', 'STAMP', 'NOW')).toThrow(/at least/);
+    expect(refundPatch(r, 40.02, '', 'tl', 'STAMP', 'NOW').refunds).toHaveLength(2);
+    const legacy = toAdminReg('old', { amountPaid: 50, paymentStatus: 'verified' });
+    expect(refundPatch(legacy, 50, '', 'tl', 'STAMP', 'NOW').refunds).toHaveLength(1);
+  });
+
   it('marks and clears a no-show as a flag', () => {
     expect(noShowPatch(true, 'tl', 'NOW')).toEqual({ noShow: true, noShowMarkedBy: 'tl', noShowMarkedAt: 'NOW', updatedAt: 'NOW' });
     expect(noShowPatch(false, 'tl', 'NOW')).toEqual({ noShow: false, noShowMarkedBy: null, noShowMarkedAt: null, updatedAt: 'NOW' });

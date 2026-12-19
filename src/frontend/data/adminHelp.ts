@@ -13,11 +13,12 @@ export const adminHelpTopics: HelpTopic[] = [
   {
     id: 'set-up', title: 'Setting up a climb',
     steps: [
+      'Off site, check previous contacts and confirm access and permit requirements with the LGU or land manager. Arrange providers, plan the itinerary and capacity, and agree on fees based on estimated expenses. The site does not make bookings or obtain permits.',
       'Open **Climbs** and tap **New**. Start as **draft** (hidden from the public).',
       'Fill name, location (town, province), type, start and end dates, slots, difficulty (N/9) and trail class, and what you know of the profile.',
       { text: 'Use the small tables for:', details: ['**Fees**: amount in pesos or TBA; tick **Optional** for extras, **Guest fee** for the fee only guests pay', '**Climb officers**: role and name', '**Itinerary**: one row per activity; same day name in a row = one day', '**Trail routes**: AllTrails / Komoot / Google Maps links per route'] },
       'Payments go to the **MMS QR** (Site settings → Payment); fill the GCash fields only if this climb is paid elsewhere (never a personal wallet). Tick the **required documents** with their template links, and switch on an **outreach donation drive** if there is one.',
-      'The **Before opening this climb** box lists anything still missing. When it’s empty, set the status to **open**.',
+      'Review **Before opening this climb** for missing site details. Confirm the manual arrangements too, then set the status to **open** when ready.',
     ],
   },
   {
@@ -34,7 +35,8 @@ export const adminHelpTopics: HelpTopic[] = [
   {
     id: 'climb-day', title: 'Climb day and after',
     steps: [
-      '**Download CSV** gives the LGU / jump-off list with emergency contacts and health notes. Keep it private and delete it after the climb (Data Privacy Act).',
+      'Confirm participants and headcount, brief the team and use **Print climb-day sheet** before losing coverage. The sheet and **Download confidential CSV** are internal only. If an LGU requests a manifest, share only the required fields separately.',
+      'After every completed Open Climb, prepare a post-climb report and a financial report for ExeCom. Record any shortfall and hand over remaining funds. In-site filing and reminders are planned.',
       'After the climb set the status to **completed**. Confirmed participants can then rate it; quote good ones under **Reviews** (with their consent).',
       'Postponed? Pick **postponed** and update the dates. Cancelled? Set **cancelled**: it leaves the lists and its link explains.',
     ],

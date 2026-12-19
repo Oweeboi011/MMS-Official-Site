@@ -259,6 +259,8 @@ label.fee-row-main { cursor: pointer; }
 .status-chip.is-site-partial { background: rgba(225, 184, 39, .2); border-color: rgba(225, 184, 39, .5); color: #6b5300; }
 .status-chip.is-site-sample { background: rgba(37, 43, 115, .08); border-color: rgba(37, 43, 115, .25); color: var(--navy-ink); }
 .status-chip.is-site-off { background: rgba(169, 46, 42, .1); border-color: rgba(169, 46, 42, .25); color: var(--red-ink); }
+.status-chip.is-site-readonly { background: rgba(107, 114, 128, .12); border-color: rgba(107, 114, 128, .3); color: var(--ink); }
+.status-chip.is-site-unverified { background: rgba(105, 83, 163, .12); border-color: rgba(105, 83, 163, .3); color: var(--navy-ink); }
 /* Members: leaderboards and a member's profile */
 .leaderboards { display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 16px; margin: 16px 0; }
 .leaderboard { border: 1px solid var(--line); border-radius: 12px; padding: 12px 16px; }
@@ -356,4 +358,10 @@ label.fee-row-main { cursor: pointer; }
 .dupe-note { border-left: 4px solid var(--warn, #c98a00); padding: 8px 12px; }
 .profile-org { margin: 8px 0 0; font-size: .86rem; color: var(--muted); }
 .officer .profile-name-link { padding: 0; font: inherit; }
+.profile-button { display: inline-flex; flex-direction: column; align-items: flex-start; min-width: 0; max-width: 100%; vertical-align: top; }
+.profile-name-link { display: block; min-width: 0; max-width: 100%; overflow-wrap: anywhere; }
+.profile-button-summary { display: grid; gap: 4px; min-width: 0; max-width: 100%; margin-top: 4px; color: var(--muted); font-size: .8rem; line-height: 1.35; }
+.profile-button-summary small { display: block; min-width: 0; max-width: 100%; overflow-wrap: anywhere; }
+.officer .profile-button { color: var(--ink); font-size: 1rem; font-weight: 400; letter-spacing: normal; text-transform: none; }
+.officer .profile-button-summary { color: var(--muted); font-size: .8rem; font-weight: 400; letter-spacing: normal; text-transform: none; }
 .card-person { display: flex; align-items: center; gap: 8px; }

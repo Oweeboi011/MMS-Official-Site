@@ -22,6 +22,16 @@ describe('expected fees (current climb fees)', () => {
   it('sums the stored snapshot when the climb has no fees (deleted climb)', () => {
     expect(total({ feeBreakdown: [{ label: 'A', amount: '200', selected: true }, { label: 'B', amount: '50', selected: false }] }, ctx([]))).toBe(200);
   });
+
+  it('charges an enrolled trainee the same private Training fees in the browser and Finance', () => {
+    const fees = [
+      fee('Venue', '1500'), fee('Course materials', '325', { traineesOnly: true }),
+      fee('Equipment rental', '200', { traineesOnly: true, optional: true }), fee('Guest fee', '450', { isGuestFee: true }),
+    ];
+    const trainee = { id: 'trainee', memberType: 'member', feeBreakdown: picked('Guest fee') };
+    expect(expectedFees(trainee, { ...ctx(fees), training: true }).total).toBe(1825);
+    expect(getExpectedTotal(trainee, { type: 'training', fees }, {})).toBe(1825);
+  });
 });
 
 describe('guests', () => {

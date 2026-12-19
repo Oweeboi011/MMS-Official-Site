@@ -1,6 +1,6 @@
 // A member's registrations (old Open Climbs shape) → My Climbs rows.
 import type { Doc } from '../lib/firestoreRest';
-import { feeTotal, type FeeLine, type MemberType } from './registration';
+import { feeTotal, type FeeItem, type FeeLine, type MemberType } from './registration';
 import { pledgeInBalance, pledgeOf, type Pledge } from './donations';
 import { REQUIRED_DOCS } from './requiredDocs';
 import { feeItems, itemLabel, selfPaidItems, sumFeeAmounts, type FeeContext, type OwedItem } from './feeEngine';
@@ -28,6 +28,8 @@ export interface MyClimb {
   noShow: boolean; // confirmed but didn't come (admin flag)
   paymentStatus: string;
   fees: FeeLine[]; // the fee lines this registration owes (guests' lines included, shared services split)
+  trainingFees?: FeeItem[];
+  pricingUnavailable?: boolean;
   selfPaid: FeeLine[]; // fees paid directly to the venue or locals, not owed to MMS
   headcount: number; // the member plus their guests
   participant: MemberType; // member or joiner (guest fee)
@@ -119,6 +121,17 @@ export const draftCancellationPolicy = [
   'Refunds are sent by GCash within 14 days. Donations are not refundable once handed over.',
 ];
 
+// Submitted payments reduce what members should send, but aren't verified cash.
+export function submittedAmount(row: MyClimb): number {
+  if (!row.payments.length) return row.paymentStatus === 'rejected' ? 0 : row.paid;
+  return row.payments.reduce((sum, p) => p.status === 'rejected' ? sum : sum + Math.round(p.amount * 100), 0) / 100;
+}
+
+export function memberBalance(row: MyClimb): number {
+  const net = Math.round(submittedAmount(row) * 100) - Math.round(row.refunded * 100);
+  return Math.max(0, Math.round(row.total * 100) - net) / 100;
+}
+
 // What the member should do next, in order (old app My Climbs 'next steps').
 const LIVE = ['pending', 'confirmed', 'waitlisted'];
 const plural = (n: number) => (n === 1 ? '' : 's');
@@ -128,8 +141,9 @@ function todo(row: MyClimb, missing: number): string[] {
   return [
     row.status === 'waitlisted' && 'You’re on the waitlist: we’ll tell you if a slot opens.',
     has('submitted') && 'Payment sent: officers will verify it.',
-    has('rejected') && 'A payment was not accepted: check the note and send it again.',
-    row.total > row.paid && row.status !== 'waitlisted' && 'Pay your balance below.',
+    has('rejected') && (row.pricingUnavailable ? 'A payment was not accepted: check the note.' : 'A payment was not accepted: check the note and send it again.'),
+    row.pricingUnavailable && 'Contact an officer for current payment instructions.',
+    !row.pricingUnavailable && memberBalance(row) > 0 && row.status !== 'waitlisted' && 'Pay your balance below.',
     missing > 0 && `Upload ${missing} required document${plural(missing)}.`,
   ].filter((s): s is string => Boolean(s));
 }

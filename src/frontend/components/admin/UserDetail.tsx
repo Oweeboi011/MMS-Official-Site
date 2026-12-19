@@ -4,12 +4,13 @@ import { Link } from 'react-router-dom';
 import type { MyClimb } from '../../data/myClimbs';
 import { leadershipSpec } from '../../data/siteSchemas';
 import { joinedLabel, type UserRow } from '../../data/users';
+import { missingAccountDetails } from '../../data/membership';
 import { setGroups, setMembership, updateProfile, userClimbs } from '../../services/users';
 import CollectionEditor from '../CollectionEditor';
 import MemberRecord from '../MemberRecord';
 import MemberDetailsPanel from './MemberDetailsPanel';
 import MembershipForm from './MembershipForm';
-import { NO_MEMBERSHIP } from '../../data/membership';
+import { NO_MEMBERSHIP, type Membership } from '../../data/membership';
 import Modal from '../Modal';
 import ProfilePhoto from '../ProfilePhoto';
 import { EditorSteps, type EditorStep } from './EditorSections';
@@ -55,10 +56,18 @@ function ClimbTable({ rows }: { rows: MyClimb[] | null }) {
   );
 }
 
+function DetailsWarning({ user, membership }: { user: UserRow; membership: Membership }) {
+  const missing = missingAccountDetails(user.name, user.email, membership);
+  return missing.length > 0
+    ? <p className="dupe-note" role="status"><strong>Details to verify:</strong> {missing.join(', ')}. Update confirmed information in Account or Membership.</p>
+    : null;
+}
+
 export default function UserDetail({ user, self, addedBy, run, busy, message, onClose }: { user: UserRow; self: boolean; addedBy: string; run: Run; busy: boolean; message: string; onClose: () => void }) {
   const [photoBusy, setPhotoBusy] = useState(false);
   const [postsBusy, setPostsBusy] = useState(false);
   const posts = useMemo(() => leadershipSpec(user.uid, user.name || user.email), [user.uid, user.name, user.email]);
+  const membership = user.membership ?? NO_MEMBERSHIP;
   const steps: EditorStep<ReactNode>[] = [
     { title: 'Account', filled: 0, total: 0, missing: [], fields: [<div key="account">
       <p className="user-sub">{user.email}{self && <span className="you-tag">You</span>}</p>
@@ -72,7 +81,7 @@ export default function UserDetail({ user, self, addedBy, run, busy, message, on
       <EditProfile key={user.uid + user.email + user.name} user={user} run={run} busy={busy} />
     </div>] },
     { title: 'Private details', filled: 0, total: 0, missing: [], fields: [<MemberDetailsPanel key="details" uid={user.uid} label={user.name || user.email} />] },
-    { title: 'Membership', filled: 0, total: 0, missing: [], fields: [<MembershipForm key={user.uid + JSON.stringify(user.membership)} value={user.membership ?? NO_MEMBERSHIP} busy={busy} run={run} onSave={(m) => setMembership(user.uid, m, user.email)} />] },
+    { title: 'Membership', filled: 0, total: 0, missing: [], fields: [<MembershipForm key={user.uid + JSON.stringify(user.membership)} value={membership} busy={busy} run={run} onSave={(m) => setMembership(user.uid, m, user.email)} />] },
     { title: 'MMS roles', filled: 0, total: 0, missing: [], fields: [<div key="roles">
       <h3 className="fee-group">Committee access</h3>
       <GroupBoxes user={user} busy={busy} onChange={(groups) => void run(() => setGroups(user.uid, groups, user.email, user.name))} />
@@ -85,6 +94,7 @@ export default function UserDetail({ user, self, addedBy, run, busy, message, on
   const locked = busy || photoBusy || postsBusy;
   return (
     <Modal title={user.name || user.email} onClose={onClose} busy={locked} wide>
+      <DetailsWarning user={user} membership={membership} />
       <EditorSteps steps={steps} renderField={(field) => field} disabled={locked} keepMounted showProgress={false} />
       {message && <p role="status">{message}</p>}
     </Modal>

@@ -1,6 +1,7 @@
-// Admin side of `registrations` (rules: admins read and update any). Lazy: /admin/climbs/:id only.
-import { Timestamp, addDoc, collection, doc, getDoc, getDocs, limit, orderBy, query, serverTimestamp, setDoc, updateDoc, where, writeBatch } from 'firebase/firestore/lite';
-import { noShowPatch, refundPatch, reviewPayment, splitPatches, toAdminReg, walkInDoc, type AdminReg, type Expense, type WalkIn } from '../data/adminRegistrations';
+// Officer side of `registrations`; refunds are written by a server callable. Lazy: /admin/climbs/:id only.
+import { getFunctions, httpsCallable } from 'firebase/functions';
+import { Timestamp, addDoc, collection, doc, getDoc, getDocs, limit, orderBy, query, runTransaction, serverTimestamp, setDoc, updateDoc, where } from 'firebase/firestore/lite';
+import { noShowPatch, reviewPayment, splitPatches, toAdminReg, walkInDoc, type AdminReg, type Expense, type WalkIn } from '../data/adminRegistrations';
 import type { BulkAction, BulkStep } from '../data/bulkRegs';
 import { logAudit } from './auditLog';
 import { groupsToDoc } from '../data/feeEngine';
@@ -9,7 +10,7 @@ import { firebase } from './firebase';
 import { readOnlyMessage, writesEnabled } from './firebaseEnv';
 
 export async function climbRegistrations(climbId: string): Promise<AdminReg[]> {
-  const [snap, ctx] = await Promise.all([getDocs(query(collection(firebase().db, 'registrations'), where('climbId', '==', climbId), limit(500))), feeContext(climbId)]);
+  const [snap, ctx] = await Promise.all([getDocs(query(collection(firebase().db, 'registrations'), where('climbId', '==', climbId))), feeContext(climbId)]);
   return snap.docs.map((d) => toAdminReg(d.id, d.data(), ctx)).sort((a, b) => a.createdAt - b.createdAt);
 }
 
@@ -68,9 +69,13 @@ export async function recentRegistrations(): Promise<AdminReg[]> {
   return snap.docs.map((d) => toAdminReg(d.id, d.data(), ctx.get(String(d.data().climbId ?? ''))));
 }
 
-export async function recordRefund(reg: AdminReg, amount: number, note: string, by: string) {
-  await patch(reg.id, refundPatch(reg, amount, note, by, Timestamp.now(), serverTimestamp()));
-  await logAudit({ action: 'refund recorded', targetType: 'registration', targetId: reg.id, targetLabel: `${reg.name} · ${reg.title}`, details: `₱${amount}` });
+export async function recordRefund(reg: AdminReg, amount: number, note: string, requestId: string) {
+  if (!writesEnabled) throw new Error(readOnlyMessage);
+  const { app } = firebase();
+  await httpsCallable<{ registrationId: string; amount: number; note: string; requestId: string }, { success: boolean }>(
+    getFunctions(app, 'asia-southeast1'),
+    'recordRegistrationRefund',
+  )({ registrationId: reg.id, amount, note, requestId });
 }
 
 export async function setNoShow(reg: AdminReg, noShow: boolean, by: string) {
@@ -99,12 +104,23 @@ export async function saveExpenses(climbId: string, items: Expense[]) {
 // All registrations change together or not at all.
 export async function splitPayment(payer: AdminReg, index: number, shares: { reg: AdminReg; amount: number }[], actor: string) {
   if (!writesEnabled) throw new Error(readOnlyMessage);
-  const ids = crypto.getRandomValues(new Uint32Array(shares.length));
-  const { payer: payerPatch, recipients, moved } = splitPatches(payer, index, shares, actor, (i) => `${Date.now().toString(36)}_${ids[i].toString(36)}`);
+  const ids = shares.map(() => crypto.randomUUID());
   const { db } = firebase();
-  const batch = writeBatch(db);
-  batch.update(doc(db, 'registrations', payer.id), { ...payerPatch, updatedAt: serverTimestamp() });
-  for (const r of recipients) batch.update(doc(db, 'registrations', r.id), { ...r.patch, updatedAt: serverTimestamp() });
-  await batch.commit();
+  const ref = (id: string) => doc(db, 'registrations', id);
+  const moved = await runTransaction(db, async (tx) => {
+    const [current, ...targets] = await Promise.all([payer, ...shares.map((s) => s.reg)].map(async ({ id }) => {
+      const snap = await tx.get(ref(id));
+      if (!snap.exists()) throw new Error('A registration no longer exists.');
+      return toAdminReg(id, snap.data());
+    }));
+    if (current.climbId !== payer.climbId || targets.some((r) => r.climbId !== current.climbId || r.status === 'cancelled')) {
+      throw new Error('Choose a current registration on the same climb.');
+    }
+    const fresh = shares.map(({ amount }, i) => ({ reg: targets[i], amount }));
+    const result = splitPatches(current, index, fresh, actor, (i) => ids[i]);
+    tx.update(ref(payer.id), { ...result.payer, updatedAt: serverTimestamp() });
+    for (const r of result.recipients) tx.update(ref(r.id), { ...r.patch, updatedAt: serverTimestamp() });
+    return result.moved;
+  });
   await logAudit({ action: 'payment split', targetType: 'registration', targetId: payer.id, targetLabel: `${payer.name} · ${payer.title}`, details: `₱${moved} to ${shares.map((s) => s.reg.name).join(', ')}` });
 }

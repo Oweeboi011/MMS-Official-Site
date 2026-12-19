@@ -17,6 +17,7 @@ const feeColumns: Column[] = [
   { key: 'shareable', label: 'Shared unit', kind: 'bool' },
   { key: 'guestFreeUpToAge', label: 'Guests free up to age', max: 3 },
   { key: 'requiresMedCert', label: 'Climbing fee (med cert)', kind: 'bool' },
+  { key: 'traineesOnly', label: 'Trainees only (Training)', kind: 'bool' },
   { key: 'session', label: 'Training session (trainings only)', max: 80 },
 ];
 const noticeColumns: Column[] = [

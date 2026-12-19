@@ -20,8 +20,8 @@ describe('member contributions and leaderboards', () => {
     posts: [{ name: ' ana  CRUZ ', role: 'President', body: 'execom', term: '2025–2027', current: true }, { name: 'Ana Cruz', role: 'Trustee', body: 'bot', term: '2020–2022', current: false }],
   });
 
-  it('joins organization posts by name, experience, training attended, and talks', () => {
-    expect(more.get('ana')).toMatchObject({ posts: ['ExeCom President, 2025–2027 (current)', 'BOT Trustee, 2020–2022'], experience: 'Experienced', trained: [] });
+  it('joins only account-linked organization posts, experience, training attended, and talks', () => {
+    expect(more.get('ana')).toMatchObject({ posts: [], experience: 'Experienced', trained: [] });
     expect(more.get('ana')?.speaker).toEqual([expect.objectContaining({ title: 'BMC Proper', note: 'Knots', to: expect.stringMatching(/^\/events\//) })]);
     expect(more.get('ben')).toMatchObject({ posts: [], experience: '—', speaker: [] });
     const twins = contributions([user('a', 'Juan Cruz'), user('b', 'juan cruz')], { events: [], participants: [], experience: new Map(), posts: [{ name: 'Juan Cruz', role: 'President', body: 'execom', term: '', current: true }] });
@@ -33,8 +33,12 @@ describe('member contributions and leaderboards', () => {
       { name: 'Rey', role: 'PRO', body: 'execom', term: '', current: true }, // one word: too loose to match
       { name: 'Faye Roderos', role: 'Chairman', body: 'tcomm', term: '2026', current: true, uid: 'b' },
     ] });
-    expect(loose.get('a')?.posts).toEqual(['ExeCom President, 2025–2027 (current)']); // every word of the Leadership name
+    expect(loose.get('a')?.posts).toEqual([]); // a matching name is not verified account linkage
     expect(loose.get('b')?.posts).toEqual(['TCom Training Committee Chairman (TCC), 2026 (current)']); // TCom posts by full title
+    const explicitlyLinked = contributions([user('a', 'Ana Cruz')], { events: [], participants: [], experience: new Map(), posts: [
+      { name: 'Ana Cruz', role: 'President', body: 'execom', term: '2025–2027', current: true, uid: 'a' },
+    ] });
+    expect(explicitlyLinked.get('a')?.posts).toEqual(['ExeCom President, 2025–2027 (current)']);
     expect(more.get('ben')?.trained.map((e) => e.title)).toEqual(['BMC Proper']);
   });
 

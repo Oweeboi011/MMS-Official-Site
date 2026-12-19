@@ -1,8 +1,10 @@
 import { fireEvent, screen, within } from '@testing-library/react';
 import { renderAt } from '../helpers';
+import { setSignedInHint } from '../../src/frontend/lib/signedInHint';
 
 // Firestore answers are injected; the REST client itself is covered in unit/liveContent.
 const live = vi.hoisted(() => ({ entries: null as Record<string, unknown>[] | null, settings: null as Record<string, unknown> | null, announcements: null as Record<string, unknown>[] | null, climbs: null as Record<string, unknown>[] | null, climb: null as Record<string, unknown> | null, officers: [{ body: 'execom', role: 'President', name: 'Live President', current: true, order: 1 }] as Record<string, unknown>[] }));
+const profile = vi.hoisted(() => ({ batch: 2021, groups: [] as string[] }));
 vi.mock('../../src/frontend/services/publicData', () => ({
   publicReadsEnabled: true,
   loadSettings: async () => live.settings,
@@ -25,9 +27,11 @@ vi.mock('../../src/frontend/services/publicData', () => ({
 vi.mock('../../src/frontend/services/weather', () => ({
   useForecast: () => ({ status: 'ready', message: '', coords: { lat: 16.6, lng: 120.9 }, days: [{ date: '2026-11-20', label: 'Fri, Nov 20 · Rain', max: 14, min: 6, rainChance: 80 }] }),
 }));
+vi.mock('../../src/frontend/services/profileFacts', () => ({ loadProfileFacts: async () => profile }));
 
 describe('pages read site content from Firestore', () => {
   beforeEach(() => {
+    setSignedInHint(false);
     live.settings = null;
     live.entries = null;
     live.announcements = null;
@@ -39,6 +43,15 @@ describe('pages read site content from Firestore', () => {
   it('keeps sample content while Firestore has nothing', async () => {
     renderAt('/media/news');
     expect(await screen.findByText('Mt. Marami open climb this weekend')).toBeInTheDocument();
+  });
+
+  it('does not publish sample personal contact details or generic social links', () => {
+    renderAt('/media/news');
+    const footer = screen.getByRole('contentinfo');
+    expect(within(footer).queryByText('Admer Dablio')).not.toBeInTheDocument();
+    expect(within(footer).queryByText('+63 945 683 1874')).not.toBeInTheDocument();
+    expect(within(footer).queryByRole('link', { name: 'Facebook' })).not.toBeInTheDocument();
+    expect(within(footer).queryByRole('link', { name: 'Instagram' })).not.toBeInTheDocument();
   });
 
   it('keeps the sample calendar while nothing is published', async () => {
@@ -114,6 +127,18 @@ describe('pages read site content from Firestore', () => {
     expect(screen.queryByText('Faye Roderos')).not.toBeInTheDocument(); // sample TComm
     expect(screen.queryByRole('heading', { name: /^Past .* leaders$/ })).not.toBeInTheDocument();
     expect(screen.queryByRole('heading', { name: 'Upcoming leaders' })).not.toBeInTheDocument();
+  });
+
+  it('keeps linked leader names separate from batch and role metadata', async () => {
+    live.officers = [{ body: 'execom', role: 'President', name: 'Live President', uid: 'member-1', current: true, order: 1 }];
+    setSignedInHint(true);
+    renderAt('/about/leadership');
+
+    const name = await screen.findByRole('button', { name: 'Live President' });
+    expect(name.closest('.profile-button')).toBeInTheDocument();
+    const batch = await screen.findByText('Batch 2021');
+    expect(batch.closest('.profile-button-summary')).toBeInTheDocument();
+    expect(screen.getByText('President · ExeCom')).toBeInTheDocument();
   });
 
   it('opens the linked profile of a past board member under their group', async () => {

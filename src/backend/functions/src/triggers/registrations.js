@@ -9,10 +9,10 @@ import { updateRoster, syncParticipantList, SEAT_HOLDING_STATUSES, isClimbFull, 
 import { regHeadcount } from "../shared/guests.js";
 import { db } from "../shared/admin.js";
 import { remindOutstandingPaperwork, clearPaperworkReminders } from "../shared/paperworkReminders.js";
+import { SITE_ORIGIN } from "../shared/siteUrl.js";
 
 const ACTIVE = ["pending", "confirmed"];
-const MY_CLIMBS = "/my-registrations";
-const appUrl = () => process.env.APP_URL || "https://mms-open-climbs.web.app";
+const MY_CLIMBS = "/account/climbs";
 const peso = (n) => `₱${Number(n).toLocaleString("en-PH")}`;
 const list = (v) => (Array.isArray(v) ? v : []);
 const titleOf = (reg) => reg.climbTitle || "your climb";
@@ -67,7 +67,7 @@ async function emailNewRegistration(reg, regId, climb, waitlisted) {
         climbTitle: climb.title,
         climbDate: climb.dateLabel || "",
         climbLocation: climb.location || "",
-        waiverUrl: `${appUrl()}/waiver/${regId}`,
+        waiverUrl: `${SITE_ORIGIN}/account/climbs/${regId}/waiver`,
       }),
     });
   }
@@ -78,7 +78,7 @@ async function emailNewRegistration(reg, regId, climb, waitlisted) {
     climbDate: climb.dateLabel || "",
     climbLocation: climb.location || "",
     regId,
-    appUrl: appUrl(),
+    appUrl: SITE_ORIGIN,
   }));
   logger.info("[onRegistrationCreated] Confirmation processed", {
     officerCount: lists.officerEmails.length, adminCount: lists.adminEmails.length, climbTitle: climb.title,
@@ -302,7 +302,7 @@ async function announceStatus(after) {
     });
   }
   await emailOfficers(lists, `[Status Update] ${after.name} → ${after.status.toUpperCase()} — ${climb.title}`, tplOfficerStatusUpdate({
-    registrantName: after.name, registrantEmail: after.email, climbTitle: climb.title, newStatus: after.status, reason, appUrl: appUrl(),
+    registrantName: after.name, registrantEmail: after.email, climbTitle: climb.title, newStatus: after.status, reason, appUrl: SITE_ORIGIN,
   }));
   logger.info("[onRegistrationUpdated] Status email processed", {
     status: after.status, officerCount: lists.officerEmails.length, adminCount: lists.adminEmails.length,

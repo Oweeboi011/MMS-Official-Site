@@ -6,7 +6,8 @@ import MemberRecord from '../components/MemberRecord';
 import ProfilePhoto from '../components/ProfilePhoto';
 import PublicPhotoToggle from '../components/PublicPhotoToggle';
 import SignInForm from '../components/SignInForm';
-import { EMPTY, LEVELS, MAX, TRIBES, missingEmergency, validate, type Details } from '../data/memberDetails';
+import { EMPTY, LEVELS, MAX, TRIBES, missingRegistrationDetails, validate, type Details } from '../data/memberDetails';
+import { missingAccountDetails, NO_MEMBERSHIP } from '../data/membership';
 import type { MyClimb } from '../data/myClimbs';
 import type { Account } from '../services/auth';
 import { myDetails, saveMyDetails } from '../services/memberDetails';
@@ -37,7 +38,30 @@ function Record({ account }: { account: Account }) {
   return <section className="register-section" aria-label="Your MMS record"><MemberRecord role={account.role} groups={account.groups ?? []} membership={account.membership} rows={rows} /></section>;
 }
 
-function Form({ uid, email }: { uid: string; email: string }) {
+function DetailsWarning({ account, details }: { account: Account; details: Details }) {
+  const missingRegistration = missingRegistrationDetails(details);
+  const missingAccount = missingAccountDetails(account.profileName ?? '', account.email, account.membership ?? NO_MEMBERSHIP);
+  return (
+    <>
+      {missingRegistration.length > 0 && (
+        <p className="climb-notice" role="note">
+          <strong>Profile incomplete for climb registration:</strong> {missingRegistration.join(', ')}.
+          {missingRegistration.some((field) => field.startsWith('emergency contact'))
+            ? ' Add an emergency contact so officers can reach someone if needed.'
+            : ' Complete the required fields below.'}
+        </p>
+      )}
+      {missingAccount.length > 0 && (
+        <p className="climb-notice" role="note">
+          <strong>Account details to verify:</strong> {missingAccount.join(', ')}. Ask an MMS admin to confirm account and membership records.
+        </p>
+      )}
+    </>
+  );
+}
+
+function Form({ account }: { account: Account }) {
+  const { uid, email } = account;
   const [d, setD] = useState<Details | null>(null);
   const [state, setState] = useState({ busy: false, message: '', ok: false });
   useEffect(() => {
@@ -69,7 +93,7 @@ function Form({ uid, email }: { uid: string; email: string }) {
   return (
     <form className="register-form" onSubmit={(e) => void save(e)} noValidate>
       <p className="climb-muted">Only you and the officers running your climbs can see this.</p>
-      {missingEmergency(d) && <p className="climb-notice" role="note">Add an emergency contact so officers can reach someone if needed.</p>}
+      <DetailsWarning account={account} details={d} />
       <fieldset className="register-section"><legend>About you</legend>
         <ProfilePhoto uid={uid} />
         <PublicPhotoToggle uid={uid} />
@@ -102,7 +126,7 @@ function Form({ uid, email }: { uid: string; email: string }) {
 export default function MyDetailsPage() {
   const state = useAccount();
   let body = <p role="status">Checking your sign-in…</p>;
-  if (state.status === 'signedIn') body = <><Record account={state.account} /><MyTasks account={state.account} /><Form uid={state.account.uid} email={state.account.email} /></>;
+  if (state.status === 'signedIn') body = <><Record account={state.account} /><MyTasks account={state.account} /><Form account={state.account} /></>;
   else if (state.status !== 'loading') body = <><p>Sign in to edit your details.</p><SignInForm /></>;
   return (
     <>

@@ -46,9 +46,20 @@ function once<T>(id: string, load: () => Promise<T | null>): Promise<T | null | 
 // Admin saved or deleted something: the next page shows it without a reload.
 export const forgetPublicData = () => cache.clear();
 
+function publicClimb(climb: Doc): Doc {
+  if (climb.type === 'training') delete climb.fees;
+  return climb;
+}
+
 async function query(collection: string, options: QueryOptions): Promise<Doc[] | null> {
   const rows = await request(':runQuery', { method: 'POST', body: JSON.stringify(runQueryBody(collection, options)) });
-  return Array.isArray(rows) ? decodeQuery(rows) : null;
+  if (!Array.isArray(rows)) return null;
+  const docs = decodeQuery(rows);
+  if (collection === 'climbs') return docs.map(publicClimb);
+  if (collection === 'contentEntries') for (const { page, data } of docs) {
+    if (page === 'calendar' && data && typeof data === 'object') Reflect.deleteProperty(data, 'fees');
+  }
+  return docs;
 }
 
 // Published page data (contentEntries, ADR 0010): one read per page. Rules allow a list only when it asks for published.
@@ -102,7 +113,7 @@ export function climbsLoader(fromYear: number, onlyThatYear: boolean) { // stabl
 export const climbLoader = (id: string) =>
   once(`climb:${id}`, async () => {
     const doc = (await request(`/climbs/${encodeURIComponent(id)}`)) as { fields?: Parameters<typeof decodeFields>[0] } | null;
-    return doc?.fields ? { id, ...decodeFields(doc.fields) } : null;
+    return doc?.fields ? publicClimb({ id, ...decodeFields(doc.fields) }) : null;
   });
 // Merch (ADR 0017): published items; a single item for its page (drafts read as null).
 export const loadMerch = () => once('merch', () => query('merch', { where: [{ field: 'published', op: 'EQUAL', value: true }], limit: 50 }));
@@ -130,7 +141,7 @@ const rowsOf = (r?: Rows) => (Array.isArray(r) ? decodeQuery(r) : undefined);
 function climbsIn(s: Snapshot, year: number, onlyThatYear: boolean) {
   const from = manilaYearStart(year).getTime();
   const to = onlyThatYear ? manilaYearStart(year + 1).getTime() : Infinity;
-  return rowsOf(s.climbs)?.filter((c) => startMs(c) >= from && startMs(c) < to);
+  return rowsOf(s.climbs)?.filter((c) => startMs(c) >= from && startMs(c) < to).map(publicClimb);
 }
 
 // Cache id (see the loaders above) → the same answer from the snapshot. A switch, not a lookup table: the id can
@@ -141,7 +152,10 @@ const officersFrom = (s: Snapshot, which: string) => {
   return which === 'current' ? all?.filter((o) => o.current === true) : all;
 };
 const settingsFrom = (s: Snapshot) => (s.settings?.fields ? decodeFields(s.settings.fields) : null);
-const climbFrom = (s: Snapshot, id: string) => rowsOf(s.climbs)?.find((c) => c.id === id) ?? null;
+const climbFrom = (s: Snapshot, id: string) => {
+  const climb = rowsOf(s.climbs)?.find((c) => c.id === id);
+  return climb ? publicClimb(climb) : null;
+};
 
 // The small admin-edited lists (FAQs, committees, glossary, media).
 function listFrom(s: Snapshot, kind: string) {

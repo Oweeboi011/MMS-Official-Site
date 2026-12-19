@@ -22,6 +22,14 @@ _Avoid_: member since
 
 ## Climbs
 
+**Calendar event**:
+A scheduled activity with its own event page, such as a training lesson, meeting or outreach. A training event can include a hike without being a **Training climb**. A climb also appears on the calendar, but is maintained as a climb.
+_Avoid_: using “event” alone to mean a climb registration record
+
+**Training record**:
+The record that holds enrolment, fees, payments and expenses for a training batch or training climb. A calendar training session can link to that record; its attendee roster is separate from enrolment.
+_Avoid_: treating a calendar training session as the payment record
+
 **Training climb**:
 A climb that is part of the BMCM (climb Type `training`). Registers MMS members only (account type Member); listed on the BMCM page, not Open Climbs. Carries what trainees will do and what is expected of them.
 _Avoid_: trainee climb, BMCM open climb
@@ -51,3 +59,14 @@ _Avoid_: class (alone), YDS
 **Climb year**:
 Calendar year (January–December), Manila time, of the climb's start date. Groups the schedule and the past-years archive.
 _Avoid_: season, club year
+
+## Review
+
+**Open Climb closeout**:
+After every completed Open Climb, officers prepare a post-climb report and a financial report for ExeCom. They record actual attendance, dates, location, itinerary and feedback separately from the original plan. Verified collections, refunds, actual expenses, outstanding balances, unverified payments and unpriced registrations stay distinct. Officers account for a surplus or shortfall and hand over remaining funds to ExeCom. ExeCom's review and handover confirmation are separate from filing.
+
+**ExeCom oversight**:
+Society-wide review of all MMS programs, overall training, finances and events. ExeCom reviews individual Open Climbs and uses TCom's detailed training findings for its overall training review.
+
+**TCom training audit**:
+Detailed review of training sessions, including sessions with a hike, and Training Climbs. It informs ExeCom's overall training review; it does not replace it.

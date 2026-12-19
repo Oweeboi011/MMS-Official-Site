@@ -42,4 +42,21 @@ describe('ClimbAside poster', () => {
     expect(screen.getByRole('link', { name: /View full poster/ })).toHaveAttribute('href', 'https://x.test/p.jpg');
     expect(screen.queryByRole('img', { name: /Poster:/ })).toBeNull();
   });
+
+  it('warns against paying on the cancelled Training record itself', () => {
+    const cancelled = toClimbDetail({ status: 'cancelled', type: 'training' }, new Date())!;
+    render(<MemoryRouter><ClimbAside climb={cancelled} id="c1" registered={null} /></MemoryRouter>);
+    expect(screen.getByRole('region', { name: 'Fees' })).toHaveTextContent(/cancelled.*do not pay/i);
+  });
+
+  it.each([['training', false], ['major', true]])('shows the %s fee schedule publicly only for an Open Climb', (type, publicFees) => {
+    const priced = toClimbDetail({ title: 'Sample', status: 'open', type, fees: [{ label: 'Field fee', amount: '500' }] }, new Date())!;
+    render(<MemoryRouter><ClimbAside climb={priced} id="c1" registered={null} /></MemoryRouter>);
+    const fees = screen.getByRole('region', { name: 'Fees' });
+    if (publicFees) expect(fees).toHaveTextContent('Field fee');
+    else {
+      expect(fees).not.toHaveTextContent('Field fee');
+      expect(fees).toHaveTextContent('available to eligible trainees and authorized officers');
+    }
+  });
 });

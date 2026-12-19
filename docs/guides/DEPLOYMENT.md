@@ -88,6 +88,22 @@ Before merging a release containing roster ownership, stop calendar, climb, RSVP
 
 Deploy the new rules and app while writes remain stopped; verify a new and a rescheduled climb, an existing event's attendance, a planned event, and deletion before reopening writes. Repeat the dry run and apply with writes paused whenever the built-in planned calendar changes, so removed samples are retired. Old clients cannot create or edit climbs under the new rules and do not understand stable IDs; require them to refresh. If rolling back, keep event access and writes stopped until attendance and RSVP IDs are reconciled and verified. Do not remove ownership records or overwrite post-migration data with the backup.
 
+### Training fee migration (rehearsal only)
+
+Do not apply in production yet. The migration moves `climbs.fees` and calendar `data.fees` to separate Training fee documents without rewriting registrations, attendance or expenses. Local app readers, rules, Finance and reminders support the private schedules. The exact TCom mappings, release gate and owner-led cutover remain outstanding.
+
+TCom must verify the intake type for each Training record and the actual BMC Proper session for each later intake. The rules accept `trainingIntake: { course: "bmcm" }` for a verified BMCM intake or `trainingIntake: { course: "later", bmcProperEntryId: "<verified entry ID>" }` for a later intake. No mapping means no new online enrolments. A later intake needs the published, explicitly marked BMCM session, its active owned roster and attended rows linked to each applicant's account; titles and roster names are not evidence. Leave unresolved records for TCom. Existing registration and payment snapshots are kept.
+
+Rehearse on synthetic data:
+
+```sh
+npx -y firebase-tools@15.35.0 emulators:exec --config src/backend/firebase.json --only firestore --project demo-training-fees "node tests/integration/training-fee-migration.emulator.mjs"
+```
+
+The rehearsal checks the dry run, readiness guards, exact values, conflicts, and no-op reruns. Applying later requires `--confirm-writes-paused`, `--confirm-backup-verified` and `--confirm-private-readers-ready`. If a source changes, stop and rerun the inventory. A rollback must never put Training fees back on public documents.
+
+In the owner-led cutover, pause Training plan, calendar, registration and attendance writers (including old clients and privileged import jobs) and pin known-good app, rules and Functions revisions. Verify the backup, roster and registration claims and approved intake mappings. Deploy compatible private readers and rules while writes are stopped, then migrate, rerun the dry run and confirm no public fee copies remain in Firestore or generated assets. Test both eligible and denied reads, managed and self-enrolment, recorded payment history, Finance totals and the same counts and links before reopening writes. Require refreshed clients. If a check fails, keep writers paused and fix forward or restore only to private storage with matching readers and rules; never enable the old public fee writers.
+
 ### Registration uniqueness
 
 Before deploying the registration-claim rules, stop all registration creates, account linking, status changes, deletions and Admin SDK writers, then back up the named Firestore database. Run `node tools/admin/claim-registrations.mjs --project <project-id>` as a dry run. It reserves one registration per account and climb, including cancelled registrations, matching the existing registration screen. Resolve every duplicate, mismatched claim and legacy roster entry without a matching pending or confirmed registration manually; preserve payment and attendance history and never infer an account identity. Apply with `--apply --confirm-writes-paused`, then rerun the dry run until it reports zero pending claims. An interrupted apply is rerunnable with writes still paused.
@@ -105,6 +121,8 @@ If a profile correction reports an uncertain result, leave its journal in place 
 Recovery completes a correction only if Auth matches the intended values, or discards its journal if Auth remains unchanged. If an interrupted deletion has already removed Auth, recovery finishes the remaining personal-data purge; failures leave the journal for another attempt. If Auth still exists, independently verify it is the original account before adding `--confirm-original-account` to allow a fresh deletion request; the creation timestamp alone does not establish identity. If the account differs, or the journal is malformed, it stops for manual investigation; do not overwrite Auth or delete the journal blindly. A completed operation creates a privacy-minimized audit entry identifying the original admin; use the operator's cloud access audit trail for recovery attribution. Verify Auth, Firestore, and the audit record before resuming writes. A rollback must preserve and reconcile any journal; restoring old functions alone cannot undo a partially applied Auth update.
 
 Correction and deletion callables share the lock. Other Admin SDK tools and triggers bypass client rules and do not yet all share it; audit those writers and coordinate them before releasing this change.
+
+`move-account-data.mjs` and `copy-old-data.mjs` are read-only. Their legacy writes did not maintain registration claims, enforce current Training eligibility, or coordinate with account recovery and held email deliveries. For a verified relink, use the supported registration/account editors where applicable. Escalate any unresolved history or identity conflict for an owner-reviewed reconciliation; neither an email match nor an old script can safely move that data.
 
 The legacy account-swap tool is not an identity matcher: email alone does not establish identity. Independently verify every proposed pair, confirm a restorable Auth and Firestore backup, and pause all account writers before applying it with `--confirm-writes-paused --confirm-identities-verified --confirm-backup-verified`. It stops on a pending account operation or failed import. If an import fails after deletion, keep writes paused and restore the affected Auth account and documents from the verified backup; rerunning the matching scan alone cannot restore the removed account.
 

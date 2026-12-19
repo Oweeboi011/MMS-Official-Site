@@ -62,7 +62,8 @@ Owner-only scripts (`tools/admin`, firebase-admin from `src/backend/functions`; 
 | `check-rules-drift.mjs` | read-only: exits 1 when the released Firestore rules differ from `src/backend/firebase/firestore.rules`; run around a release |
 | `backfill-group-members.mjs` | once after the task tracker ships: fills `groupMembers` (the task owner list) for people who already hold a group; safe to rerun |
 | `purge-admin-pageviews.mjs` | one-off: drop page views logged on `/admin` + `/account` before the client skipped them |
-| `copy-old-data.mjs [--apply] [--overwrite] [--only a,b] [--hash-params file]` | everything from the old project: sign-in accounts (Google link kept; passwords only with `--hash-params`) + all 11 other collections, same ids. Dry run by default. Set `GOOGLE_CLOUD_QUOTA_PROJECT=<this project>` for Auth calls. Re-copy climbs with `copy-old-climbs.mjs --overwrite` afterwards: registration triggers bump the counts |
+| `copy-old-data.mjs [--overwrite] [--only a,b]` | Read-only comparison of old sign-in accounts and 11 collections. `--overwrite` changes the comparison, not the data. `--apply` is retired. |
+| `move-account-data.mjs <old uid>` | Counts references to a verified legacy account without printing identities or modifying records. `--apply` is retired. |
 | `swap-account.mjs [--apply]` | destructive old-account swap; dry run by default. Email is not identity proof. Verify every pair and backup and pause writers before applying; see [Deployment](DEPLOYMENT.md#recovering-an-account-operation). |
 | `claim-registrations.mjs [--apply]` | reserves one registration per account and climb; dry run by default. Resolve collisions and pause writers before applying; see [Deployment](DEPLOYMENT.md#registration-uniqueness). |
 | `recover-profile-correction.mjs <uid> [--apply]` | guarded recovery for interrupted account corrections and deletions; see [Deployment](DEPLOYMENT.md#recovering-an-account-operation). |

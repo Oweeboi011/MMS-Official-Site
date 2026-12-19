@@ -38,7 +38,7 @@ const HOME_DEFAULTS: Record<HomeBlock, Heading> = {
   guestGuide: { eyebrow: 'Your first climb', title: 'Five steps to your first climb.', intro: 'How guests join an MMS open climb, from account to summit.' },
   joinNote: { eyebrow: '', title: '', intro: 'Membership and BMC fees, schedules, and requirements will be announced each season.' },
   signIn: { eyebrow: 'Your account', title: 'Sign in to MMS.', intro: 'Members, guests and officers use one sign-in, with Google or email. See your climbs, registrations, payments and notifications in one place.' },
-  related: { eyebrow: 'More in', title: 'Keep exploring.', intro: '' },
+  related: { eyebrow: 'More in', title: 'More from this section.', intro: '' },
   joinCta: { eyebrow: '', title: 'The summit starts here.', intro: 'Train with a community, explore responsibly, and contribute to the places that make every expedition possible.' },
 };
 
