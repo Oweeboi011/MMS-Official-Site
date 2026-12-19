@@ -42,6 +42,8 @@ flowchart LR
 
 Every PR targets `development`. A PR into another feature branch merged after that branch landed never ships (#648, #649 lost 2026-12-09); don't push to a branch once its PR is merged.
 
+After a successful push-triggered preview deployment, CD opens a draft release PR from `development` to `main` if none is open. An existing release PR updates automatically as `development` advances. If preview deployment is skipped (for example, a missing Cloudflare token), no release PR is opened. Human review, required checks, and production approval remain mandatory.
+
 Data per environment:
 
 | Where | Firebase | Writes |
@@ -56,7 +58,7 @@ Never test data in prod. Rules still guard writes; the flag stops honest mistake
 
 AI in the loop (₱0): Claude Code `/code-review` + done gate before every commit (`.claude/CLAUDE.md`); PR template repeats the gate. No paid AI review in Quality Gates (cost cap).
 
-GitHub setup (repo settings, owner): protect `development` + `main` (PR required; `Code Quality & Security`, `End-to-End Tests`, `Security Rules Tests` required; no force push); environment `production` with required reviewer; secrets `CLOUDFLARE_API_TOKEN`, `CLOUDFLARE_ACCOUNT_ID`. Both secrets are set (2026-11-10; the token is Account → Cloudflare Pages → Edit, MMS account only), so CD deploys preview on every push to `development` and production on `main`. If a secret is missing or empty, CD still passes but skips the deploy (Release Guard warning): check the run log, then deploy locally with `npm run deploy:prod`.
+GitHub setup (repo settings, owner): protect `development` + `main` (PR required; `Code Quality & Security`, `End-to-End Tests`, `Security Rules Tests` required; no force push); environment `production` with required reviewer; secrets `CLOUDFLARE_API_TOKEN`, `CLOUDFLARE_ACCOUNT_ID`. Both secrets are set (2026-11-10; the token is Account → Cloudflare Pages → Edit, MMS account only), so CD deploys preview on every push to `development` and production on `main`. **Allow GitHub Actions to create and approve pull requests** is enabled for release-PR creation; only that job gets `pull-requests: write`, and it only opens drafts. If a secret is missing or empty, CD still passes but skips the deploy (Release Guard warning): check the run log, then deploy locally with `npm run deploy:prod`.
 
 **GitHub Releases:** every merge to `main` creates the next release automatically (CD job `release`: v1.1.0, v1.2.0, …, notes = merged PRs grouped by label via `.github/release.yml`), whether the Cloudflare step deployed or was skipped. v1.0.0 was the manual first release.
 
