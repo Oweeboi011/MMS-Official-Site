@@ -25,6 +25,8 @@ jobs:
     name: Deploy to Cloudflare Pages (${{ github.ref_name == 'main' && 'Production' || 'Preview' }})
     runs-on: ubuntu-latest
     timeout-minutes: 15
+    outputs:
+      skipped: ${{ steps.guard.outputs.skip }}
     env:
       TARGET: ${{ github.event_name == 'push' && (github.ref_name == 'main' && 'main' || 'preview') || inputs.target }}
     environment: ${{ (github.ref_name == 'main' && (github.event_name == 'push' || inputs.target == 'main')) && 'production' || 'preview' }}
@@ -58,6 +60,62 @@ jobs:
           VITE_FIREBASE_PROJECT_ID: ${{ vars.VITE_FIREBASE_PROJECT_ID }}
           VITE_FIREBASE_APP_ID: ${{ vars.VITE_FIREBASE_APP_ID }}
           VITE_APP_CHECK_SITE_KEY: ${{ vars.VITE_APP_CHECK_SITE_KEY }}
+
+  open-release-pr:
+    name: Open production release PR
+    needs: deploy
+    if: github.event_name == 'push' && github.ref == 'refs/heads/development' && needs.deploy.result == 'success' && needs.deploy.outputs.skipped != '1'
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      contents: read
+      pull-requests: write
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v7
+      - name: Open draft release PR if needed
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+        run: |
+          head_sha=$(gh api "repos/${GH_REPO}/branches/development" --jq '.commit.sha')
+          if [ "$head_sha" != "$GITHUB_SHA" ]; then
+            echo "::notice::development advanced during preview deployment; waiting for the newer deploy."
+            exit 0
+          fi
+
+          existing_pr=$(gh pr list --repo "$GH_REPO" --base main --head development --state open --json number --jq '.[0].number // empty')
+          if [ -n "$existing_pr" ]; then
+            echo "Release PR #${existing_pr} is already open; its head updates with development."
+            exit 0
+          fi
+
+          closed_pr=$(gh pr list --repo "$GH_REPO" --base main --head development --state closed --limit 100 --json number,mergedAt --jq '[.[] | select(.mergedAt == null) | .number][0] // empty')
+          if [ -n "$closed_pr" ]; then
+            echo "::error::Release PR #${closed_pr} was closed without merging. Reopen or delete it manually before another can be created."
+            exit 1
+          fi
+
+          node --input-type=module > "$RUNNER_TEMP/release-pr-body.md" <<'NODE'
+          import { readFileSync } from 'node:fs';
+
+          const template = readFileSync('.github/pull_request_template.md', 'utf8');
+          const body = template
+            .replace(
+              '## What / why',
+              '## What / why\n\nAutomatically opened after a successful preview deployment. Review the diff and complete this release checklist before marking the PR ready.',
+            )
+            .replace('Closes #', 'Closes: none (release promotion).');
+          process.stdout.write(body);
+          NODE
+
+          gh pr create \
+            --repo "$GH_REPO" \
+            --base main \
+            --head development \
+            --draft \
+            --title "Release development to production" \
+            --body-file "$RUNNER_TEMP/release-pr-body.md"
 
   # Every production release (push to main) gets a GitHub Release: next minor version, notes from merged PRs
   # (.github/release.yml). Runs whether the Cloudflare step deployed or was skipped (manual deploy:prod until item 5).
