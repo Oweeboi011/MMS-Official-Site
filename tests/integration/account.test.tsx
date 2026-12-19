@@ -66,7 +66,7 @@ describe('sign-in and admin pages', () => {
   it('an admin edits site content on its own page', async () => {
     state = { status: 'signedIn', account: { uid: 'a1', email: 'a@x.com', role: 'admin', emailVerified: true } };
     renderAt('/admin/site-content');
-    expect(await screen.findByRole('button', { name: 'Leadership' })).toBeInTheDocument();
-    expect(screen.getByRole('button', { name: 'Committees' })).toBeInTheDocument();
+    expect(await screen.findByRole('button', { name: 'Committees' })).toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: 'Leadership' })).toBeNull(); // edited per account in Admin → Users
   });
 });

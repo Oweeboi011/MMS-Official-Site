@@ -59,6 +59,32 @@ describe('About member cards', () => {
     expect(within(profile).getByText('Chairperson')).toBeInTheDocument();
   });
 
+  it('shows only current MMS roles on the card and current plus past roles in the profile modal', async () => {
+    setSignedInHint(true);
+    profileFacts.officers.mockResolvedValue([
+      { id: 'president', uid: 'ana', name: 'Ana Cruz', role: 'President', body: 'execom', term: '2025–2027', current: true },
+      { id: 'old-vp', uid: 'ana', name: 'Ana Cruz', role: 'Vice President', body: 'execom', term: '2021–2023', current: true },
+      { id: 'old-tcc', uid: 'ana', name: 'Ana Cruz', role: 'TCC', body: 'tcomm', term: '2022', current: false },
+      { id: 'next-pro', uid: 'ana', name: 'Ana Cruz', role: 'PRO', body: 'execom', term: '2099', current: true },
+    ]);
+    render(<About />);
+    const card = (await screen.findByRole('button', { name: 'Ana Cruz' })).closest<HTMLElement>('.officer');
+    if (!card) throw new Error('Member card is missing.');
+    expect(await within(card).findByText(/President.*ExeCom/)).toBeInTheDocument();
+    expect(within(card).queryByText(/Vice President.*ExeCom/)).toBeNull();
+    expect(within(card).queryByText(/Training Committee Chairman.*TCom/)).toBeNull();
+    expect(within(card).queryByText(/Public Relations Officer.*ExeCom/)).toBeNull();
+
+    fireEvent.click(within(card).getByRole('button', { name: 'Ana Cruz' }));
+    const profile = await screen.findByRole('dialog', { name: "Ana Cruz's profile" });
+    expect(await within(profile).findByText('President', { exact: true })).toBeInTheDocument();
+    expect(within(profile).getByText('Vice President')).toBeInTheDocument();
+    expect(within(profile).getByText('Training Committee Chairman (TCC)')).toBeInTheDocument();
+    expect(within(profile).getByText('2021–2023 · Past')).toBeInTheDocument();
+    expect(within(profile).getByText('2022 · Past')).toBeInTheDocument();
+    expect(within(profile).queryByText('Public Relations Officer (PRO)')).toBeNull();
+  });
+
   it('removes account batch and roles from cards after sign-out', async () => {
     setSignedInHint(true);
     profileFacts.load.mockResolvedValue({ groups: ['tcom'], batch: 2020 });

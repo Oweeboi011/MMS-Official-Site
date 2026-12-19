@@ -12,7 +12,7 @@ const entered = (f: PageFacts, c: string) => f.counts[c] ?? 0;
 const count = (c: string) => (f: PageFacts) => `${entered(f, c)} entered`;
 
 const SOURCES: Source[] = [
-  { id: 'officers', label: 'Officers (Admin → Leadership)', ok: (f) => entered(f, 'officers') > 0, detail: count('officers'), pages: ['/about/leadership'] },
+  { id: 'officers', label: 'Officers (Admin → Users → MMS roles)', ok: (f) => entered(f, 'officers') > 0, detail: count('officers'), pages: ['/about/leadership'] },
   { id: 'committees', label: 'Committees', ok: (f) => entered(f, 'committees') > 0, detail: count('committees'), pages: ['/about/committees'] },
   { id: 'glossary', label: 'Glossary', ok: (f) => entered(f, 'glossary') > 0, detail: count('glossary'), pages: ['/about/glossary'] },
   { id: 'announcements', label: 'Announcements', ok: (f) => entered(f, 'announcements') > 0, detail: count('announcements'), pages: ['/media/news'] },

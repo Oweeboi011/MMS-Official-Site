@@ -1,5 +1,5 @@
 import { runsClimbs } from '../data/contentRights';
-import { useCallback, useState } from 'react';
+import { useCallback, useMemo, useState } from 'react';
 import { Link, useParams } from 'react-router-dom';
 import AdminStats from '../components/admin/AdminStats';
 import ClimbEditModal from '../components/ClimbEditModal';
@@ -15,7 +15,7 @@ import ClimbersPanel from '../components/admin/ClimbersPanel';
 import SharingPanel from '../components/admin/SharingPanel';
 import SelfPaidPanel from '../components/admin/SelfPaidPanel';
 import ExpensesPanel from '../components/admin/ExpensesPanel';
-import MeetingsEditor from '../components/admin/MeetingsEditor';
+import MeetingsEditor, { type LinksStore } from '../components/admin/MeetingsEditor';
 import WalkInForm from '../components/admin/WalkInForm';
 import { useAdminList } from '../components/admin/useAdminList';
 import { summary, toCsv } from '../data/adminRegistrations';
@@ -25,6 +25,7 @@ import { isTraining } from '../data/climbs';
 import { downloadCsv } from '../lib/download';
 import type { Account } from '../services/auth';
 import { addWalkIn, climbRegistrations } from '../services/adminRegistrations';
+import { loadClimbPrivateRaw, saveClimbPrivate } from '../services/climbPrivate';
 import { useClimb } from '../services/useClimb';
 import { peso } from '../lib/peso';
 
@@ -55,6 +56,10 @@ const climbRef = (id: string, c: ClimbDetail | null | undefined) => ({ id, title
 function Registrations({ climbId, climb, admin }: { climbId: string; climb: ClimbDetail | null | undefined; admin: Account }) {
   const load = useCallback(() => climbRegistrations(climbId), [climbId]);
   const { rows, message, busy, run } = useAdminList(load);
+  const meetingsStore = useMemo<LinksStore>(() => ({
+    load: () => loadClimbPrivateRaw(climbId).then((d) => ({ meetings: d.preClimbMeetings, resources: d.resources })),
+    save: ({ meetings, resources }) => saveClimbPrivate(climbId, { preClimbMeetings: meetings, resources }),
+  }), [climbId]);
   if (!rows) return <p role="status">{message || 'Loading registrations…'}</p>;
   const s = summary(rows);
   const ref = climbRef(climbId, climb);
@@ -75,7 +80,7 @@ function Registrations({ climbId, climb, admin }: { climbId: string; climb: Clim
       <SelfPaidPanel regs={rows} />
       {admin.role === 'admin' && <AdminOnly climbId={climbId} climb={climb} title={ref.title} run={run} busy={busy} />}
       <WalkInForm busy={busy} onAdd={(w) => run(() => addWalkIn(ref, w, admin.email))} />
-      <MeetingsEditor climbId={climbId} run={run} busy={busy} />
+      <MeetingsEditor store={meetingsStore} title="Pre-climb meetings and resources (registrants only)" meetingsLabel="Pre-climb meetings" run={run} busy={busy} />
       <ExpensesPanel climbId={climbId} regs={rows} run={run} busy={busy} />
       {message && <p role="status">{message}</p>}
       <RegistrationTable regs={rows} admin={admin} run={run} busy={busy} />

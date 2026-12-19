@@ -38,6 +38,8 @@ export function seasonSessions(events: CalendarEvent[], course: string, today: s
 }
 
 const when = (e: CalendarEvent) => `${dateLabel(e.start, e.end)}, ${e.start.slice(0, 4)}`;
+// Date, session (linked to its page) and venue.
+const sessionTable = (sessions: CalendarEvent[]) => ({ columns: ['Date', 'Session', 'Venue'], rows: sessions.map((e) => [when(e), e.title, e.detail ?? '']), links: sessions.map(eventPath) });
 export const eventWhen = (e: CalendarEvent) => [when(e), e.detail].filter(Boolean).join(' · ');
 
 
@@ -45,8 +47,7 @@ export function sessionsBlocks(sessions: CalendarEvent[]): ContentBlock[] {
   const head = { eyebrow: 'Schedule', title: 'Upcoming sessions.' };
   if (!sessions.length) return [{ ...head, type: 'text', paragraphs: ['No sessions on the Calendar of Activities yet. Send us a message to ask about the next one.'] }];
   return [{
-    ...head, type: 'table', intro: 'From the Calendar of Activities. Click a session for its page.', columns: ['Date', 'Session', 'Venue', 'Details'],
-    rows: sessions.map((e) => [when(e), e.title, e.detail ?? '', e.details ?? '']), links: sessions.map(eventPath),
+    ...head, type: 'table', intro: 'From the Calendar of Activities. Click a session for its page.', ...sessionTable(sessions),
   }];
 }
 
@@ -54,7 +55,7 @@ export function completedBlock(sessions: CalendarEvent[]): ContentBlock[] {
   if (!sessions.length) return [];
   return [{
     type: 'table', eyebrow: 'Done', title: `Completed this year (${sessions.length}).`, intro: 'Sessions already held. Click one for its page and who attended.',
-    columns: ['Date', 'Session', 'Venue'], rows: sessions.map((e) => [when(e), e.title, e.detail ?? '']), links: sessions.map(eventPath),
+    ...sessionTable(sessions),
   }];
 }
 

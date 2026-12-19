@@ -1,9 +1,11 @@
 import DataTable from '../DataTable';
-import { useEffect, useState, type FormEvent, type ReactNode } from 'react';
+import { useEffect, useMemo, useState, type FormEvent, type ReactNode } from 'react';
 import { Link } from 'react-router-dom';
 import type { MyClimb } from '../../data/myClimbs';
+import { leadershipSpec } from '../../data/siteSchemas';
 import { joinedLabel, type UserRow } from '../../data/users';
 import { setGroups, setMembership, updateProfile, userClimbs } from '../../services/users';
+import CollectionEditor from '../CollectionEditor';
 import MemberRecord from '../MemberRecord';
 import MemberDetailsPanel from './MemberDetailsPanel';
 import MembershipForm from './MembershipForm';
@@ -55,6 +57,8 @@ function ClimbTable({ rows }: { rows: MyClimb[] | null }) {
 
 export default function UserDetail({ user, self, addedBy, run, busy, message, onClose }: { user: UserRow; self: boolean; addedBy: string; run: Run; busy: boolean; message: string; onClose: () => void }) {
   const [photoBusy, setPhotoBusy] = useState(false);
+  const [postsBusy, setPostsBusy] = useState(false);
+  const posts = useMemo(() => leadershipSpec(user.uid, user.name || user.email), [user.uid, user.name, user.email]);
   const steps: EditorStep<ReactNode>[] = [
     { title: 'Account', filled: 0, total: 0, missing: [], fields: [<div key="account">
       <p className="user-sub">{user.email}{self && <span className="you-tag">You</span>}</p>
@@ -72,13 +76,16 @@ export default function UserDetail({ user, self, addedBy, run, busy, message, on
     { title: 'MMS roles', filled: 0, total: 0, missing: [], fields: [<div key="roles">
       <h3 className="fee-group">Committee access</h3>
       <GroupBoxes user={user} busy={busy} onChange={(groups) => void run(() => setGroups(user.uid, groups, user.email, user.name))} />
-      <p className="climb-muted">Leadership positions and terms are managed in Site content → Leadership.</p>
+      <h3 className="fee-group">Leadership positions and terms</h3>
+      <p className="climb-muted">Shown on About → Leadership and on their profile card. Untick Current and add the term when a term ends.</p>
+      <CollectionEditor spec={posts} onBusyChange={setPostsBusy} />
     </div>] },
     { title: 'Activity', filled: 0, total: 0, missing: [], fields: [<div key="activity"><h3 className="fee-group">Climbs and activity</h3><UserClimbs user={user} /></div>] },
   ];
+  const locked = busy || photoBusy || postsBusy;
   return (
-    <Modal title={user.name || user.email} onClose={onClose} busy={busy || photoBusy} wide>
-      <EditorSteps steps={steps} renderField={(field) => field} disabled={busy || photoBusy} keepMounted showProgress={false} />
+    <Modal title={user.name || user.email} onClose={onClose} busy={locked} wide>
+      <EditorSteps steps={steps} renderField={(field) => field} disabled={locked} keepMounted showProgress={false} />
       {message && <p role="status">{message}</p>}
     </Modal>
   );

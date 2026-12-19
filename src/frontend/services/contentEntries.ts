@@ -47,7 +47,7 @@ function writeEntry(account: Account, input: EntryInput, reviewer: boolean) {
   const extra = saveMetadata(account, input, reviewer);
   if (input.page === 'calendar') {
     const ref = input.id ? doc(firebase().db, 'contentEntries', input.id) : newCalendarRef(input.data);
-    return saveCalendar(account, ref, input, extra, Boolean(input.id));
+    return saveCalendar(ref, input, extra, Boolean(input.id));
   }
   const body = { title: input.title.trim(), data: cleanData(input.page, input.data), status: input.status, updatedAt: serverTimestamp(), ...extra };
   return input.id ? updateDoc(doc(firebase().db, 'contentEntries', input.id), body) : addDoc(entries(), body);
@@ -69,7 +69,7 @@ export async function reviewEntry(account: Account, entry: Entry, status: EntryS
     ...(reviewer || note ? { note: note.trim().slice(0, 500) } : {}), // keep a reviewer's note when the submitter publishes
     ...(reviewer ? { reviewedBy: account.uid } : {}), ...(status === 'published' ? { publishedAt: serverTimestamp() } : {}),
   };
-  if (entry.page === 'calendar' && status === 'published') await reviewCalendar(account, doc(firebase().db, 'contentEntries', entry.id), status, decided);
+  if (entry.page === 'calendar' && status === 'published') await reviewCalendar(doc(firebase().db, 'contentEntries', entry.id), status, decided);
   else await updateDoc(doc(firebase().db, 'contentEntries', entry.id), decided);
   await logAudit({ action: `content ${status}`, targetType: 'content', targetId: entry.id, targetLabel: entry.title, details: entry.page });
 }

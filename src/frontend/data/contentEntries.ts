@@ -5,8 +5,8 @@ import { TRAINING_COURSES } from './trainingCourses';
 export type EntryStatus = 'draft' | 'pending' | 'published' | 'rejected';
 export const STATUS_LABEL: Record<EntryStatus, string> = { draft: 'Draft', pending: 'Waiting for review', published: 'Published', rejected: 'Rejected' };
 
-export type RecordsKey = 'agenda' | 'speakers' | 'officers' | 'itinerary';
-export interface FieldDef { key: string; label: string; type: 'text' | 'textarea' | 'rich' | 'records' | 'date' | 'url' | 'select' | 'image'; max: number; required?: boolean; options?: readonly (readonly [string, string])[]; records?: RecordsKey; shows?: (data: Record<string, string>) => boolean } // records: its columns in recordColumns (editor only)
+export type RecordsKey = 'agenda' | 'speakers' | 'officers' | 'itinerary' | 'fees' | 'expenses';
+export interface FieldDef { key: string; label: string; type: 'text' | 'textarea' | 'rich' | 'records' | 'date' | 'url' | 'select' | 'image'; max: number; required?: boolean; options?: readonly (readonly [string, string])[]; records?: RecordsKey; hint?: string; shows?: (data: Record<string, string>) => boolean } // records: its columns in recordColumns (editor only)
 
 // Training on a trail carries what a climb does: officers and an itinerary.
 export const isTrainingEntry = (d: Record<string, string>) => d.kind === 'training' || Boolean(d.course);
@@ -34,6 +34,8 @@ export const FIELDS: Record<ContentPage, FieldDef[]> = {
     { key: 'hike', label: 'Hike or climb (training on a trail)', type: 'select', max: 1, options: [['1', 'Yes']], shows: isTrainingEntry },
     { key: 'officers', label: 'Officers joining (climb officers and training officers)', type: 'records', max: 4000, records: 'officers', shows: isTrainingEntry },
     { key: 'itinerary', label: 'Itinerary', type: 'records', max: 6000, records: 'itinerary', shows: isHike },
+    { key: 'fees', label: 'Fees', type: 'records', max: 4000, records: 'fees', shows: isTrainingEntry, hint: 'What this session costs. Blank amount = TBA. Optional: only those who avail pay (e.g. a rental). Trainees only: members joining the session don’t pay it.' },
+    { key: 'expenses', label: 'Expected expenses', type: 'records', max: 4000, records: 'expenses', shows: isTrainingEntry, hint: 'What trainees spend on their own (fare, food, rentals), so they can budget. Shown on the event page with an estimated total.' },
     { ...DETAILS, type: 'rich' },
     LINK,
     { key: 'poster', label: 'Poster', type: 'image', max: 500 },

@@ -1,5 +1,6 @@
 // Admin editor fields per site collection. Mirrors src/backend/firebase/firestore.rules (rules are the real check).
 import { HEADING_BLOCKS } from './headings';
+import { leadershipRoleRank } from './leadershipRoles';
 import { flatCodec, groupedCodec, rowsFromForm, rowsProblem, rowsToForm, type Column, type RecordsCodec } from './records';
 
 type FieldKind = 'text' | 'longText' | 'lines' | 'records' | 'int' | 'bool' | 'select' | 'date' | 'link' | 'account';
@@ -12,6 +13,7 @@ export interface Field {
   max?: number;
   rich?: boolean; // longText: formatting toolbar; the page renders it with RichDoc
   options?: readonly string[];
+  optionLabels?: Record<string, string>; // select: shown text per stored option
   allow?: 'image'; // links: also accept a site image path
   keepEmpty?: boolean; // rules need the key even when blank
   range?: readonly [number, number]; // int bounds
@@ -42,6 +44,10 @@ export interface CollectionSpec {
   todo?: (values: FormValues) => string[]; // advisory checklist shown above the form (not blocking)
   sectionNotes?: Record<string, string>; // set: sections fold, each with this line on what it is for
   orderBy?: { field: string; desc?: boolean }; // list order (default: unordered)
+  where?: { field: string; value: string }; // list only matching docs (one account's posts)
+  defaults?: Doc; // values a New row starts with (the account it belongs to)
+  derive?: (values: FormValues) => FormValues; // fills hidden fields from the others before saving
+  newTitle?: string; // pop-up title for a New row (default "<label>: new")
   columns?: ListColumn[]; // list table columns (default: just the titleField)
   rowLink?: (id: string) => { to: string; label: string }; // page for the selected row
 }
@@ -121,22 +127,6 @@ export const siteCollections: CollectionSpec[] = [
       { key: 'ordersOpen', label: 'Orders open', kind: 'bool', defaultOn: true, section: 'Publish' },
       { key: 'published', label: 'Published', kind: 'bool' },
     ],
-  },
-  {
-    id: 'officers', label: 'Leadership', titleField: 'name',
-    columns: [column('Name', 'name'), column('Role', 'role'), column('Body', 'body'), column('Term', 'term')],
-    fields: [
-      { key: 'body', label: 'Body', kind: 'select', required: true, options: ['execom', 'tcomm', 'bot', 'appointed'] },
-      { key: 'role', label: 'Role (ExeCom: President, Vice President, Secretary, Treasurer, PRO · TCom: TCC, ATCC, TFO)', kind: 'text', required: true, max: 120 },
-      { key: 'uid', label: 'MMS account (fills the name; their photo shows if they allow it on My details)', kind: 'account', fills: 'name' },
-      { key: 'name', label: 'Name', kind: 'text', required: true, max: 120 },
-      { key: 'current', label: 'Current (untick for past officers)', kind: 'bool', defaultOn: true },
-      { key: 'term', label: 'Term, e.g. 2025–2027 (ExeCom 2 years, TCom 1 year; required for past officers)', kind: 'text', max: 40 },
-      { key: 'batch', label: 'Batch (e.g. BMC 2015)', kind: 'text', max: 60 },
-      { key: 'photo', label: 'Photo', kind: 'link', upload: 'poster' },
-      order,
-    ],
-    check: (v) => (v.current !== true && !String(v.term ?? '').trim() ? 'Past officers need a term.' : null),
   },
   {
     id: 'committees', label: 'Committees', titleField: 'title',
@@ -266,6 +256,27 @@ export const siteCollections: CollectionSpec[] = [
     ],
   },
 ];
+
+const BODIES: Record<string, string> = { execom: 'Executive Committee (ExeCom)', tcomm: 'Training Committee (TCom)', bot: 'Board of Trustees (BOT)', appointed: 'Appointed (Financial Auditor, Tribe Representative)' };
+
+// Leadership posts (public /about/leadership). Edited per account in Admin → Users (MMS roles), not Site content.
+export function leadershipSpec(uid: string, name: string): CollectionSpec {
+  return {
+    id: 'officers', label: 'Leadership positions', newTitle: 'Add leadership position', titleField: 'role', where: { field: 'uid', value: uid }, defaults: { uid, name },
+    columns: [column('Position', 'role'), { label: 'Body', get: (d) => BODIES[String(d.body)] ?? String(d.body ?? '') }, column('Term', 'term'), { label: 'Status', get: (d) => (d.current === true ? 'Current' : 'Past') }],
+    fields: [
+      { key: 'body', label: 'Body', kind: 'select', required: true, options: Object.keys(BODIES), optionLabels: BODIES },
+      { key: 'role', label: 'Position', kind: 'text', required: true, max: 120, hint: 'ExeCom: President, Vice President, Secretary, Treasurer, PRO. TCom: TCC, ATCC, TFO.' },
+      { key: 'current', label: 'Current term', kind: 'bool', defaultOn: true, hint: 'Untick to end a term early. Past positions need a term.' },
+      { key: 'term', label: 'Term', kind: 'text', max: 40, hint: 'Enter a year or range, e.g. 2026 or 2025–2027. Future terms appear under Upcoming leaders.' },
+      { key: 'name', label: 'Name shown on Leadership', kind: 'text', required: true, max: 120, hint: 'Filled from the account; change only if they go by another name.' },
+      { key: 'uid', label: 'MMS account', kind: 'text', max: 128, showIf: () => false },
+      { ...order, showIf: () => false },
+    ],
+    derive: (v) => ({ ...v, order: String(leadershipRoleRank(String(v.body), String(v.role)) + 1) }),
+    check: (v) => (v.current !== true && !String(v.term ?? '').trim() ? 'Past officers need a term.' : null),
+  };
+}
 
 export type FormValues = Record<string, string | boolean>;
 type RawValue = FormValues[string] | undefined;

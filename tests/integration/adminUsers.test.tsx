@@ -15,6 +15,14 @@ vi.mock('../../src/frontend/services/users', () => ({
   deleteAccount: async (uid: string) => { svc.roles.push(['delete', uid]); },
   setGroups: async (uid: string, groups: string[]) => { svc.roles.push(['groups', uid, groups.join('+')]); },
 }));
+vi.mock('../../src/frontend/services/siteData', () => ({
+  MAX_ROWS: 200,
+  listRows: async (spec: { where?: { value: string } }) => (spec.where?.value === 'u2'
+    ? [{ id: 'o1', data: { body: 'execom', role: 'Treasurer', term: '2025–2027', current: true, uid: 'u2', name: 'Ben', order: 4 } }]
+    : []),
+  saveRow: async (_spec: unknown, id: string | null, v: Record<string, unknown>) => { svc.roles.push(['officer', String(id), String(v.uid), String(v.name), String(v.role), String(v.order)]); return 'o2'; },
+  removeRow: async () => {},
+}));
 
 describe('admin: accounts and roles', () => {
   it('lists accounts, changes a role, and locks your own', async () => {
@@ -45,6 +53,25 @@ describe('admin: accounts and roles', () => {
     fireEvent.click(within(dialog).getByRole('button', { name: /MMS roles/ }));
     fireEvent.click(within(within(dialog).getByRole('group', { name: 'Groups for ben@x.com' })).getByLabelText('TCom'));
     await vi.waitFor(() => expect(svc.roles).toContainEqual(['groups', 'u2', 'tcom']));
+  });
+
+  it('lists and adds Leadership positions and terms for the selected account', async () => {
+    svc.roles = [];
+    renderAt('/admin/users');
+    fireEvent.click(await screen.findByRole('button', { name: 'Ben' }, { timeout: 5000 }));
+    const dialog = await screen.findByRole('dialog', { name: 'Ben' });
+    fireEvent.click(within(dialog).getByRole('button', { name: /MMS roles/ }));
+    expect(await within(dialog).findByRole('button', { name: 'Treasurer' })).toBeInTheDocument();
+    expect(within(dialog).getByText('2025–2027')).toBeInTheDocument();
+    fireEvent.click(within(dialog).getByRole('button', { name: 'New' }));
+    const form = await screen.findByRole('dialog', { name: 'Add leadership position' });
+    expect(within(form).getByRole('option', { name: 'Executive Committee (ExeCom)' })).toHaveValue('execom');
+    expect(within(form).getByLabelText(/^Name shown on Leadership/)).toHaveValue('Ben');
+    fireEvent.change(within(form).getByLabelText(/^Body/), { target: { value: 'execom' } });
+    fireEvent.change(within(form).getByLabelText(/^Position/), { target: { value: 'VP' } });
+    for (const gone of [/^Order/, /^Batch/, /^Photo/]) expect(within(form).queryByLabelText(gone)).toBeNull();
+    fireEvent.click(within(form).getByRole('button', { name: 'Save' }));
+    await vi.waitFor(() => expect(svc.roles).toContainEqual(['officer', 'null', 'u2', 'Ben', 'VP', '2'])); // order from the role: VP after President
   });
 
   it('creates and deletes accounts (never your own)', async () => {
