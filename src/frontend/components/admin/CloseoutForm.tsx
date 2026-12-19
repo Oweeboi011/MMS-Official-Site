@@ -17,7 +17,7 @@ export interface CloseoutDraft {
 
 interface AttendancePerson { key: string; name: string; status: string }
 
-export function attendanceRoster(regs: AdminReg[]): AttendancePerson[] {
+function attendanceRoster(regs: AdminReg[]): AttendancePerson[] {
   return regs.flatMap((reg) => [
     { key: reg.id, name: reg.name || 'Unnamed registrant', status: reg.status },
     ...getGuests(reg.raw).map((guest, index) => ({
