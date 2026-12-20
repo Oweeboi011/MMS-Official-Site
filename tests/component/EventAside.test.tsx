@@ -73,7 +73,7 @@ it('lists the session own fee lines, with optional extras apart, before any trai
   const card = screen.getByRole('region', { name: 'Fees' });
   expect(card).toHaveTextContent('Wall fee');
   expect(card).toHaveTextContent('Optional, only if availed');
-  expect(card).toHaveTextContent('Trainees only; members joining don’t pay');
+  expect(card).toHaveTextContent('Trainees only; officers and members joining don’t pay');
   expect(card).toHaveTextContent('Calendar amounts are estimates, not payable fee totals.');
   expect(card).toHaveTextContent('Contact TCom to confirm enrollment and payment before paying.');
   expect(useClimb).not.toHaveBeenCalled();
