@@ -65,6 +65,7 @@ export default function ClimbPayments({ climb, regs, uid = null }: { climb: Clim
           <h3>GCash details</h3>
           {pay ? (
             <>
+              {pay.qrUrl && <img src={pay.qrUrl} alt="GCash / QR Ph code registrants pay to" width={160} height={160} loading="lazy" />}
               <p>{[pay.name, pay.number].filter(Boolean).join(' · ') || 'QR code only'}{!climb?.payTo && ' (MMS QR)'}</p>
               <GcashButton payTo={pay} />
             </>

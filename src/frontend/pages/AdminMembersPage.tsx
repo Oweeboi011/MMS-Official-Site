@@ -10,7 +10,7 @@ import { leaderboards } from '../data/memberLeaderboard';
 import { downloadCsv } from '../lib/download';
 import { useMemberDirectory } from '../services/useMemberDirectory';
 
-const VIEWS: [DirectoryView, string][] = [['all', 'All accounts'], ['members', 'MMS members'], ['committee', 'Committees and organization posts'], ['officers', 'Climb officers'], ['speakers', 'Training speakers'], ['trainees', 'Attended training']];
+const VIEWS: [DirectoryView, string][] = [['all', 'All accounts'], ['members', 'MMS members'], ['committee', 'Committees and organization posts'], ['officers', 'Climb officers'], ['speakers', 'Training speakers'], ['trainees', 'Attended training'], ['missing', 'Missing details']];
 
 function Leaderboards({ rows }: { rows: FullRow[] }) {
   const byUid = new Map(rows.map((r) => [r.uid, r]));
@@ -38,7 +38,7 @@ function Table({ rows }: { rows: FullRow[] }) {
         <tbody>
           {rows.map((r) => (
             <tr key={r.uid}>
-              <th scope="row"><BadgedAvatar uid={r.uid} name={r.name} badge={roleBadge(r)} /> <Link to={profilePath(r.uid)}>{r.name}</Link><br /><small>{r.email}</small></th>
+              <th scope="row"><BadgedAvatar uid={r.uid} name={r.name} badge={roleBadge(r)} /> <Link to={profilePath(r.uid)}>{r.name}</Link><br /><small>{r.email}</small>{r.missing.length > 0 && <><br /><small className="dupe-tag">⚠ Missing: {r.missing.join(', ')}</small></>}</th>
               <td>{r.role}</td>
               <td>{r.committee}{r.posts.length > 0 && <><br /><small>{r.posts.join('; ')}</small></>}</td>
               <td>{r.stage}</td><td>{r.batch}</td><td>{r.experience}</td>
@@ -62,7 +62,7 @@ function Directory({ uid }: { uid?: string }) {
   return (
     <>
       {capped && <p role="note" className="climb-notice">More records than this page reads at once: some counts may be short.</p>}
-      <AdminStats items={[['Accounts', String(rows.length)], ['MMS members', String(rows.filter((r) => r.member).length)], ['Led a climb', String(rows.filter((r) => r.officerOn.length).length)], ['Gave a talk', String(rows.filter((r) => r.speaker.length).length)]]} />
+      <AdminStats items={[['Accounts', String(rows.length)], ['MMS members', String(rows.filter((r) => r.member).length)], ['Led a climb', String(rows.filter((r) => r.officerOn.length).length)], ['Gave a talk', String(rows.filter((r) => r.speaker.length).length)], ['Missing details', String(rows.filter((r) => r.missing.length).length), rows.some((r) => r.missing.length > 0)]]} />
       <Leaderboards rows={rows} />
       <div className="admin-filterbar">
         <div className="editor-field filter-wide"><label htmlFor="dir-search">Search name, email, batch or post</label><input id="dir-search" type="search" value={text} onChange={(e) => setText(e.target.value)} /></div>
@@ -73,7 +73,7 @@ function Directory({ uid }: { uid?: string }) {
       </div>
       <Table rows={shown} />
       {uid && <ProfileModal row={rows.find((r) => r.uid === uid)} admin onClose={() => navigate('/admin/members')} />}
-      <p className="climb-muted">Click a name for their profile. Climbs joined = confirmed climbs that are over, no-shows left out, plus climbs they led. Climbs led = climbs listing them as an officer with their account linked. Training = BMCM sessions TCom ticked as attended. Talks = events listing them as a speaker by account. Organization posts come from the Leadership page, matched by name (left off when two accounts share the name). Experience is what they chose on My details.</p>
+      <p className="climb-muted">Click a name for their profile. Climbs joined = confirmed climbs that are over, no-shows left out, plus climbs they led. Climbs led = climbs listing them as an officer with their account linked. Training = BMCM sessions TCom ticked as attended. Talks = events listing them as a speaker by account. Organization posts come from the Leadership page, matched by name (left off when two accounts share the name). Experience is what they chose on My details. Missing details = name, a real email, account type, and for members stage, batch and (full-fledged) membership number; fill them in Admin → Users.</p>
     </>
   );
 }

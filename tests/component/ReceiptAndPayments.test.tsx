@@ -63,6 +63,7 @@ describe('climb payments panel', () => {
     expect(within(balances).queryByText('Cy')).not.toBeInTheDocument();
     expect(screen.getByText('Member total').closest('p')).toHaveTextContent('₱1,500');
     expect(screen.getByRole('button', { name: 'View GCash QR' })).toBeInTheDocument();
+    expect(screen.getByAltText('GCash / QR Ph code registrants pay to')).toHaveAttribute('src', 'https://x/qr.png');
   });
 
   it('does not let an overpayment reduce another registrant’s balance', () => {
@@ -78,6 +79,7 @@ describe('climb payments panel', () => {
     settings.payTo = { name: 'MMS', number: '', qrUrl: 'https://x/mms.png' };
     render(<MemoryRouter><ClimbPayments climb={{ ...climb, payTo: null } as never} regs={regs} /></MemoryRouter>);
     expect(screen.getByText('MMS (MMS QR)')).toBeInTheDocument();
+    expect(screen.getByAltText('GCash / QR Ph code registrants pay to')).toHaveAttribute('src', 'https://x/mms.png');
     settings.payTo = null;
   });
 });

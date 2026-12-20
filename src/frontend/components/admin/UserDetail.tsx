@@ -3,14 +3,13 @@ import { useEffect, useMemo, useState, type FormEvent, type ReactNode } from 're
 import { Link } from 'react-router-dom';
 import type { MyClimb } from '../../data/myClimbs';
 import { leadershipSpec } from '../../data/siteSchemas';
-import { joinedLabel, type UserRow } from '../../data/users';
-import { missingAccountDetails } from '../../data/membership';
+import { joinedLabel, missingOf, type UserRow } from '../../data/users';
 import { setGroups, setMembership, updateProfile, userClimbs } from '../../services/users';
 import CollectionEditor from '../CollectionEditor';
 import MemberRecord from '../MemberRecord';
 import MemberDetailsPanel from './MemberDetailsPanel';
 import MembershipForm from './MembershipForm';
-import { NO_MEMBERSHIP, type Membership } from '../../data/membership';
+import { NO_MEMBERSHIP } from '../../data/membership';
 import Modal from '../Modal';
 import ProfilePhoto from '../ProfilePhoto';
 import { EditorSteps, type EditorStep } from './EditorSections';
@@ -56,8 +55,8 @@ function ClimbTable({ rows }: { rows: MyClimb[] | null }) {
   );
 }
 
-function DetailsWarning({ user, membership }: { user: UserRow; membership: Membership }) {
-  const missing = missingAccountDetails(user.name, user.email, membership);
+function DetailsWarning({ user }: { user: UserRow }) {
+  const missing = missingOf(user);
   return missing.length > 0
     ? <p className="dupe-note" role="status"><strong>Details to verify:</strong> {missing.join(', ')}. Update confirmed information in Account or Membership.</p>
     : null;
@@ -94,7 +93,7 @@ export default function UserDetail({ user, self, addedBy, run, busy, message, on
   const locked = busy || photoBusy || postsBusy;
   return (
     <Modal title={user.name || user.email} onClose={onClose} busy={locked} wide>
-      <DetailsWarning user={user} membership={membership} />
+      <DetailsWarning user={user} />
       <EditorSteps steps={steps} renderField={(field) => field} disabled={locked} keepMounted showProgress={false} />
       {message && <p role="status">{message}</p>}
     </Modal>

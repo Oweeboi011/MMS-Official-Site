@@ -12,10 +12,13 @@ export interface Membership { accountType: AccountType; stage: Stage; memberSinc
 export const NO_MEMBERSHIP: Membership = { accountType: '', stage: '', memberSince: null, memberNo: '' };
 export const MEMBER_NO = /^\d{2}-\d{6}$/;
 
+// Imported roster accounts with no known email get one under the reserved .invalid domain: it never delivers.
+export const isPlaceholderEmail = (email: string) => /\.invalid$/i.test(email.trim());
+
 export function missingAccountDetails(name: string, email: string, membership: Membership): string[] {
   return [
     !name.trim() && 'name',
-    !email.trim() && 'email',
+    (!email.trim() || isPlaceholderEmail(email)) && 'email',
     !membership.accountType && 'account type',
     membership.accountType === 'member' && !membership.stage && 'membership stage',
     membership.accountType === 'member' && !membership.memberSince && 'batch year',
