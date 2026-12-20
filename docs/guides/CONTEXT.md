@@ -72,6 +72,7 @@ _Avoid_: season, club year
 
 **Open Climb closeout**:
 After every completed Open Climb, officers prepare a post-climb report and a financial report for ExeCom. They record actual attendance, dates, location, itinerary and feedback separately from the original plan. Verified collections, refunds, actual expenses, outstanding balances, unverified payments and unpriced registrations stay distinct. Officers account for a surplus or shortfall and hand over remaining funds to ExeCom. ExeCom's review and handover confirmation are separate from filing.
+MMS income is excluded from the ExeCom handover. Only verified net receipts count; partial payments are allocated proportionally across the registration's fee lines. Unpaid expected MMS income does not reduce the cash handover.
 
 **ExeCom oversight**:
 Society-wide review of all MMS programs, overall training, finances and events. ExeCom reviews individual Open Climbs and uses TCom's detailed training findings for its overall training review.

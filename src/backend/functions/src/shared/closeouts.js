@@ -1,4 +1,4 @@
-import { getPaymentEntries } from "../paymentMath.js";
+import { getFeeItems, getPaymentEntries } from "../paymentMath.js";
 
 export function mayFileCloseout(user) {
   return user?.role === "admin" || user?.role === "contributor";
@@ -21,7 +21,28 @@ const cents = (value) => {
   return Number.isFinite(amount) && amount > 0 ? Math.round(amount * 100) : 0;
 };
 
-function closeoutFinancials(registrations, expenses) {
+function feeCents(value) {
+  const amount = Number.parseFloat(String(value ?? "").replace(/[^0-9.]/g, ""));
+  return Number.isFinite(amount) && amount > 0 ? Math.round(amount * 100) : 0;
+}
+
+function mmsIncomeCollected(registration, climb, privateData) {
+  const items = getFeeItems(registration, climb, privateData);
+  const expected = items.reduce((sum, item) => sum + feeCents(item.amount), 0);
+  const mmsExpected = items
+    .filter((item) => item.isGuestFee || item.mmsIncome === true)
+    .reduce((sum, item) => sum + feeCents(item.amount), 0);
+  if (!expected || !mmsExpected) return 0;
+  const received = getPaymentEntries(registration)
+    .filter((payment) => payment.status === "verified")
+    .reduce((sum, payment) => sum + cents(payment.amount), 0);
+  const refunds = (Array.isArray(registration.refunds) ? registration.refunds : [])
+    .reduce((sum, refund) => sum + cents(refund?.amount), 0);
+  const netReceived = Math.min(Math.max(received - refunds, 0), expected);
+  return Math.round(netReceived * mmsExpected / expected) / 100;
+}
+
+function closeoutFinancials(registrations, expenses, mmsIncome = 0) {
   const verified = registrations.reduce((sum, registration) =>
     sum + getPaymentEntries(registration)
       .filter((payment) => payment.status === "verified")
@@ -31,11 +52,13 @@ function closeoutFinancials(registrations, expenses) {
       .reduce((subtotal, refund) => subtotal + cents(refund?.amount), 0), 0);
   const costs = (Array.isArray(expenses) ? expenses : [])
     .reduce((sum, expense) => sum + cents(expense?.amount), 0);
-  const net = verified - refunds - costs;
+  const mmsIncomeCents = cents(mmsIncome);
+  const net = verified - refunds - costs - mmsIncomeCents;
   return {
     verifiedCollections: verified / 100,
     refunds: refunds / 100,
     actualExpenses: costs / 100,
+    mmsIncome: mmsIncomeCents / 100,
     surplus: Math.max(net, 0) / 100,
     shortfall: Math.max(-net, 0) / 100,
     handoverAmount: Math.max(net, 0) / 100,
@@ -53,4 +76,4 @@ function isCloseoutOverdue(closeout, now = Date.now()) {
   return ["missing", "draft"].includes(closeout?.status) && dueAt > 0 && dueAt < now;
 }
 
-export { closeoutFinancials, isCloseoutOverdue, timestampMillis };
+export { closeoutFinancials, isCloseoutOverdue, mmsIncomeCollected, timestampMillis };
