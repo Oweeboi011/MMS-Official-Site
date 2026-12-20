@@ -257,7 +257,7 @@ export const siteCollections: CollectionSpec[] = [
   },
 ];
 
-const BODIES: Record<string, string> = { execom: 'Executive Committee (ExeCom)', tcomm: 'Training Committee (TCom)', bot: 'Board of Trustees (BOT)', appointed: 'Appointed (Financial Auditor, Tribe Representative)' };
+const BODIES: Record<string, string> = { execom: 'Executive Committee (ExeCom)', tcomm: 'Training Committee (TCom)', bot: 'Board of Trustees (BOT)', appointed: 'Appointed (Financial Auditor, Tribe Representative)', batch: 'Batch officers (profiles only, not on Leadership)' };
 
 // Leadership posts (public /about/leadership). Edited per account in Admin → Users (MMS roles), not Site content.
 export function leadershipSpec(uid: string, name: string): CollectionSpec {
@@ -266,7 +266,8 @@ export function leadershipSpec(uid: string, name: string): CollectionSpec {
     columns: [column('Position', 'role'), { label: 'Body', get: (d) => BODIES[String(d.body)] ?? String(d.body ?? '') }, column('Term', 'term'), { label: 'Status', get: (d) => (d.current === true ? 'Current' : 'Past') }],
     fields: [
       { key: 'body', label: 'Body', kind: 'select', required: true, options: Object.keys(BODIES), optionLabels: BODIES },
-      { key: 'role', label: 'Position', kind: 'text', required: true, max: 120, hint: 'ExeCom: President, Vice President, Secretary, Treasurer, PRO. TCom: TCC, ATCC, TFO.' },
+      { key: 'role', label: 'Position', kind: 'text', required: true, max: 120, hint: 'ExeCom: President, Vice President, Secretary, Treasurer, PRO. TCom: TCC, ATCC, TFO. Batch: BC, ABC, Secretary, Treasurer, PRO.' },
+      { key: 'batch', label: 'Batch year', kind: 'text', max: 4, hint: 'The training batch they serve, e.g. 2025.', showIf: (v) => v.body === 'batch' },
       { key: 'current', label: 'Current term', kind: 'bool', defaultOn: true, hint: 'Untick to end a term early. Past positions need a term.' },
       { key: 'term', label: 'Term', kind: 'text', max: 40, hint: 'Enter a year or range, e.g. 2026 or 2025–2027. Future terms appear under Upcoming leaders.' },
       { key: 'name', label: 'Name shown on Leadership', kind: 'text', required: true, max: 120, hint: 'Filled from the account; change only if they go by another name.' },
@@ -274,7 +275,10 @@ export function leadershipSpec(uid: string, name: string): CollectionSpec {
       { ...order, showIf: () => false },
     ],
     derive: (v) => ({ ...v, order: String(leadershipRoleRank(String(v.body), String(v.role)) + 1) }),
-    check: (v) => (v.current !== true && !String(v.term ?? '').trim() ? 'Past officers need a term.' : null),
+    check: (v) => {
+      if (v.body === 'batch' && !/^\d{4}$/.test(String(v.batch ?? '').trim())) return 'Batch officers need their batch year, e.g. 2025.';
+      return v.current !== true && !String(v.term ?? '').trim() ? 'Past officers need a term.' : null;
+    },
   };
 }
 

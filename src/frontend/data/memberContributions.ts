@@ -12,7 +12,7 @@ import { yearSessions } from './traineeTracker';
 import { leadershipRoleTitle, leadershipTermStatus } from './leadershipRoles';
 
 export interface EventItem { id: string; title: string; date: string; to: string; note?: string }
-export interface Post { name: string; role: string; body: string; term: string; current: boolean; uid?: string }
+export interface Post { name: string; role: string; body: string; term: string; current: boolean; uid?: string; batch?: string }
 export interface ContributionSources {
   events: CalendarEvent[]; // the calendar: titles, dates and speakers
   participants: { eventId: string; uid: string; attended: boolean }[];
@@ -28,7 +28,8 @@ const LEVEL = new Map<string, string>(LEVELS);
 const nameKey = (s: string) => s.trim().toLowerCase().replace(/\s+/g, ' ');
 const push = <T>(m: Map<string, T[]>, k: string, v: T) => m.set(k, [...(m.get(k) ?? []), v]);
 const roleTitle = (p: Post) => leadershipRoleTitle(p.body, p.role);
-const roleItem = (p: Post): RoleItem => ({ org: BODY[p.body] ?? p.body, title: roleTitle(p), term: p.term, current: p.current });
+const orgOf = (p: Post) => (p.body === 'batch' ? `Batch ${p.batch ?? ''}`.trim() : BODY[p.body] ?? p.body);
+const roleItem = (p: Post): RoleItem => ({ org: orgOf(p), title: roleTitle(p), term: p.term, current: p.current });
 
 // What each body does, in plain words (MMS 2003 Constitution and By-Laws; appointed: Executive Orders).
 export const ORG_ABOUT: Record<string, string> = {
@@ -41,7 +42,7 @@ export const ORG_ABOUT: Record<string, string> = {
 // "ExeCom President, 2025–2027 (current)": the term shows for current posts too (owner ask 2026-12-17).
 function postLabel(p: Post): string {
   const term = p.term ? `, ${p.term}` : '';
-  const post = `${BODY[p.body] ?? p.body} ${roleTitle(p)}${term}`;
+  const post = `${orgOf(p)} ${roleTitle(p)}${term}`;
   return p.current ? `${post} (current)` : post;
 }
 
@@ -107,7 +108,7 @@ export function defaultPosts(blocks: { type: string; eyebrow?: string; items?: u
 export function leadershipPosts(docs: Record<string, unknown>[] | null | undefined): Post[] {
   const text = (v: unknown) => (typeof v === 'string' ? v.trim() : '');
   const posts = docs?.length
-    ? docs.map((o) => ({ name: text(o.name), role: text(o.role), body: text(o.body), term: text(o.term), current: o.current === true, uid: text(o.uid) }))
+    ? docs.map((o) => ({ name: text(o.name), role: text(o.role), body: text(o.body), term: text(o.term), current: o.current === true, uid: text(o.uid), batch: text(o.batch) }))
     : defaultPosts(subpageContent['/about/leadership'] ?? []);
   return posts.flatMap((post) => {
     const status = leadershipTermStatus(post.term, post.current);

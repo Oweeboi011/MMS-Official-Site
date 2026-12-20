@@ -99,6 +99,11 @@ describe('live content mapping', () => {
     ]);
   });
 
+  it('keeps batch officers off the public Leadership page (profiles only)', () => {
+    const blocks = leadershipBlocks(subpageContent[leadershipPath], [{ body: 'batch', role: 'BC', name: 'Bea', current: true, order: 1, batch: '2025' }]);
+    expect(JSON.stringify(blocks)).not.toContain('Bea');
+  });
+
   it('lists live appointed officers (auditor, tribe reps) in their own group', () => {
     const blocks = leadershipBlocks(subpageContent[leadershipPath], [{ body: 'appointed', role: 'Financial Auditor', name: 'M', current: true, order: 1 }]);
     const appointed = blocks.find((b) => b.eyebrow === 'Appointed officers');
