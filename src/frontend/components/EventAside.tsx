@@ -72,7 +72,8 @@ function InformationalAmounts({ fees }: { fees: string }) {
         const note = [
           item.isGuestFee ? 'Guests only' : '',
           item.optional ? 'Optional, only if availed' : '',
-          item.traineesOnly ? 'Trainees only; members joining don’t pay' : '',
+          item.traineesOnly ? 'Trainees only; officers and members joining don’t pay' : '',
+          item.speakersPay ? 'Speakers pay too' : '',
           item.note,
         ].filter(Boolean).join(' · ');
         return <li key={`${item.label}-${index}`}>{item.label}: {pesoLabel(item.amount)}{note && <> — {note}</>}</li>;

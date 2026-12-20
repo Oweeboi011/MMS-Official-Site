@@ -76,11 +76,28 @@ function sharedFee(fee, reg, priv) {
   return { ...fee, amount: String(share / 100) };
 }
 
+// Training officers (listed on the record by account) skip trainees-only lines;
+// speakers (role naming "speaker") pay only speakersPay lines. Mirrors feeEngine.ts.
+function staffRole(reg, climb) {
+  if (!climb || climb.type !== "training" || !reg?.userId || !Array.isArray(climb.officers)) return null;
+  const roles = climb.officers.filter((o) => o && o.uid === reg.userId).map((o) => (/speaker/i.test(String(o.role ?? "")) ? "speaker" : "officer"));
+  if (!roles.length) return null;
+  return roles.includes("officer") ? "officer" : "speaker";
+}
+
+function staffOwes(fee, role) {
+  if (!role || fee.optional) return true;
+  if (fee.traineesOnly) return false;
+  return role === "officer" || fee.speakersPay === true;
+}
+
 function getFeeItems(reg, climb, priv) {
   const hasFees = climb && Array.isArray(climb.fees) && climb.fees.length > 0;
+  const role = staffRole(reg, climb);
   const fees = hasFees
     ? climb.fees.filter((fee) => {
         if (fee.isGuestFee) return reg.memberType === "joiner";
+        if (!staffOwes(fee, role)) return false;
         if (!fee.optional) return true;
         const stored = (reg.feeBreakdown || []).find((f) => f.label === fee.label);
         if (stored) return !!stored.selected;

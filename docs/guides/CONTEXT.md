@@ -30,6 +30,14 @@ _Avoid_: using “event” alone to mean a climb registration record
 The record that holds enrolment, fees, payments and expenses for a training batch or training climb. A calendar training session can link to that record; its attendee roster is separate from enrolment.
 _Avoid_: treating a calendar training session as the payment record
 
+**Training staff fees**:
+Some Trainings charge officers and speakers too (transport, climb, food). They register on the Training record and pay like trainees. Officers listed on the record skip trainees-only lines; speakers (role Speaker) pay only the lines marked for speakers.
+_Avoid_: assuming officers and speakers never pay
+
+**MMS income**:
+The organization's own funds from fees: new members' registration fee and the Open Climb guest fee. Separate from money that runs a climb or training and from donations for a drive's beneficiary.
+_Avoid_: treating every collected fee as MMS income
+
 **Training climb**:
 A climb that is part of the BMCM (climb Type `training`). Registers MMS members only (account type Member); listed on the BMCM page, not Open Climbs. Carries what trainees will do and what is expected of them.
 _Avoid_: trainee climb, BMCM open climb

@@ -4,7 +4,7 @@ import { fromSameMountain } from './climbReuse';
 import { setupGaps } from './climbSetup';
 import { REQUIRED_DOCS } from './requiredDocs';
 import { privateDetailIn } from './publicText';
-import { OFFICER_ROLES } from './recordColumns';
+import { OFFICER_ROLES, TRAINING_STAFF_ROLES } from './recordColumns';
 import { column, dayColumn, type CollectionSpec, type Field, type FormValues } from './siteSchemas';
 
 // Old app's shapes: fees[{label, amount, note, optional, isGuestFee}], officers[{role, name}], itinerary[{day, entries[{time, activity}]}].
@@ -18,6 +18,8 @@ const feeColumns: Column[] = [
   { key: 'guestFreeUpToAge', label: 'Guests free up to age', max: 3 },
   { key: 'requiresMedCert', label: 'Climbing fee (med cert)', kind: 'bool' },
   { key: 'traineesOnly', label: 'Trainees only (Training)', kind: 'bool' },
+  { key: 'speakersPay', label: 'Speakers pay (Training)', kind: 'bool' },
+  { key: 'mmsIncome', label: 'MMS income (e.g. new member registration fee)', kind: 'bool' },
   { key: 'session', label: 'Training session (trainings only)', max: 80 },
 ];
 const noticeColumns: Column[] = [
@@ -25,7 +27,7 @@ const noticeColumns: Column[] = [
   { key: 'pinned', label: 'Pinned', kind: 'bool' },
 ];
 const officerColumns: Column[] = [
-  { key: 'role', label: 'Role', kind: 'select', required: true, options: OFFICER_ROLES },
+  { key: 'role', label: 'Role', kind: 'select', required: true, options: [...OFFICER_ROLES, ...TRAINING_STAFF_ROLES] },
   { key: 'uid', label: 'Account (fills the name, shows their photo)', kind: 'account', fills: 'name' },
   { key: 'name', label: 'Name', required: true, max: 120 },
 ];
@@ -128,7 +130,7 @@ export const climbsSpec: CollectionSpec = {
       { key: t.requiresField, label: `Require: ${t.label}`, kind: 'bool', ...(i === 0 && { section: 'Required documents' }) },
       { key: t.sampleUrlField, label: `${t.label}: template / sample link`, kind: 'link', showIf: (v) => v[t.requiresField] === true },
     ]),
-    { key: 'fees', label: 'Fees', kind: 'records', columns: feeColumns, codec: flatCodec(feeColumns), section: 'Fees and payment', hint: 'One row per fee. Amount in pesos, or TBA. Optional: registrants choose it (e.g. transport). Guest fee: guests only, never members. Shared unit: one porter or room split by a group (Registrations page). Guests free up to age: e.g. 4 = kids 4 and under skip it. Climbing fee (med cert): when the climb needs a medical certificate, only people paying a ticked fee must attach one (none ticked = everyone). Training session: on a training batch, name the session a fee is for (e.g. Session 3: Rope work) so its money shows per session; leave blank for the course fee.' },
+    { key: 'fees', label: 'Fees', kind: 'records', columns: feeColumns, codec: flatCodec(feeColumns), section: 'Fees and payment', hint: 'One row per fee. Amount in pesos, or TBA. Optional: registrants choose it (e.g. transport). Guest fee: guests only, never members. Shared unit: one porter or room split by a group (Registrations page). Guests free up to age: e.g. 4 = kids 4 and under skip it. Climbing fee (med cert): when the climb needs a medical certificate, only people paying a ticked fee must attach one (none ticked = everyone). Training session: on a training batch, name the session a fee is for (e.g. Session 3: Rope work) so its money shows per session; leave blank for the course fee. Training: officers listed on the record pay every line except Trainees only; speakers (role Speaker) pay only Speakers pay lines. MMS income: the organization’s own money (e.g. new members’ registration fee); guest fees count automatically. Both show on Finance.' },
     { key: 'pickupPoints', label: 'Transport pickup points (one per line, e.g. Cubao)', kind: 'lines', max: 80, hint: 'Only when a fee with "transport" in its name is sold. Assign riders under Registrations.' },
     { key: 'gcashName', label: 'Own GCash account name (blank = MMS QR)', kind: 'text', max: 120, hint: 'Leave the three GCash fields blank to use the MMS QR (Site settings → Payment).' },
     { key: 'gcashNumber', label: 'GCash number', kind: 'text', max: 20, hint: 'E.g. 0917 123 4567.' },

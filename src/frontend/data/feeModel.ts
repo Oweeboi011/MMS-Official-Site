@@ -43,6 +43,7 @@ export function feeItemsFromDoc(fees: unknown): FeeItem[] {
     ...(f.shareable === true && { shareable: true }),
     ...(f.requiresMedCert === true && { requiresMedCert: true }),
     ...(f.traineesOnly === true && { traineesOnly: true }),
+    ...(f.speakersPay === true && { speakersPay: true }),
     ...(typeof f.session === 'string' && f.session.trim() && { session: f.session.trim() }),
     ...(Number.isFinite(Number.parseFloat(String(f.guestFreeUpToAge ?? ''))) && { guestFreeUpToAge: Number.parseFloat(String(f.guestFreeUpToAge)) }),
   }));

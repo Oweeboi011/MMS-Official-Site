@@ -67,6 +67,8 @@ function feesOf(v: unknown): string[][] {
     let who = str(f.note);
     if (f.isGuestFee === true) who = 'Guests only';
     else if (f.optional === true) who = ['Optional', str(f.note)].filter(Boolean).join(': ');
+    else if (f.traineesOnly === true) who = ['Trainees only', str(f.note)].filter(Boolean).join(': ');
+    if (f.speakersPay === true && f.isGuestFee !== true) who = [who || 'Everyone', 'speakers pay too'].join('; ');
     return [str(f.label), peso(text(f.amount)), who || 'Everyone'];
   });
 }
