@@ -15,6 +15,14 @@ const roles: Record<string, RoleDefinition[]> = {
     { title: 'Assistant Training Committee Chairman (ATCC)', aliases: ['atcc', 'assistant chairman', 'assistant chair', 'assistant training committee chairman', 'assistant training committee chairman atcc'] },
     { title: 'Training Finance Officer (TFO)', aliases: ['tfo', 'finance officer', 'training finance officer', 'training finance officer tfo'] },
   ],
+  // Each training batch's own officers (owner 2026-12-21); title only, no extra site access.
+  batch: [
+    { title: 'Batch Coordinator (BC)', aliases: ['bc', 'batch coordinator', 'batch coordinator bc', 'coordinator'] },
+    { title: 'Assistant Batch Coordinator (ABC)', aliases: ['abc', 'assistant batch coordinator', 'assistant batch coordinator abc', 'assistant coordinator'] },
+    { title: 'Secretary', aliases: ['secretary'] },
+    { title: 'Treasurer', aliases: ['treasurer'] },
+    { title: 'Public Relations Officer (PRO)', aliases: ['pro', 'public relations officer', 'public relations officer pro'] },
+  ],
 };
 
 const normalized = (role: string) => role.toLowerCase().replace(/[^a-z0-9]+/g, ' ').trim();

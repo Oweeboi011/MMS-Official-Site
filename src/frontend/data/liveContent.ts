@@ -77,7 +77,7 @@ const bodyLabel: Record<string, string> = { execom: 'ExeCom', tcomm: 'TCom', bot
 
 // Current officers stay under their bodies; past and upcoming terms use separate sections.
 export function leadershipBlocks(blocks: ContentBlock[], docs: Doc[]): ContentBlock[] {
-  const officers = docs.map(toOfficer);
+  const officers = docs.map(toOfficer).filter((o) => o.body !== 'batch'); // batch officers: profiles only (owner 2026-12-21)
   const sections = blocks.flatMap((b): ContentBlock[] => {
     if (b.type !== 'people' || !b.eyebrow || !(b.eyebrow in bodyByEyebrow)) return [b];
     const items = currentOf(officers, bodyByEyebrow[b.eyebrow]);

@@ -515,6 +515,7 @@ await ok("guest reads officers", () => anon().collection("officers").get());
 await ok("admin adds an officer with term", () => admin().collection("officers").add({ ...officer, term: "2026-2027" }));
 await no("member cannot add an officer", () => m1().collection("officers").add(officer));
 await ok("admin adds an appointed officer (auditor, tribe rep)", () => admin().collection("officers").add({ ...officer, body: "appointed", role: "Financial Auditor" }));
+await ok("admin adds a batch officer", () => admin().collection("officers").add({ ...officer, body: "batch", role: "Batch Coordinator (BC)", batch: "2025" }));
 await no("reject an unknown body", () => admin().collection("officers").add({ ...officer, body: "secret" }));
 await no("reject non-integer order", () => admin().collection("officers").add({ ...officer, order: "1" }));
 await ok("admin adds an officer photo and batch", () => admin().collection("officers").add({ ...officer, photo: "https://example.com/a.jpg", batch: "BMC 2015" }));

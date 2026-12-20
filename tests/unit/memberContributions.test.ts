@@ -79,6 +79,11 @@ describe('public profile helpers', () => {
     expect(isFounder('Corrected name', 'QBIPNT85d9fMPZWfoX8EhtqNCBR2')).toBe(true);
   });
 
+  it('labels batch officer posts with their batch', () => {
+    const posts = [{ name: 'Bea', role: 'abc', body: 'batch', term: '', current: true, uid: 'u1', batch: '2025' }];
+    expect(postsOf(posts, 'u1', 'Bea')).toEqual([{ org: 'Batch 2025', title: 'Assistant Batch Coordinator (ABC)', term: '', current: true }]);
+  });
+
   it('finds posts by account or name, committees headed, and founders', () => {
     const posts = [{ name: 'Ana Cruz', role: 'Chairman', body: 'tcomm', term: '2026', current: true }, { name: 'Ana Cruz', role: 'President', body: 'execom', term: '2019–2021', current: false, uid: 'other' }];
     expect(postsOf(posts, '', 'ana cruz')).toEqual([{ org: 'TCom', title: 'Training Committee Chairman (TCC)', term: '2026', current: true }]);
