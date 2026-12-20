@@ -1163,7 +1163,7 @@ service cloud.firestore {
       allow read: if true;
       allow create, update: if isAdmin() &&
         siteDoc(request.resource.data, ['body', 'role', 'name', 'order', 'current'], ['term', 'photo', 'batch', 'uid']) &&
-        request.resource.data.body in ['execom', 'tcomm', 'bot', 'appointed'] &&
+        request.resource.data.body in ['execom', 'tcomm', 'bot', 'appointed', 'batch'] &&
         request.resource.data.current is bool &&
         (request.resource.data.current || text(request.resource.data, 'term', 1, 40)) &&
         request.resource.data.order is int &&
