@@ -28,7 +28,7 @@ function Refresh({ onDone }: { onDone: () => void }) {
 }
 
 const MERCH_HEAD = ['Item', 'Orders', 'Pieces', 'Expected', 'Collected', 'In review', 'Outstanding'];
-const MONTH_HEAD = ['Month', 'Collected', 'Refunds', 'Expenses', 'Net'];
+const MONTH_HEAD = ['Month', 'Collected', 'Refunds', 'Expenses', 'Net', 'Running balance'];
 
 function cell(c: ClimbFinance, key: (typeof CLIMB_COLUMNS)[number]['key']) {
   if (key === 'people') return c.people;
@@ -102,7 +102,7 @@ function MonthTable({ climbs, merch }: { climbs: ClimbFinance[]; merch: MerchFin
         {months.map((m) => (
           <tr key={m.month}>
             <th scope="row">{monthName(m.month)}</th>
-            <td className="num">{peso(m.collected)}</td><td className="num">{peso(m.refunds)}</td><td className="num">{peso(m.expenses)}</td><td className="num"><strong>{peso(m.net)}</strong></td>
+            <td className="num">{peso(m.collected)}</td><td className="num">{peso(m.refunds)}</td><td className="num">{peso(m.expenses)}</td><td className="num"><strong>{peso(m.net)}</strong></td><td className="num">{peso(m.balance)}</td>
           </tr>
         ))}
       </DataTable>

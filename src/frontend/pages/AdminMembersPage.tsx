@@ -5,19 +5,21 @@ import AdminStats from '../components/admin/AdminStats';
 import { AdminGate } from '../components/admin/RegistrationTable';
 import ProfileModal from '../components/members/ProfileModal';
 import PageHero from '../components/PageHero';
-import { directoryCsv, filterDirectory, profilePath, roleBadge, type DirectoryView, type FullRow } from '../data/memberDirectory';
+import { directoryChoices, directoryCsv, filterDirectory, lastClimb, profilePath, roleBadge, type DirectoryView, type FullRow } from '../data/memberDirectory';
 import { leaderboards } from '../data/memberLeaderboard';
 import { downloadCsv } from '../lib/download';
 import { logAudit } from '../services/auditLog';
 import { STAGES } from '../data/membership';
 import { useMemberDirectory } from '../services/useMemberDirectory';
 
-const VIEWS: [DirectoryView, string][] = [['all', 'All accounts'], ['members', 'MMS members'], ['committee', 'Committees and organization posts'], ['officers', 'Climb officers'], ['speakers', 'Training speakers'], ['trainees', 'Attended training'], ['missing', 'Missing details']];
+const VIEWS: [DirectoryView, string][] = [['all', 'All accounts'], ['members', 'MMS members'], ['committee', 'Committees and organization posts'], ['officers', 'Climb officers'], ['speakers', 'Training speakers'], ['trainees', 'Attended training'], ['missing', 'Missing details'], ['placeholder', 'Imported, never signed in'], ['dupes', 'Possible duplicates']];
 
 function Leaderboards({ rows }: { rows: FullRow[] }) {
   const byUid = new Map(rows.map((r) => [r.uid, r]));
   const badge = (uid: string) => { const r = byUid.get(uid); return r ? roleBadge(r) : null; };
   return (
+    <details className="register-section" open>
+    <summary><strong>Leaderboards</strong></summary>
     <div className="leaderboards">
       {leaderboards(rows).map((b) => (
         <section key={b.title} className="leaderboard" aria-label={b.title}>
@@ -28,6 +30,7 @@ function Leaderboards({ rows }: { rows: FullRow[] }) {
         </section>
       ))}
     </div>
+    </details>
   );
 }
 
@@ -40,15 +43,23 @@ function Table({ rows, emails }: { rows: FullRow[]; emails: boolean }) {
         <tbody>
           {rows.map((r) => (
             <tr key={r.uid}>
-              <th scope="row"><BadgedAvatar uid={r.uid} name={r.name} badge={roleBadge(r)} /> <Link to={profilePath(r.uid)}>{r.name}</Link>{emails && <><br /><small>{r.email}</small></>}{r.missing.length > 0 && <><br /><small className="dupe-tag">⚠ Missing: {r.missing.join(', ')}</small></>}</th>
+              <th scope="row"><BadgedAvatar uid={r.uid} name={r.name} badge={roleBadge(r)} /> <Link to={profilePath(r.uid)}>{r.name}</Link>{emails && <><br /><small>{r.email}</small></>}{r.missing.length > 0 && <><br /><small className="dupe-tag">⚠ Missing: {r.missing.join(', ')}</small></>}{r.dupe && <><br /><small className="dupe-tag">⚠ Possible duplicate: {r.dupe}</small></>}</th>
               <td>{r.role}</td>
               <td>{r.committee}{r.posts.length > 0 && <><br /><small>{r.posts.join('; ')}</small></>}</td>
               <td>{r.stage}</td><td>{r.batch}{r.memberNo && <><br /><small>No. {r.memberNo}</small></>}</td><td>{r.experience}</td>
-              <td>{r.joined.length}</td><td>{r.officerOn.length}</td><td>{r.trained.length}</td><td>{r.speaker.length}</td>
+              <td>{r.joined.length}{lastClimb(r) && <><br /><small>Last: {lastClimb(r)}</small></>}</td><td>{r.officerOn.length}</td><td>{r.trained.length}</td><td>{r.speaker.length}</td>
             </tr>
           ))}
         </tbody>
       </table>
+    </div>
+  );
+}
+
+function Choice({ id, label, value, options, onChange }: { id: string; label: string; value: string; options: string[]; onChange: (v: string) => void }) {
+  return (
+    <div className="editor-field"><label htmlFor={id}>{label}</label>
+      <select id={id} value={value} onChange={(e) => onChange(e.target.value)}><option value="">Any</option>{options.map((o) => <option key={o} value={o}>{o}</option>)}</select>
     </div>
   );
 }
@@ -67,9 +78,12 @@ function Directory({ uid }: { uid?: string }) {
   const [text, setText] = useState('');
   const [view, setView] = useState<DirectoryView>('all');
   const [emails, setEmails] = useState(false); // hidden by default, for screen sharing
+  const [batch, setBatch] = useState('');
+  const [stage, setStage] = useState('');
   if (error) return <p role="alert">Couldn’t load: {error}</p>;
   if (!rows) return <p role="status">Loading members…</p>;
-  const shown = filterDirectory(rows, { text, view });
+  const shown = filterDirectory(rows, { text, view, batch, stage });
+  const choices = directoryChoices(rows);
   return (
     <>
       {capped && <p role="note" className="climb-notice">More records than this page reads at once: some counts may be short.</p>}
@@ -80,12 +94,14 @@ function Directory({ uid }: { uid?: string }) {
         <div className="editor-field"><label htmlFor="dir-view">Show</label>
           <select id="dir-view" value={view} onChange={(e) => setView(e.target.value as DirectoryView)}>{VIEWS.map(([v, l]) => <option key={v} value={v}>{l}</option>)}</select>
         </div>
+        <Choice id="dir-batch" label="Batch" value={batch} options={choices.batches} onChange={setBatch} />
+        <Choice id="dir-stage" label="Stage" value={stage} options={choices.stages} onChange={setStage} />
         <label className="consent-check"><input type="checkbox" checked={emails} onChange={(e) => setEmails(e.target.checked)} /> Show emails</label>
         <div className="filter-actions"><button type="button" className="btn" disabled={!shown.length} onClick={() => exportCsv(shown)}>Download CSV ({shown.length})</button></div>
       </div>
       <Table rows={shown} emails={emails} />
       {uid && <ProfileModal row={rows.find((r) => r.uid === uid)} admin onClose={() => navigate('/admin/members')} />}
-      <p className="climb-muted">Click a name for their profile. Climbs joined = confirmed climbs that are over, no-shows left out, plus climbs they led. Climbs led = climbs listing them as an officer with their account linked. Training = BMCM sessions TCom ticked as attended. Talks = events listing them as a speaker by account. Organization posts come from MMS roles linked to the account (Admin → Users), including batch officers. Experience is what they chose on My details. Missing details = name, a real email, account type, and for members stage, batch and (full-fledged) membership number; fill them in Admin → Users.</p>
+      <p className="climb-muted">Click a name for their profile. Climbs joined = confirmed climbs that are over, no-shows left out, plus climbs they led. Climbs led = climbs listing them as an officer with their account linked. Training = BMCM sessions TCom ticked as attended. Talks = events listing them as a speaker by account. Organization posts come from MMS roles linked to the account (Admin → Users), including batch officers. Experience is what they chose on My details. Imported, never signed in = accounts made from the directory with a placeholder email; add their real email in Admin → Users. Missing details = name, a real email, account type, and for members stage, batch and (full-fledged) membership number; fill them in Admin → Users.</p>
     </>
   );
 }

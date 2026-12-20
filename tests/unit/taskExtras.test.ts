@@ -1,5 +1,5 @@
 import type { Task, TaskInput } from '../../src/frontend/data/tasks';
-import { reminderText, myWork, changeSummary, climbChoices, parseStoredView, dragDays, todayMarker, linkify, nextOccurrence, shiftDates, summaryOf, repeatNote } from '../../src/frontend/data/taskExtras';
+import { reminderText, myWork, changeSummary, climbChoices, parseStoredView, dragDays, todayMarker, linkify, nextOccurrence, shiftDates, summaryOf, repeatNote, overdueByOwner } from '../../src/frontend/data/taskExtras';
 import { checklistProgress, formatChecklist, parseChecklist } from '../../src/frontend/data/taskChecklist';
 
 const input = (extra: Partial<TaskInput> = {}): TaskInput => ({
@@ -201,5 +201,13 @@ describe('repeatNote', () => {
     expect(repeatNote(input({ repeat: '' }))).toBe('');
     expect(repeatNote(input({ repeat: 'weekly', dueDate: '2026-12-22' }))).toContain('due 2026-12-29');
     expect(repeatNote(input({ repeat: 'monthly', dueDate: '' }))).toContain('next period');
+  });
+});
+
+describe('overdueByOwner', () => {
+  it('counts overdue unfinished tasks per owner, most first', () => {
+    const t = (id: string, ownerName: string, dueDate: string, status: Task['status'] = 'todo') => ({ ...input({ ownerName, dueDate, status }), id, updatedAt: 0, updatedByName: '' }) as Task;
+    expect(overdueByOwner([t('1', 'Ana', '2026-12-01'), t('2', 'Ana', '2026-12-02'), t('3', '', '2026-12-01'), t('4', 'Ben', '2026-12-01', 'done'), t('5', 'Ben', '2027-01-01')], '2026-12-21'))
+      .toEqual([['Ana', 2], ['Unassigned', 1]]);
   });
 });

@@ -51,8 +51,8 @@ describe('finance report', () => {
 
   it('sums money per month, climbs and merch together', () => {
     expect(monthly([row, { ...row, date: '2026-11-02', verified: 100, expenses: 300 }], [shirt])).toEqual([
-      { month: '2026-11', collected: 1000, refunds: 0, expenses: 300, net: 700 },
-      { month: '2026-12', collected: 1500, refunds: 0, expenses: 0, net: 1500 },
+      { month: '2026-11', collected: 1000, refunds: 0, expenses: 300, net: 700, balance: 700 },
+      { month: '2026-12', collected: 1500, refunds: 0, expenses: 0, net: 1500, balance: 2200 },
     ]);
   });
 
@@ -75,5 +75,12 @@ describe('finance report', () => {
   it('shows MMS income (guest and new-member registration fees) only when there is some', () => {
     expect(shownColumns([{ ...row, mmsIncome: 450 }]).map((c) => c.key)).toContain('mmsIncome');
     expect(totalsOf([{ ...row, mmsIncome: 450 }, { ...row, mmsIncome: 1500 }]).mmsIncome).toBe(1950);
+  });
+});
+
+describe('running balance', () => {
+  it('adds each month’s net to the months before it', () => {
+    const m = monthly([{ ...row, date: '2026-11-02', net: 0, verified: 1000, refunds: 0, expenses: 400 }, { ...row, date: '2026-12-05', verified: 500, refunds: 100, expenses: 600 }], []);
+    expect(m.map((x) => [x.month, x.net, x.balance])).toEqual([['2026-11', 600, 600], ['2026-12', -200, 400]]);
   });
 });

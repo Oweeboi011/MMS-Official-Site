@@ -60,6 +60,13 @@ export function repeatNote(t: TaskInput): string {
   return next?.dueDate ? `When marked done, a new copy is made, due ${next.dueDate}; this one stays done.` : 'When marked done, a new copy is made for the next period.';
 }
 
+// Overdue unfinished tasks per owner, most first (blank owner = Unassigned).
+export function overdueByOwner(tasks: Task[], today: string): [string, number][] {
+  const counts = new Map<string, number>();
+  for (const t of tasks) if (isOverdue(t, today)) counts.set(t.ownerName || 'Unassigned', (counts.get(t.ownerName || 'Unassigned') ?? 0) + 1);
+  return [...counts].sort((a, b) => b[1] - a[1] || a[0].localeCompare(b[0]));
+}
+
 export interface CommitteeSummary {
   committee: string; label: string; total: number; overdue: number; dueSoon: number; counts: Record<string, number>;
 }
