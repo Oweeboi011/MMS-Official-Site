@@ -55,7 +55,7 @@ describe('admin: accounts and roles', () => {
     expect(screen.getByText('ben@x.com')).toBeInTheDocument();
     expect(screen.queryByText('me@x.com')).not.toBeInTheDocument();
     fireEvent.change(screen.getByLabelText('Show'), { target: { value: '' } });
-    fireEvent.change(screen.getByLabelText('Search email or name'), { target: { value: 'zzz' } });
+    fireEvent.change(screen.getByLabelText('Search email, name, membership no. or batch'), { target: { value: 'zzz' } });
     expect(screen.queryByText('ben@x.com')).not.toBeInTheDocument();
   });
 
@@ -101,7 +101,16 @@ describe('admin: accounts and roles', () => {
   it('creates and deletes accounts (never your own)', async () => {
     svc.roles = [];
     renderAt('/admin/users');
-    fireEvent.change(await screen.findByLabelText('New account email', {}, { timeout: 5000 }), { target: { value: 'carlo@x.com' } });
+    fireEvent.click(await screen.findByRole('button', { name: 'Add an account' }, { timeout: 5000 }));
+    fireEvent.change(screen.getByLabelText('New account email'), { target: { value: 'carlo@x.com' } });
+    fireEvent.click(screen.getByRole('button', { name: 'Add account' }));
+    expect(screen.getByText('Enter their full name.')).toBeInTheDocument();
+    fireEvent.change(screen.getByLabelText('Name'), { target: { value: 'Carlo Reyes' } });
+    fireEvent.change(screen.getByLabelText('New account email'), { target: { value: 'ben@x.com' } });
+    fireEvent.click(screen.getByRole('button', { name: 'Add account' }));
+    expect(screen.getByText(/Looks like an existing account: Ben/)).toBeInTheDocument(); // same email as Ben
+    expect(svc.roles).toEqual([]);
+    fireEvent.change(screen.getByLabelText('New account email'), { target: { value: 'carlo@x.com' } });
     fireEvent.click(screen.getByRole('button', { name: 'Add account' }));
     expect(await screen.findByText(/Forgot password/)).toBeInTheDocument();
     expect(svc.roles).toContainEqual(['create', 'carlo@x.com']);
@@ -131,5 +140,16 @@ describe('admin: accounts and roles', () => {
     expect(within(dialog).getByLabelText('Name')).toHaveValue('Benedict');
     fireEvent.click(within(dialog).getByRole('button', { name: 'Save profile' }));
     await vi.waitFor(() => expect(svc.roles).toContainEqual(['profile', 'u2', 'Benedict', 'ben@x.com']));
+  });
+
+  it('opens an account from the link on its Members profile, and searches by batch', async () => {
+    renderAt('/admin/users?open=u2');
+    expect(await screen.findByRole('dialog', { name: 'Ben' }, { timeout: 5000 })).toBeInTheDocument();
+    expect(screen.getByRole('link', { name: 'Audit log entries for this account' })).toHaveAttribute('href', '/admin/audit?target=u2');
+    fireEvent.click(within(screen.getByRole('dialog', { name: 'Ben' })).getByRole('button', { name: 'Close' }));
+    fireEvent.change(screen.getByLabelText('Search email, name, membership no. or batch'), { target: { value: 'batch 2015' } });
+    expect(screen.getByText('me@x.com')).toBeInTheDocument();
+    expect(screen.queryByText('ben@x.com')).not.toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'Download CSV (1)' })).toBeEnabled();
   });
 });

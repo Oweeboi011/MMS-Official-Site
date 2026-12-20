@@ -1,4 +1,5 @@
 import { useState } from 'react';
+import { useSearchParams } from 'react-router-dom';
 import PageHero from '../components/PageHero';
 import { AdminGate } from '../components/admin/RegistrationTable';
 import AdminStats from '../components/admin/AdminStats';
@@ -6,7 +7,9 @@ import { AddAccount, DeleteAccount } from '../components/admin/AccountForms';
 import GroupBoxes from '../components/admin/GroupBoxes';
 import UserDetail from '../components/admin/UserDetail';
 import { useAdminList } from '../components/admin/useAdminList';
-import { addedByLabel, missingOf, type UserRow } from '../data/users';
+import { addedByLabel, missingOf, searchUsers, usersCsv, type UserRow } from '../data/users';
+import { downloadCsv } from '../lib/download';
+import { logAudit } from '../services/auditLog';
 import { duplicateReasons } from '../data/duplicateAccounts';
 import Avatar from '../components/Avatar';
 import { batchLabel, NO_MEMBERSHIP, stageLabel } from '../data/membership';
@@ -56,25 +59,28 @@ function Users({ admin }: { admin: Account }) {
   const { rows, message, busy, run } = useAdminList(listUsers);
   const [q, setQ] = useState('');
   const [role, setRoleFilter] = useState('');
-  const [openUid, setOpenUid] = useState('');
+  const [params, setParams] = useSearchParams();
+  const openUid = params.get('open') ?? ''; // ?open=<uid>: the Members profile's "Edit account" lands on this detail
+  const setOpenUid = (uid: string) => setParams(uid ? { open: uid } : {}, { replace: true });
   if (!rows) return <p role="status">{message || 'Loading accounts…'}</p>;
   const dupes = duplicateReasons(rows);
   const missing = new Map(rows.map((u) => [u.uid, missingOf(u)] as const).filter(([, m]) => m.length > 0));
   const flags: Record<string, (u: UserRow) => boolean> = { dupes: (u) => dupes.has(u.uid), missing: (u) => missing.has(u.uid), member: (u) => u.role !== 'admin' && u.role !== 'contributor' }; // member = Standard, as the tile counts
   const flagged = flags[role] ?? ((u: UserRow) => u.role === role);
-  const shown = rows.filter((u) => `${u.email} ${u.name}`.toLowerCase().includes(q.trim().toLowerCase()) && (!role || flagged(u)));
+  const shown = searchUsers(rows, q).filter((u) => !role || flagged(u));
   const open: UserRow | undefined = rows.find((u) => u.uid === openUid);
   return (
     <>
-      <AdminStats items={[['Accounts', String(rows.length)], ['Admins', String(rows.filter((u) => u.role === 'admin').length)], ['Contributors', String(rows.filter((u) => u.role === 'contributor').length)], ['Standard', String(rows.filter((u) => u.role !== 'admin' && u.role !== 'contributor').length)], ['Possible duplicates', String(dupes.size)], ['Missing details', String(missing.size), missing.size > 0]]} />
+      <AdminStats items={[['Accounts', String(rows.length)], ['Admins', String(rows.filter((u) => u.role === 'admin').length)], ['Contributors', String(rows.filter((u) => u.role === 'contributor').length)], ['Standard', String(rows.filter((u) => u.role !== 'admin' && u.role !== 'contributor').length)], ['MMS members', String(rows.filter((u) => u.membership?.accountType === 'member').length)], ['Possible duplicates', String(dupes.size)], ['Missing details', String(missing.size), missing.size > 0]]} />
       {dupes.size > 0 && <p className="dupe-note" role="status">{dupes.size} accounts look like duplicates (same email or same full name). Check them under Show → Possible duplicates before editing roles or membership.</p>}
       <div className="admin-filterbar">
-        <div className="editor-field filter-wide"><label htmlFor="user-search">Search email or name</label><input id="user-search" type="search" value={q} onChange={(e) => setQ(e.target.value)} /></div>
+        <div className="editor-field filter-wide"><label htmlFor="user-search">Search email, name, membership no. or batch</label><input id="user-search" type="search" value={q} onChange={(e) => setQ(e.target.value)} /></div>
         <div className="editor-field"><label htmlFor="user-role">Show</label>
           <select id="user-role" value={role} onChange={(e) => setRoleFilter(e.target.value)}><option value="">All roles</option><option value="admin">Admins</option><option value="contributor">Contributors</option><option value="member">Standard</option><option value="dupes">Possible duplicates</option><option value="missing">Missing details</option></select>
         </div>
+        <div className="filter-actions"><button type="button" className="btn" disabled={!shown.length} onClick={() => { downloadCsv('accounts', usersCsv(shown)); void logAudit({ action: 'accounts exported', targetType: 'user', targetId: 'accounts', targetLabel: 'Accounts CSV', details: `${shown.length} rows` }); }}>Download CSV ({shown.length})</button></div>
       </div>
-      <AddAccount run={run} busy={busy} />
+      <AddAccount run={run} busy={busy} rows={rows} />
       {message && <p role="status">{message}</p>}
       <div className="admin-table">
         <table>

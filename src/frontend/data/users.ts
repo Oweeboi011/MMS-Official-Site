@@ -1,5 +1,7 @@
 // Account rows for the admin Accounts page. Plain data: no Firebase here.
-import { missingAccountDetails, NO_MEMBERSHIP, type Membership } from './membership';
+import { csvRows } from '../lib/csv';
+import { emailKey, nameKey } from './duplicateAccounts';
+import { batchLabel, missingAccountDetails, NO_MEMBERSHIP, stageLabel, type Membership } from './membership';
 export interface UserRow { uid: string; email: string; name: string; role: string; createdAt: number; addedBy: string; canEmailMembers: boolean; groups: string[]; membership?: Membership }
 
 export const missingOf = (u: UserRow) => missingAccountDetails(u.name, u.email, u.membership ?? NO_MEMBERSHIP);
@@ -13,3 +15,28 @@ export function addedByLabel(user: UserRow, all: UserRow[]): string {
   return who ? who.name || who.email : user.addedBy;
 }
 
+
+// Search box: email, name, membership number or batch ("2015", "Batch 2015").
+export function searchUsers(rows: UserRow[], q: string): UserRow[] {
+  const text = q.trim().toLowerCase();
+  if (!text) return rows;
+  return rows.filter((u) => {
+    const m = u.membership ?? NO_MEMBERSHIP;
+    return [u.email, u.name, m.memberNo, `batch ${batchLabel(m)}`].join(' ').toLowerCase().includes(text);
+  });
+}
+
+export const usersCsv = (rows: UserRow[]) => csvRows([
+  ['Name', 'Email', 'Role', 'Groups', 'Account type', 'Stage', 'Batch', 'Membership no.', 'Joined', 'Missing details'],
+  ...rows.map((u) => {
+    const m = u.membership ?? NO_MEMBERSHIP;
+    return [u.name, u.email, u.role, u.groups.join('; '), m.accountType, stageLabel(m), batchLabel(m), m.memberNo, joinedLabel(u.createdAt), missingOf(u).join('; ')];
+  }),
+]);
+
+// Before adding an account: an existing one with the same email (Gmail dots and +tags ignored) or the same full name.
+export function existingMatch(rows: UserRow[], email: string, name: string): UserRow | undefined {
+  const e = email.includes('@') ? emailKey(email) : '';
+  const n = nameKey(name);
+  return rows.find((u) => (e && u.email.includes('@') && emailKey(u.email) === e) || (n.includes(' ') && nameKey(u.name) === n));
+}

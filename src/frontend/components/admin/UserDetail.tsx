@@ -94,6 +94,7 @@ export default function UserDetail({ user, self, addedBy, run, busy, message, on
   return (
     <Modal title={user.name || user.email} onClose={onClose} busy={locked} wide>
       <DetailsWarning user={user} />
+      <p className="climb-muted"><Link to={`/admin/audit?target=${encodeURIComponent(user.uid)}`}>Audit log entries for this account</Link></p>
       <EditorSteps steps={steps} renderField={(field) => field} disabled={locked} keepMounted showProgress={false} />
       {message && <p role="status">{message}</p>}
     </Modal>

@@ -89,7 +89,7 @@ export default function ProfileCard({ r, admin }: { r: FullRow; admin: boolean }
           <div>{side.map((l) => <Section key={l.id} list={l} onAll={() => setOpen(l.id)} />)}</div>
         </div>
       )}
-      {admin && <p className="climb-muted profile-foot"><Link to="/admin/users">Manage accounts</Link> (role, committee, membership).</p>}
+      {admin && <p className="climb-muted profile-foot"><Link to={`/admin/users?open=${encodeURIComponent(r.uid)}`}>Edit account</Link> (role, committee, membership).</p>}
     </article>
   );
 }

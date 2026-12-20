@@ -37,14 +37,15 @@ function cell(c: ClimbFinance, key: (typeof CLIMB_COLUMNS)[number]['key']) {
 
 function ClimbTable({ rows: all, admin, flaggedOnly, caption = 'Money per climb' }: { rows: ClimbFinance[]; admin: boolean; flaggedOnly: boolean; caption?: string }) {
   const today = manilaToday();
-  const rows = flaggedOnly ? all.filter((c) => financeFlags(c, today).length > 0) : all;
+  const listed = flaggedOnly ? all.filter((c) => financeFlags(c, today).length > 0) : all;
+  const rows = [...listed.filter((c) => !c.cancelled), ...listed.filter((c) => c.cancelled)]; // cancelled last, muted
   if (flaggedOnly && !rows.length) return <p className="climb-muted">Nothing needs a look in {caption.toLowerCase()}.</p>;
   const cols = shownColumns(rows);
   return (
     <DataTable caption={caption} className="finance-table" head={[caption === 'Money per climb' ? 'Climb' : 'Training', 'Team leader', ...cols.map((c) => c.label), 'Needs a look']} num={cols.map((c) => c.label)}>
       {rows.map((c) => (
-        <tr key={c.climbId}>
-          <th scope="row">{admin ? <Link to={`/admin/climbs/${c.climbId}`}>{c.title}</Link> : c.title}<small className="cell-note">{c.date}{c.cancelled && ' · cancelled'}</small></th>
+        <tr key={c.climbId} className={c.cancelled ? 'climb-muted' : undefined}>
+          <th scope="row">{admin ? <Link to={`/admin/climbs/${c.climbId}`}>{c.title}</Link> : c.title}<small className="cell-note">{c.date}{c.cancelled && ' · cancelled'}{admin && !c.training && !c.cancelled && c.date < today && <> · <Link to={`/admin/closeouts/${c.climbId}/print`}>Closeout</Link></>}</small></th>
           <td>{c.teamLeader || '—'}</td>
           {cols.map((col) => <td key={col.key} className="num">{cell(c, col.key)}</td>)}
           <td>{financeFlags(c, today).join(' · ') || '—'}</td>

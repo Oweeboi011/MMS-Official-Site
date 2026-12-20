@@ -1,5 +1,5 @@
 import { useState, type FormEvent } from 'react';
-import type { ClimbChoice } from '../../data/taskExtras';
+import { repeatNote, type ClimbChoice } from '../../data/taskExtras';
 import { COMMITTEES, REPEATS, STATUSES, blankTaskInput, taskInput, validateTask, type Task, type TaskInput } from '../../data/tasks';
 import type { TaskOwner } from '../../services/tasks';
 import ChecklistEditor from './ChecklistEditor';
@@ -67,6 +67,7 @@ export default function TaskForm({ task, initial, owners, climbs, busy, onSave, 
         <select id="tk-repeat" value={v.repeat} onChange={(e) => set({ repeat: e.target.value as TaskInput['repeat'] })}>
           {REPEATS.map(([key, label]) => <option key={key} value={key}>{label}</option>)}
         </select>
+        {v.repeat && <small className="climb-muted">{repeatNote(v)}</small>}
       </div>
       {climbs.length > 0 && (
         <div className="editor-field">

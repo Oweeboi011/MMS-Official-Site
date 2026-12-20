@@ -31,7 +31,7 @@ export default function MembershipForm({ value, busy, run, onSave }: { value: Me
       <div className="editor-field"><label htmlFor="ms-no">Membership number</label>
         <input id="ms-no" value={guest ? '' : m.memberNo} disabled={guest} placeholder="24-000370" aria-describedby="ms-no-hint" aria-invalid={badNo}
           onChange={(e) => setM({ ...m, memberNo: e.target.value })} />
-        <small id="ms-no-hint" className={badNo ? 'field-error' : 'climb-muted'}>From the batch's Board resolution: two digits, a dash, six digits.</small></div>
+        <small id="ms-no-hint" className={badNo ? 'field-error' : 'climb-muted'}>From the batch's Board resolution: two digits, a dash, six digits. The first two digits aren't always the batch year (pandemic batches): set Batch separately.</small></div>
       <button type="submit" className="btn" disabled={busy || !changed || badNo}>Save membership</button>
     </form>
   );
