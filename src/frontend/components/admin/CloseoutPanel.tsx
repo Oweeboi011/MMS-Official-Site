@@ -69,7 +69,7 @@ function ReportBody({ climbId, report, value, regs, plan, busy, message, onChang
       <CloseoutAlerts report={report} warning={warning} />
       <FinancialSummary financial={report?.financial ?? null} />
       <ReportEditor locked={locked} climbId={climbId} report={report} value={value} regs={regs} plan={plan} busy={busy} onChange={onChange} onSave={onSave} />
-      <p className="climb-muted">Filing is separate from ExeCom review. Finance totals are calculated from verified receipts, recorded refunds, and saved expenses.</p>
+      <p className="climb-muted">Filing is separate from ExeCom review. The handover calculation subtracts refunds, saved expenses, and MMS income from verified receipts; partial payments are allocated proportionally across fee lines.</p>
       <CloseoutMessage message={message} />
     </>
   );

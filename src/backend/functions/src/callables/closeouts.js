@@ -2,7 +2,7 @@ import { createHash } from "node:crypto";
 import { FieldValue, Timestamp } from "firebase-admin/firestore";
 import { HttpsError, onCall } from "firebase-functions/v2/https";
 import { db } from "../shared/admin.js";
-import { closeoutFinancials, mayFileCloseout } from "../shared/closeouts.js";
+import { closeoutFinancials, mayFileCloseout, mmsIncomeCollected } from "../shared/closeouts.js";
 import { isClimbCancelled, isClimbPostponed } from "../shared/climbStatus.js";
 import { getFeeItems, getPaymentEntries, outstandingAfterVerification } from "../paymentMath.js";
 
@@ -208,7 +208,11 @@ function registrationPricing(registration, climb, privateData) {
 function reportFinancials(registrationSnap, expenseSnap, climb, privateData) {
   const registrations = registrationSnap.docs.map((registration) => ({ id: registration.id, ...registration.data() }));
   const expenses = expenseSnap.exists && Array.isArray(expenseSnap.data().items) ? expenseSnap.data().items : [];
-  const financial = closeoutFinancials(registrations, expenses);
+  const mmsIncome = registrations.reduce(
+    (sum, registration) => sum + mmsIncomeCollected(registration, climb, privateData),
+    0,
+  );
+  const financial = closeoutFinancials(registrations, expenses, mmsIncome);
   const cents = (value) => Math.round((Number(value) || 0) * 100);
   let outstandingCents = 0;
   let unpricedRegistrations = 0;

@@ -130,6 +130,25 @@ describe("Open Climb closeout callables", () => {
     });
   });
 
+  it("deducts the prorated verified MMS income from the ExeCom handover", async () => {
+    state.docs["climbs/c1"].fees = [
+      { label: "Registration fee", amount: "100", mmsIncome: true },
+      { label: "Permit", amount: "100" },
+    ];
+    state.registration.payments = [{ amount: 100, status: "verified" }];
+    state.registration.refunds = [{ amount: 5 }];
+
+    await expect(recordClimbCloseout(request("lead-1", reportInput("draft")))).resolves.toEqual({ success: true });
+
+    expect(state.docs["climbCloseouts/c1"].financial).toMatchObject({
+      verifiedCollections: 100,
+      refunds: 5,
+      actualExpenses: 25,
+      mmsIncome: 47.5,
+      handoverAmount: 22.5,
+    });
+  });
+
   it("does not create another version or review notice when a submission is retried", async () => {
     const input = reportInput();
     await recordClimbCloseout(request("lead-1", input));
