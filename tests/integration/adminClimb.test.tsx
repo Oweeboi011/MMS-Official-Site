@@ -22,6 +22,7 @@ vi.mock('../../src/frontend/services/adminRegistrations', () => ({
   setAdminNotes: async (id: string, notes: string) => { svc.notes.push([id, notes]); },
   addWalkIn: async (...args: unknown[]) => { svc.walkIns.push(args); },
   recordRefund,
+  recordManualPayment: async (reg: { id: string }, amount: number, note: string, verified: boolean) => { svc.notes.push(['manual', reg.id, String(amount), note, String(verified)]); },
   setNoShow: async (reg: { id: string }, v: boolean) => { svc.notes.push(['noshow', reg.id, String(v)]); },
   loadExpenses,
   splitPayment: async (payer: { id: string }, _index: number, shares: { reg: { id: string }; amount: number }[]) => { svc.notes.push(['split', payer.id, shares[0].reg.id, String(shares[0].amount)]); },
@@ -87,7 +88,7 @@ describe('admin: registrations', () => {
     renderAt('/admin/climbs/c1');
     expect((await screen.findAllByText('Ana Cruz', {}, wait))[0]).toBeInTheDocument(); // also listed under balances due
     expect(screen.getByText('To review').closest('li')).toHaveTextContent('1');
-    expect(screen.getByRole('button', { name: 'receipt 1' })).toBeInTheDocument(); // opened signed in (PrivateFileLink)
+    expect(screen.getByRole('button', { name: 'View receipt 1' })).toBeInTheDocument(); // opens in a modal, fetched signed in
     fireEvent.click(screen.getByRole('button', { name: 'Verify' }));
     await vi.waitFor(() => expect(svc.reviews).toEqual([['r1', 0, 'verified']]));
     await vi.waitFor(() => expect(screen.getByLabelText('Status for Ana Cruz')).toBeEnabled());
@@ -111,12 +112,12 @@ describe('admin: registrations', () => {
 
   it('adds a walk-in with cash received', async () => {
     renderAt('/admin/climbs/c1');
-    fireEvent.click(await screen.findByRole('button', { name: 'Add walk-in' }, wait));
-    fireEvent.click(screen.getByRole('button', { name: 'Add' }));
+    fireEvent.click(await screen.findByRole('button', { name: 'Register a member or guest' }, wait));
+    fireEvent.click(screen.getByRole('button', { name: 'Register' }));
     expect(screen.getByRole('alert')).toHaveTextContent('Enter the participant’s name.');
     fireEvent.change(screen.getByLabelText('Name *'), { target: { value: 'Carlo' } });
     fireEvent.change(screen.getByLabelText('Cash received (₱, optional)'), { target: { value: '1500' } });
-    fireEvent.click(screen.getByRole('button', { name: 'Add' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Register' }));
     await vi.waitFor(() => expect(svc.walkIns).toHaveLength(1));
     const [climb, walkIn, recorder] = svc.walkIns[0] as [{ id: string; title: string }, { name: string; cash: string }, string];
     expect(climb).toMatchObject({ id: 'c1', title: 'Mt. Pulag' });
@@ -152,18 +153,29 @@ describe('admin: registrations', () => {
     svc.paymentStatus = 'verified';
     renderAt('/admin/climbs/c1');
     fireEvent.click((await screen.findAllByRole('button', { name: 'Record refund' }, wait))[0]);
-    fireEvent.change(screen.getByLabelText('Refund amount for Ana Cruz'), { target: { value: '800.01' } });
+    fireEvent.change(screen.getByLabelText('Refund amount (₱)'), { target: { value: '800.01' } });
     expect(screen.getByRole('button', { name: 'Save refund' })).toBeDisabled();
-    fireEvent.change(screen.getByLabelText('Refund amount for Ana Cruz'), { target: { value: '800' } });
-    fireEvent.change(screen.getByLabelText('Refund note for Ana Cruz'), { target: { value: 'GCash 123' } });
+    fireEvent.change(screen.getByLabelText('Refund amount (₱)'), { target: { value: '800' } });
+    fireEvent.change(screen.getByLabelText('Note'), { target: { value: 'GCash 123' } });
     fireEvent.click(screen.getByRole('button', { name: 'Save refund' }));
-    await screen.findByText(/Response lost/);
+    expect(await screen.findByRole('alert')).toHaveTextContent('Not saved: Response lost'); // inside the modal
     const requestId = recordRefund.mock.calls[0][3];
     expect(requestId).toBeTruthy();
     expect(screen.getByRole('button', { name: 'Save refund' })).toBeEnabled();
     fireEvent.click(screen.getByRole('button', { name: 'Save refund' }));
     await vi.waitFor(() => expect(recordRefund).toHaveBeenNthCalledWith(2, expect.objectContaining({ id: 'r1' }), 800, 'GCash 123', requestId));
     expect(await screen.findByText(/− expenses ₱300 =/, {}, wait)).toBeInTheDocument();
+  });
+
+  it('records money received outside the app in a modal', async () => {
+    renderAt('/admin/climbs/c1');
+    fireEvent.click((await screen.findAllByRole('button', { name: 'Record payment' }, wait))[0]);
+    const dialog = screen.getByRole('dialog', { name: /Record payment/ });
+    expect(within(dialog).getByRole('button', { name: 'Save payment' })).toBeDisabled();
+    fireEvent.change(within(dialog).getByLabelText('Amount received (₱)'), { target: { value: '500' } });
+    fireEvent.change(within(dialog).getByLabelText('Note'), { target: { value: 'cash at jump-off' } });
+    fireEvent.click(within(dialog).getByRole('button', { name: 'Save payment' }));
+    await vi.waitFor(() => expect(svc.notes).toContainEqual(['manual', 'r1', '500', 'cash at jump-off', 'true']));
   });
 
   it('includes verified legacy receipts in climb net funds', async () => {

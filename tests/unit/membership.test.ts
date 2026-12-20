@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { membershipLabel, NO_MEMBERSHIP, toMembership } from '../../src/frontend/data/membership';
+import { isPlaceholderEmail, membershipLabel, missingAccountDetails, NO_MEMBERSHIP, toMembership } from '../../src/frontend/data/membership';
 
 const now = new Date('2026-12-02T00:00:00+08:00');
 const m = (extra: object) => ({ ...NO_MEMBERSHIP, ...extra });
@@ -20,5 +20,13 @@ describe('membership', () => {
     expect(membershipLabel(m({ accountType: 'member' }))).toBe('Member');
     expect(membershipLabel(m({ accountType: 'guest' }))).toBe('Guest');
     expect(membershipLabel(NO_MEMBERSHIP)).toBe('Not set');
+  });
+
+  it('treats a reserved .invalid email as missing', () => {
+    expect(isPlaceholderEmail('no-email+94-000001@metropolitanms.invalid')).toBe(true);
+    expect(isPlaceholderEmail('ana@gmail.com')).toBe(false);
+    const full = m({ accountType: 'member', stage: 'full', memberSince: 1994, memberNo: '94-000001' });
+    expect(missingAccountDetails('Ana', 'no-email+94-000001@metropolitanms.invalid', full)).toEqual(['email']);
+    expect(missingAccountDetails('Ana', 'ana@gmail.com', full)).toEqual([]);
   });
 });

@@ -12,12 +12,13 @@ async function viaTraining(path: string): Promise<Blob> {
   return new Blob([Uint8Array.from(atob(data.data), (c) => c.charCodeAt(0))], { type: data.contentType });
 }
 
-export async function privateFileBlobUrl(url: string): Promise<string> {
+export async function privateFileBlob(url: string): Promise<Blob> {
   const path = storagePathOf(url);
   if (!path) throw new Error('This file link is not one of the site’s uploads.');
-  const blob = await getBlob(ref(bucket(), path)).catch((e: { code?: string }) => {
+  return getBlob(ref(bucket(), path)).catch((e: { code?: string }) => {
     if (e.code === 'storage/unauthorized') return viaTraining(path);
     throw e;
   });
-  return URL.createObjectURL(blob);
 }
+
+export const privateFileBlobUrl = async (url: string) => URL.createObjectURL(await privateFileBlob(url));

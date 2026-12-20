@@ -1,6 +1,8 @@
 // Account rows for the admin Accounts page. Plain data: no Firebase here.
-import type { Membership } from './membership';
+import { missingAccountDetails, NO_MEMBERSHIP, type Membership } from './membership';
 export interface UserRow { uid: string; email: string; name: string; role: string; createdAt: number; addedBy: string; canEmailMembers: boolean; groups: string[]; membership?: Membership }
+
+export const missingOf = (u: UserRow) => missingAccountDetails(u.name, u.email, u.membership ?? NO_MEMBERSHIP);
 
 export const joinedLabel = (ms: number) => (ms ? new Date(ms).toLocaleDateString('en-PH', { dateStyle: 'medium', timeZone: 'Asia/Manila' }) : '—');
 

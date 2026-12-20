@@ -1,5 +1,7 @@
 import Avatar from '../Avatar';
-import PrivateFileLink from '../PrivateFileLink';
+import ModalButton from '../ModalButton';
+import PrivateFilePreview from '../PrivateFilePreview';
+import { profilePath } from '../../data/memberDirectory';
 import { Fragment, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { REG_STATUSES } from '../../data/adminRegistrations';
@@ -10,8 +12,6 @@ import SplitForm from './SplitForm';
 import type { RowProps } from './rowProps';
 import { peso } from '../../lib/peso';
 
-
-
 function Payments({ reg, admin, run, busy, others }: RowProps) {
   if (!reg.payments.length) return <span className="climb-muted"> · no payment yet</span>;
   const reviewer = { name: admin.email, uid: admin.uid };
@@ -20,7 +20,7 @@ function Payments({ reg, admin, run, busy, others }: RowProps) {
       {reg.payments.map((p, i) => (
         <li key={i /* payment history has no ids; position is its identity */}>
           {peso(p.amount)} · {p.status}{p.note && ` · ${p.note}`}
-          {p.proofs.map((r, j) => <Fragment key={r.url}> <PrivateFileLink url={r.url}>receipt {j + 1}</PrivateFileLink></Fragment>)}
+          {p.proofs.map((r, j) => <Fragment key={r.url}> <ModalButton label={`View receipt ${j + 1}`} title={`Receipt ${j + 1} · ${reg.name} · ${peso(p.amount)}`}>{() => <PrivateFilePreview url={r.url} label={`Receipt ${j + 1}`} />}</ModalButton></Fragment>)}
           {p.status !== 'rejected' && !p.raw.paidBy && <SplitForm payer={reg} index={i} others={others ?? []} actor={admin.email} run={run} busy={busy} />}
           {p.status === 'submitted' && (
             <>
@@ -46,13 +46,19 @@ function Notes({ reg, run, busy }: RowProps) {
 }
 
 // One registrant: status, payments (verify / reject), documents, notes. Shared by a climb's list and the all-registrations search.
+// Admins open the registrant's member profile (admins-only page); walk-ins have no account.
+function NameCell({ reg, admin }: RowProps) {
+  const uid = typeof reg.raw.userId === 'string' ? reg.raw.userId : '';
+  return uid && admin.role === 'admin' ? <Link to={profilePath(uid)}><strong>{reg.name}</strong></Link> : <strong>{reg.name}</strong>;
+}
+
 export default function RegistrationRow(props: RowProps) {
   const { reg, run, busy, showClimb, select } = props;
   return (
     <tr>
       {select && <td><input type="checkbox" aria-label={`Select ${reg.name}`} checked={select.checked} onChange={(e) => select.toggle(e.target.checked)} /></td>}
       <td>
-        <Avatar uid={typeof reg.raw.uid === 'string' ? reg.raw.uid : ''} name={reg.name} /> <strong>{reg.name}</strong>{reg.raw.addedByAdmin === true && <small> (walk-in)</small>}<br />
+        <Avatar uid={typeof reg.raw.uid === 'string' ? reg.raw.uid : ''} name={reg.name} /> <NameCell {...props} />{reg.raw.addedByAdmin === true && <small> (walk-in)</small>}<br />
         <small>{[reg.memberType, reg.email, reg.mobile].filter(Boolean).join(' · ')}</small>
         {showClimb && <><br /><small><Link to={`/admin/climbs/${reg.climbId}`}>{reg.title}</Link> {reg.date}</small></>}
       </td>
