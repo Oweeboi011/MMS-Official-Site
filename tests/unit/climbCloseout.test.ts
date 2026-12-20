@@ -46,13 +46,14 @@ it('exports closeout facts without roster identifiers or receipt/contact fields'
     status: 'submitted',
     submittedAt: { toMillis: () => 1_700_000_000_000 },
     postClimb: { attendance: ['private-registration-id'], attendanceConfirmed: true, narrative: 'Completed safely.' },
-    financial: { verifiedCollections: 100, refunds: 5, actualExpenses: 25, outstandingBalances: 10, unverifiedPayments: 0, unpricedRegistrations: 0 },
+    financial: { verifiedCollections: 100, refunds: 5, actualExpenses: 25, mmsIncome: 15, outstandingBalances: 10, unverifiedPayments: 0, unpricedRegistrations: 0 },
   });
   const csv = closeoutsCsv([report]);
 
   expect(csv).toContain('"Rostered attendees"');
   expect(csv).toContain('"\'=Mt. Test"');
   expect(csv).toContain('"1"');
+  expect(csv).toContain('"MMS income retained by MMS"');
   expect(csv).not.toContain('private-registration-id');
   expect(csv).not.toMatch(/email|mobile|receipt/i);
 });

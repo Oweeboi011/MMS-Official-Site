@@ -6,6 +6,7 @@ export interface CloseoutFinancial {
   verifiedCollections: number;
   refunds: number;
   actualExpenses: number;
+  mmsIncome: number;
   outstandingBalances: number;
   unverifiedPayments: number;
   unpricedRegistrations: number;
@@ -102,6 +103,7 @@ export function toCloseoutReport(climbId: string, value: Doc): CloseoutReport {
       verifiedCollections: amount(rawFinancial.verifiedCollections),
       refunds: amount(rawFinancial.refunds),
       actualExpenses: amount(rawFinancial.actualExpenses),
+      mmsIncome: amount(rawFinancial.mmsIncome),
       outstandingBalances: amount(rawFinancial.outstandingBalances),
       unverifiedPayments: amount(rawFinancial.unverifiedPayments),
       unpricedRegistrations: amount(rawFinancial.unpricedRegistrations),
@@ -122,11 +124,12 @@ function manilaTimestamp(value: number) {
 }
 
 function financialCsvCells(financial: CloseoutFinancial | null) {
-  if (!financial) return Array(9).fill('');
+  if (!financial) return Array(10).fill('');
   return [
     financial.verifiedCollections,
     financial.refunds,
     financial.actualExpenses,
+    financial.mmsIncome,
     financial.outstandingBalances,
     financial.unverifiedPayments,
     financial.unpricedRegistrations,
@@ -150,7 +153,7 @@ export function closeoutsCsv(reports: CloseoutReport[]): string {
   const headers = [
     'Climb ID', 'Climb', 'Status', 'Review status', 'Completed', 'Filed', 'Actual dates', 'Actual location',
     'Attendance confirmed', 'Rostered attendees', 'Post-climb report', 'Actual itinerary', 'Feedback and lessons',
-    'Verified collections', 'Refunds', 'Actual expenses', 'Outstanding balances',
+    'Verified collections', 'Refunds', 'Actual expenses', 'MMS income retained by MMS', 'Outstanding balances',
     'Payments under review', 'Unpriced registrations', 'Surplus', 'Shortfall', 'Handover amount',
   ];
   return csvRows([headers, ...reports.map(closeoutCsvRow)]);
