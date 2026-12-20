@@ -1,6 +1,7 @@
 // ExeCom and TCom tasks (ADR 0012; collection tasks). Plain data: no Firebase here. Mirrors firestore.rules.
 import { csvRows } from '../lib/csv';
 import { isOfficer } from './contentRights';
+import { checklistText, openItemsFor } from './taskChecklist';
 
 export const COMMITTEES = [['execom', 'ExeCom'], ['tcom', 'TCom']] as const;
 type Committee = (typeof COMMITTEES)[number][0];
@@ -52,9 +53,9 @@ export function searchTasks(tasks: Task[], q: string): Task[] {
 // A task finished a while ago: the board can hide it so Done does not grow forever (updatedAt 0 = unknown, never hidden).
 export const isStaleDone = (t: Task, nowMs: number, days = 14) => t.status === 'done' && t.updatedAt > 0 && nowMs - t.updatedAt > days * 86_400_000;
 
-// Profile's My tasks: what this person still has to do, soonest due first (undated last).
+// Profile's My tasks: what this person still has to do (own task or an open checklist item), soonest due first (undated last).
 export const myOpenTasks = (tasks: Task[], uid: string): Task[] =>
-  tasks.filter((t) => t.ownerUid === uid && t.status !== 'done').sort((a, b) => (a.dueDate || '9999').localeCompare(b.dueDate || '9999'));
+  tasks.filter((t) => t.status !== 'done' && (t.ownerUid === uid || openItemsFor(t.checklist, uid).length > 0)).sort((a, b) => (a.dueDate || '9999').localeCompare(b.dueDate || '9999'));
 
 export const isOverdue = (t: Task, today: string) => Boolean(t.dueDate) && t.dueDate < today && t.status !== 'done';
 
@@ -85,10 +86,12 @@ const SORTS: Record<TaskView['sort'], (a: Task, b: Task) => number> = {
   committee: (a, b) => rank(COMMITTEES, a.committee) - rank(COMMITTEES, b.committee),
 };
 
-// Filters then sorts a copy; blank filters match everything.
+const isFor = (t: Task, uid: string) => (uid === UNASSIGNED ? !t.ownerUid : t.ownerUid === uid || openItemsFor(t.checklist, uid).length > 0);
+
+// Filters then sorts a copy; blank filters match everything. A person's filter also finds their open checklist items.
 export const viewTasks = (tasks: Task[], v: TaskView): Task[] =>
   tasks
-    .filter((t) => (!v.committee || t.committee === v.committee) && (!v.status || t.status === v.status) && (!v.ownerUid || (v.ownerUid === UNASSIGNED ? !t.ownerUid : t.ownerUid === v.ownerUid)))
+    .filter((t) => (!v.committee || t.committee === v.committee) && (!v.status || t.status === v.status) && (!v.ownerUid || isFor(t, v.ownerUid)))
     .sort(SORTS[v.sort]);
 
 // Admins and any group member (BOT, ExeCom, TCom) use the tracker; nobody else.
@@ -175,6 +178,6 @@ export const tasksToCsv = (tasks: Task[]): string =>
     ['Task', 'Committee', 'Status', 'Owner', 'Start', 'Due', 'Notes', 'Checklist', 'Repeat', 'Link', 'Last changed by'],
     ...tasks.map((t) => [
       t.title, label(COMMITTEES, t.committee), label(STATUSES, t.status), t.ownerName, t.startDate, t.dueDate, t.notes,
-      t.checklist.split('\n').filter(Boolean).map((l) => l.replaceAll('\t', ' — ')).join('; '), t.repeat && label(REPEATS, t.repeat), t.link, t.updatedByName,
+      checklistText(t.checklist), t.repeat && label(REPEATS, t.repeat), t.link, t.updatedByName,
     ]),
   ]);

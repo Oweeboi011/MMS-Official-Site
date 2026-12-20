@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState, type CSSProperties, type ReactNode } from 'react';
-import { checklistProgress } from '../../data/taskExtras';
+import { checklistProgress } from '../../data/taskChecklist';
 import { NO_PROJECT, boardLanes, laneColumns, type GroupBy, type Lane } from '../../data/taskBoard';
 import Avatar from '../Avatar';
 import { COMMITTEES, STATUSES, isOverdue, type Task, type TaskInput } from '../../data/tasks';

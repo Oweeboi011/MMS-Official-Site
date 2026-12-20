@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState, type CSSProperties, type KeyboardEvent, type PointerEvent } from 'react';
 import { boardLanes, type GroupBy } from '../../data/taskBoard';
 import { dayCells, dayNum, daysFromPx, ganttRange, isoOf, laneSummary, mondayIndex, monthSegments, PX, SCALES, spanOf, type Scale } from '../../data/taskGantt';
-import { parseChecklist } from '../../data/taskExtras';
+import { parseChecklist } from '../../data/taskChecklist';
 import { COMMITTEES, STATUSES, isOverdue, type Task } from '../../data/tasks';
 import DueNote from './DueNote';
 

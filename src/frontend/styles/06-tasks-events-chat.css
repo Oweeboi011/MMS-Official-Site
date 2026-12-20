@@ -4,6 +4,16 @@
 .board-quick input { min-height: 38px; }
 .task-summary > summary { cursor: pointer; margin: 6px 0; font-weight: 800; }
 
+/* Assigned to me: counts row, then up to six cards with their open sub-tasks. */
+.my-work-counts { display: flex; flex-wrap: wrap; gap: 8px; margin: 0 0 8px; }
+.my-work-counts > div { min-width: 96px; padding: 6px 10px; border: 1px solid var(--line); border-radius: 10px; background: var(--surface); }
+.my-work-counts dt { color: var(--muted); font-size: .74rem; font-weight: 700; }
+.my-work-counts dd { margin: 0; font-size: 1.25rem; font-weight: 800; }
+.my-work-counts .is-late { border-color: #c4314b; }
+.my-work-cards { display: grid; grid-template-columns: repeat(auto-fill, minmax(240px, 1fr)); gap: 8px; margin: 0; padding: 0; list-style: none; }
+.my-work-card { cursor: default; }
+.my-work-items { margin: 0; padding-left: 18px; font-size: .86rem; overflow-wrap: anywhere; }
+
 /* Gantt: day grid in pixels, two-tier header, weekend shading, resize handles. */
 .gantt { position: relative; min-width: max-content; }
 .gantt-head { position: sticky; top: 0; z-index: 4; display: grid; grid-template-columns: var(--name) var(--chart); align-items: end; background: var(--paper); border-bottom: 1px solid var(--line-strong); }

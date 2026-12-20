@@ -2,7 +2,7 @@ import { useCallback, useEffect, useMemo, useState } from 'react';
 import { useSearchParams } from 'react-router-dom';
 import { GROUPS, shownTasks, type GroupBy } from '../../data/taskBoard';
 import { resizeDates } from '../../data/taskGantt';
-import { climbChoices, reminderText, shiftDates, type ClimbChoice, type TaskMode } from '../../data/taskExtras';
+import { climbChoices, shiftDates, type ClimbChoice, type TaskMode } from '../../data/taskExtras';
 import { blankTaskInput, manilaToday, taskInput, tasksToCsv, type Task, type TaskInput, type TaskView } from '../../data/tasks';
 import { downloadCsv } from '../../lib/download';
 import type { Account } from '../../services/auth';
@@ -11,6 +11,7 @@ import { TASK_LIMIT, loadAccountOwners, loadOwners, loadTasks, removeTask, saveT
 import { useAdminList } from '../admin/useAdminList';
 import Modal from '../Modal';
 import TaskBoard from './TaskBoard';
+import MyWork from './MyWork';
 import TaskFilters from './TaskFilters';
 import TaskForm from './TaskForm';
 import TaskSummary from './TaskSummary';
@@ -67,13 +68,8 @@ function Actions({ shown, onNew, onRefresh }: { shown: Task[]; onNew: () => void
   );
 }
 
-function Hints({ reminder, onMine }: { reminder: string; onMine: () => void }) {
-  return (
-    <>
-      <p className="climb-muted">Shortcuts: N new task, T table, B board, L timeline.</p>
-      {reminder && <p role="status" className="climb-notice">{reminder} <button type="button" className="chip" onClick={onMine}>Show my tasks</button></p>}
-    </>
-  );
+function Hints() {
+  return <p className="climb-muted">Shortcuts: N new task, T table, B board, L timeline.</p>;
 }
 
 interface NoticeProps { message: string; pending: Task | null; onUndo: () => void; shown: number; visible: number; limited: boolean; max: number; onMore: () => void }
@@ -157,14 +153,15 @@ export default function TaskWorkspace({ account, scope, firstMode, ownersFrom }:
   const form = editing && <Editor editing={editing} owners={ownerList} climbs={climbs} busy={busy} onCancel={() => setEditing(null)} onSave={(input, id) => run(() => saveTask(account, input, id, editing.task))} />;
   const visible = rows.filter((t) => t.id !== undo.pending?.id);
   const { shown, hidden } = shownTasks(visible, view, q, hidesOldDone(mode, keepDone), openedAt);
-  const reminder = reminderText(visible, account.uid, manilaToday());
+  const today = manilaToday();
   const set = (patch: Partial<TaskView>) => setStored((s) => ({ ...s, view: { ...s.view, ...patch } }));
   const change = (t: Task, patch: Partial<TaskInput>) =>
     void quick((all) => all.map((r) => (r.id === t.id ? { ...r, ...patch, updatedAt: Date.now() } : r)), () => saveTask(account, { ...taskInput(t), ...patch }, t.id, t));
   return (
     <div className="task-main">
-        <Hints reminder={reminder} onMine={() => set({ ownerUid: account.uid, committee: '', status: '' })} />
-        <details className="task-summary"><summary>Summary by committee</summary><TaskSummary tasks={visible} today={manilaToday()} /></details>
+        <Hints />
+        <MyWork tasks={visible} uid={account.uid} today={today} onOpen={(t) => setEditing({ task: t })} onShowAll={() => set({ ownerUid: account.uid, committee: '', status: '' })} />
+        <details className="task-summary"><summary>Summary by committee</summary><TaskSummary tasks={visible} today={today} /></details>
         <div className="task-toolbar">
           <Actions shown={shown} onNew={() => setEditing({})} onRefresh={() => void reload()} />
           <ViewToggle mode={mode} groupBy={groupBy} onMode={(m) => setStored((s) => ({ ...s, mode: m }))} onGroup={(g) => setStored((s) => ({ ...s, groupBy: g }))} />
