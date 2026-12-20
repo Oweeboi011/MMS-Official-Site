@@ -34,6 +34,7 @@ export function CloseoutTotals({ financial }: { financial: CloseoutFinancial }) 
       <dt>Verified collections</dt><dd>{peso(financial.verifiedCollections)}</dd>
       <dt>Refunds</dt><dd>{peso(financial.refunds)}</dd>
       <dt>Actual expenses</dt><dd>{peso(financial.actualExpenses)}</dd>
+      <dt>MMS income retained by MMS</dt><dd>{peso(financial.mmsIncome)}</dd>
       <dt>Outstanding balances</dt><dd>{peso(financial.outstandingBalances)}</dd>
       <dt>Payments under review</dt><dd>{peso(financial.unverifiedPayments)}</dd>
       <dt>Registrations without a usable fee schedule</dt><dd>{financial.unpricedRegistrations}</dd>
@@ -142,7 +143,7 @@ function HandoverFields({ climbId, value, busy, onChange }: {
 }) {
   return (
     <>
-      <p>Record the amount shown above as handed to ExeCom.</p>
+      <p>Record the handover amount shown above after excluding MMS income.</p>
       <label htmlFor={`handover-date-${climbId}`}>Handover date</label>
       <input id={`handover-date-${climbId}`} type="date" value={value.handoverDate} disabled={busy} onChange={(event) => onChange({ ...value, handoverDate: event.target.value })} />
       <label htmlFor={`handover-recipient-${climbId}`}>ExeCom recipient</label>
