@@ -99,11 +99,19 @@ describe('Open Climb closeout panel', () => {
     expect(screen.getByText(/Actual dates differ/)).toBeInTheDocument();
     fireEvent.change(screen.getByLabelText('Actual location'), { target: { value: 'Actual trail' } });
     fireEvent.change(screen.getByLabelText('Actual itinerary and changes'), { target: { value: 'Summit reached at noon.' } });
-    fireEvent.change(screen.getByLabelText('Feedback and lessons'), { target: { value: 'Improve water planning.' } });
-    fireEvent.click(screen.getByLabelText('Member One · confirmed'));
+    fireEvent.change(screen.getByLabelText('Lessons learned'), { target: { value: 'Improve water planning.' } });
+    fireEvent.change(screen.getByLabelText('Classification'), { target: { value: 'Training Climb' } });
+    fireEvent.change(screen.getByLabelText('Trail class'), { target: { value: 'Class 4' } });
+    fireEvent.change(screen.getByLabelText('Positive points'), { target: { value: 'Good pace' } });
+    fireEvent.click(screen.getByLabelText('Pre-climb: Member One'));
+    fireEvent.click(screen.getByLabelText('Climb proper: Member One'));
     fireEvent.click(screen.getByLabelText('I checked the roster; unmarked people did not attend.'));
     fireEvent.change(screen.getByLabelText('Handover date'), { target: { value: '2026-01-05' } });
     fireEvent.change(screen.getByLabelText('ExeCom recipient'), { target: { value: 'Treasurer' } });
+    fireEvent.change(screen.getByLabelText('Strava / Garmin link (https)'), { target: { value: 'strava.app/x' } });
+    expect(screen.getByText('Use a link that starts with https://')).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'Submit both reports to ExeCom' })).toBeDisabled();
+    fireEvent.change(screen.getByLabelText('Strava / Garmin link (https)'), { target: { value: 'https://strava.app/x' } });
     expect(screen.getByRole('button', { name: 'Submit both reports to ExeCom' })).toBeEnabled();
     fireEvent.click(screen.getByRole('button', { name: 'Submit both reports to ExeCom' }));
     await waitFor(() => expect(service.saves).toHaveLength(2));
@@ -117,6 +125,7 @@ describe('Open Climb closeout panel', () => {
       attendanceConfirmed: true,
       handoverDate: '2026-01-05',
       recipient: 'Treasurer',
+      details: { classification: 'Training Climb', trailClass: 'Class 4', positivePoints: 'Good pace', stravaLink: 'https://strava.app/x', preClimb: ['reg-1'], officials: [] },
     });
     expect(service.saves[1].requestId).not.toBe(service.saves[0].requestId);
   });

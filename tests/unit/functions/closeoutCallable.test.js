@@ -93,6 +93,30 @@ describe("Open Climb closeout callables", () => {
     state.writes = [];
   });
 
+
+  it("saves the MMS template fields, the contacts at filing and per-line money (post climb report)", async () => {
+    state.docs["users/lead-1"].name = "Cara Lead";
+    state.docs["climbContacts/c1"] = { contacts: [{ role: "Guide", name: "Haidy", mobile: "0956", notes: "" }, { role: "Guide", name: "" }] };
+    state.docs["climbExpenses/c1"] = { items: [{ label: "Porter fee", amount: 25 }] };
+    const details = { classification: "Training Climb", category: "External", trailClass: "Class 4", elevation: "2600", stravaLink: "https://strava.app/x",
+      officials: [{ role: "Team Leader", name: "Cara" }, { role: "", name: "" }], itinerary: [{ day: "Day 1", time: "07:00", activity: "Start", masl: "920" }],
+      people: [{ name: "Ana", type: "Guest", positive: "Well organized", negative: "" }], preClimb: ["reg-1"], positivePoints: "Good pace" };
+    await recordClimbCloseout(request("lead-1", { ...reportInput("draft"), details }));
+    const saved = state.docs["climbCloseouts/c1"];
+    expect(saved.postClimb.roster).toEqual([{ key: "reg-1", name: "Unnamed registrant" }]);
+    expect(saved.postClimb).toMatchObject({ filedByName: "Cara Lead", contacts: [{ role: "Guide", name: "Haidy", mobile: "0956", notes: "" }] });
+    expect(saved.postClimb.details).toMatchObject({ classification: "Training Climb", officials: [{ role: "Team Leader", name: "Cara" }], preClimb: ["reg-1"], kmUp: "" });
+    expect(saved.financial.feeLines).toEqual([{ label: "Registration", expected: 150, collected: 95 }]);
+    expect(saved.financial.participants).toEqual([{ name: "Unnamed registrant", amounts: [95] }]);
+    expect(saved.financial.expenseLines).toEqual([{ label: "Porter fee", amount: 25 }]);
+  });
+
+  it("refuses bad template fields and pre-climb people not on the roster", async () => {
+    await expect(recordClimbCloseout(request("lead-1", { ...reportInput("draft"), details: { stravaLink: "javascript:alert(1)" } }))).rejects.toMatchObject({ code: "invalid-argument" });
+    await expect(recordClimbCloseout(request("lead-1", { ...reportInput("draft"), details: { trailName: "x".repeat(201) } }))).rejects.toMatchObject({ code: "invalid-argument" });
+    await expect(recordClimbCloseout(request("lead-1", { ...reportInput("draft"), details: { preClimb: ["someone"] } }))).rejects.toMatchObject({ code: "failed-precondition" });
+  });
+
   it("calculates finance and queues ExeCom review when the report is submitted", async () => {
     await expect(recordClimbCloseout(request("lead-1", reportInput()))).resolves.toEqual({ success: true });
 
