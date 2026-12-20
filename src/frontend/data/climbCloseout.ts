@@ -1,6 +1,7 @@
 import type { Doc } from '../lib/firestoreRest';
 import { isPublic } from './climbs';
 import { csvRows } from '../lib/csv';
+import { toDetails, type CloseoutDetails } from './closeoutTemplate';
 
 export interface CloseoutFinancial {
   verifiedCollections: number;
@@ -15,7 +16,12 @@ export interface CloseoutFinancial {
   handoverAmount: number;
   handoverDate: string;
   recipient: string;
+  feeLines: { label: string; expected: number; collected: number }[];
+  expenseLines: { label: string; amount: number }[];
+  participants: { name: string; amounts: number[] }[];
 }
+
+interface CloseoutContact { role: string; name: string; mobile: string; notes: string }
 
 export interface CloseoutPlanSnapshot {
   title: string;
@@ -42,6 +48,10 @@ export interface CloseoutReport {
   feedback: string;
   attendance: string[];
   attendanceConfirmed: boolean;
+  details: CloseoutDetails;
+  filedByName: string;
+  contacts: CloseoutContact[];
+  roster: { key: string; name: string }[];
   planSnapshot: CloseoutPlanSnapshot | null;
   financial: CloseoutFinancial | null;
   reviewStatus: string;
@@ -55,6 +65,12 @@ const millis = (value: unknown) => value && typeof value === 'object' && 'toMill
   ? (value as { toMillis: () => number }).toMillis()
   : 0;
 const amount = (value: unknown) => typeof value === 'number' && Number.isFinite(value) ? value : 0;
+const list = (value: unknown) => (Array.isArray(value) ? value : []).map(record);
+const moneyLines = (raw: Doc) => ({
+  feeLines: list(raw.feeLines).map((l) => ({ label: str(l.label), expected: amount(l.expected), collected: amount(l.collected) })),
+  expenseLines: list(raw.expenseLines).map((l) => ({ label: str(l.label), amount: amount(l.amount) })),
+  participants: list(raw.participants).map((p) => ({ name: str(p.name), amounts: (Array.isArray(p.amounts) ? p.amounts : []).map(amount) })),
+});
 const planSnapshot = (value: unknown): CloseoutPlanSnapshot | null => {
   if (!value || typeof value !== 'object') return null;
   const plan = record(value);
@@ -98,6 +114,10 @@ export function toCloseoutReport(climbId: string, value: Doc): CloseoutReport {
     feedback: str(postClimb.feedback),
     attendance: (Array.isArray(postClimb.attendance) ? postClimb.attendance : []).filter((person): person is string => typeof person === 'string'),
     attendanceConfirmed: postClimb.attendanceConfirmed === true,
+    details: toDetails(postClimb.details),
+    filedByName: str(postClimb.filedByName),
+    contacts: list(postClimb.contacts).map((c) => ({ role: str(c.role), name: str(c.name), mobile: str(c.mobile), notes: str(c.notes) })),
+    roster: list(postClimb.roster).map((r) => ({ key: str(r.key), name: str(r.name) })),
     planSnapshot: planSnapshot(value.planSnapshot),
     financial: hasFinancial ? {
       verifiedCollections: amount(rawFinancial.verifiedCollections),
@@ -112,6 +132,7 @@ export function toCloseoutReport(climbId: string, value: Doc): CloseoutReport {
       handoverAmount: amount(rawFinancial.handoverAmount),
       handoverDate: str(rawFinancial.handoverDate),
       recipient: str(rawFinancial.recipient),
+      ...moneyLines(rawFinancial),
     } : null,
     reviewStatus: str(review.status),
     reviewNote: str(review.note),

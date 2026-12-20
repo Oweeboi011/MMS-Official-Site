@@ -39,6 +39,7 @@ const AdminMerchPage = lazy(() => import('./pages/AdminMerchPage'));
 const WaiverPrintPage = lazy(() => import('./pages/WaiverPrintPage'));
 const AdminClimbPage = lazy(() => import('./pages/AdminClimbPage'));
 const AdminCloseoutsPage = lazy(() => import('./pages/AdminCloseoutsPage'));
+const CloseoutPrintPage = lazy(() => import('./pages/CloseoutPrintPage'));
 const ClimbDaySheetPage = lazy(() => import('./pages/ClimbDaySheetPage'));
 const PrivacyPage = lazy(() => import('./pages/PrivacyPage'));
 const GuidePage = lazy(() => import('./pages/GuidePage'));
@@ -201,6 +202,7 @@ export default function App() {
         <Route path="/admin/contacts" element={<RouteErrorBoundary key="admin-contacts"><Suspense fallback={loading}><AdminContactsPage /></Suspense></RouteErrorBoundary>} />
         <Route path="/admin/registrations" element={<RouteErrorBoundary key="admin-regs"><Suspense fallback={loading}><AdminRegistrationsPage /></Suspense></RouteErrorBoundary>} />
         <Route path="/admin/closeouts" element={<RouteErrorBoundary key="admin-closeouts"><Suspense fallback={loading}><AdminCloseoutsPage /></Suspense></RouteErrorBoundary>} />
+        <Route path="/admin/closeouts/:climbId/print" element={<RouteErrorBoundary key="closeout-print"><Suspense fallback={loading}><CloseoutPrintPage /></Suspense></RouteErrorBoundary>} />
         <Route path="/admin/climbs/:id/sheet" element={<RouteErrorBoundary key="day-sheet"><Suspense fallback={loading}><ClimbDaySheetPage /></Suspense></RouteErrorBoundary>} />
         <Route path="/admin/climbs/:id" element={<RouteErrorBoundary key="admin-climb"><Suspense fallback={loading}><AdminClimbPage /></Suspense></RouteErrorBoundary>} />
         <Route path="/admin" element={<RouteErrorBoundary key="admin"><Suspense fallback={loading}><AdminPage /></Suspense></RouteErrorBoundary>} />

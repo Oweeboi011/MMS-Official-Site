@@ -62,7 +62,7 @@ function ReviewCard({ report, run, busy }: {
       <p>Status: {report.status}{report.reviewStatus ? ` · review ${report.reviewStatus}` : ''}</p>
       {report.historical && <p role="status">Historical completed climb: this follow-up is manual; no historical alert is sent automatically.</p>}
       {report.officerAssignmentMissing && <p role="alert">Admin follow-up required: check officer account links and filing access.</p>}
-      <p><Link to={`/admin/climbs/${report.climbId}`}>Open climb detail</Link></p>
+      <p><Link to={`/admin/climbs/${report.climbId}`}>Open climb detail</Link> · <Link to={`/admin/closeouts/${report.climbId}/print`}>Printable report</Link></p>
       <ReportDetails report={report} />
       <FinancialDetails report={report} />
       {awaitingReview && <ReviewActions report={report} note={note} setNote={setNote} busy={busy} needsHandover={needsHandover} confirmHandover={confirmHandover} setConfirmHandover={setConfirmHandover} onDecision={decision} />}

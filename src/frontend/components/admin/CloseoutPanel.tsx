@@ -3,6 +3,7 @@ import { Link } from 'react-router-dom';
 import type { AdminReg } from '../../data/adminRegistrations';
 import { closeoutWarning, type CloseoutPlanSnapshot, type CloseoutReport } from '../../data/climbCloseout';
 import { loadCloseout, saveCloseout } from '../../services/climbCloseouts';
+import { EMPTY_DETAILS, detailsDraft, detailsInput } from '../../data/closeoutTemplate';
 import { useAdminList } from './useAdminList';
 import { CloseoutForm, CloseoutTotals, type CloseoutDraft } from './CloseoutForm';
 
@@ -92,7 +93,7 @@ export default function CloseoutPanel({ climbId, climbStatus, training, postpone
   const revision = report?.revision ?? 0;
   const value = draftValue(edited?.draft ?? null, report);
   const save = (status: 'draft' | 'submitted') => void run(async () => {
-    const payload = { climbId, status, expectedRevision: edited?.revision ?? revision, ...value };
+    const payload = { climbId, status, expectedRevision: edited?.revision ?? revision, ...value, details: detailsInput(value.details) };
     const serialized = JSON.stringify(payload);
     const request = pending.current?.payload === serialized ? pending.current : { id: crypto.randomUUID(), payload: serialized };
     pending.current = request;
@@ -126,6 +127,7 @@ function draftValue(edited: CloseoutDraft | null, report: CloseoutReport | null)
     feedback: report.feedback,
     attendance: report.attendance,
     attendanceConfirmed: report.attendanceConfirmed,
+    details: detailsDraft(report.details),
     handoverDate: report.financial ? report.financial.handoverDate : '',
     recipient: report.financial ? report.financial.recipient : '',
   };
@@ -139,6 +141,7 @@ const EMPTY_DRAFT: CloseoutDraft = {
   feedback: '',
   attendance: [],
   attendanceConfirmed: false,
+  details: EMPTY_DETAILS,
   handoverDate: '',
   recipient: '',
 };
@@ -163,7 +166,7 @@ function CloseoutPanelContent({ climbId, regs, rows, message, busy, report, valu
         ? <p role="status">{message || 'Loading closeout…'}</p>
         : <ReportBody climbId={climbId} report={report} value={value} regs={regs} plan={plan} busy={busy} message={message} onChange={onChange} onSave={onSave} />}
       {onDiscard && <button type="button" className="btn" disabled={busy} onClick={onDiscard}>Discard my edits and load saved report</button>}
-      <p><Link to="/admin/closeouts">Open closeout follow-up and reviews</Link></p>
+      <p><Link to="/admin/closeouts">Open closeout follow-up and reviews</Link>{report && <> · <Link to={`/admin/closeouts/${climbId}/print`}>Printable report</Link></>}</p>
       {regs.length === 0 && <p className="climb-muted">No registrations were loaded for this climb.</p>}
     </section>
   );
