@@ -527,7 +527,7 @@ export const supportingDiagrams = {
       assign: step([1, 2], 'Turn decisions into assigned work', 'Committee lead · task owner', 'Example: ExeCom reviews an Open Climb plan and agrees that a logistics officer will confirm the LGU requirements before registration opens.', {
         substeps: [
           ['record', 'Record the agreed action as a task under the responsible committee. Set an owner who can open the board, due date and checklist. Use Notes or Related climb / Related link to preserve the decision context without exposing private participant information.'],
-          ['automated', 'Notify the new owner in the bell when assigned or reassigned. Unfinished assigned tasks also appear under My tasks on Profile, as do tasks with an open checklist item assigned to that person (items do not notify the bell).'],
+          ['automated', 'Notify the new owner in the bell when assigned or reassigned. Unfinished assigned tasks, and tasks with an open checklist item assigned to that person, appear under My tasks on Profile and as cards with their open sub-tasks under Assigned to me on the Tasksboard (items do not notify the bell).'],
         ],
       }),
       track: step([1, 3], 'Update progress between meetings', 'Task owner', 'Update the board when progress changes so the next meeting starts with current information.', {

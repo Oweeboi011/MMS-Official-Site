@@ -31,6 +31,8 @@ vi.mock('../../src/frontend/services/tasks', () => ({
   removeTask: async (t: { id: string }) => { calls.removed.push(t.id); },
 }));
 
+// The Assigned to me panel repeats the signed-in person's tasks; most checks are about the list below it.
+const BOARD_ONLY = { ignore: '.my-work *, script, style' };
 const rowFor = (title: string) => screen.getByRole('row', { name: new RegExp(title) });
 
 describe('task tracker table', () => {
@@ -62,7 +64,7 @@ describe('task tracker table', () => {
 
   it('lists tasks and marks only the unfinished past-due one as overdue', async () => {
     renderAt('/admin/tasks');
-    expect(await screen.findByText('Book venue', {}, { timeout: 5000 })).toBeInTheDocument();
+    expect(await screen.findByText('Book venue', BOARD_ONLY, { timeout: 5000 })).toBeInTheDocument();
     expect(within(rowFor('Book venue')).getByText('Overdue')).toBeInTheDocument();
     expect(within(rowFor('Plan training')).queryByText('Overdue')).not.toBeInTheDocument();
     expect(within(rowFor('Old chore')).queryByText('Overdue')).not.toBeInTheDocument();
@@ -70,36 +72,36 @@ describe('task tracker table', () => {
 
   it('filters by status and by committee', async () => {
     renderAt('/admin/tasks');
-    await screen.findByText('Book venue', {}, { timeout: 5000 });
+    await screen.findByText('Book venue', BOARD_ONLY, { timeout: 5000 });
     fireEvent.change(screen.getByLabelText('Status'), { target: { value: 'todo' } });
-    expect(screen.queryByText('Book venue')).not.toBeInTheDocument();
+    expect(screen.queryByText('Book venue', BOARD_ONLY)).not.toBeInTheDocument();
     expect(screen.getByText('Plan training')).toBeInTheDocument();
     fireEvent.change(screen.getByLabelText('Status'), { target: { value: '' } });
     fireEvent.change(screen.getByLabelText('Committee'), { target: { value: 'execom' } });
     expect(screen.queryByText('Plan training')).not.toBeInTheDocument();
-    expect(screen.getByText('Book venue')).toBeInTheDocument();
+    expect(screen.getByText('Book venue', BOARD_ONLY)).toBeInTheDocument();
   });
 
   it('offers My tasks and Unassigned in the owner filter', async () => {
     renderAt('/admin/tasks');
-    await screen.findByText('Book venue', {}, { timeout: 5000 });
+    await screen.findByText('Book venue', BOARD_ONLY, { timeout: 5000 });
     fireEvent.change(screen.getByLabelText('Owner'), { target: { value: 'u1' } });
     expect(screen.getByRole('option', { name: 'My tasks' })).toBeInTheDocument();
-    expect(screen.getByText('Book venue')).toBeInTheDocument();
+    expect(screen.getByText('Book venue', BOARD_ONLY)).toBeInTheDocument();
     expect(screen.queryByText('Plan training')).not.toBeInTheDocument();
     fireEvent.change(screen.getByLabelText('Owner'), { target: { value: '__unassigned' } });
     expect(screen.getByText('Old chore')).toBeInTheDocument();
     expect(screen.getByText('Sort gear')).toBeInTheDocument();
-    expect(screen.queryByText('Book venue')).not.toBeInTheDocument();
+    expect(screen.queryByText('Book venue', BOARD_ONLY)).not.toBeInTheDocument();
   });
 
   it('explains an empty result and clears the filters', async () => {
     renderAt('/admin/tasks');
-    await screen.findByText('Book venue', {}, { timeout: 5000 });
+    await screen.findByText('Book venue', BOARD_ONLY, { timeout: 5000 });
     fireEvent.change(screen.getByLabelText('Status'), { target: { value: 'blocked' } });
     expect(screen.getByText(/No tasks match these filters/)).toBeInTheDocument();
     fireEvent.click(screen.getByRole('button', { name: 'Clear filters' }));
-    expect(screen.getByText('Book venue')).toBeInTheDocument();
+    expect(screen.getByText('Book venue', BOARD_ONLY)).toBeInTheDocument();
   });
 
   it('says how soon an unfinished task is due', async () => {
@@ -115,7 +117,7 @@ describe('task tracker table', () => {
   it('downloads the tasks the filters show as CSV', async () => {
     calls.csv = [];
     renderAt('/admin/tasks');
-    await screen.findByText('Book venue', {}, { timeout: 5000 });
+    await screen.findByText('Book venue', BOARD_ONLY, { timeout: 5000 });
     fireEvent.change(screen.getByLabelText('Committee'), { target: { value: 'tcom' } });
     fireEvent.click(screen.getByRole('button', { name: 'Download CSV (2)' }));
     expect(calls.csv).toHaveLength(1);
@@ -210,18 +212,22 @@ describe('task tracker table', () => {
   });
 
   describe('summary, details and shortcuts', () => {
-    it('reminds the signed-in person of their own late tasks and shows only those on request', async () => {
+    it('shows what is assigned to the signed-in person, opens it, and filters to it on request', async () => {
       renderAt('/admin/tasks');
-      expect(await screen.findByText(/You have 1 overdue task./, {}, { timeout: 5000 })).toBeInTheDocument();
-      fireEvent.click(screen.getByRole('button', { name: 'Show my tasks' }));
-      expect(screen.getByLabelText('Owner')).toHaveValue('u1');
-      expect(screen.getByText('Book venue')).toBeInTheDocument();
+      const panel = await screen.findByRole('region', { name: 'Assigned to me' }, { timeout: 5000 });
+      expect(within(panel).getByText(/You have 1 overdue task./)).toBeInTheDocument();
+      expect(within(panel).queryByText('Plan training')).not.toBeInTheDocument();
+      fireEvent.click(within(panel).getByRole('button', { name: 'Open Book venue' }));
+      expect(await screen.findByRole('dialog', { name: 'Edit Book venue' })).toBeInTheDocument();
+      fireEvent.click(within(panel).getByRole('button', { name: 'Show my tasks' }));
+      expect(screen.getByLabelText('Owner', { selector: '#tf-owner' })).toHaveValue('u1');
+      expect(screen.getByText('Book venue', BOARD_ONLY)).toBeInTheDocument();
       expect(screen.queryByText('Plan training')).not.toBeInTheDocument();
     });
 
     it('counts tasks per committee, including overdue', async () => {
       renderAt('/admin/tasks');
-      await screen.findByText('Book venue', {}, { timeout: 5000 });
+      await screen.findByText('Book venue', BOARD_ONLY, { timeout: 5000 });
       const row = within(screen.getByRole('table', { name: 'Summary by committee' })).getByRole('row', { name: /ExeCom/ });
       expect(within(row).getAllByRole('cell').map((c) => c.textContent)).toEqual(['1', '2', '0', '0', '1', '0']);
     });
@@ -252,7 +258,7 @@ describe('task tracker table', () => {
 
     it('switches views and starts a task from the keyboard', async () => {
       renderAt('/admin/tasks');
-      await screen.findByText('Book venue', {}, { timeout: 5000 });
+      await screen.findByText('Book venue', BOARD_ONLY, { timeout: 5000 });
       fireEvent.keyDown(document.body, { key: 'l' });
       expect(screen.getByRole('button', { name: 'Timeline' })).toHaveAttribute('aria-pressed', 'true');
       fireEvent.keyDown(document.body, { key: 't' });
@@ -265,7 +271,7 @@ describe('task tracker table', () => {
 
     it('remembers the view and filters next time', async () => {
       const first = renderAt('/admin/tasks');
-      await screen.findByText('Book venue', {}, { timeout: 5000 });
+      await screen.findByText('Book venue', BOARD_ONLY, { timeout: 5000 });
       fireEvent.click(screen.getByRole('button', { name: 'Timeline' }));
       fireEvent.change(screen.getByLabelText('Status'), { target: { value: 'todo' } });
       first.unmount();
@@ -280,7 +286,7 @@ describe('task tracker table', () => {
       const write = vi.spyOn(Storage.prototype, 'setItem').mockImplementation(() => { throw new Error('blocked'); });
       try {
         renderAt('/admin/tasks');
-        expect(await screen.findByText('Book venue', {}, { timeout: 5000 })).toBeInTheDocument();
+        expect(await screen.findByText('Book venue', BOARD_ONLY, { timeout: 5000 })).toBeInTheDocument();
       } finally { read.mockRestore(); write.mockRestore(); }
     });
 
@@ -321,7 +327,7 @@ describe('task tracker table', () => {
   describe('timeline view', () => {
     const openTimeline = async () => {
       renderAt('/admin/tasks');
-      await screen.findByText('Book venue', {}, { timeout: 5000 });
+      await screen.findByText('Book venue', BOARD_ONLY, { timeout: 5000 });
       fireEvent.click(screen.getByRole('button', { name: 'Timeline' }));
       return screen.getByRole('region', { name: 'Timeline' });
     };
@@ -332,7 +338,7 @@ describe('task tracker table', () => {
       expect(screen.getByRole('button', { name: 'Timeline' })).toHaveAttribute('aria-pressed', 'true');
       expect(within(timeline).getByRole('heading', { name: 'ExeCom' })).toBeInTheDocument();
       expect(within(timeline).getByRole('heading', { name: 'TCom' })).toBeInTheDocument();
-      expect(within(timeline).getByText('Book venue')).toBeInTheDocument();
+      expect(within(timeline).getByText('Book venue', BOARD_ONLY)).toBeInTheDocument();
       expect(within(timeline).getByRole('heading', { name: 'No dates yet' })).toBeInTheDocument();
       expect(within(timeline).getByText('Sort gear')).toBeInTheDocument();
       expect(within(timeline).getByText('Overdue')).toBeInTheDocument();
@@ -349,11 +355,11 @@ describe('task tracker table', () => {
 
     it('follows the filters and goes back to the table', async () => {
       renderAt('/admin/tasks');
-      await screen.findByText('Book venue', {}, { timeout: 5000 });
+      await screen.findByText('Book venue', BOARD_ONLY, { timeout: 5000 });
       fireEvent.change(screen.getByLabelText('Status'), { target: { value: 'todo' } });
       fireEvent.click(screen.getByRole('button', { name: 'Timeline' }));
       const timeline = screen.getByRole('region', { name: 'Timeline' });
-      expect(within(timeline).queryByText('Book venue')).not.toBeInTheDocument();
+      expect(within(timeline).queryByText('Book venue', BOARD_ONLY)).not.toBeInTheDocument();
       expect(within(timeline).getByText('Plan training')).toBeInTheDocument();
       fireEvent.click(screen.getByRole('button', { name: 'Table' }));
       expect(screen.getByRole('table', { name: 'Tasks' })).toBeInTheDocument();
@@ -458,7 +464,7 @@ describe('task tracker table', () => {
   describe('board view', () => {
     const openBoard = async () => {
       renderAt('/admin/tasks');
-      await screen.findByText('Book venue', {}, { timeout: 5000 });
+      await screen.findByText('Book venue', BOARD_ONLY, { timeout: 5000 });
       fireEvent.click(screen.getByRole('button', { name: 'Board' }));
     };
     const column = (name: RegExp) => screen.getAllByRole('heading', { name })[0].parentElement as HTMLElement;
@@ -512,7 +518,7 @@ describe('task tracker table', () => {
 
     it('opens on the board, not the table', async () => {
       renderAt('/admin/tasks');
-      await screen.findByText('Book venue', {}, { timeout: 5000 });
+      await screen.findByText('Book venue', BOARD_ONLY, { timeout: 5000 });
       expect(screen.getByRole('heading', { level: 1, name: 'Tasksboard' })).toBeInTheDocument();
       expect(screen.getByRole('button', { name: 'Board' })).toHaveAttribute('aria-pressed', 'true');
       expect(screen.queryByRole('table', { name: 'Tasks' })).not.toBeInTheDocument();
@@ -532,7 +538,7 @@ describe('task tracker table', () => {
 
     it('opens a task in a modal over the board', async () => {
       renderAt('/admin/tasks');
-      await screen.findByText('Book venue', {}, { timeout: 5000 });
+      await screen.findByText('Book venue', BOARD_ONLY, { timeout: 5000 });
       fireEvent.click(screen.getByRole('button', { name: 'Book venue' }));
       const panel = await screen.findByRole('dialog', { name: 'Edit Book venue' });
       expect(within(panel).getByLabelText('Title *')).toHaveValue('Book venue');
@@ -541,7 +547,7 @@ describe('task tracker table', () => {
 
     it('starts a new task in the column whose + Add task was pressed', async () => {
       renderAt('/admin/tasks');
-      await screen.findByText('Book venue', {}, { timeout: 5000 });
+      await screen.findByText('Book venue', BOARD_ONLY, { timeout: 5000 });
       fireEvent.click(screen.getByRole('button', { name: '+ Add task to Blocked' }));
       fireEvent.click(screen.getByRole('button', { name: 'More options' }));
       const panel = await screen.findByRole('dialog', { name: 'New task' });
@@ -550,7 +556,7 @@ describe('task tracker table', () => {
 
     it('lists the chosen committee’s members first, then everyone else, and follows the committee', async () => {
       renderAt('/admin/tasks');
-      await screen.findByText('Book venue', {}, { timeout: 5000 });
+      await screen.findByText('Book venue', BOARD_ONLY, { timeout: 5000 });
       fireEvent.click(screen.getByRole('button', { name: 'Plan training' }));
       const panel = await screen.findByRole('dialog', { name: 'Edit Plan training' });
       const owner = within(panel).getByLabelText('Owner');
@@ -566,7 +572,7 @@ describe('task tracker table', () => {
     it('lets an admin assign a task to any existing account, group or not', async () => {
       calls.saved.length = 0;
       renderAt('/admin/tasks');
-      await screen.findByText('Book venue', {}, { timeout: 5000 });
+      await screen.findByText('Book venue', BOARD_ONLY, { timeout: 5000 });
       fireEvent.click(screen.getByRole('button', { name: 'Book venue' }));
       const panel = await screen.findByRole('dialog', { name: 'Edit Book venue' });
       expect(within(panel).getByRole('option', { name: 'Cara (not in a group)' })).toBeInTheDocument();
@@ -579,7 +585,7 @@ describe('task tracker table', () => {
     it('keeps the account page to group members', async () => {
       who.account = { ...who.account, role: 'member' };
       renderAt('/admin/tasks');
-      await screen.findByText('Book venue', {}, { timeout: 5000 });
+      await screen.findByText('Book venue', BOARD_ONLY, { timeout: 5000 });
       fireEvent.click(within(rowFor('Book venue')).getByRole('button', { name: 'Edit' }));
       expect(screen.queryByRole('option', { name: 'Cara (not in a group)' })).not.toBeInTheDocument();
     });
@@ -587,7 +593,7 @@ describe('task tracker table', () => {
     it('adds a task to a column from a typed title, without opening the form', async () => {
       calls.saved.length = 0;
       renderAt('/admin/tasks');
-      await screen.findByText('Book venue', {}, { timeout: 5000 });
+      await screen.findByText('Book venue', BOARD_ONLY, { timeout: 5000 });
       fireEvent.click(screen.getByRole('button', { name: '+ Add task to Blocked' }));
       const title = screen.getByLabelText('Title of the new task in Blocked');
       fireEvent.change(title, { target: { value: 'Call the LGU' } });
@@ -599,7 +605,7 @@ describe('task tracker table', () => {
 
     it('finds tasks by title or owner with the search box', async () => {
       renderAt('/admin/tasks');
-      await screen.findByText('Book venue', {}, { timeout: 5000 });
+      await screen.findByText('Book venue', BOARD_ONLY, { timeout: 5000 });
       fireEvent.change(screen.getByLabelText('Search'), { target: { value: 'ben' } });
       expect(screen.getByRole('button', { name: 'Plan training' })).toBeInTheDocument();
       expect(screen.queryByRole('button', { name: 'Book venue' })).not.toBeInTheDocument();
@@ -608,7 +614,7 @@ describe('task tracker table', () => {
     it('has a Refresh button that reloads the tasks', async () => {
       calls.limits.length = 0;
       renderAt('/admin/tasks');
-      await screen.findByText('Book venue', {}, { timeout: 5000 });
+      await screen.findByText('Book venue', BOARD_ONLY, { timeout: 5000 });
       const before = calls.limits.length;
       fireEvent.click(screen.getByRole('button', { name: 'Refresh' }));
       await act(async () => { await Promise.resolve(); });
@@ -617,7 +623,7 @@ describe('task tracker table', () => {
 
     it('fills the project when adding inside a project lane', async () => {
       renderAt('/admin/tasks');
-      await screen.findByText('Book venue', {}, { timeout: 5000 });
+      await screen.findByText('Book venue', BOARD_ONLY, { timeout: 5000 });
       fireEvent.change(screen.getByLabelText('Group by'), { target: { value: 'project' } });
       fireEvent.click(screen.getAllByRole('button', { name: '+ Add task to To do' })[0]);
       fireEvent.click(screen.getByRole('button', { name: 'More options' }));
@@ -627,7 +633,7 @@ describe('task tracker table', () => {
 
     it('fills the person when adding inside their lane', async () => {
       renderAt('/admin/tasks');
-      await screen.findByText('Book venue', {}, { timeout: 5000 });
+      await screen.findByText('Book venue', BOARD_ONLY, { timeout: 5000 });
       fireEvent.change(screen.getByLabelText('Group by'), { target: { value: 'owner' } });
       fireEvent.click(screen.getAllByRole('button', { name: '+ Add task to To do' })[0]);
       fireEvent.click(screen.getByRole('button', { name: 'More options' }));
@@ -642,7 +648,7 @@ describe('task tracker table', () => {
 
     it('has no axe violations in the table, board, timeline or form', async () => {
       renderAt('/admin/tasks');
-      await screen.findByText('Book venue', {}, { timeout: 5000 });
+      await screen.findByText('Book venue', BOARD_ONLY, { timeout: 5000 });
       expect(await violations()).toEqual([]);
       fireEvent.click(screen.getByRole('button', { name: 'Board' }));
       expect(await violations()).toEqual([]);

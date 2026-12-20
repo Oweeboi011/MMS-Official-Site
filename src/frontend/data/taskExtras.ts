@@ -2,8 +2,8 @@
 import type { Doc } from '../lib/firestoreRest';
 import { toClimb } from './climbs';
 import type { GroupBy } from './taskBoard';
-import { COMMITTEES, REPEATS, STATUSES, isOverdue, type Task, type TaskInput, type TaskView } from './tasks';
-import { formatChecklist, parseChecklist } from './taskChecklist';
+import { COMMITTEES, REPEATS, STATUSES, isOverdue, myOpenTasks, type Task, type TaskInput, type TaskView } from './tasks';
+import { formatChecklist, openItemsFor, parseChecklist } from './taskChecklist';
 
 export type Segment = { text: string; href?: string };
 
@@ -147,11 +147,23 @@ export function changeSummary(prev: TaskInput | null, next: TaskInput): string {
 
 const plural = (n: number, word: string) => (n === 1 ? `1 ${word}` : `${n} ${word}s`);
 
+export interface MyWork { tasks: Task[]; overdue: number; dueSoon: number; blocked: number; items: number }
+
+// The signed-in person's unfinished work: tasks they own or hold an open checklist item on (as Profile's My tasks).
+export function myWork(tasks: Task[], uid: string, today: string): MyWork {
+  const mine = myOpenTasks(tasks, uid);
+  return {
+    tasks: mine,
+    overdue: mine.filter((t) => isOverdue(t, today)).length,
+    dueSoon: mine.filter((t) => t.dueDate && t.dueDate >= today && t.dueDate <= shift(today, 7)).length,
+    blocked: mine.filter((t) => t.status === 'blocked').length,
+    items: mine.reduce((n, t) => n + openItemsFor(t.checklist, uid).length, 0),
+  };
+}
+
 // An in-app nudge for the signed-in person: their unfinished tasks that are late or due within a week.
 export function reminderText(tasks: Task[], uid: string, today: string): string {
-  const mine = tasks.filter((t) => t.ownerUid === uid && t.status !== 'done' && t.dueDate);
-  const late = mine.filter((t) => isOverdue(t, today)).length;
-  const soon = mine.filter((t) => t.dueDate >= today && t.dueDate <= shift(today, 7)).length;
+  const { overdue: late, dueSoon: soon } = myWork(tasks, uid, today);
   const parts = [late && `${plural(late, 'overdue task')}`, soon && (late ? `${soon} due in the next 7 days` : `${plural(soon, 'task')} due in the next 7 days`)].filter(Boolean);
   return parts.length ? `You have ${parts.join(' and ')}.` : '';
 }

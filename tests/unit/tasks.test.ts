@@ -40,6 +40,10 @@ describe('viewTasks', () => {
   ];
   const ids = (list: Task[]) => list.map((t) => t.id);
   it('filters to tasks nobody owns', () => expect(ids(viewTasks(rows, { ...none, ownerUid: UNASSIGNED }))).toEqual(['zed', 'open']));
+  it('finds a person’s own tasks and the ones where they hold an open checklist item', () => {
+    const helped = [...rows, mk('help', { ownerUid: 'u2', checklist: '[ ] Call\t\tu1 Ana' }), mk('ticked', { ownerUid: 'u2', checklist: '[x] Call\t\tu1 Ana' })];
+    expect(ids(viewTasks(helped, { ...none, ownerUid: 'u1' }))).toEqual(['late', 'help']);
+  });
   it('sorts by due date with undated tasks last', () => expect(ids(viewTasks(rows, none))).toEqual(['soon', 'zed', 'late', 'open']));
   it('sorts by title, status order or committee', () => {
     expect(ids(viewTasks(rows, { ...none, sort: 'title' }))).toEqual(['late', 'open', 'soon', 'zed']);

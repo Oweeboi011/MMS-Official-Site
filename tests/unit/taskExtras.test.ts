@@ -1,5 +1,5 @@
 import type { Task, TaskInput } from '../../src/frontend/data/tasks';
-import { reminderText, changeSummary, climbChoices, parseStoredView, dragDays, todayMarker, linkify, nextOccurrence, shiftDates, summaryOf } from '../../src/frontend/data/taskExtras';
+import { reminderText, myWork, changeSummary, climbChoices, parseStoredView, dragDays, todayMarker, linkify, nextOccurrence, shiftDates, summaryOf } from '../../src/frontend/data/taskExtras';
 import { checklistProgress, formatChecklist, parseChecklist } from '../../src/frontend/data/taskChecklist';
 
 const input = (extra: Partial<TaskInput> = {}): TaskInput => ({
@@ -175,5 +175,23 @@ describe('reminderText', () => {
   it('uses plain plurals', () => {
     expect(reminderText([mine('a', { dueDate: '2026-11-01' }), mine('b', { dueDate: '2026-11-02' })], 'u1', today)).toBe('You have 2 overdue tasks.');
     expect(reminderText([mine('a', { dueDate: '2026-11-25' })], 'u1', today)).toBe('You have 1 task due in the next 7 days.');
+  });
+  it('also counts tasks where I hold an open checklist item', () => {
+    expect(reminderText([mk('help', { ownerUid: 'u2', status: 'todo', dueDate: '2026-11-01', checklist: '[ ] Call\t\tu1 Ana' })], 'u1', today)).toBe('You have 1 overdue task.');
+  });
+});
+
+describe('myWork', () => {
+  const today = '2026-11-23';
+  it('counts my open tasks, late, due soon, blocked and my open checklist items', () => {
+    const rows = [
+      mk('own', { ownerUid: 'u1', status: 'blocked', dueDate: '2026-11-01', checklist: '[ ] A\t\tu2 Ben' }),
+      mk('help', { ownerUid: 'u2', status: 'doing', dueDate: '2026-11-25', checklist: '[ ] B\t\tu1 Ana\n[ ] C\t\tu1 Ana\n[x] D\t\tu1 Ana' }),
+      mk('done', { ownerUid: 'u1', status: 'done' }),
+      mk('theirs', { ownerUid: 'u2', status: 'todo', checklist: '[ ] E\t\tu2 Ben' }),
+    ];
+    const w = myWork(rows, 'u1', today);
+    expect(w.tasks.map((t) => t.id)).toEqual(['own', 'help']);
+    expect([w.overdue, w.dueSoon, w.blocked, w.items]).toEqual([1, 1, 1, 2]);
   });
 });

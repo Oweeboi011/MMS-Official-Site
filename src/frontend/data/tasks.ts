@@ -86,10 +86,12 @@ const SORTS: Record<TaskView['sort'], (a: Task, b: Task) => number> = {
   committee: (a, b) => rank(COMMITTEES, a.committee) - rank(COMMITTEES, b.committee),
 };
 
-// Filters then sorts a copy; blank filters match everything.
+const isFor = (t: Task, uid: string) => (uid === UNASSIGNED ? !t.ownerUid : t.ownerUid === uid || openItemsFor(t.checklist, uid).length > 0);
+
+// Filters then sorts a copy; blank filters match everything. A person's filter also finds their open checklist items.
 export const viewTasks = (tasks: Task[], v: TaskView): Task[] =>
   tasks
-    .filter((t) => (!v.committee || t.committee === v.committee) && (!v.status || t.status === v.status) && (!v.ownerUid || (v.ownerUid === UNASSIGNED ? !t.ownerUid : t.ownerUid === v.ownerUid)))
+    .filter((t) => (!v.committee || t.committee === v.committee) && (!v.status || t.status === v.status) && (!v.ownerUid || isFor(t, v.ownerUid)))
     .sort(SORTS[v.sort]);
 
 // Admins and any group member (BOT, ExeCom, TCom) use the tracker; nobody else.
