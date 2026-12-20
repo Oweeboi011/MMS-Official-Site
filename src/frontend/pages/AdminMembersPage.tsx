@@ -73,7 +73,7 @@ function Directory({ uid }: { uid?: string }) {
       </div>
       <Table rows={shown} />
       {uid && <ProfileModal row={rows.find((r) => r.uid === uid)} admin onClose={() => navigate('/admin/members')} />}
-      <p className="climb-muted">Click a name for their profile. Climbs joined = confirmed climbs that are over, no-shows left out, plus climbs they led. Climbs led = climbs listing them as an officer with their account linked. Training = BMCM sessions TCom ticked as attended. Talks = events listing them as a speaker by account. Organization posts come from the Leadership page, matched by name (left off when two accounts share the name). Experience is what they chose on My details. Missing details = name, a real email, account type, and for members stage, batch and (full-fledged) membership number; fill them in Admin → Users.</p>
+      <p className="climb-muted">Click a name for their profile. Climbs joined = confirmed climbs that are over, no-shows left out, plus climbs they led. Climbs led = climbs listing them as an officer with their account linked. Training = BMCM sessions TCom ticked as attended. Talks = events listing them as a speaker by account. Organization posts come from MMS roles linked to the account (Admin → Users), including batch officers. Experience is what they chose on My details. Missing details = name, a real email, account type, and for members stage, batch and (full-fledged) membership number; fill them in Admin → Users.</p>
     </>
   );
 }

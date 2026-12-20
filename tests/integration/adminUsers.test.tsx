@@ -44,7 +44,17 @@ describe('admin: accounts and roles', () => {
     expect(await screen.findByText('ben@x.com', {}, { timeout: 5000 })).toBeInTheDocument();
     expect(screen.getByLabelText('Role for me@x.com')).toBeDisabled();
     fireEvent.change(screen.getByLabelText('Role for ben@x.com'), { target: { value: 'admin' } });
+    expect(svc.roles).toEqual([]); // admin needs a second click
+    const ask = screen.getByRole('group', { name: 'Confirm admin for ben@x.com' });
+    fireEvent.click(within(ask).getByRole('button', { name: 'Cancel' }));
+    expect(svc.roles).toEqual([]);
+    fireEvent.change(screen.getByLabelText('Role for ben@x.com'), { target: { value: 'admin' } });
+    fireEvent.click(screen.getByRole('button', { name: 'Make admin' }));
     await vi.waitFor(() => expect(svc.roles).toEqual([['u2', 'admin']]));
+    fireEvent.change(screen.getByLabelText('Show'), { target: { value: 'member' } }); // Standard: anyone not admin or contributor
+    expect(screen.getByText('ben@x.com')).toBeInTheDocument();
+    expect(screen.queryByText('me@x.com')).not.toBeInTheDocument();
+    fireEvent.change(screen.getByLabelText('Show'), { target: { value: '' } });
     fireEvent.change(screen.getByLabelText('Search email or name'), { target: { value: 'zzz' } });
     expect(screen.queryByText('ben@x.com')).not.toBeInTheDocument();
   });

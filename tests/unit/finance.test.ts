@@ -28,6 +28,7 @@ describe('finance report', () => {
     const f = { updatedAt: 0, climbs: [row, { ...row, climbId: 'c2', date: '2025-03-01' }], merch: [] };
     expect(financeYears(f)).toEqual(['2026', '2025']);
     expect(totalsOf(f.climbs)).toMatchObject({ verified: 3000, outstanding: 1000, people: 4 });
+    expect(totalsOf([row, { ...row, cancelled: true }]).outstanding).toBe(500); // cancelled climbs owe nothing
   });
 
   const shirt = { merchId: 'm1', title: 'Shirt', date: '2026-11-20', orders: 2, pieces: 3, expected: 1350, verified: 900, inReview: 450, outstanding: 450 };
@@ -50,7 +51,7 @@ describe('finance report', () => {
   it('exports climbs and merch as CSV', () => {
     const lines = financeCsv([row], [shirt]).split('\r\n');
     expect(lines).toHaveLength(3);
-    expect(lines[1]).toBe('"Climb","Pulag","2026-12-05","Cara","2","2000","1500","0","500","0","0","1500","0","0"');
+    expect(lines[1]).toBe('"Climb","Pulag","2026-12-05","Cara","2","2000","1500","0","500","0","0","1500","0","0","",""');
     expect(lines[2]).toMatch(/^"Merch","Shirt"/);
     expect(financeCsv([{ ...row, net: -500 }], []).split('\r\n')[1]).toContain('"-500"');
   });
@@ -60,7 +61,7 @@ describe('finance report', () => {
     expect(f.climbs[0]).toMatchObject({ training: true, sessions: [{ session: 'Session 3', fees: 600, expenses: 800 }] });
     const lines = financeCsv(f.climbs, []).split(/\r?\n/);
     expect(lines[1]).toMatch(/^"Training","BMCM 2027"/);
-    expect(lines[2]).toBe('"Session","BMCM 2027: Session 3","2026-12-05","","","600","","","","","800","","",""');
+    expect(lines[2]).toBe('"Session","BMCM 2027: Session 3","2026-12-05","","","","","","","","","","","","600","800"'); // own columns: no double count
   });
 
   it('shows MMS income (guest and new-member registration fees) only when there is some', () => {
