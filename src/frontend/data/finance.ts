@@ -4,7 +4,7 @@ import { isOfficer } from './contentRights';
 
 export const canSeeFinance = isOfficer; // admins and every group: BOT, ExeCom, TCom
 
-const MONEY = ['people', 'expected', 'verified', 'inReview', 'refunds', 'expenses', 'outstanding', 'net', 'donations'] as const;
+const MONEY = ['people', 'expected', 'verified', 'inReview', 'refunds', 'expenses', 'outstanding', 'net', 'donations', 'mmsIncome'] as const;
 type Money = Record<(typeof MONEY)[number], number>;
 interface SessionMoney { session: string; fees: number; expenses: number } // training batches (ADR 0020)
 export interface ClimbFinance extends Money { climbId: string; title: string; date: string; cancelled: boolean; teamLeader: string; training: boolean; sessions: SessionMoney[] }
@@ -51,7 +51,7 @@ export const CLIMB_COLUMNS = [
   { key: 'people', label: 'People', always: true }, { key: 'expected', label: 'Expected', always: true },
   { key: 'verified', label: 'Collected', always: true }, { key: 'inReview', label: 'In review' },
   { key: 'outstanding', label: 'Outstanding' }, { key: 'refunds', label: 'Refunds' }, { key: 'expenses', label: 'Expenses' },
-  { key: 'net', label: 'Net', always: true }, { key: 'donations', label: 'Donations' },
+  { key: 'net', label: 'Net', always: true }, { key: 'donations', label: 'Donations' }, { key: 'mmsIncome', label: 'MMS income' },
 ] as const satisfies { key: keyof Money; label: string; always?: boolean }[];
 export const shownColumns = (rows: ClimbFinance[]) =>
   CLIMB_COLUMNS.filter((c) => ('always' in c && c.always) || rows.some((r) => r[c.key] !== 0));
@@ -76,8 +76,8 @@ export function monthly(climbs: ClimbFinance[], merch: MerchFinance[]): MonthMon
 
 export function financeCsv(climbs: ClimbFinance[], merch: MerchFinance[]): string {
   return csvRows([
-    ['Type', 'Name', 'Date', 'Team leader', 'People / orders', 'Expected', 'Collected', 'In review', 'Outstanding', 'Refunds', 'Expenses', 'Net', 'Donations'],
-    ...climbs.flatMap((c) => [[c.training ? 'Training' : 'Climb', c.title, c.date, c.teamLeader, c.people, c.expected, c.verified, c.inReview, c.outstanding, c.refunds, c.expenses, c.net, c.donations], ...c.sessions.map((x) => ['Session', `${c.title}: ${x.session}`, c.date, '', '', x.fees, '', '', '', '', x.expenses, '', ''])]),
-    ...merch.map((m) => ['Merch', m.title, m.date, '', m.orders, m.expected, m.verified, m.inReview, m.outstanding, 0, 0, m.verified, 0]),
+    ['Type', 'Name', 'Date', 'Team leader', 'People / orders', 'Expected', 'Collected', 'In review', 'Outstanding', 'Refunds', 'Expenses', 'Net', 'Donations', 'MMS income'],
+    ...climbs.flatMap((c) => [[c.training ? 'Training' : 'Climb', c.title, c.date, c.teamLeader, c.people, c.expected, c.verified, c.inReview, c.outstanding, c.refunds, c.expenses, c.net, c.donations, c.mmsIncome], ...c.sessions.map((x) => ['Session', `${c.title}: ${x.session}`, c.date, '', '', x.fees, '', '', '', '', x.expenses, '', '', ''])]),
+    ...merch.map((m) => ['Merch', m.title, m.date, '', m.orders, m.expected, m.verified, m.inReview, m.outstanding, 0, 0, m.verified, 0, 0]),
   ]);
 }

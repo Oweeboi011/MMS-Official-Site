@@ -1,5 +1,5 @@
 // Ported from mms-open-climbs tests/unit/registrationFees, guests and selfPaid tests: same money, same answers.
-import { expectedFees, feeItems, groupsFromDoc, groupsToDoc, itemLabel, selfPaidItems, type FeeContext, type FeeReg } from '../../src/frontend/data/feeEngine';
+import { contextOf, expectedFees, feeItems, groupsFromDoc, groupsToDoc, itemLabel, selfPaidItems, type FeeContext, type FeeReg } from '../../src/frontend/data/feeEngine';
 import { ageOn, guestOwesFee, seatsFor } from '../../src/frontend/data/guests';
 import type { FeeItem } from '../../src/frontend/data/registration';
 import { getExpectedTotal } from '../../src/backend/functions/src/paymentMath.js';
@@ -31,6 +31,19 @@ describe('expected fees (current climb fees)', () => {
     const trainee = { id: 'trainee', memberType: 'member', feeBreakdown: picked('Guest fee') };
     expect(expectedFees(trainee, { ...ctx(fees), training: true }).total).toBe(1825);
     expect(getExpectedTotal(trainee, { type: 'training', fees }, {})).toBe(1825);
+  });
+
+  it('charges listed officers every line but trainees-only, and speakers only the lines marked for them', () => {
+    const fees = [fee('Transport', '800'), fee('Food', '400', { speakersPay: true }), fee('Course materials', '325', { traineesOnly: true }), fee('Rental', '200', { optional: true })];
+    const climb = { type: 'training', fees, officers: [{ role: 'Team leader', name: 'Ana', uid: 'u-ana' }, { role: 'Speaker: Knots', name: 'Ben', uid: 'u-ben' }] };
+    const c = contextOf(climb);
+    const cases: [string, number][] = [['u-trainee', 1525], ['u-ana', 1200], ['u-ben', 400]];
+    for (const [userId, owed] of cases) {
+      const reg = { id: userId, userId, memberType: 'member' };
+      expect(expectedFees(reg, c).total).toBe(owed);
+      expect(getExpectedTotal(reg, climb, {})).toBe(owed);
+    }
+    expect(expectedFees({ id: 'b', userId: 'u-ben', feeBreakdown: picked('Rental') }, c).total).toBe(600); // availed add-on
   });
 });
 

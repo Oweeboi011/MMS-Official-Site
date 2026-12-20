@@ -1,4 +1,4 @@
-import { expectedFees } from '../../data/feeEngine';
+import { expectedFees, feeItems, type FeeContext } from '../../data/feeEngine';
 import { pesoLabel } from '../../data/feeModel';
 import { feeLines, feeTotal, type FeeItem, type FeeLine } from '../../data/registration';
 import type { SectionProps } from './RegisterFields';
@@ -28,14 +28,17 @@ function Row({ fee, line, onToggle }: { fee: FeeItem; line: FeeLine; onToggle?: 
 }
 
 // What you'll owe: included fees (the guest fee if you're a guest), then add-ons you tick, then the total.
-export default function FeeBreakdown({ fees, startIso, form, set }: SectionProps & { fees: FeeItem[]; startIso: string }) {
+export default function FeeBreakdown({ fees, startIso, form, set, userId, staff }: SectionProps & { fees: FeeItem[]; startIso: string; userId?: string; staff?: FeeContext['staff'] }) {
   if (!fees.length) return null;
   const lines = feeLines(fees, form.memberType, form.extras);
   const { tba } = feeTotal(lines);
-  // Guests owe per-person fees too (an infant may be free by age).
-  const { total } = expectedFees({ id: 'new', memberType: form.memberType, feeBreakdown: lines, guests: form.guests }, { fees, startIso, groups: {} });
+  // Guests owe per-person fees too (an infant may be free by age); Training officers and speakers skip some lines.
+  const reg = { id: 'new', userId, memberType: form.memberType, feeBreakdown: lines, guests: form.guests };
+  const ctx = { fees, startIso, groups: {}, staff };
+  const { total } = expectedFees(reg, ctx);
+  const owes = new Set(feeItems(reg, ctx).filter((i) => !i.guestName).map((i) => i.label));
   const rows = fees.map((fee, i) => ({ fee, line: lines[i] }));
-  const included = rows.filter(({ fee, line }) => (fee.isGuestFee ? line.selected : !fee.optional)); // members never see the guest fee
+  const included = rows.filter(({ fee, line }) => (fee.isGuestFee ? line.selected : !fee.optional && owes.has(fee.label))); // members never see the guest fee
   const addOns = rows.filter(({ fee }) => fee.optional && !fee.isGuestFee);
   return (
     <fieldset className="register-section">

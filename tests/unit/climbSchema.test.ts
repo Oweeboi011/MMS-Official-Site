@@ -40,8 +40,8 @@ describe('climbs editor lists', () => {
   const field = (key: string) => climbsSpec.fields.find((f) => f.key === key)!;
   it('round-trips fees with their flags', () => {
     const fees = [
-      { label: 'Guest Fee', amount: '450', note: '', optional: true, isGuestFee: true, shareable: false, guestFreeUpToAge: '', requiresMedCert: false, traineesOnly: false, session: '' },
-      { label: 'Equipment', amount: '800', note: '', optional: true, isGuestFee: false, shareable: true, guestFreeUpToAge: '4', requiresMedCert: true, traineesOnly: true, session: 'Session 1' },
+      { label: 'Guest Fee', amount: '450', note: '', optional: true, isGuestFee: true, shareable: false, guestFreeUpToAge: '', requiresMedCert: false, traineesOnly: false, speakersPay: false, mmsIncome: false, session: '' },
+      { label: 'Equipment', amount: '800', note: '', optional: true, isGuestFee: false, shareable: true, guestFreeUpToAge: '4', requiresMedCert: true, traineesOnly: true, speakersPay: true, mmsIncome: true, session: 'Session 1' },
     ];
     const form = toForm(climbsSpec, { fees });
     expect(fromForm(climbsSpec, { ...base, fees: form.fees }, stamp).fees).toEqual(fees);

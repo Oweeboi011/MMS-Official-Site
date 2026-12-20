@@ -5,7 +5,7 @@ import { feeModel, pesoLabel } from '../data/feeModel';
 function FeeList({ items, caption }: { items: ClimbDetail['feeItems']; caption: string }) {
   return (
     <DataTable caption={caption} head={['Fee', 'Amount']} num={['Amount']}>
-      {items.map((f) => <tr key={f.label + f.amount}><th scope="row">{f.label}{f.session && <small className="cell-note">Session: {f.session}</small>}{f.traineesOnly && <small className="cell-note">Trainees only; members joining don’t pay</small>}{f.note && <small className="cell-note">{f.note}</small>}</th><td className="num">{pesoLabel(f.amount)}</td></tr>)}
+      {items.map((f) => <tr key={f.label + f.amount}><th scope="row">{f.label}{f.session && <small className="cell-note">Session: {f.session}</small>}{f.traineesOnly && <small className="cell-note">Trainees only; officers and members joining don’t pay</small>}{f.speakersPay && <small className="cell-note">Speakers pay too</small>}{f.note && <small className="cell-note">{f.note}</small>}</th><td className="num">{pesoLabel(f.amount)}</td></tr>)}
     </DataTable>
   );
 }

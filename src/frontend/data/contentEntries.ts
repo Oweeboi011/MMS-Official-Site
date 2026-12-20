@@ -34,7 +34,7 @@ export const FIELDS: Record<ContentPage, FieldDef[]> = {
     { key: 'hike', label: 'Hike or climb (training on a trail)', type: 'select', max: 1, options: [['1', 'Yes']], shows: isTrainingEntry },
     { key: 'officers', label: 'Officers joining (climb officers and training officers)', type: 'records', max: 4000, records: 'officers', shows: isTrainingEntry },
     { key: 'itinerary', label: 'Itinerary', type: 'records', max: 6000, records: 'itinerary', shows: isHike },
-    { key: 'fees', label: 'Fees', type: 'records', max: 4000, records: 'fees', shows: isTrainingEntry, hint: 'What this session costs. Blank amount = TBA. Optional: only those who avail pay (e.g. a rental). Trainees only: members joining the session don’t pay it.' },
+    { key: 'fees', label: 'Fees', type: 'records', max: 4000, records: 'fees', shows: isTrainingEntry, hint: 'What this session costs. Blank amount = TBA. Optional: only those who avail pay (e.g. a rental). Trainees only: officers and members joining the session don’t pay it. Speakers pay: speakers pay it too (otherwise they don’t).' },
     { key: 'expenses', label: 'Expected expenses', type: 'records', max: 4000, records: 'expenses', shows: isTrainingEntry, hint: 'What trainees spend on their own (fare, food, rentals), so they can budget. Shown on the event page with an estimated total.' },
     { ...DETAILS, type: 'rich' },
     LINK,

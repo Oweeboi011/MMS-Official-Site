@@ -81,7 +81,7 @@ describe("summarizeFinance", () => {
     ];
     const { climbs, totals } = summarizeFinance(new Map([["c1", climb]]), regs, new Map([["c1", [{ label: "Van", amount: 300 }]], ["c9", [{ amount: 50 }]]]));
     expect(climbs[0]).toEqual({ climbId: "c1", title: "Pulag", date: "2026-12-05", cancelled: false, teamLeader: "Cara", training: false, people: 2, expected: 2000, verified: 2000,
-      inReview: 400, refunds: 800, expenses: 300, donations: 250, outstanding: 1000, net: 900 });
+      inReview: 400, refunds: 800, expenses: 300, donations: 250, mmsIncome: 0, outstanding: 1000, net: 900 });
     expect(climbs[1]).toMatchObject({ climbId: "c9", title: "Unknown climb", teamLeader: "", expenses: 50, net: -50 });
     const senior = summarizeFinance(new Map([["c2", { officers: [{ role: "Senior Team Leader", name: "Ben" }] }]]), [{ climbId: "c2", status: "confirmed" }], new Map());
     expect(senior.climbs[0].teamLeader).toBe("Ben"); // no Team Leader: the Senior Team Leader
@@ -90,7 +90,20 @@ describe("summarizeFinance", () => {
   });
 
   it("is empty with no data", () => {
-    expect(summarizeFinance(new Map(), [], new Map())).toEqual({ climbs: [], totals: { expected: 0, verified: 0, inReview: 0, refunds: 0, expenses: 0, outstanding: 0, net: 0, donations: 0 } });
+    expect(summarizeFinance(new Map(), [], new Map())).toEqual({ climbs: [], totals: { expected: 0, verified: 0, inReview: 0, refunds: 0, expenses: 0, outstanding: 0, net: 0, donations: 0, mmsIncome: 0 } });
+  });
+
+  it("counts guest fees and lines marked MMS income as the organization's own income", () => {
+    const open = { fees: [{ label: "Climb", amount: "800" }, { label: "Guest fee", amount: "450", isGuestFee: true }] };
+    const batch = { type: "training", fees: [{ label: "Registration fee", amount: "1500", mmsIncome: true }, { label: "Venue", amount: "500" }] };
+    const regs = [
+      { climbId: "o1", status: "confirmed", memberType: "joiner" }, { climbId: "o1", status: "pending", memberType: "member" },
+      { climbId: "o1", status: "cancelled", memberType: "joiner" }, { climbId: "b1", status: "confirmed", memberType: "member" },
+    ];
+    const { climbs, totals } = summarizeFinance(new Map([["o1", open], ["b1", batch]]), regs, new Map());
+    expect(climbs.find((c) => c.climbId === "o1").mmsIncome).toBe(450);
+    expect(climbs.find((c) => c.climbId === "b1").mmsIncome).toBe(1500);
+    expect(totals.mmsIncome).toBe(1950);
   });
 
   it("refreshes on demand for admins only", async () => {

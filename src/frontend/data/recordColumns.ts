@@ -3,6 +3,7 @@ import type { RecordsKey } from './contentEntries';
 import type { Column } from './records';
 
 export const OFFICER_ROLES = ['Senior Team Leader', 'Team Leader', 'Assistant Team Leader', 'Scribe', 'Off-Site Monitoring'] as const;
+export const TRAINING_STAFF_ROLES = ['Training officer', 'Speaker'] as const; // Training records; Speaker sets speaker fees
 
 // Training sessions: who speaks on what (MMS member or outside speaker), and the session's run of show.
 const SPEAKER_COLUMNS: Column[] = [
@@ -34,6 +35,7 @@ const FEE_COLUMNS: Column[] = [
   { key: 'amount', label: 'Amount (₱)', max: 12 },
   { key: 'optional', label: 'Optional', kind: 'bool' },
   { key: 'traineesOnly', label: 'Trainees only', kind: 'bool' },
+  { key: 'speakersPay', label: 'Speakers pay', kind: 'bool' },
   { key: 'note', label: 'Note', max: 200 },
 ];
 const EXPENSE_COLUMNS: Column[] = [
