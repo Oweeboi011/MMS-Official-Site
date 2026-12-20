@@ -74,6 +74,14 @@ export function dueNote(t: Task, today: string): string {
   return days === 1 ? 'Due tomorrow' : `Due in ${days} days`;
 }
 
+// "Mon 22 Dec" (year added when it isn't this year's); ISO calendar days, read as UTC so the day never shifts.
+const DAY_FMT = new Intl.DateTimeFormat('en-PH', { weekday: 'short', day: 'numeric', month: 'short', timeZone: 'UTC' });
+const DAY_YEAR_FMT = new Intl.DateTimeFormat('en-PH', { weekday: 'short', day: 'numeric', month: 'short', year: 'numeric', timeZone: 'UTC' });
+export function dayLabel(iso: string, today: string): string {
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(iso)) return iso;
+  return (iso.slice(0, 4) === today.slice(0, 4) ? DAY_FMT : DAY_YEAR_FMT).format(new Date(`${iso}T00:00:00Z`));
+}
+
 export const UNASSIGNED = '__unassigned';
 
 export interface TaskView { committee: string; status: string; ownerUid: string; sort: 'due' | 'title' | 'status' | 'committee' }

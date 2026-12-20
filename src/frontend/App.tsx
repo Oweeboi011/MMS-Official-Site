@@ -61,6 +61,7 @@ const AdminWorkflowPage = lazy(() => import('./pages/AdminWorkflowPage'));
 const AdminUsersPage = lazy(() => import('./pages/AdminUsersPage'));
 const AdminMembersPage = lazy(() => import('./pages/AdminMembersPage'));
 const AdminTreasurerPage = lazy(() => import('./pages/AdminTreasurerPage'));
+const AdminContactsPage = lazy(() => import('./pages/AdminContactsPage'));
 const AdminTasksPage = lazy(() => import('./pages/AdminTasksPage'));
 const AdminCommitteesPage = lazy(() => import('./pages/AdminCommitteesPage'));
 const loading = <main className="section"><div className="shell"><p>Loading…</p></div></main>;
@@ -197,6 +198,7 @@ export default function App() {
         <Route path="/admin/committees" element={<RouteErrorBoundary key="admin-committees"><Suspense fallback={loading}><AdminCommitteesPage /></Suspense></RouteErrorBoundary>} />
         <Route path="/admin/tasks" element={<RouteErrorBoundary key="admin-tasks"><Suspense fallback={loading}><AdminTasksPage /></Suspense></RouteErrorBoundary>} />
         <Route path="/admin/treasurer" element={<RouteErrorBoundary key="admin-treasurer"><Suspense fallback={loading}><AdminTreasurerPage /></Suspense></RouteErrorBoundary>} />
+        <Route path="/admin/contacts" element={<RouteErrorBoundary key="admin-contacts"><Suspense fallback={loading}><AdminContactsPage /></Suspense></RouteErrorBoundary>} />
         <Route path="/admin/registrations" element={<RouteErrorBoundary key="admin-regs"><Suspense fallback={loading}><AdminRegistrationsPage /></Suspense></RouteErrorBoundary>} />
         <Route path="/admin/closeouts" element={<RouteErrorBoundary key="admin-closeouts"><Suspense fallback={loading}><AdminCloseoutsPage /></Suspense></RouteErrorBoundary>} />
         <Route path="/admin/climbs/:id/sheet" element={<RouteErrorBoundary key="day-sheet"><Suspense fallback={loading}><ClimbDaySheetPage /></Suspense></RouteErrorBoundary>} />

@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react';
+import { Link } from 'react-router-dom';
 import { contactColumns, earlierContacts, type ContactSheet } from '../../data/climbContacts';
 import { rowsFromForm, rowsProblem, rowsToForm, type RecordRow } from '../../data/records';
 import { loadAllContacts, loadContacts, saveContacts } from '../../services/climbContacts';
@@ -48,7 +49,7 @@ export default function ClimbContactsPanel({ climbId, title, run, busy }: { clim
       <Earlier items={earlierContacts(all, climbId, title, rows)} onAdd={(row) => setValue(rowsToForm([...rows, row]))} />
       {problem && <p role="alert" className="field-error">{problem}</p>}
       <button type="button" className="btn btn-primary" disabled={busy} onClick={save}>Save contacts</button>
-      <p className="climb-muted">Admins only. Saved with the climb so the next climb to this mountain can reuse them.</p>
+      <p className="climb-muted">Admins only. Saved with the climb so the next climb to this mountain can reuse them. <Link to="/admin/contacts">See every climb’s contacts</Link>.</p>
     </details>
   );
 }
