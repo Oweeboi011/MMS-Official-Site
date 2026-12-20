@@ -105,7 +105,7 @@ body:not(:has(.hero)) main > .page-section:first-child { padding-top: 120px; }
 .desktop-links a:hover { background: rgba(255,255,255,.12); }
 .desktop-links a[aria-current] { color: #171913; background: var(--gold); }
 .desktop-links > li { position: relative; }
-.desktop-links summary { display: flex; align-items: center; gap: 8px; padding: 8px 12px; border-radius: 999px; cursor: pointer; list-style: none; }
+.desktop-links summary { display: flex; align-items: center; gap: 8px; padding: 8px 12px; border-radius: 999px; cursor: pointer; list-style: none; white-space: nowrap; }
 .desktop-links summary::-webkit-details-marker { display: none; }
 .desktop-links summary::after { width: 6px; height: 6px; border-right: 1.5px solid currentColor; border-bottom: 1.5px solid currentColor; content: ''; transform: rotate(45deg); }
 .desktop-links details[open] > summary::after { transform: rotate(225deg); }

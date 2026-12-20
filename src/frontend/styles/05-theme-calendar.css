@@ -196,7 +196,8 @@ h1:focus { outline: none; }
 @media (min-width: 1050px) and (max-width: 1499px) {
   .nav-inner:has(.nav-bell) { gap: 10px; }
   .nav-inner:has(.nav-bell) .desktop-links { gap: 0; font-size: .8rem; }
-  .nav-inner:has(.nav-bell) .desktop-links a { padding: 8px 8px; }
+  .nav-inner:has(.nav-bell) .desktop-links :is(a, summary) { padding: 8px 8px; }
+  .nav-inner:has(.nav-bell) .desktop-links summary { gap: 6px; }
   .nav-inner:has(.nav-bell) .nav-account { padding: 8px 11px; margin-left: 4px; }
 }
 
