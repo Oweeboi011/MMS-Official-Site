@@ -38,14 +38,19 @@ export const financeYears = (f: Finance) => [...new Set([...f.climbs, ...f.merch
 export const totalsOf = (rows: ClimbFinance[]): Money =>
   Object.fromEntries(MONEY.map((k) => [k, rows.reduce((s, r) => s + (k === 'outstanding' && r.cancelled ? 0 : r[k]), 0)])) as Money;
 
-// What needs a look: money waiting for review, climbs that lost money, done climbs still owed.
+// What needs a look: money waiting for review, climbs that lost money, done climbs still owed, nobody to remit.
 export function financeFlags(c: ClimbFinance, today: string): string[] {
   return [
     c.inReview > 0 && 'Payments to review',
     c.net < 0 && 'Spent more than collected',
     c.outstanding > 0 && c.date && c.date < today && !c.cancelled && 'Unpaid after the climb',
+    !c.teamLeader && !c.cancelled && c.verified > 0 && 'No team leader to remit',
   ].filter((f): f is string => Boolean(f));
 }
+
+// The nightly summary normally lands every 24 h; older than 26 h means a run failed.
+export const isStale = (updatedAt: number, now: number) => updatedAt > 0 && now - updatedAt > 26 * 3_600_000;
+export const ALL_YEARS = 'all';
 
 // Climb table columns; all-zero ones hide (except the core money) so the table fits.
 export const CLIMB_COLUMNS = [

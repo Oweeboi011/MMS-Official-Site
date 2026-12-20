@@ -1,4 +1,4 @@
-import { COMMITTEES, STATUSES, isOverdue, type Task } from '../../data/tasks';
+import { COMMITTEES, STATUSES, dayLabel, isOverdue, type Task } from '../../data/tasks';
 import DataTable from '../DataTable';
 import DueNote from './DueNote';
 import TaskDetails from './TaskDetails';
@@ -24,7 +24,7 @@ export default function TaskTable({ tasks, today, busy, staleOwner, onEdit, onDe
             </select>
           </td>
           <td data-label="Owner">{t.ownerName || 'Unassigned'}{staleOwner(t) && <> <span className="climb-muted">(no longer in a group)</span></>}</td>
-          <td data-label="Due">{t.dueDate || '—'}{isOverdue(t, today) && <> <span className="task-overdue">Overdue</span></>}<DueNote task={t} today={today} /></td>
+          <td data-label="Due">{t.dueDate ? <time dateTime={t.dueDate}>{dayLabel(t.dueDate, today)}</time> : '—'}{isOverdue(t, today) && <> <span className="task-overdue">Overdue</span></>}<DueNote task={t} today={today} /></td>
           <td data-label="Actions">
             <button type="button" className="chip" disabled={busy} onClick={() => onEdit(t)}>Edit</button>
             <button type="button" className="chip" disabled={busy} onClick={() => onDelete(t)}>Delete</button>
