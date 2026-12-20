@@ -3,6 +3,7 @@ import { FieldValue, Timestamp } from "firebase-admin/firestore";
 import { HttpsError, onCall } from "firebase-functions/v2/https";
 import { db } from "../shared/admin.js";
 import { closeoutFinancials, mayFileCloseout, mmsIncomeCollected } from "../shared/closeouts.js";
+import { closeoutDetailsInput, contactsSnapshot, expenseLines, feeStatement, rosterSnapshot } from "../shared/closeoutDetails.js";
 import { isClimbCancelled, isClimbPostponed } from "../shared/climbStatus.js";
 import { getFeeItems, getPaymentEntries, outstandingAfterVerification } from "../paymentMath.js";
 
@@ -73,6 +74,8 @@ function inputOf(data) {
   }
   const attendance = data.attendance ?? [];
   const { handoverDate, recipient } = handoverInput(data);
+  const details = closeoutDetailsInput(data.details);
+  if (!details) throw new HttpsError("invalid-argument", "Check the report template fields: one is too long or a photo link isn't https.");
   return {
     climbId: data.climbId,
     status: data.status,
@@ -85,6 +88,7 @@ function inputOf(data) {
     feedback: (data.feedback ?? "").trim(),
     attendance,
     attendanceConfirmed: data.attendanceConfirmed === true,
+    details,
     handoverDate,
     recipient: recipient.trim(),
   };
@@ -121,7 +125,9 @@ function safeReportPatch(input, financial, caller, existing, now) {
       feedback: input.feedback,
       attendance: input.attendance,
       attendanceConfirmed: input.attendanceConfirmed,
+      details: input.details,
       filedBy: caller.uid,
+      filedByName: caller.name || "",
       ...(isSubmitted ? { filedAt: now } : {}),
     },
     financial: {
@@ -155,15 +161,16 @@ function filedSnapshot(patch) {
 }
 
 async function loadCloseoutContext(tx, refs) {
-  const [userSnap, climbSnap, registrationSnap, expenseSnap, privateSnap, closeoutSnap] = await Promise.all([
+  const [userSnap, climbSnap, registrationSnap, expenseSnap, privateSnap, closeoutSnap, contactsSnap] = await Promise.all([
     tx.get(refs.user),
     tx.get(refs.climb),
     tx.get(refs.registrations),
     tx.get(refs.expenses),
     tx.get(refs.private),
     tx.get(refs.closeout),
+    tx.get(refs.contacts),
   ]);
-  return { userSnap, climbSnap, registrationSnap, expenseSnap, privateSnap, closeoutSnap };
+  return { userSnap, climbSnap, registrationSnap, expenseSnap, privateSnap, closeoutSnap, contactsSnap };
 }
 
 function assertAccountsExist(userSnap, climbSnap) {
@@ -223,6 +230,7 @@ function reportFinancials(registrationSnap, expenseSnap, climb, privateData) {
     outstandingCents += cents(outstandingAfterVerification(registration, expected));
   }
   financial.outstandingBalances = outstandingCents / 100;
+  Object.assign(financial, feeStatement(registrations, climb, privateData, (r) => ACTIVE_REGISTRATIONS.has(r.status)), { expenseLines: expenseLines(expenses) });
   financial.unpricedRegistrations = unpricedRegistrations;
   financial.unverifiedPayments = registrations.reduce(
     (sum, registration) => sum + getPaymentEntries(registration)
@@ -276,6 +284,16 @@ function alreadySaved(existing, input, uid) {
   return false;
 }
 
+const callerName = (caller) => String(caller.name || caller.email || "");
+
+// Contacts and roster names as they were at filing, so the filed report doesn't change with later edits.
+function filingSnapshots(context) {
+  return {
+    contacts: contactsSnapshot(context.contactsSnap.exists ? context.contactsSnap.data() : null),
+    roster: rosterSnapshot(context.registrationSnap.docs),
+  };
+}
+
 async function writeCloseout(tx, request, input, refs) {
   const context = await loadCloseoutContext(tx, refs);
   assertAccountsExist(context.userSnap, context.climbSnap);
@@ -287,12 +305,14 @@ async function writeCloseout(tx, request, input, refs) {
   if (alreadySaved(existing, input, request.auth.uid)) return;
   assertEditable(existing);
   validAttendance(context.registrationSnap, input.attendance);
+  validAttendance(context.registrationSnap, input.details.preClimb);
   const privateData = context.privateSnap.exists ? context.privateSnap.data() : {};
   const financial = reportFinancials(context.registrationSnap, context.expenseSnap, climb, privateData);
   const reviewers = input.status === "submitted"
     ? await tx.get(db.collection("users").where("groups", "array-contains", EXECS))
     : null;
-  const patch = safeReportPatch(input, financial, { uid: request.auth.uid }, existing, Timestamp.now());
+  const patch = safeReportPatch(input, financial, { uid: request.auth.uid, name: callerName(caller) }, existing, Timestamp.now());
+  Object.assign(patch.postClimb, filingSnapshots(context));
   patch.title = String(climb.title || input.climbId);
   patch.climbType = String(climb.type || "minor");
   patch.planSnapshot = existing.planSnapshot || null;
@@ -315,6 +335,7 @@ export const recordClimbCloseout = onCall(async (request) => {
     expenses: db.doc(`climbExpenses/${input.climbId}`),
     private: db.doc(`climbPrivate/${input.climbId}`),
     closeout: db.doc(`climbCloseouts/${input.climbId}`),
+    contacts: db.doc(`climbContacts/${input.climbId}`),
   };
   await db.runTransaction((tx) => writeCloseout(tx, request, input, refs));
   return { success: true };

@@ -1,4 +1,4 @@
-import { UNASSIGNED, canUseTasks, dueNote, isOverdue, manilaToday, myOpenTasks, tasksToCsv, timelineOf, toTask, validateTask, viewTasks, type Task, type TaskInput } from '../../src/frontend/data/tasks';
+import { UNASSIGNED, canUseTasks, dueNote, isOverdue, manilaToday, myOpenTasks, tasksToCsv, timelineOf, toTask, validateTask, viewTasks, type Task, type TaskInput, dayLabel } from '../../src/frontend/data/tasks';
 
 const mk = (id: string, extra: Partial<Task> = {}): Task => ({ id, title: id, committee: 'execom', status: 'todo', ownerUid: '', ownerName: '', startDate: '', dueDate: '', notes: '', checklist: '', repeat: '', link: '', updatedAt: 0, updatedByName: '', ...extra });
 const none = { committee: '', status: '', ownerUid: '', sort: 'due' } as const;
@@ -198,5 +198,13 @@ describe('myOpenTasks', () => {
       mk('other', { ownerUid: 'x', checklist: '[ ] Book\t\tyou You' }),
     ];
     expect(myOpenTasks(tasks, 'me').map((t) => t.id)).toEqual(['own', 'item']);
+  });
+});
+
+describe('dayLabel', () => {
+  it('reads dates as weekday, day and month; adds the year when it is not this one', () => {
+    expect(dayLabel('2026-12-22', '2026-12-21')).toBe('Tue, Dec 22');
+    expect(dayLabel('2027-01-05', '2026-12-21')).toContain('2027');
+    expect(dayLabel('soon', '2026-12-21')).toBe('soon');
   });
 });

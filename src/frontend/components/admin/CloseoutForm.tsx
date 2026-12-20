@@ -1,7 +1,9 @@
 import type { AdminReg } from '../../data/adminRegistrations';
 import { getGuests } from '../../data/guests';
 import type { CloseoutFinancial, CloseoutPlanSnapshot } from '../../data/climbCloseout';
+import type { DetailsDraft } from '../../data/closeoutTemplate';
 import { peso } from '../../lib/peso';
+import { FeedbackTables, OfficialsTable, TemplateFields, TimedItinerary, linksOk } from './CloseoutTemplateFields';
 
 export interface CloseoutDraft {
   narrative: string;
@@ -11,6 +13,7 @@ export interface CloseoutDraft {
   feedback: string;
   attendance: string[];
   attendanceConfirmed: boolean;
+  details: DetailsDraft;
   handoverDate: string;
   recipient: string;
 }
@@ -103,24 +106,25 @@ function AttendanceFields({ value, participants, busy, onChange }: {
   busy: boolean;
   onChange: (value: CloseoutDraft) => void;
 }) {
+  const toggle = (list: string[], key: string, on: boolean) => (on ? [...list, key] : list.filter((k) => k !== key));
   return (
     <fieldset disabled={busy}>
-      <legend>Actual attendance</legend>
+      <legend>Actual attendance (pre-climb meeting and climb proper)</legend>
       {participants.length
         ? participants.map((person) => (
-          <label key={person.key}>
-            <input
-              type="checkbox"
-              checked={value.attendance.includes(person.key)}
-              onChange={(event) => onChange({
-                ...value,
-                attendance: event.target.checked
-                  ? [...value.attendance, person.key]
-                  : value.attendance.filter((key) => key !== person.key),
-              })}
-            />
-            {person.name}{person.status ? ` · ${person.status}` : ''}
-          </label>
+          <p key={person.key}>
+            {person.name}{person.status ? ` · ${person.status}` : ''}{' '}
+            <label>
+              <input type="checkbox" aria-label={`Pre-climb: ${person.name}`} checked={value.details.preClimb.includes(person.key)}
+                onChange={(event) => onChange({ ...value, details: { ...value.details, preClimb: toggle(value.details.preClimb, person.key, event.target.checked) } })} />
+              Pre-climb
+            </label>{' '}
+            <label>
+              <input type="checkbox" aria-label={`Climb proper: ${person.name}`} checked={value.attendance.includes(person.key)}
+                onChange={(event) => onChange({ ...value, attendance: toggle(value.attendance, person.key, event.target.checked) })} />
+              Climb proper
+            </label>
+          </p>
         ))
         : <p>No registration roster is available.</p>}
       <label>
@@ -156,7 +160,7 @@ function submitDisabled(value: CloseoutDraft, busy: boolean, needsHandover: bool
   const missingReport = !value.narrative.trim() || !value.actualDates.trim() ||
     !value.actualLocation.trim() || !value.actualItinerary.trim() || !value.attendanceConfirmed;
   const missingHandover = needsHandover && (!value.handoverDate || !value.recipient.trim());
-  return busy || missingReport || missingHandover;
+  return busy || missingReport || missingHandover || !linksOk(value.details);
 }
 
 export function CloseoutForm({ climbId, value, regs, plan, busy, needsHandover, financialReady, onChange, onSave }: {
@@ -171,9 +175,14 @@ export function CloseoutForm({ climbId, value, regs, plan, busy, needsHandover, 
   onSave: (status: 'draft' | 'submitted') => void;
 }) {
   const participants = attendanceRoster(regs);
+  const details = { climbId, value: value.details, busy, onChange: (d: DetailsDraft) => onChange({ ...value, details: d }) };
   return (
     <div id="closeout-report-form">
       {!financialReady && <p role="status">Save a draft to calculate the financial totals before submitting.</p>}
+      <TemplateFields group="header" {...details} />
+      <h3>Trail rating</h3>
+      <TemplateFields group="trail" {...details} />
+      <OfficialsTable {...details} />
       <label htmlFor={`closeout-narrative-${climbId}`}>Post-climb report</label>
       <textarea
         id={`closeout-narrative-${climbId}`}
@@ -184,7 +193,9 @@ export function CloseoutForm({ climbId, value, regs, plan, busy, needsHandover, 
         onChange={(event) => onChange({ ...value, narrative: event.target.value })}
       />
       <ActualClimbDetails climbId={climbId} value={value} plan={plan} busy={busy} onChange={onChange} />
-      <label htmlFor={`closeout-feedback-${climbId}`}>Feedback and lessons</label>
+      <TimedItinerary {...details} />
+      <FeedbackTables {...details} />
+      <label htmlFor={`closeout-feedback-${climbId}`}>Lessons learned</label>
       <textarea
         id={`closeout-feedback-${climbId}`}
         maxLength={5000}
@@ -194,6 +205,8 @@ export function CloseoutForm({ climbId, value, regs, plan, busy, needsHandover, 
         onChange={(event) => onChange({ ...value, feedback: event.target.value })}
       />
       <AttendanceFields value={value} participants={participants} busy={busy} onChange={onChange} />
+      <h3>Photos</h3>
+      <TemplateFields group="photos" {...details} />
       {needsHandover && <HandoverFields climbId={climbId} value={value} busy={busy} onChange={onChange} />}
       <div className="editor-actions">
         <button type="button" className="btn" disabled={busy} onClick={() => onSave('draft')}>Save draft</button>

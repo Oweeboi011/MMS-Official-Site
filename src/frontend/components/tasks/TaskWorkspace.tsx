@@ -68,7 +68,9 @@ function Actions({ shown, onNew, onRefresh }: { shown: Task[]; onNew: () => void
   );
 }
 
+// Keyboard shortcuts mean nothing on a phone or tablet.
 function Hints() {
+  if (!window.matchMedia?.('(pointer: fine)').matches) return null;
   return <p className="climb-muted">Shortcuts: N new task, T table, B board, L timeline.</p>;
 }
 

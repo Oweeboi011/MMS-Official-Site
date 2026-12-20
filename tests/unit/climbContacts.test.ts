@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { earlierContacts, toSheet } from '../../src/frontend/data/climbContacts';
+import { earlierContacts, toSheet, contactDirectory, contactsCsv, filterContacts } from '../../src/frontend/data/climbContacts';
 
 const guide = { role: 'Guide', name: 'Ka Ben', mobile: '0917 111 2222', notes: '₱1,500/day' };
 const sheets = [
@@ -21,5 +21,27 @@ describe('climb contacts', () => {
 
   it('suggests nothing for an unrelated mountain', () => {
     expect(earlierContacts(sheets, 'new', 'Mt. Ulap', [])).toEqual([]);
+  });
+});
+
+describe('contacts page', () => {
+  const a = { climbId: 'c1', title: 'Mt Pulag', rows: [{ role: 'Guide', name: 'Ana', mobile: '0917 111 2222', notes: '' }, { role: 'Transport', name: 'Ben Van', mobile: '', notes: '=rate 3000' }] };
+  const b = { climbId: 'c2', title: 'Mt Ulap', rows: [{ role: 'Guide', name: 'ana', mobile: '09171112222', notes: 'Rate 1500' }] };
+  it('lists each contact once, with every climb that listed them', () => {
+    const rows = contactDirectory([a, b]);
+    expect(rows.map((r) => r.name)).toEqual(['Ana', 'Ben Van']);
+    expect(rows[0]).toMatchObject({ notes: 'Rate 1500', climbs: [{ climbId: 'c1', title: 'Mt Pulag' }, { climbId: 'c2', title: 'Mt Ulap' }] });
+  });
+  it('filters by text (name, number, notes, climb) and role', () => {
+    const rows = contactDirectory([a, b]);
+    expect(filterContacts(rows, 'ulap', '').map((r) => r.name)).toEqual(['Ana']);
+    expect(filterContacts(rows, '', 'Transport').map((r) => r.name)).toEqual(['Ben Van']);
+    expect(filterContacts(rows, 'zzz', '')).toEqual([]);
+  });
+  it('exports CSV with formulas defused', () => {
+    const lines = contactsCsv(contactDirectory([a, b])).split('\r\n');
+    expect(lines[0]).toBe('"Role","Name","Mobile","Notes","Climbs"');
+    expect(lines[1]).toBe('"Guide","Ana","0917 111 2222","Rate 1500","Mt Pulag; Mt Ulap"');
+    expect(lines[2]).toContain('"\'=rate 3000"');
   });
 });

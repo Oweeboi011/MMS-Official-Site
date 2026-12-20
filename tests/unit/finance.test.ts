@@ -1,4 +1,4 @@
-import { canSeeFinance, financeCsv, financeFlags, financeYears, monthly, shownColumns, toFinance, totalsOf } from '../../src/frontend/data/finance';
+import { canSeeFinance, financeCsv, financeFlags, financeYears, isStale, monthly, shownColumns, toFinance, totalsOf } from '../../src/frontend/data/finance';
 
 const row = { climbId: 'c1', title: 'Pulag', date: '2026-12-05', cancelled: false, teamLeader: 'Cara', training: false, sessions: [], people: 2, expected: 2000, verified: 1500, inReview: 0, refunds: 0, expenses: 0, outstanding: 500, net: 1500, donations: 0, mmsIncome: 0 };
 
@@ -22,6 +22,14 @@ describe('finance report', () => {
     expect(financeFlags(row, '2026-12-06')).toEqual(['Unpaid after the climb']);
     expect(financeFlags({ ...row, cancelled: true }, '2026-12-06')).toEqual([]);
     expect(financeFlags({ ...row, inReview: 1, net: -1 }, '2026-12-01')).toEqual(['Payments to review', 'Spent more than collected']);
+    expect(financeFlags({ ...row, teamLeader: '' }, '2026-12-01')).toEqual(['No team leader to remit']);
+    expect(financeFlags({ ...row, teamLeader: '', verified: 0 }, '2026-12-01')).toEqual([]); // nothing to remit yet
+  });
+
+  it('calls the report stale after 26 hours', () => {
+    expect(isStale(0, 1e12)).toBe(false);
+    expect(isStale(1e12, 1e12 + 25 * 3_600_000)).toBe(false);
+    expect(isStale(1e12, 1e12 + 27 * 3_600_000)).toBe(true);
   });
 
   it('totals and lists years newest first', () => {

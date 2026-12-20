@@ -102,7 +102,7 @@ function features(f: PageFacts): MapPage[] {
 }
 
 const ADMIN_PAGES: [string, string][] = [
-  ['/admin', 'Admin home'], ['/admin/registrations', 'All registrations'], ['/admin/treasurer', 'Payments and treasurer'], ['/admin/users', 'Accounts and roles'], ['/admin/members', 'Members'],
+  ['/admin', 'Admin home'], ['/admin/registrations', 'All registrations'], ['/admin/treasurer', 'Payments and treasurer'], ['/admin/contacts', 'Contacts'], ['/admin/users', 'Accounts and roles'], ['/admin/members', 'Members'],
   ['/admin/site-content', 'Site content'], ['/admin/audit', 'Audit log'], ['/admin/insights', 'Insights'], ['/admin/sitemap', 'Site map'],
   ['/admin/workflow', 'Site workflow'], ['/admin/help', 'Officer guide'],
 ];

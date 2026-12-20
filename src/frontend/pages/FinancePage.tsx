@@ -4,7 +4,7 @@ import AccountGate from '../components/AccountGate';
 import AdminStats from '../components/admin/AdminStats';
 import DataTable from '../components/DataTable';
 import PageHero from '../components/PageHero';
-import { CLIMB_COLUMNS, canSeeFinance, financeCsv, financeFlags, financeYears, monthly, shownColumns, totalsOf, type ClimbFinance, type Finance, type MerchFinance } from '../data/finance';
+import { ALL_YEARS, CLIMB_COLUMNS, canSeeFinance, financeCsv, financeFlags, financeYears, isStale, monthly, shownColumns, totalsOf, type ClimbFinance, type Finance, type MerchFinance } from '../data/finance';
 import { peso } from '../lib/peso';
 import { manilaToday } from '../data/tasks';
 import { downloadCsv } from '../lib/download';
@@ -35,9 +35,11 @@ function cell(c: ClimbFinance, key: (typeof CLIMB_COLUMNS)[number]['key']) {
   return key === 'net' ? <strong>{peso(c.net)}</strong> : peso(c[key]);
 }
 
-function ClimbTable({ rows, admin, caption = 'Money per climb' }: { rows: ClimbFinance[]; admin: boolean; caption?: string }) {
-  const cols = shownColumns(rows);
+function ClimbTable({ rows: all, admin, flaggedOnly, caption = 'Money per climb' }: { rows: ClimbFinance[]; admin: boolean; flaggedOnly: boolean; caption?: string }) {
   const today = manilaToday();
+  const rows = flaggedOnly ? all.filter((c) => financeFlags(c, today).length > 0) : all;
+  if (flaggedOnly && !rows.length) return <p className="climb-muted">Nothing needs a look in {caption.toLowerCase()}.</p>;
+  const cols = shownColumns(rows);
   return (
     <DataTable caption={caption} className="finance-table" head={[caption === 'Money per climb' ? 'Climb' : 'Training', 'Team leader', ...cols.map((c) => c.label), 'Needs a look']} num={cols.map((c) => c.label)}>
       {rows.map((c) => (
@@ -53,13 +55,13 @@ function ClimbTable({ rows, admin, caption = 'Money per climb' }: { rows: ClimbF
 }
 
 // Training batches (ADR 0020): fees trainees picked per session and that session's expenses; payments aren't split.
-function Trainings({ rows, admin }: { rows: ClimbFinance[]; admin: boolean }) {
+function Trainings({ rows, admin, flaggedOnly }: { rows: ClimbFinance[]; admin: boolean; flaggedOnly: boolean }) {
   if (!rows.length) return null;
   const lines = rows.flatMap((t) => t.sessions.map((s) => ({ ...s, title: t.title, key: `${t.climbId}|${s.session}` })));
   return (
     <>
       <h2 className="finance-heading">Trainings</h2>
-      <ClimbTable rows={rows} admin={admin} caption="Money per training" />
+      <ClimbTable rows={rows} admin={admin} flaggedOnly={flaggedOnly} caption="Money per training" />
       {lines.length > 0 && (
         <DataTable caption="Money per training session" className="finance-table" head={['Session', 'Session fees picked', 'Expenses']} num={['Session fees picked', 'Expenses']}>
           {lines.map((l) => (
@@ -117,14 +119,22 @@ function Totals({ climbs, merch }: { climbs: ClimbFinance[]; merch: MerchFinance
     <AdminStats items={[
       ['Collected (verified)', peso(t.verified + m.verified)], ['Waiting for review', peso(review), review > 0], ['Outstanding', peso(owed), owed > 0],
       ['Refunds', peso(t.refunds)], ['Expenses', peso(t.expenses)], ['Net funds', peso(net), net < 0], ['Donations pledged', peso(t.donations)],
+      ...(t.mmsIncome ? [['MMS income', peso(t.mmsIncome)] as [string, string]] : []),
     ]} />
   );
+}
+
+function StaleNote({ updatedAt, admin }: { updatedAt: number; admin: boolean }) {
+  const [now] = useState(() => Date.now());
+  if (!isStale(updatedAt, now)) return null;
+  return <p role="note" className="climb-notice">This report is more than a day old: last night’s update didn’t run.{admin ? ' Use Refresh now, and tell the developer if it keeps happening.' : ' Tell an admin.'}</p>;
 }
 
 function Report({ admin }: { admin: boolean }) {
   const [data, setData] = useState<Finance | null>(null);
   const [error, setError] = useState('');
   const [year, setYear] = useState('');
+  const [flaggedOnly, setFlaggedOnly] = useState(false);
   const [round, setRound] = useState(0);
   useEffect(() => { loadFinance().then(setData, (e: Error) => setError(e.message)); }, [round]);
   const refresh = admin && <Refresh onDone={() => setRound((n) => n + 1)} />;
@@ -132,25 +142,27 @@ function Report({ admin }: { admin: boolean }) {
   if (!data) return <p role="status">Loading…</p>;
   if (!data.climbs.length && !data.merch.length) return <><p>No money recorded yet. The report updates every night.</p>{refresh}</>;
   const years = financeYears(data);
-  const shown = year || years[0] || '';
+  const shown = year === ALL_YEARS ? '' : year || years[0] || '';
   const inYear = <T extends { date: string }>(rows: T[]) => rows.filter((c) => !shown || c.date.startsWith(shown));
   const climbs = inYear(data.climbs);
   const merch = inYear(data.merch);
   return (
     <>
-      <p className="climb-muted">Updated {when(data.updatedAt)}, every night. Totals only: payments are checked by the treasurer and admins.{shown && ` Showing ${shown}.`}</p>
+      <p className="climb-muted">Updated {when(data.updatedAt)}, every night. Totals only: payments are checked by the treasurer and admins. Showing {shown || 'all years'}.</p>
+      <StaleNote updatedAt={data.updatedAt} admin={admin} />
       <div className="finance-actions no-print">
         {years.length > 1 && (
-          <label className="finance-year">Year <select value={shown} onChange={(e) => setYear(e.target.value)}>{years.map((y) => <option key={y} value={y}>{y}</option>)}</select></label>
+          <label className="finance-year">Year <select value={shown || ALL_YEARS} onChange={(e) => setYear(e.target.value)}>{years.map((y) => <option key={y} value={y}>{y}</option>)}<option value={ALL_YEARS}>All years</option></select></label>
         )}
+        <label className="consent-check"><input type="checkbox" checked={flaggedOnly} onChange={(e) => setFlaggedOnly(e.target.checked)} /> Only what needs a look</label>
         <button type="button" className="chip" onClick={() => downloadCsv(`MMS finance ${shown}`.trim(), financeCsv(climbs, merch))}>Download CSV</button>
         <button type="button" className="chip" onClick={() => window.print()}>Print</button>
         {refresh}
       </div>
       <Totals climbs={climbs} merch={merch} />
       <h2 className="finance-heading">Climbs</h2>
-      <ClimbTable rows={climbs.filter((c) => !c.training)} admin={admin} />
-      <Trainings rows={climbs.filter((c) => c.training)} admin={admin} />
+      <ClimbTable rows={climbs.filter((c) => !c.training)} admin={admin} flaggedOnly={flaggedOnly} />
+      <Trainings rows={climbs.filter((c) => c.training)} admin={admin} flaggedOnly={flaggedOnly} />
       <MerchTable rows={merch} />
       <MonthTable climbs={climbs} merch={merch} />
       <p className="climb-muted">Net = collected − refunds − expenses. Merch net is what was collected: supplier costs aren’t recorded yet. Donations are cash pledged to a climb’s outreach drive: they belong to its beneficiary, not the organization; any sent with fees are also in Expected. Columns that are zero for every climb are hidden.</p>

@@ -2,6 +2,7 @@ import { getFunctions, httpsCallable } from 'firebase/functions';
 import { collection, doc, getDoc, getDocs, query, where } from 'firebase/firestore/lite';
 import { historicalMissingCloseouts, toCloseoutReport, type CloseoutReport } from '../data/climbCloseout';
 import type { Doc } from '../lib/firestoreRest';
+import type { detailsInput } from '../data/closeoutTemplate';
 import { firebase } from './firebase';
 import { readOnlyMessage, writesEnabled } from './firebaseEnv';
 
@@ -40,6 +41,7 @@ export async function saveCloseout(input: {
   feedback: string;
   attendance: string[];
   attendanceConfirmed: boolean;
+  details: ReturnType<typeof detailsInput>;
   handoverDate: string;
   recipient: string;
 }): Promise<void> {
