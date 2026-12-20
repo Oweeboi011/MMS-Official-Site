@@ -1,5 +1,6 @@
 import type { Task, TaskInput } from '../../src/frontend/data/tasks';
-import { reminderText, changeSummary, climbChoices, parseStoredView, checklistProgress, dragDays, todayMarker, formatChecklist, linkify, nextOccurrence, parseChecklist, shiftDates, summaryOf } from '../../src/frontend/data/taskExtras';
+import { reminderText, changeSummary, climbChoices, parseStoredView, dragDays, todayMarker, linkify, nextOccurrence, shiftDates, summaryOf } from '../../src/frontend/data/taskExtras';
+import { checklistProgress, formatChecklist, parseChecklist } from '../../src/frontend/data/taskChecklist';
 
 const input = (extra: Partial<TaskInput> = {}): TaskInput => ({
   title: 'Prep meeting', committee: 'execom', status: 'done', ownerUid: '', ownerName: '', startDate: '', dueDate: '', notes: '', checklist: '', repeat: '', link: '', ...extra,
@@ -24,6 +25,16 @@ describe('checklist', () => {
   it('keeps a remark after a tab and folds tabs or line breaks typed into the item', () => {
     expect(parseChecklist('[x] Book hall\tpaid 50%\n[ ] Print')).toEqual([{ text: 'Book hall', done: true, remark: 'paid 50%' }, { text: 'Print', done: false }]);
     expect(formatChecklist([{ text: 'a\tb\nc', done: false, remark: 'x\ty' }, { text: 'e', done: true, remark: '' }])).toBe('[ ] a b c\tx y\n[x] e');
+  });
+  it('keeps an assignee per item, with or without a remark, and reads older lines without one', () => {
+    const items = [
+      { text: 'Book hall', done: false, assignee: { uid: 'u1', name: 'Ana Cruz' } },
+      { text: 'Print', done: true, remark: 'two copies', assignee: { uid: 'u2', name: 'Ben' } },
+      { text: 'Call', done: false },
+    ];
+    expect(formatChecklist(items)).toBe('[ ] Book hall\t\tu1 Ana Cruz\n[x] Print\ttwo copies\tu2 Ben\n[ ] Call');
+    expect(parseChecklist(formatChecklist(items))).toEqual(items);
+    expect(parseChecklist('[ ] Old\tnote')).toEqual([{ text: 'Old', done: false, remark: 'note' }]);
   });
   it('shows progress only when there are items', () => {
     expect(checklistProgress('[x] a\n[ ] b\n[x] c')).toBe('2/3');

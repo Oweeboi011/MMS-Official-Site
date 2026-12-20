@@ -149,6 +149,7 @@ describe('task tracker table', () => {
     fireEvent.change(screen.getByLabelText('Item 1'), { target: { value: 'Call ' } });
     expect(screen.getByLabelText('Item 1')).toHaveValue('Call ');
     fireEvent.change(screen.getByLabelText('Item 1'), { target: { value: 'Call venue' } });
+    fireEvent.change(screen.getByLabelText('Assigned to, row 1'), { target: { value: 'u2' } });
     fireEvent.change(screen.getByLabelText('Repeat'), { target: { value: 'weekly' } });
     fireEvent.change(screen.getByLabelText('Related link'), { target: { value: 'javascript:alert(1)' } });
     fireEvent.click(screen.getByRole('button', { name: 'Save task' }));
@@ -157,7 +158,7 @@ describe('task tracker table', () => {
     fireEvent.change(screen.getByLabelText('Related link'), { target: { value: '/activities/open-climbs' } });
     fireEvent.click(screen.getByRole('button', { name: 'Save task' }));
     await vi.waitFor(() => expect(calls.saved).toHaveLength(1));
-    expect(calls.saved[0]).toMatchObject({ input: { title: 'Prep meeting', checklist: '[ ] Call venue', repeat: 'weekly', link: '/activities/open-climbs' } });
+    expect(calls.saved[0]).toMatchObject({ input: { title: 'Prep meeting', checklist: '[ ] Call venue\t\tu2 Ben', repeat: 'weekly', link: '/activities/open-climbs' } });
   });
 
   it('links a task to a climb chosen from the list', async () => {

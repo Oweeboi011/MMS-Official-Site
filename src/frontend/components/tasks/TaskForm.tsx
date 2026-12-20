@@ -61,7 +61,7 @@ export default function TaskForm({ task, initial, owners, climbs, busy, onSave, 
       <div className="editor-field"><label htmlFor="tk-start">Start</label><input id="tk-start" type="date" value={v.startDate} onChange={(e) => set({ startDate: e.target.value })} /></div>
       <div className="editor-field"><label htmlFor="tk-due">Due</label><input id="tk-due" type="date" value={v.dueDate} onChange={(e) => set({ dueDate: e.target.value })} /></div>
       <div className="editor-field task-full"><label htmlFor="tk-notes">Notes</label><textarea id="tk-notes" maxLength={2000} value={v.notes} onChange={(e) => set({ notes: e.target.value })} /></div>
-      <ChecklistEditor value={v.checklist} onChange={(checklist) => set({ checklist })} />
+      <ChecklistEditor value={v.checklist} people={owners} onChange={(checklist) => set({ checklist })} />
       <div className="editor-field">
         <label htmlFor="tk-repeat">Repeat</label>
         <select id="tk-repeat" value={v.repeat} onChange={(e) => set({ repeat: e.target.value as TaskInput['repeat'] })}>

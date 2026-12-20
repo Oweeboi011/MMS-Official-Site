@@ -1,4 +1,4 @@
-import { UNASSIGNED, canUseTasks, dueNote, isOverdue, manilaToday, tasksToCsv, timelineOf, toTask, validateTask, viewTasks, type Task, type TaskInput } from '../../src/frontend/data/tasks';
+import { UNASSIGNED, canUseTasks, dueNote, isOverdue, manilaToday, myOpenTasks, tasksToCsv, timelineOf, toTask, validateTask, viewTasks, type Task, type TaskInput } from '../../src/frontend/data/tasks';
 
 const mk = (id: string, extra: Partial<Task> = {}): Task => ({ id, title: id, committee: 'execom', status: 'todo', ownerUid: '', ownerName: '', startDate: '', dueDate: '', notes: '', checklist: '', repeat: '', link: '', updatedAt: 0, updatedByName: '', ...extra });
 const none = { committee: '', status: '', ownerUid: '', sort: 'due' } as const;
@@ -176,5 +176,22 @@ describe('tasksToCsv', () => {
     expect(csv[0]).toBe('"Task","Committee","Status","Owner","Start","Due","Notes","Checklist","Repeat","Link","Last changed by"');
     expect(csv[1]).toBe('"Book ""venue""","TCom","Doing","Ana","2026-12-01","2026-12-05","one, two","[x] a — ok; [ ] b","Every week","/x","Cara"');
     expect(csv[2]).toBe(`"'=SUM(A1)","ExeCom","To do","","","","","","","",""`);
+  });
+  it('names a checklist item assignee instead of their account id', () => {
+    const csv = tasksToCsv([mk('a', { checklist: '[ ] Book\t\tu1 Ana Cruz\n[x] Print\tok\tu2 Ben' })]).split('\r\n');
+    expect(csv[1]).toContain('"[ ] Book (Ana Cruz); [x] Print — ok (Ben)"');
+  });
+});
+
+describe('myOpenTasks', () => {
+  it('lists unfinished tasks I own or where an open checklist item is mine', () => {
+    const tasks = [
+      mk('own', { ownerUid: 'me' }),
+      mk('item', { ownerUid: 'x', checklist: '[ ] Book\t\tme Me' }),
+      mk('ticked', { ownerUid: 'x', checklist: '[x] Book\t\tme Me' }),
+      mk('done', { status: 'done', checklist: '[ ] Book\t\tme Me' }),
+      mk('other', { ownerUid: 'x', checklist: '[ ] Book\t\tyou You' }),
+    ];
+    expect(myOpenTasks(tasks, 'me').map((t) => t.id)).toEqual(['own', 'item']);
   });
 });

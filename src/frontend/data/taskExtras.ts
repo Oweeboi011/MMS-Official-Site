@@ -1,37 +1,9 @@
-// Pure helpers around committee tasks: checklist text, links in notes, summary counts, date moves, repeats.
+// Pure helpers around committee tasks: links in notes, summary counts, date moves, repeats.
 import type { Doc } from '../lib/firestoreRest';
 import { toClimb } from './climbs';
 import type { GroupBy } from './taskBoard';
 import { COMMITTEES, REPEATS, STATUSES, isOverdue, type Task, type TaskInput, type TaskView } from './tasks';
-
-export interface CheckItem { text: string; done: boolean; remark?: string }
-
-// A tab splits item from remark: inputs cannot type one. Remark line breaks are stored as U+2028 (one line per item).
-const LS = ' ';
-const split = (rest: string, done: boolean): CheckItem => {
-  const [text, ...remark] = rest.split('\t');
-  return remark.length ? { text, done, remark: remark.join(' ').replaceAll(LS, '\n') } : { text, done };
-};
-
-// One line per item: "[x] done thing" or "[ ] open thing", then an optional tab and remark; a plain line counts as open.
-export const parseChecklist = (s: string): CheckItem[] =>
-  s.split('\n').filter((l) => l.trim()).map((line) => {
-    const l = line.trimStart();
-    const m = /^\[([ xX])\] ?(.*)$/s.exec(l);
-    // Item text keeps its trailing space so a person can type a multi-word item in the editor.
-    return m ? split(m[2], m[1] !== ' ') : split(l.trimEnd(), false);
-  });
-
-const oneLine = (s: string) => s.replace(/[\t\r\n]/g, ' ');
-const keepBreaks = (s: string) => s.replace(/\t/g, ' ').replace(/\r\n?|\n/g, LS);
-
-export const formatChecklist = (items: CheckItem[]): string =>
-  items.map((i) => `[${i.done ? 'x' : ' '}] ${oneLine(i.text)}${i.remark ? '\t' + keepBreaks(i.remark) : ''}`).join('\n');
-
-export function checklistProgress(s: string): string {
-  const items = parseChecklist(s);
-  return items.length ? `${items.filter((i) => i.done).length}/${items.length}` : '';
-}
+import { formatChecklist, parseChecklist } from './taskChecklist';
 
 export type Segment = { text: string; href?: string };
 
