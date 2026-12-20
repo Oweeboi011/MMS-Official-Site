@@ -110,7 +110,7 @@ export const openClimbsPage: ProgramPageData = {
       title: 'What to expect.',
       variant: 'steps',
       items: [
-        { title: 'Reserve a slot', description: 'Pick a climb from the schedule and message us to reserve your slot.' },
+        { title: 'Register online', description: 'Create a free account and register from the climb page. Track your registration and payment status in My climbs.' },
         { title: 'Pre-climb briefing', description: 'Get the itinerary, gear list, and requirements from your team leader.' },
         { title: 'Climb day', description: 'Hike with an MMS team leader, assistant team leader, and the group.' },
         { title: 'Stay connected', description: 'Enjoyed it? Join more climbs or start your path to membership.' },

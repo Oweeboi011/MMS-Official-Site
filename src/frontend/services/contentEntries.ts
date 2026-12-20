@@ -1,12 +1,13 @@
 // contentEntries: officers submit page data, reviewers publish (rules: firestore.rules, ADR 0010).
 import { addDoc, collection, deleteDoc, doc, getDoc, getDocs, limit, orderBy, query, serverTimestamp, setDoc, updateDoc, where } from 'firebase/firestore/lite';
 import { cleanData, toEntry, type Entry, type EntryStatus } from '../data/contentEntries';
-import type { ContentPage } from '../data/contentRights';
+import { isContentReviewer, type ContentPage } from '../data/contentRights';
 import { logAudit } from './auditLog';
 import type { Account } from './auth';
 import { firebase } from './firebase';
 import { readOnlyMessage, writesEnabled } from './firebaseEnv';
 import { deleteCalendar, reviewCalendar, saveCalendar } from './trainingEventSave';
+import { withSessionFees } from './trainingSessionFees';
 
 const entries = () => collection(firebase().db, 'contentEntries');
 const newCalendarRef = (data: Record<string, string>) => data.rosterId ? doc(entries(), `sample--${data.rosterId}`) : doc(entries());
@@ -21,9 +22,12 @@ export async function loadEntries(account: Account, reviewer: boolean): Promise<
 }
 
 // One entry, for "Edit event" on the calendar. Missing → null.
-export async function loadEntry(id: string): Promise<Entry | null> {
+export async function loadEntry(id: string, account: Account): Promise<Entry | null> {
   const snap = await getDoc(doc(firebase().db, 'contentEntries', id));
-  return snap.exists() ? toEntry(snap.id, snap.data()) : null;
+  if (!snap.exists()) return null;
+  const entry = toEntry(snap.id, snap.data());
+  const person = { role: account.role, groups: account.groups ?? [] };
+  return isContentReviewer(person) || (account.uid === entry.submittedBy && person.groups.includes('tcom')) ? withSessionFees(entry) : entry;
 }
 
 export interface EntryInput { id?: string; page: ContentPage; title: string; data: Record<string, string>; status: EntryStatus; original?: Pick<Entry, 'title' | 'data' | 'status'> }
@@ -87,11 +91,13 @@ export async function removeCalendarEvent(account: Account, e: { entryId?: strin
   if (!writesEnabled) throw new Error(readOnlyMessage);
   const stamp = { status: 'published', updatedAt: serverTimestamp(), reviewedBy: account.uid };
   if (e.entryId && !planned) await deleteCalendar(doc(firebase().db, 'contentEntries', e.entryId));
-  else if (e.entryId) await updateDoc(doc(firebase().db, 'contentEntries', e.entryId), { 'data.removed': '1', ...stamp });
+  else if (e.entryId) await reviewCalendar(doc(firebase().db, 'contentEntries', e.entryId), 'published', stamp, true);
   else {
     const ref = newCalendarRef(draft.data);
+    const data = cleanData('calendar', draft.data);
+    delete data.fees;
     await setDoc(ref, {
-      page: 'calendar', title: draft.title, data: { ...cleanData('calendar', draft.data), removed: '1' }, ...stamp,
+      page: 'calendar', title: draft.title, data: { ...data, removed: '1' }, ...stamp,
       submittedBy: account.uid, submittedByName: account.name || account.email, createdAt: serverTimestamp(), publishedAt: serverTimestamp(),
     });
   }

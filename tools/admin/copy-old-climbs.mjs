@@ -27,6 +27,9 @@ await main(async () => {
   if (!apply) return console.log('Dry run. Add --apply to write.');
 
   const writes = [...plan.create, ...plan.overwrite];
+  if (writes.some(({ data }) => data.type === 'training')) {
+    throw new Error('This copy cannot write Training records. Use the private Training fee cutover instead.');
+  }
   for (let i = 0; i < writes.length; i += BATCH) {
     const batch = target.batch();
     for (const d of writes.slice(i, i + BATCH)) batch.set(target.doc(`climbs/${d.id}`), d.data);

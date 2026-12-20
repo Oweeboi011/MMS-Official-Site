@@ -38,6 +38,7 @@ const MyOrdersPage = lazy(() => import('./pages/MyOrdersPage'));
 const AdminMerchPage = lazy(() => import('./pages/AdminMerchPage'));
 const WaiverPrintPage = lazy(() => import('./pages/WaiverPrintPage'));
 const AdminClimbPage = lazy(() => import('./pages/AdminClimbPage'));
+const AdminCloseoutsPage = lazy(() => import('./pages/AdminCloseoutsPage'));
 const ClimbDaySheetPage = lazy(() => import('./pages/ClimbDaySheetPage'));
 const PrivacyPage = lazy(() => import('./pages/PrivacyPage'));
 const GuidePage = lazy(() => import('./pages/GuidePage'));
@@ -56,6 +57,7 @@ const AdminRegistrationsPage = lazy(() => import('./pages/AdminRegistrationsPage
 const AdminAuditPage = lazy(() => import('./pages/AdminAuditPage'));
 const AdminInsightsPage = lazy(() => import('./pages/AdminInsightsPage'));
 const AdminSitemapPage = lazy(() => import('./pages/AdminSitemapPage'));
+const AdminWorkflowPage = lazy(() => import('./pages/AdminWorkflowPage'));
 const AdminUsersPage = lazy(() => import('./pages/AdminUsersPage'));
 const AdminMembersPage = lazy(() => import('./pages/AdminMembersPage'));
 const AdminTreasurerPage = lazy(() => import('./pages/AdminTreasurerPage'));
@@ -162,7 +164,7 @@ export default function App() {
         <Route path="/account/whats-new" element={<RouteErrorBoundary key="whats-new"><Suspense fallback={loading}><WhatsNewPage /></Suspense></RouteErrorBoundary>} />
         <Route path="/help" element={<RouteErrorBoundary key="help"><Suspense fallback={loading}><HelpPage /></Suspense></RouteErrorBoundary>} />
         <Route path="/privacy" element={<RouteErrorBoundary key="privacy"><Suspense fallback={loading}><PrivacyPage /></Suspense></RouteErrorBoundary>} />
-        {/* Old Open Climbs app paths: the functions' account emails still link here. */}
+        {/* Legacy paths keep older notification and account links working on this site. */}
         <Route path="/login" element={<Navigate to="/account/sign-in" replace />} />
         <Route path="/my-registrations" element={<Navigate to="/account/climbs" replace />} />
         <Route path="/event/:id" element={<ParamRedirect to="/climbs/:id" />} />
@@ -188,6 +190,7 @@ export default function App() {
         <Route path="/admin/sportfest" element={<RouteErrorBoundary key="admin-sportfest"><Suspense fallback={loading}><AdminSportfestPage /></Suspense></RouteErrorBoundary>} />
         <Route path="/admin/site-content" element={<RouteErrorBoundary key="admin-site-content"><Suspense fallback={loading}><AdminSiteContentPage /></Suspense></RouteErrorBoundary>} />
         <Route path="/admin/sitemap" element={<RouteErrorBoundary key="admin-sitemap"><Suspense fallback={loading}><AdminSitemapPage /></Suspense></RouteErrorBoundary>} />
+        <Route path="/admin/workflow" element={<RouteErrorBoundary key="admin-workflow"><Suspense fallback={loading}><AdminWorkflowPage /></Suspense></RouteErrorBoundary>} />
         <Route path="/admin/audit" element={<RouteErrorBoundary key="admin-audit"><Suspense fallback={loading}><AdminAuditPage /></Suspense></RouteErrorBoundary>} />
         <Route path="/admin/members/:uid?" element={<RouteErrorBoundary key="admin-members"><Suspense fallback={loading}><AdminMembersPage /></Suspense></RouteErrorBoundary>} />
         <Route path="/admin/users" element={<RouteErrorBoundary key="admin-users"><Suspense fallback={loading}><AdminUsersPage /></Suspense></RouteErrorBoundary>} />
@@ -195,6 +198,7 @@ export default function App() {
         <Route path="/admin/tasks" element={<RouteErrorBoundary key="admin-tasks"><Suspense fallback={loading}><AdminTasksPage /></Suspense></RouteErrorBoundary>} />
         <Route path="/admin/treasurer" element={<RouteErrorBoundary key="admin-treasurer"><Suspense fallback={loading}><AdminTreasurerPage /></Suspense></RouteErrorBoundary>} />
         <Route path="/admin/registrations" element={<RouteErrorBoundary key="admin-regs"><Suspense fallback={loading}><AdminRegistrationsPage /></Suspense></RouteErrorBoundary>} />
+        <Route path="/admin/closeouts" element={<RouteErrorBoundary key="admin-closeouts"><Suspense fallback={loading}><AdminCloseoutsPage /></Suspense></RouteErrorBoundary>} />
         <Route path="/admin/climbs/:id/sheet" element={<RouteErrorBoundary key="day-sheet"><Suspense fallback={loading}><ClimbDaySheetPage /></Suspense></RouteErrorBoundary>} />
         <Route path="/admin/climbs/:id" element={<RouteErrorBoundary key="admin-climb"><Suspense fallback={loading}><AdminClimbPage /></Suspense></RouteErrorBoundary>} />
         <Route path="/admin" element={<RouteErrorBoundary key="admin"><Suspense fallback={loading}><AdminPage /></Suspense></RouteErrorBoundary>} />

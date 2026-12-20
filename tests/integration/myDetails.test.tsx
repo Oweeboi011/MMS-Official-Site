@@ -18,7 +18,9 @@ describe('my details', () => {
   it('loads saved details, nudges for an emergency contact, and saves tribe', async () => {
     renderAt('/account/details');
     expect(await screen.findByDisplayValue('0917', {}, { timeout: 5000 })).toBeInTheDocument();
+    expect(screen.getByText('Profile incomplete for climb registration:').parentElement).toHaveTextContent('full name');
     expect(screen.getByText(/Add an emergency contact/)).toBeInTheDocument();
+    expect(screen.getByText('Account details to verify:').parentElement).toHaveTextContent('account type.');
     expect(screen.getByLabelText('Add photo')).toBeInTheDocument();
     expect(screen.getByText('a@x.com')).toBeInTheDocument();
     fireEvent.change(screen.getByLabelText('Full name'), { target: { value: 'Ana Reyes' } });

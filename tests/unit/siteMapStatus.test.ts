@@ -1,6 +1,6 @@
-import { siteMapPages, stateCounts, type PageFacts } from '../../src/frontend/data/siteMapStatus';
+import { siteMapPages, stateCounts, STATE_LABEL, type PageFacts } from '../../src/frontend/data/siteMapStatus';
 
-const empty: PageFacts = { counts: {}, settings: {}, openClimbs: 0, registrationOpen: false };
+const empty: PageFacts = { counts: {}, settings: {}, openClimbs: 0, registrationOpen: false, writesEnabled: false };
 const find = (pages: ReturnType<typeof siteMapPages>, path: string) => pages.find((p) => p.path === path);
 
 describe('siteMapPages', () => {
@@ -14,12 +14,29 @@ describe('siteMapPages', () => {
   });
 
   it('goes live when the data exists', () => {
-    const p = siteMapPages({ counts: { officers: 5, announcements: 2 }, settings: { membershipEmail: 'a@b.co' }, openClimbs: 3, registrationOpen: true });
+    const p = siteMapPages({ counts: { officers: 5, announcements: 2 }, settings: { membershipEmail: 'a@b.co' }, openClimbs: 3, registrationOpen: true, writesEnabled: true });
     expect(find(p, '/about/leadership')?.state).toBe('live');
     expect(find(p, '/media/news')?.state).toBe('live');
     expect(find(p, '/activities/upcoming')?.state).toBe('live');
     expect(find(p, '/membership/join')?.state).toBe('live');
-    expect(p.find((x) => x.label === 'Register for a climb')?.state).toBe('live');
+  });
+
+  it('distinguishes preview registration intake from read-only existing-account actions', () => {
+    const p = siteMapPages({ ...empty, registrationOpen: true });
+    expect(find(p, '/climbs/:id/register')?.state).toBe('readonly');
+    expect(find(p, '/account/climbs#pay')?.state).toBe('readonly');
+    expect(find(p, '/climbs/:id/register')?.note).toMatch(/preview is read-only/);
+    expect(find(p, '(email)')?.state).toBe('unverified');
+    expect(find(p, '(reminders)')?.state).toBe('unverified');
+    expect(STATE_LABEL[find(p, '(email)')!.state]).toBe('Not verified here');
+    expect(find(p, '(email)')?.note).toMatch(/EMAILS_ENABLED/);
+    expect(find(p, '(reminders)')?.note).toMatch(/REMINDERS_ENABLED/);
+  });
+
+  it('keeps existing-account actions available when new registration intake is paused', () => {
+    const p = siteMapPages({ ...empty, writesEnabled: true });
+    expect(find(p, '/climbs/:id/register')?.state).toBe('off');
+    expect(find(p, '/account/climbs#pay')?.state).toBe('live');
   });
 
   it('judges program pages, mountains and sign-in by their own data', () => {
@@ -36,6 +53,6 @@ describe('siteMapPages', () => {
   it('counts every page once', () => {
     const p = siteMapPages(empty);
     const c = stateCounts(p);
-    expect(c.live + c.partial + c.sample + c.off).toBe(p.length);
+    expect(c.live + c.partial + c.sample + c.off + c.readonly + c.unverified).toBe(p.length);
   });
 });

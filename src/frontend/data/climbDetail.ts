@@ -75,6 +75,8 @@ export interface TrailMap { label: string; googleMapsUrl: string; allTrailsUrl: 
 
 const strings = (v: unknown) => (Array.isArray(v) ? v.filter((t): t is string => typeof t === 'string' && t !== '') : []);
 const record = (v: unknown) => (v && typeof v === 'object' ? (v as Doc) : {});
+export const climbOfficersOf = (value: unknown): ClimbDetail['officers'] =>
+  (Array.isArray(value) ? value.map(record) : []).map((o) => ({ role: str(o.role), name: str(o.name), uid: str(o.uid) })).filter((o) => o.name);
 
 // trailMaps[] (current) or the legacy single googleMapsUrl / allTrailsUrl / komootUrl fields.
 function trailMapsOf(d: Doc): TrailMap[] {
@@ -152,7 +154,7 @@ export function toClimbDetail(d: Doc, now: Date): ClimbDetail | null {
     notices: noticesOf(d.announcements),
     requiredDocs: REQUIRED_DOCS.filter((t) => d[t.requiresField] === true).map((t) => ({ ...t, sampleUrl: https(d[t.sampleUrlField]) })),
     feeItems: feeItemsFromDoc(d.fees),
-    officers: (Array.isArray(d.officers) ? d.officers.map(record) : []).map((o) => ({ role: str(o.role), name: str(o.name), uid: str(o.uid) })).filter((o) => o.name),
+    officers: climbOfficersOf(d.officers),
     paymentDue: paymentDueOf(d, climb.start),
     pickupPoints: strings(d.pickupPoints),
   };

@@ -177,14 +177,9 @@ export const subpageContent: Record<string, ContentBlock[]> = {
       items: [
         // From the MMS 2003 Constitution and By-Laws (owner's Drive, read 2026-12-17). Heads: only where known; set the rest in Admin → Committees.
         { tag: 'Training', title: 'Training Committee', person: { role: 'Training Committee Chairman (TCC)', name: 'Faye Roderos', uid: 'yW9THADpKpSqqsDz1KT5ftuVmlY2' }, description: 'The latest batch plus appointed members. Runs recruitment and the Basic Mountaineering Course, January to November, and reports to the President.' },
-        { tag: 'Projects', title: 'Special Projects', description: 'Named in the Constitution; details to follow from the committee.' },
         { tag: 'Training', title: 'STEC', description: 'Special Trainings and Seminars: courses and talks beyond the basic course.' },
-        { tag: 'Media', title: 'Publications', description: 'Named in the Constitution; details to follow from the committee.' },
         { tag: 'Elections', title: 'COMELEC', description: 'Runs the elections every two years in December, by secret ballot, and proclaims the winners.' },
         { tag: 'Discipline', title: 'Ad Hoc Committee', description: 'Formed by the Board of Trustees to investigate a signed complaint and hold a hearing; reports its findings to the Board.' },
-        { tag: 'Team', title: 'Team MMS', description: 'Named in the Constitution; details to follow from the committee.' },
-        { tag: 'Safety', title: 'Search and Rescue Group', description: 'Named in the Constitution; details to follow from the committee.' },
-        { tag: 'Media', title: 'Photography', description: 'Named in the Constitution; details to follow from the committee.' },
       ],
     },
   ],

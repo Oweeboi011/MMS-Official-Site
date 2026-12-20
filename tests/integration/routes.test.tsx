@@ -1,4 +1,4 @@
-import { screen, within } from '@testing-library/react';
+import { fireEvent, screen, within } from '@testing-library/react';
 import { renderAt } from '../helpers';
 import { announcements, openClimbs, surveys } from '../../src/frontend/data/content';
 import { surveyState } from '../../src/frontend/lib/survey';
@@ -32,6 +32,29 @@ describe('Home page', () => {
     announcements.slice(0, 3).forEach((a) => expect(screen.getByRole('heading', { name: a.title })).toBeInTheDocument());
     expect(screen.getByRole('link', { name: /see all open climbs/i })).toHaveAttribute('href', '/activities/open-climbs');
   });
+
+  it('puts climbs and membership before general announcements', () => {
+    const { container } = renderAt('/');
+    const sections = [...container.querySelectorAll('main > section')].map((section) => section.id);
+    expect(sections.indexOf('activities')).toBeLessThan(sections.indexOf('training'));
+    expect(sections.indexOf('training')).toBeLessThan(sections.indexOf('membership'));
+    expect(sections.indexOf('membership')).toBeLessThan(sections.indexOf('announcements'));
+  });
+
+  it('does not publish unverified member or island-group counts', () => {
+    renderAt('/');
+    expect(screen.queryByText('12K+')).not.toBeInTheDocument();
+    expect(screen.queryByText('Island groups')).not.toBeInTheDocument();
+  });
+
+  it('does not show committees that only have placeholder descriptions', () => {
+    renderAt('/about/committees');
+    for (const name of ['Special Projects', 'Publications', 'Team MMS', 'Search and Rescue Group', 'Photography']) {
+      expect(screen.queryByRole('heading', { name })).not.toBeInTheDocument();
+    }
+    expect(screen.getByRole('heading', { name: 'Training Committee' })).toBeInTheDocument();
+    expect(screen.getByRole('heading', { name: 'COMELEC' })).toBeInTheDocument();
+  });
 });
 
 describe('Program pages', () => {
@@ -44,6 +67,12 @@ describe('Program pages', () => {
   it('lists every open climb on /activities/open-climbs', () => {
     renderAt('/activities/open-climbs');
     openClimbs.forEach((c) => expect(screen.getByRole('heading', { name: c.title })).toBeInTheDocument());
+  });
+
+  it('explains account-based registration for open climbs', () => {
+    renderAt('/activities/open-climbs');
+    expect(screen.getByText(/Create a free account and register from the climb page/)).toBeInTheDocument();
+    expect(screen.queryByText(/message us to reserve your slot/i)).not.toBeInTheDocument();
   });
 
   it('lists every announcement on /media/news', () => {
@@ -72,11 +101,17 @@ describe('Program pages', () => {
 });
 
 describe('Site structure', () => {
-  it('shows Home plus the seven sections in the top nav, each linking to its home page section', () => {
+  it('groups the top navigation while keeping the main sections reachable', () => {
     const { container } = renderAt('/');
-    const links = [...container.querySelectorAll('.desktop-links a')];
-    expect(links.map((a) => a.textContent)).toEqual(['Home', ...sitemap.map((s) => s.label)]);
-    expect(links.map((a) => a.getAttribute('href'))).toEqual(['/', ...sitemap.map((s) => sectionPath(s))]);
+    const items = [...container.querySelectorAll('.desktop-links > li')].map((item) => item.querySelector('summary')?.textContent?.trim() ?? item.querySelector('a')?.textContent?.trim());
+    expect(items).toEqual(['Home', 'About MMS', 'Climbs & Events', 'Training', 'Community', 'Join']);
+    const menu = container.querySelector('.desktop-links details');
+    expect(menu).toBeInTheDocument();
+    fireEvent.click(menu!.querySelector('summary')!);
+    expect(menu).toHaveAttribute('open');
+    expect(menu).toHaveTextContent('Activities');
+    expect(menu).toHaveTextContent('Explore');
+    expect(menu!.querySelector('a[href="/explore"]')).toBeInTheDocument();
   });
 
   it("highlights the current page's section in the top nav", () => {

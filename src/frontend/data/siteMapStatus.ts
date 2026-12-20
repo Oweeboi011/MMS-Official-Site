@@ -4,17 +4,25 @@ import { sitemap, subpagePath } from './sitemap';
 
 // Admin site map: every page, whether it shows real content, and what an officer still has to supply.
 // Pure: the service reads the counts and settings, this decides the status. Sample copy = not confirmed by officers.
-export type PageState = 'live' | 'partial' | 'sample' | 'off';
+export type PageState = 'live' | 'partial' | 'sample' | 'off' | 'readonly' | 'unverified';
 export interface PageFacts {
   counts: Record<string, number>; // collection → documents
   settings: Record<string, string>; // siteSettings/site fields (blank when unset)
   openClimbs: number; // climbs people can see
   registrationOpen: boolean; // VITE_REGISTRATION_ENABLED
+  writesEnabled: boolean; // VITE_WRITES_ENABLED
   unreadable?: string[]; // reads the rules or network refused: those pages are judged without that data
 }
 export interface MapPage { path: string; label: string; area: string; state: PageState; note: string; fix?: string }
 
-export const STATE_LABEL: Record<PageState, string> = { live: 'Live', partial: 'Partial', sample: 'Sample copy', off: 'Off' };
+export const STATE_LABEL: Record<PageState, string> = {
+  live: 'Live',
+  partial: 'Partial',
+  sample: 'Sample copy',
+  off: 'Off',
+  readonly: 'Read-only',
+  unverified: 'Not verified here',
+};
 const SAMPLE = 'Sample copy, not confirmed by officers.';
 const EDIT = '/admin/site-content';
 const SUBMIT = '/content';
@@ -68,8 +76,13 @@ const ACCOUNTS = 'Accounts and registration';
 
 // What each part of the site does, as far as the code can tell; things outside the browser's view are noted as such.
 function features(f: PageFacts): MapPage[] {
-  const closed: Verdict = { state: 'off', note: 'Closed until the switch from the old Open Climbs site.' };
-  const reg = f.registrationOpen ? live() : closed;
+  let registration: Verdict;
+  if (!f.registrationOpen) registration = { state: 'off', note: 'New climb registrations are disabled in this build.' };
+  else if (f.writesEnabled) registration = live();
+  else registration = { state: 'readonly', note: 'This preview is read-only; registration and Notify me are unavailable here. Use the official MMS site.' };
+  const writes = f.writesEnabled
+    ? live()
+    : { state: 'readonly' as const, note: 'This build is read-only; payments, uploads and registration changes must be made on the official MMS site.' };
   return [
     { path: '/account/sign-in', label: 'Sign in', area: ACCOUNTS, ...live() },
     { path: '/account/details', label: 'Profile', area: ACCOUNTS, ...live() },
@@ -81,16 +94,17 @@ function features(f: PageFacts): MapPage[] {
     { path: '/gear', label: 'MMS gear', area: ACCOUNTS, ...live() },
     { path: '/account/climbs', label: 'My climbs', area: ACCOUNTS, ...live() },
     { path: '/account/whats-new', label: 'What is new', area: ACCOUNTS, ...live() },
-    { path: '/climbs/:id/register', label: 'Register for a climb', area: ACCOUNTS, ...reg },
-    { path: '/account/climbs#pay', label: 'Pay and upload receipts', area: ACCOUNTS, ...reg },
-    { path: '(email)', label: 'Emails to members', area: ACCOUNTS, state: 'off', note: 'Off until Brevo is set up (registration, payment and post-climb emails).' },
-    { path: '(reminders)', label: 'Climb reminders', area: ACCOUNTS, state: 'off', note: 'The daily reminder job is off until the switch.' },
+    { path: '/climbs/:id/register', label: 'Register for a climb', area: ACCOUNTS, ...registration },
+    { path: '/account/climbs#pay', label: 'Pay and upload receipts', area: ACCOUNTS, ...writes },
+    { path: '(email)', label: 'Emails to members', area: ACCOUNTS, state: 'unverified', note: 'This browser cannot read the deployed status; verify EMAILS_ENABLED in Cloud Functions before relying on delivery.' },
+    { path: '(reminders)', label: 'Climb reminders', area: ACCOUNTS, state: 'unverified', note: 'This browser cannot read the deployed status; verify REMINDERS_ENABLED in Cloud Functions before relying on reminders.' },
   ];
 }
 
 const ADMIN_PAGES: [string, string][] = [
   ['/admin', 'Admin home'], ['/admin/registrations', 'All registrations'], ['/admin/treasurer', 'Payments and treasurer'], ['/admin/users', 'Accounts and roles'], ['/admin/members', 'Members'],
-  ['/admin/site-content', 'Site content'], ['/admin/audit', 'Audit log'], ['/admin/insights', 'Insights'], ['/admin/sitemap', 'Site map'], ['/admin/help', 'Officer guide'],
+  ['/admin/site-content', 'Site content'], ['/admin/audit', 'Audit log'], ['/admin/insights', 'Insights'], ['/admin/sitemap', 'Site map'],
+  ['/admin/workflow', 'Site workflow'], ['/admin/help', 'Officer guide'],
 ];
 
 export function siteMapPages(f: PageFacts): MapPage[] {
@@ -110,7 +124,7 @@ export function siteMapPages(f: PageFacts): MapPage[] {
 }
 
 export function stateCounts(pages: MapPage[]): Record<PageState, number> {
-  const counts: Record<PageState, number> = { live: 0, partial: 0, sample: 0, off: 0 };
+  const counts: Record<PageState, number> = { live: 0, partial: 0, sample: 0, off: 0, readonly: 0, unverified: 0 };
   for (const p of pages) counts[p.state] += 1;
   return counts;
 }

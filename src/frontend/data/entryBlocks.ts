@@ -40,7 +40,7 @@ const toEvent = (i: Item): CalendarEvent => {
   return {
     start: d.date ?? '', end: given(d.endDate), title: i.title, kind: optionLabel('calendar', 'kind', d.kind ?? ''), detail: given(d.place),
     details: given(d.details), url: https(d.url), poster: https(d.poster), course: given(d.course), trainingRecordId: given(d.trainingRecordId), bmcProper: d.bmcProper === '1' || undefined, activities: given(d.activities),
-    expectations: given(d.expectations), needs: given(d.needs), agenda: given(d.agenda), speakers: given(d.speakers), required: d.required === '1' || undefined, hike: d.hike === '1' || undefined, officers: given(d.officers), itinerary: given(d.itinerary), fees: given(d.fees), expenses: given(d.expenses), entryId: i.id, rosterId: given(d.rosterId), removed: d.removed === '1' || undefined,
+    expectations: given(d.expectations), needs: given(d.needs), agenda: given(d.agenda), speakers: given(d.speakers), required: d.required === '1' || undefined, hike: d.hike === '1' || undefined, officers: given(d.officers), itinerary: given(d.itinerary), expenses: given(d.expenses), entryId: i.id, rosterId: given(d.rosterId), removed: d.removed === '1' || undefined,
   };
 };
 

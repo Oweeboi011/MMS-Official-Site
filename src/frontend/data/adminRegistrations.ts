@@ -63,6 +63,7 @@ export function reviewPayment(reg: AdminReg, index: number | number[], status: '
 }
 
 export const REG_STATUSES = ['pending', 'confirmed', 'waitlisted', 'cancelled', 'rejected'] as const;
+export const isActiveRegistration = (reg: AdminReg) => ['pending', 'confirmed', 'waitlisted'].includes(reg.status);
 
 export function summary(regs: AdminReg[]) {
   const count = (s: string) => regs.filter((r) => r.status === s).reduce((n, r) => n + getHeadcount(r.raw), 0); // people: guests included
@@ -73,7 +74,7 @@ export function summary(regs: AdminReg[]) {
   };
 }
 
-// CSV for the LGU / jump-off (old app columns). Cells starting = + - @ are prefixed so spreadsheets never run them.
+// Confidential registration export (old app columns). Spreadsheet cells are escaped by csvRows.
 const day = (v: unknown) => (v && typeof v === 'object' && 'toDate' in v ? (v as { toDate: () => Date }).toDate().toLocaleDateString('en-PH', { timeZone: 'Asia/Manila' }) : '');
 export const CSV_HEADERS = ['#', 'Name', 'Email', 'Mobile', 'Date of Birth', 'Address', 'Experience', 'Type', 'EC Name', 'EC Relationship', 'EC Mobile', 'Medical Conditions', 'Status', 'Payment Status', 'Amount Paid', 'Payment Breakdown', 'Registration Form Uploaded', 'Medical Cert Uploaded', 'Waiver Signed As', 'Waiver Date', 'Registered'];
 
@@ -125,8 +126,26 @@ export function matches(reg: AdminReg, text: string, status: string): boolean {
 const refundList = (d: Doc) => (Array.isArray(d.refunds) ? d.refunds.map((r) => (r ?? {}) as Doc) : []);
 export const refundedTotal = (reg: AdminReg) => refundList(reg.raw).reduce((t, r) => t + amountOf(r.amount), 0);
 
+const cents = (amount: number) => Math.round(amount * 100);
+export function receiptTotal(reg: AdminReg, status: EntryStatus) {
+  if (!reg.payments.length) {
+    return statusOf(reg.raw.paymentStatus) === status ? cents(amountOf(reg.raw.amountPaid)) / 100 : 0;
+  }
+  return reg.payments.reduce((sum, p) => sum + (p.status === status ? cents(p.amount) : 0), 0) / 100;
+}
+
+const netVerifiedCents = (reg: AdminReg) => {
+  const verified = cents(receiptTotal(reg, 'verified'));
+  return verified - refundList(reg.raw).reduce((sum, r) => sum + cents(amountOf(r.amount)), 0);
+};
+export const refundableAmount = (reg: AdminReg) => Math.max(0, netVerifiedCents(reg)) / 100;
+export const outstandingAfterVerification = (reg: AdminReg) => Math.max(0, cents(reg.total) - netVerifiedCents(reg)) / 100;
+
 export function refundPatch(reg: AdminReg, amount: number, note: string, recordedBy: string, stamp: unknown, now: unknown) {
-  const refund = { id: `r${Date.now().toString(36)}`, amount: Math.round(amount * 100) / 100, proofs: [], refundedAt: stamp, recordedBy, ...(note.trim() ? { note: note.trim().slice(0, 500) } : {}) };
+  const value = cents(amount);
+  if (!Number.isSafeInteger(value) || value < 1) throw new Error('Enter a refund of at least ₱0.01.');
+  if (value > netVerifiedCents(reg)) throw new Error('Refund exceeds the remaining verified payment.');
+  const refund = { id: `r${Date.now().toString(36)}`, amount: value / 100, proofs: [], refundedAt: stamp, recordedBy, ...(note.trim() ? { note: note.trim().slice(0, 500) } : {}) };
   return { refunds: [...refundList(reg.raw), refund], updatedAt: now };
 }
 
@@ -169,6 +188,9 @@ export function splitPatches(payer: AdminReg, index: number, shares: { reg: Admi
   if (parts.some((s) => s.reg.id === payer.id)) throw new Error('A payment can’t be split onto the person who paid it.');
   const moved = round2(parts.reduce((t, s) => t + s.amount, 0));
   if (moved > entry.amount + 0.005) throw new Error(`Only ₱${entry.amount.toLocaleString('en-PH')} is left on this payment to split.`);
+  if (entry.status === 'verified' && cents(moved) > netVerifiedCents(payer)) {
+    throw new Error('The split would leave too little verified money to cover recorded refunds.');
+  }
   const original = (entry.raw.originalAmount as number | undefined) ?? entry.amount;
   const prior = Array.isArray(entry.raw.splitTo) ? (entry.raw.splitTo as Doc[]) : [];
   const payerPayments = payer.payments.map((e, i) => (i !== index ? e.raw : {

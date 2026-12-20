@@ -49,20 +49,27 @@ describe("training sessions (ADR 0020)", () => {
 });
 
 describe("summarizeFinance", () => {
-  it("loads shared-service groups for the live climbs that need them", async () => {
+  it("keeps Training session charges and sharing after prices move out of public climbs", async () => {
     const doc = (id, value) => ({ id, data: () => value });
     const rows = {
-      climbs: [doc("b1", { type: "training", fees: [{ label: "Porter", amount: "600", shareable: true, session: "Session 1" }] }), doc("b2", { fees: [{ label: "Guide", amount: "100" }] })],
+      climbs: [doc("b1", { type: "training" }), doc("b2", { fees: [{ label: "Guide", amount: "100" }] })],
       registrations: [doc("a", { climbId: "b1", status: "confirmed" }), doc("b", { climbId: "b1", status: "confirmed" })],
       climbExpenses: [], merch: [], merchOrders: [],
     };
     const reads = [];
+    const privateData = {
+      "trainingClimbFees/b1": { fees: [{ label: "Porter", amount: "600", shareable: true, session: "Session 1" }] },
+      "climbPrivate/b1": { serviceGroups: { Porter: [{ ids: ["a", "b"] }] } },
+    };
     const firestore = {
       collection: (name) => ({ get: async () => ({ docs: rows[name] }) }),
-      doc: (path) => ({ get: async () => { reads.push(path); return { id: "b1", exists: true, data: () => ({ serviceGroups: { Porter: [{ ids: ["a", "b"] }] } }) }; } }),
+      doc: (path) => ({ get: async () => {
+        reads.push(path);
+        return { id: "b1", exists: path in privateData, data: () => privateData[path] };
+      } }),
     };
     const result = await computeFinance(firestore);
-    expect(reads).toEqual(["climbPrivate/b1"]);
+    expect(reads).toEqual(["trainingClimbFees/b1", "climbPrivate/b1"]);
     expect(result.climbs[0]).toMatchObject({ expected: 600, sessions: [{ session: "Session 1", fees: 600, expenses: 0 }] });
   });
 
@@ -74,7 +81,7 @@ describe("summarizeFinance", () => {
     ];
     const { climbs, totals } = summarizeFinance(new Map([["c1", climb]]), regs, new Map([["c1", [{ label: "Van", amount: 300 }]], ["c9", [{ amount: 50 }]]]));
     expect(climbs[0]).toEqual({ climbId: "c1", title: "Pulag", date: "2026-12-05", cancelled: false, teamLeader: "Cara", training: false, people: 2, expected: 2000, verified: 2000,
-      inReview: 400, refunds: 800, expenses: 300, donations: 250, outstanding: 0, net: 900 });
+      inReview: 400, refunds: 800, expenses: 300, donations: 250, outstanding: 1000, net: 900 });
     expect(climbs[1]).toMatchObject({ climbId: "c9", title: "Unknown climb", teamLeader: "", expenses: 50, net: -50 });
     const senior = summarizeFinance(new Map([["c2", { officers: [{ role: "Senior Team Leader", name: "Ben" }] }]]), [{ climbId: "c2", status: "confirmed" }], new Map());
     expect(senior.climbs[0].teamLeader).toBe("Ben"); // no Team Leader: the Senior Team Leader

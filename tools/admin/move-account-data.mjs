@@ -1,47 +1,24 @@
-// Moves a person's records from one account id to another (e.g. a migrated id → the account they now sign in with):
-// registrations, climb registrant lists, climb officer entries. Logs (auditLog, failedRequests) stay as history.
-// Uploaded files keep their old paths (admins still open them). Dry run unless --apply.
-//   node tools/admin/move-account-data.mjs <old uid> <new account email> [--apply]
-import { createRequire } from 'node:module';
+// Read-only inventory for a verified legacy account. This cannot transfer account-owned records.
+//   node tools/admin/move-account-data.mjs <old uid> --project <id>
 import { args, connect, main } from './firebaseAdmin.mjs';
 
-const adminRequire = createRequire(new URL('../../src/backend/functions/package.json', import.meta.url));
-const { getAuth } = adminRequire('firebase-admin/auth');
 const COLLECTIONS = ['registrations', 'climbs', 'climbInternal', 'climbPrivate', 'eventRsvps', 'groupMembers', 'tasks'];
 
-// Exact id values swapped anywhere in the doc; officer entries also get the new email. Returns [next, changed paths].
-function swap(v, from, to, email, path = '') {
-  if (v === from) return [to, [path]];
-  if (Array.isArray(v)) {
-    const parts = v.map((x, i) => swap(x, from, to, email, `${path}[${i}]`));
-    return [parts.map(([x]) => x), parts.flatMap(([, p]) => p)];
-  }
-  if (!v || typeof v !== 'object' || v.constructor !== Object) return [v, []];
-  const out = {}; const changed = [];
-  for (const [k, x] of Object.entries(v)) {
-    const [nx, p] = swap(x, from, to, email, path ? `${path}.${k}` : k);
-    out[k] = nx; changed.push(...p);
-  }
-  if (v.userId === from && 'email' in v) out.email = email;
-  return [out, changed];
+function referencesAccount(value, uid) {
+  if (value === uid) return true;
+  if (Array.isArray(value)) return value.some((item) => referencesAccount(item, uid));
+  if (!value || Object.getPrototypeOf(value) !== Object.prototype) return false;
+  return Object.values(value).some((item) => referencesAccount(item, uid));
 }
 
 await main(async () => {
-  const { project, flags, positional: [from, toEmail] } = args();
-  const apply = flags.includes('--apply');
+  const { project, flags, positional: [uid] } = args();
+  if (flags.includes('--apply')) throw new Error('Legacy account moves are retired. This tool is read-only; use the reviewed account reconciliation procedure.');
+  if (!uid) throw new Error('Provide the verified legacy account ID to inventory.');
   const { db } = connect(project);
-  const target = await getAuth().getUserByEmail(toEmail);
-  let docs = 0;
   for (const col of COLLECTIONS) {
-    for (const d of (await db.collection(col).get()).docs) {
-      if (d.id === from) { console.log(`  skip ${col}/${d.id}: doc keyed by the old id (merge by hand)`); continue; }
-      const [next, changed] = swap(d.data(), from, target.uid, target.email);
-      if (!changed.length) continue;
-      docs += 1;
-      console.log(`${col}/${d.id}: ${changed.join(', ')}`);
-      if (apply) await d.ref.set(next);
-    }
+    const { docs } = await db.collection(col).get();
+    const matches = docs.filter((d) => d.id === uid || referencesAccount(d.data(), uid)).length;
+    console.log(`${col}: ${matches} matching records`);
   }
-  console.log(`${project}: ${apply ? 'moved' : 'would move'} ${docs} docs from ${from.slice(0, 6)}… to ${target.email}`);
-  if (!apply) console.log('Dry run. Add --apply to write.');
 });

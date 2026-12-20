@@ -2,11 +2,15 @@ import { fireEvent, render, screen, waitFor, within } from '@testing-library/rea
 import { MemoryRouter } from 'react-router-dom';
 import CollectionEditor from '../../src/frontend/components/CollectionEditor';
 import { siteCollections } from '../../src/frontend/data/siteSchemas';
+import { climbsSpec } from '../../src/frontend/data/climbSchema';
+import { loadEditableRow } from '../../src/frontend/services/siteData';
 
 const saved = vi.hoisted(() => ({ calls: [] as unknown[][] }));
 vi.mock('../../src/frontend/services/siteData', () => ({
   MAX_ROWS: 100,
-  listRows: async () => [{ id: 'f1', data: { q: 'What is BMCM?', a: 'Basic course.', order: 1 } }],
+  listRows: async (spec: { id: string }) => spec.id === 'climbs' ? [{ id: 't1', data: { title: 'Training batch', type: 'training' } }]
+    : [{ id: 'f1', data: { q: 'What is BMCM?', a: 'Basic course.', order: 1 } }],
+  loadEditableRow: vi.fn(),
   saveRow: async (...args: unknown[]) => { saved.calls.push(args); return 'f1'; },
   removeRow: async () => {},
 }));
@@ -31,5 +35,18 @@ describe('collection editor', () => {
     render(<MemoryRouter><CollectionEditor spec={faqs} /></MemoryRouter>);
     fireEvent.click(await screen.findByRole('button', { name: 'New' }));
     expect(screen.getByRole('dialog', { name: 'FAQs: new' })).toBeInTheDocument();
+  });
+
+  it('blocks editing when private Training fees fail to load and allows retry', async () => {
+    vi.mocked(loadEditableRow).mockRejectedValueOnce(new Error('Schedule unavailable'))
+      .mockResolvedValueOnce({ title: 'Training batch', type: 'training', location: 'Manila', status: 'draft', startDate: '2027-01-03', fees: [] });
+    render(<MemoryRouter><CollectionEditor spec={climbsSpec} /></MemoryRouter>);
+    fireEvent.click(within(await screen.findByRole('row', { name: /Training batch/ })).getByRole('button'));
+    const dialog = within(screen.getByRole('dialog', { name: 'Training batch' }));
+    expect(await dialog.findByRole('alert')).toHaveTextContent('Schedule unavailable');
+    expect(dialog.queryByRole('button', { name: 'Save' })).not.toBeInTheDocument();
+    fireEvent.click(dialog.getByRole('button', { name: 'Retry' }));
+    fireEvent.click(await dialog.findByRole('button', { name: 'Save' }));
+    await waitFor(() => expect(saved.calls.at(-1)).toEqual([climbsSpec, 't1', expect.anything(), [], []]));
   });
 });

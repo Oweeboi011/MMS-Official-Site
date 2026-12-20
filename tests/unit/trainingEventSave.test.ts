@@ -49,6 +49,18 @@ it('preserves existing event details omitted from an edit', async () => {
   expect(fake.docs.get('contentEntries/event')?.data).toMatchObject({ details: 'Previously saved details' });
 });
 
+it('moves session fees off the public entry and keeps them when editing another field', async () => {
+  const fees = JSON.stringify([{ label: 'Course fee', amount: '500' }]);
+  fake.docs.set('contentEntries/event', { ...original, data: { ...original.data, fees } });
+  await saveCalendar(ref, next, {}, true);
+  expect(fake.docs.get('contentEntries/event')?.data).not.toHaveProperty('fees');
+  expect(fake.docs.get('trainingSessionFees/event')).toEqual({ fees });
+  await saveCalendar(ref, next, {}, true);
+  expect(fake.docs.get('trainingSessionFees/event')).toEqual({ fees });
+  await saveCalendar(ref, { ...next, data: { ...next.data, fees: '' } }, {}, true);
+  expect(fake.docs.has('trainingSessionFees/event')).toBe(false);
+});
+
 it('does not overwrite an event changed by another editor after the form opened', async () => {
   fake.docs.set('contentEntries/event', { ...original, data: { ...original.data, details: 'Newer information' } });
   await expect(saveCalendar(ref, { ...next, original }, {}, true)).rejects.toThrow(/changed.*reopen/i);
@@ -100,10 +112,24 @@ it('leaves existing trainee attendance alone when officers change', async () => 
 });
 
 it('persists the legacy roster identity when publishing an existing draft', async () => {
-  fake.docs.set('contentEntries/event', { ...original, status: 'draft', data: { ...original.data, officers } });
+  const fees = '[{"label":"Course fee","amount":"500"}]';
+  fake.docs.set('contentEntries/event', { ...original, status: 'draft', data: { ...original.data, officers, fees } });
   await reviewCalendar(ref, 'published', { status: 'published' });
   expect(fake.docs.get('contentEntries/event')).toMatchObject({ status: 'published', data: { rosterId: '2026-12-12-m--rope-work' } });
+  expect(fake.docs.get('contentEntries/event')?.data).not.toHaveProperty('fees');
+  expect(fake.docs.get('trainingSessionFees/event')).toEqual({ fees });
   expect(fake.docs.has('eventParticipants/2026-12-12-m--rope-work__ana')).toBe(false);
+});
+
+it('preserves both conflicting schedules and rejects the review or edit', async () => {
+  const legacy = { ...original, data: { ...original.data, fees: '[{"label":"Venue","amount":"500"}]' } };
+  const schedule = { fees: '[{"label":"Venue","amount":"750"}]' };
+  fake.docs.set('contentEntries/event', legacy);
+  fake.docs.set('trainingSessionFees/event', schedule);
+  await expect(reviewCalendar(ref, 'published', { status: 'published' })).rejects.toThrow(/conflicting.*fees/i);
+  await expect(saveCalendar(ref, next, {}, true)).rejects.toThrow(/conflicting.*fees/i);
+  expect(fake.docs.get('contentEntries/event')).toEqual(legacy);
+  expect(fake.docs.get('trainingSessionFees/event')).toEqual(schedule);
 });
 
 it('requires a linked account for a new officer without changing the event', async () => {

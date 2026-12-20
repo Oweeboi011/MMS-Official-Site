@@ -48,11 +48,7 @@ export interface Photo {
   alt: string;
 }
 
-// Placeholder contact details — replace before launch.
-export const socials: NavLink[] = [
-  { label: 'Facebook', href: 'https://facebook.com/' },
-  { label: 'Instagram', href: 'https://instagram.com/' },
-];
+export const socials: NavLink[] = [];
 
 // A guest's path to their first climb (Join MMS page); admins replace it in Site settings → Guest steps.
 export const guestSteps: JourneyStep[] = [
@@ -108,8 +104,6 @@ export const tickerItems = ['Train with purpose', 'Climb responsibly', 'Lead wit
 export const stats: Stat[] = [
   { value: '30+', label: 'Years of heritage' },
   { value: '04', label: 'Core pathways' },
-  { value: '03', label: 'Island groups' },
-  { value: '12K+', label: 'Members' },
 ];
 
 export const journey: JourneyStep[] = [
@@ -152,8 +146,8 @@ export const climbFinder = {
 export const previewNotice = '';
 
 export const membershipEmail = 'membership@example.com';
-export const contactName = 'Admer Dablio';
-export const contactPhone = '+63 945 683 1874';
+export const contactName = '';
+export const contactPhone = '';
 
 export interface Announcement {
   date: string;

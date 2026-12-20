@@ -7,7 +7,7 @@ import { feeItemsFromDoc } from './feeModel';
 import type { FeeItem } from './registration';
 
 export type ServiceGroups = Record<string, string[][]>; // fee label → groups of registration ids sharing one unit
-export interface FeeContext { fees: FeeItem[]; startIso: string; groups: ServiceGroups }
+export interface FeeContext { fees: FeeItem[]; startIso: string; groups: ServiceGroups; training?: boolean }
 export interface OwedItem { label: string; amount: string; optional: boolean; isGuestFee: boolean; shareable: boolean; guestName?: string; unitAmount?: string; groupSize?: number }
 export interface FeeReg { id: string; memberType?: unknown; feeBreakdown?: unknown; guests?: unknown; selfPaidFees?: unknown; status?: unknown }
 
@@ -41,7 +41,8 @@ const dayOf = (v: unknown) => (v && typeof v === 'object' && 'toDate' in v ? (v 
 
 // A climb doc (and its climbPrivate doc, for sharing groups) as a fee context.
 export const contextOf = (climb: Record<string, unknown>, priv?: Record<string, unknown>): FeeContext =>
-  ({ fees: feeItemsFromDoc(climb.fees), startIso: dayOf(climb.startDate), groups: groupsFromDoc(priv?.serviceGroups) });
+  ({ fees: feeItemsFromDoc(climb.fees), startIso: dayOf(climb.startDate), groups: groupsFromDoc(priv?.serviceGroups),
+    ...(climb.type === 'training' && { training: true }) });
 
 const breakdown = (reg: FeeReg) => (Array.isArray(reg.feeBreakdown) ? reg.feeBreakdown : []) as { label?: string; amount?: string; optional?: boolean; selected?: boolean }[];
 const isAvailing = (reg: FeeReg, label: string) => Boolean(breakdown(reg).find((f) => f.label === label)?.selected);

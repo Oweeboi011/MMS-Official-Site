@@ -133,6 +133,13 @@ function getOutstanding(reg, climb, priv) {
   );
 }
 
+function outstandingAfterVerification(reg, expected) {
+  const cents = (amount) => Math.round(amount * 100);
+  const verified = getPaymentEntries(reg).reduce((sum, p) => sum + (p.status === "verified" ? cents(p.amount) : 0), 0);
+  const refunded = (Array.isArray(reg.refunds) ? reg.refunds : []).reduce((sum, r) => sum + cents(parseAmount(r?.amount)), 0);
+  return Math.max(cents(expected) - verified + refunded, 0) / 100;
+}
+
 export {
   getPaymentEntries,
   getCountedTotal,
@@ -140,4 +147,5 @@ export {
   getFeeItems,
   getOutstanding,
   getRefundedTotal,
+  outstandingAfterVerification,
 };

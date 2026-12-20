@@ -9,7 +9,7 @@ import { eventDraft } from '../data/eventDraft';
 import { samplesLeft } from '../data/entryBlocks';
 import { PLANNED_EVENTS } from '../data/plannedEvents';
 import { CONTENT_PAGES, hasContentRights, isContentReviewer, rightsFor } from '../data/contentRights';
-import { ENTRY_LIMIT, loadEntries, removeEntry, reviewEntry, saveEntry } from '../services/contentEntries';
+import { ENTRY_LIMIT, loadEntries, loadEntry, removeEntry, reviewEntry, saveEntry } from '../services/contentEntries';
 import type { Account } from '../services/auth';
 import { forgetPublicData } from '../services/publicData';
 import { uploadPoster } from '../services/uploads';
@@ -78,8 +78,24 @@ function Entries({ account }: { account: Account }) {
   const load = useCallback(() => loadEntries(account, canReview), [account, canReview]);
   const { rows, message, busy, run } = useAdminList(load);
   const [editing, setEditing] = useState<Entry | 'new' | null>(null);
+  const [opening, setOpening] = useState(false);
+  const [openError, setOpenError] = useState('');
   const open = editing;
   const close = () => setEditing(null);
+  const edit = async (entry: Entry) => {
+    setOpenError('');
+    if (entry.page !== 'calendar') { setEditing(entry); return; }
+    setOpening(true);
+    try {
+      const current = await loadEntry(entry.id, account);
+      if (current && entryActions(current.status, { mine: current.submittedBy === account.uid, canReview, canPublish: true }).edit) setEditing(current);
+      else setOpenError('This event was removed or can no longer be edited here.');
+    } catch (e) {
+      setOpenError(`Could not open this event: ${e instanceof Error ? e.message : 'Try again.'}`);
+    } finally {
+      setOpening(false);
+    }
+  };
   if (!rows) return <p role="status">{message || 'Loading…'}</p>;
   return (
     <>
@@ -87,13 +103,15 @@ function Entries({ account }: { account: Account }) {
         <ContentEntryForm person={person} entry={open === 'new' ? undefined : open} busy={busy} onCancel={close} onUpload={(file, p) => uploadPoster(account.uid, file, p)}
           onSave={(input) => run(() => saveEntry(account, input, canReview))} />
       ) : (
-        <p><button type="button" className="btn btn-primary" onClick={() => setEditing('new')}>New entry</button></p>
+        <p><button type="button" className="btn btn-primary" disabled={opening} onClick={() => setEditing('new')}>New entry</button></p>
       )}
-      {canReview && <PublishPlanned account={account} rows={rows} busy={busy} run={run} />}
+      {opening && <p role="status">Opening event…</p>}
+      {openError && <p role="alert">{openError}</p>}
+      {canReview && <PublishPlanned account={account} rows={rows} busy={busy || opening} run={run} />}
       <ListNotes message={message} canReview={canReview} rows={rows} />
       {rows.length === 0 ? <p>No entries yet.</p> : (
         <DataTable caption="Your page content entries" head={['Entry', 'Page', 'Status', 'Details', 'Actions']}>
-          {rows.map((e) => <Row key={e.id} entry={e} account={account} busy={busy} canReview={canReview} onEdit={() => setEditing(e)} run={run} />)}
+          {rows.map((e) => <Row key={e.id} entry={e} account={account} busy={busy || opening} canReview={canReview} onEdit={() => void edit(e)} run={run} />)}
         </DataTable>
       )}
       <p className="climb-muted">Published entries show on the public pages. Drafts and entries waiting for review are seen only by you and the reviewers (admins, BOT and ExeCom).</p>

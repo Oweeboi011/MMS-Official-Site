@@ -5,6 +5,16 @@ const ben = toAdminReg('b', { name: 'Ben', payments: [] });
 const id = (i: number) => `s${i}`;
 
 describe('split payment', () => {
+  it('leaves verified funds covering all refunds, excluding submitted money', () => {
+    const reg = toAdminReg('p', {
+      payments: [{ amount: 100, status: 'verified' }, { amount: 50, status: 'submitted' }],
+      refunds: [{ amount: 75.01 }, { amount: 0.02 }],
+    });
+    const split = (amount: number) => splitPatches(reg, 0, [{ reg: ben, amount }], 'tl', id);
+    expect(() => split(24.98)).toThrow(/refund/i);
+    expect(split(24.97).payer.payments[0].amount).toBeCloseTo(75.03);
+  });
+
   it('moves a share onto the friend, with the receipt and verdict, and tags both sides', () => {
     const { payer: p, recipients, moved } = splitPatches(payer, 0, [{ reg: ben, amount: 1500 }], 'tl@x.com', id);
     expect(moved).toBe(1500);

@@ -47,6 +47,9 @@ export { refreshFinanceNow, refreshFinanceSummary } from './scheduled/financeSum
 export { syncAdminClaim } from './triggers/adminClaim.js';
 export { linkPublicPhoto, syncPublicPhoto } from './triggers/publicPhoto.js';
 export { openTrainingFile } from './callables/trainingFiles.js';
+export { recordRegistrationRefund } from './callables/refunds.js';
+export { recordClimbCloseout, reviewClimbCloseout } from './callables/closeouts.js';
+export { onClimbCompletedForCloseout } from './triggers/closeouts.js';
 export { ensureAdminClaim, createUser, updateUserProfile, deleteUserAccount, listAccountNames, listExperienceLevels, getProfileFacts } from './callables/users.js';
 export { getProfileClimbs } from './callables/profileClimbs.js';
 export { sendReleaseNoteEmail, previewReleaseNoteEmail, getReleaseNoteCommitOptions, generateReleaseNoteDraft } from './callables/releaseNotes.js';

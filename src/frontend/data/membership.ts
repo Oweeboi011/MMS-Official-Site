@@ -12,6 +12,17 @@ export interface Membership { accountType: AccountType; stage: Stage; memberSinc
 export const NO_MEMBERSHIP: Membership = { accountType: '', stage: '', memberSince: null, memberNo: '' };
 export const MEMBER_NO = /^\d{2}-\d{6}$/;
 
+export function missingAccountDetails(name: string, email: string, membership: Membership): string[] {
+  return [
+    !name.trim() && 'name',
+    !email.trim() && 'email',
+    !membership.accountType && 'account type',
+    membership.accountType === 'member' && !membership.stage && 'membership stage',
+    membership.accountType === 'member' && !membership.memberSince && 'batch year',
+    membership.accountType === 'member' && membership.stage === 'full' && !membership.memberNo && 'membership number',
+  ].filter((field): field is string => typeof field === 'string');
+}
+
 const pick = <T extends string>(v: unknown, options: readonly (readonly [T, string])[]): T | '' =>
   (options.find(([k]) => k === v)?.[0] ?? '');
 const validYear = (y: unknown, now: Date): y is number =>

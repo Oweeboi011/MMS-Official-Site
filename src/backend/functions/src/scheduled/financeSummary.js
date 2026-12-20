@@ -5,7 +5,8 @@ import { requireAdmin } from "../callables/users.js";
 import { FieldValue } from "firebase-admin/firestore";
 import { db } from "../shared/admin.js";
 import { isClimbCancelled } from "../shared/climbStatus.js";
-import { getExpectedTotal, getFeeItems, getPaymentEntries, getRefundedTotal } from "../paymentMath.js";
+import { withTrainingFees } from "../shared/trainingFees.js";
+import { getExpectedTotal, getFeeItems, getPaymentEntries, getRefundedTotal, outstandingAfterVerification } from "../paymentMath.js";
 
 // Money per climb, training (with its sessions) and merch item for BOT, ExeCom and TCom: totals only, no registrant names, so they never need
 // registrations access (RA 10173). The team leader (who remits) is already public on the climb page.
@@ -45,7 +46,7 @@ export function summarizeFinance(climbs, regs, expenses, privates = new Map()) {
       const c = climbs.get(id);
       rows.set(id, { climbId: id, title: String(c?.title ?? "Unknown climb"), date: dateOf(c), cancelled: c ? isClimbCancelled(c) : false, teamLeader: teamLeaderOf(c),
         training: c?.type === "training",
-        people: 0, expected: 0, verified: 0, inReview: 0, refunds: 0, expenses: 0, donations: 0 });
+        people: 0, expected: 0, verified: 0, inReview: 0, refunds: 0, expenses: 0, donations: 0, outstanding: 0 });
     }
     return rows.get(id);
   };
@@ -54,7 +55,9 @@ export function summarizeFinance(climbs, regs, expenses, privates = new Map()) {
     const x = row(r.climbId);
     if (LIVE.has(r.status)) {
       x.people += 1;
-      x.expected += getExpectedTotal(r, climbs.get(r.climbId), privates.get(r.climbId));
+      const expected = getExpectedTotal(r, climbs.get(r.climbId), privates.get(r.climbId));
+      x.expected += expected;
+      x.outstanding += outstandingAfterVerification(r, expected);
       x.donations += Number(r.donation?.cashPledge) || 0; // for the drive's beneficiary, not the organization's money
     }
     x.verified += paid(r, "verified");
@@ -66,7 +69,7 @@ export function summarizeFinance(climbs, regs, expenses, privates = new Map()) {
     if (x.training) x.sessions = sessionsOf(climbs.get(x.climbId), regs.filter((r) => r.climbId === x.climbId && LIVE.has(r.status)), expenses.get(x.climbId), privates.get(x.climbId));
   }
   const list = [...rows.values()]
-    .map((x) => ({ ...x, outstanding: Math.max(x.expected - x.verified, 0), net: x.verified - x.refunds - x.expenses }))
+    .map((x) => ({ ...x, net: x.verified - x.refunds - x.expenses }))
     .sort((a, b) => b.date.localeCompare(a.date));
   const totals = Object.fromEntries(["expected", "verified", "inReview", "refunds", "expenses", "outstanding", "net", "donations"].map((k) => [k, list.reduce((s, x) => s + x[k], 0)]));
   return { climbs: list, totals };
@@ -108,10 +111,14 @@ export async function computeFinance(firestore) {
     firestore.collection("merchOrders").get(),
   ]);
   const liveClimbIds = new Set(regsSnap.docs.map((d) => d.data()).filter((r) => LIVE.has(r.status)).map((r) => r.climbId));
-  const sharedClimbs = climbsSnap.docs.filter((d) => liveClimbIds.has(d.id) && listOf(d.data().fees).some((fee) => fee?.shareable));
-  const privateSnaps = await Promise.all(sharedClimbs.map((d) => firestore.doc(`climbPrivate/${d.id}`).get()));
+  const priced = await Promise.all(climbsSnap.docs.map(async (d) => {
+    const climb = d.data();
+    return [d.id, liveClimbIds.has(d.id) ? await withTrainingFees(firestore, d.id, climb) : climb];
+  }));
+  const sharedClimbs = priced.filter(([id, climb]) => liveClimbIds.has(id) && listOf(climb.fees).some((fee) => fee?.shareable));
+  const privateSnaps = await Promise.all(sharedClimbs.map(([id]) => firestore.doc(`climbPrivate/${id}`).get()));
   const climbs = summarizeFinance(
-    new Map(climbsSnap.docs.map((d) => [d.id, d.data()])),
+    new Map(priced),
     regsSnap.docs.map((d) => ({ ...d.data(), id: d.id })),
     new Map(costsSnap.docs.map((d) => [d.id, d.data().items])),
     new Map(privateSnaps.filter((d) => d.exists).map((d) => [d.id, d.data()])),

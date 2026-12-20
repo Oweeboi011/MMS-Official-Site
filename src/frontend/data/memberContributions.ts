@@ -17,7 +17,7 @@ export interface ContributionSources {
   events: CalendarEvent[]; // the calendar: titles, dates and speakers
   participants: { eventId: string; uid: string; attended: boolean }[];
   experience: Map<string, string>; // uid → level the member gave on My details
-  posts: Post[]; // Leadership (current and past) and committee heads: by linked account, else by a unique name
+  posts: Post[]; // Leadership (current and past) and committee heads, linked only by account ID
 }
 // One post, split for the profile: "President" at "ExeCom", 2025–2027, current.
 export interface RoleItem { org: string; title: string; term: string; current: boolean }
@@ -67,18 +67,6 @@ function byEvent(s: ContributionSources) {
   return { trained, speaker };
 }
 
-// A Leadership row without a linked account: the one account with that name, else the one whose name holds every
-// word of it ("Admer Dablio" → "Admer Rey Dablio"). Two candidates: nobody's, never guessed.
-function ownerByName(users: { uid: string; name: string }[], name: string): string {
-  const words = (s: string) => nameKey(s).split(' ').filter(Boolean);
-  const exact = users.filter((u) => nameKey(u.name) === nameKey(name) && name.trim());
-  if (exact.length) return exact.length === 1 ? exact[0].uid : '';
-  const want = words(name);
-  if (want.length < 2) return '';
-  const loose = users.filter((u) => { const have = new Set(words(u.name)); return want.every((w) => have.has(w)); });
-  return loose.length === 1 ? loose[0].uid : '';
-}
-
 // Trainees: the required BMCM sessions of their batch year (this year if unset) not yet attended, soonest first.
 function remainingFor(m: Membership | undefined, events: CalendarEvent[], attended: EventItem[], now: Date): EventItem[] {
   if (m?.stage !== 'trainee') return [];
@@ -93,7 +81,7 @@ export function contributions(users: { uid: string; name: string; membership?: M
   const linked = new Map<string, string[]>();
   const roles = new Map<string, RoleItem[]>();
   for (const p of s.posts) {
-    const uid = p.uid || ownerByName(users, p.name);
+    const uid = p.uid ?? '';
     if (!uid) continue;
     push(linked, uid, postLabel(p));
     push(roles, uid, roleItem(p));

@@ -20,6 +20,15 @@ describe('Nav', () => {
     expect(screen.getByRole('link', { name: 'Home' })).not.toHaveAttribute('aria-current');
   });
 
+  it('closes a grouped section menu after choosing a destination', () => {
+    renderNav('/');
+    const menu = screen.getByText('Climbs & Events').closest('details');
+    fireEvent.click(within(menu!).getByText('Climbs & Events'));
+    expect(menu).toHaveAttribute('open');
+    fireEvent.click(within(menu!).getByRole('link', { name: 'Explore' }));
+    expect(menu).not.toHaveAttribute('open');
+  });
+
   it('offers Sign in, then the My account menu once the session hint says signed in', () => {
     setSignedInHint(false);
     renderNav('/');
@@ -78,9 +87,14 @@ describe('Nav', () => {
     expect(screen.getByRole('link', { name: 'Finance' })).toHaveAttribute('href', '/finance');
     expect(screen.getByRole('link', { name: 'Gear' })).toHaveAttribute('href', '/gear');
     expect(screen.queryByRole('link', { name: 'Admin' })).toBeNull();
+    expect(screen.queryByRole('link', { name: 'Site workflow' })).not.toBeInTheDocument();
     act(() => setSignedInHint(true, 'admin'));
     expect(screen.getByRole('link', { name: 'Admin' })).toHaveAttribute('href', '/admin');
-    expect(screen.getByRole('link', { name: 'User accounts' })).toHaveAttribute('href', '/admin/users');
+    const accounts = screen.getByRole('link', { name: 'User accounts' });
+    expect(accounts).toHaveAttribute('href', '/admin/users');
+    const links = screen.getAllByRole('link');
+    expect(links[links.indexOf(accounts) + 1]).toHaveTextContent('Site workflow');
+    expect(screen.getByRole('link', { name: 'Site workflow' })).toHaveAttribute('href', '/admin/workflow');
     expect(screen.getByRole('link', { name: 'Page content' })).toBeInTheDocument();
     act(() => setSignedInHint(false));
   });

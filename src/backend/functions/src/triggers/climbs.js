@@ -5,6 +5,7 @@ import { tplClimbCancellation, tplOfficerClimbCancellation } from "../email/temp
 import { promoteFromWaitlist, getNotifyLists, createNotification, logFailedRequest, regDocsComplete } from "../shared/registrationOps.js";
 import { CANCELLATION_LABELS, detectClimbChanges, seatsOpened } from "../shared/climbChanges.js";
 import { db } from "../shared/admin.js";
+import { SITE_ORIGIN } from "../shared/siteUrl.js";
 
 // A requirement was switched off: clear its outstanding nag notifications instead of leaving them unread forever.
 async function clearNagNotifications(activeRegs, turnedOffDocTypes) {
@@ -49,7 +50,7 @@ async function tellRegistrant(r, climb, climbId, statusLabel, reason) {
       type: "climb_status_change",
       title: `Climb ${statusLabel} — ${climb.title || "your climb"}`,
       message: reason || `This climb has been ${statusLabel.toLowerCase()}.`,
-      link: `/event/${climbId}`,
+      link: `/climbs/${climbId}`,
       id: `climbstatus_${climbId}_${climb.cancellationStatus}_${r.id}`,
     });
   }
@@ -83,7 +84,7 @@ async function notifyCancellation(climbId, climb, activeRegs) {
     statusLabel,
     reason,
     registrantCount: activeRegs.length,
-    appUrl: process.env.APP_URL || "https://mms-open-climbs.web.app",
+    appUrl: SITE_ORIGIN,
   };
   await tellOfficers(climb, statusLabel, template, lists);
 }
@@ -99,7 +100,7 @@ async function notifyAnnouncements(climbId, climb, activeRegs, newAnnouncements)
           type: "climb_announcement",
           title: `${kind} — ${climb.title || "your climb"}`,
           message: note.message,
-          link: `/event/${climbId}`,
+          link: `/climbs/${climbId}`,
           id: `announcement_${climbId}_${note.createdAt}_${userId}`,
         }),
       ),

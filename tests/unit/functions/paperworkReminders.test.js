@@ -28,7 +28,7 @@ describe("remindOutstandingPaperwork", () => {
   it("reminds someone an officer added to sign their waiver", async () => {
     await remindOutstandingPaperwork({ userId: "u1", waiverSigned: false }, "r1", {}, "Kibungan");
     expect(mockCreateNotification).toHaveBeenCalledWith(
-      expect.objectContaining({ userId: "u1", type: "waiver_reminder", id: "waiver_r1", link: "/my-registrations" }),
+      expect.objectContaining({ userId: "u1", type: "waiver_reminder", id: "waiver_r1", link: "/account/climbs" }),
     );
   });
 

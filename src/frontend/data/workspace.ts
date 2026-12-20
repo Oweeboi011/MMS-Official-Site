@@ -31,6 +31,7 @@ const workspaceTabs: WorkspaceTab[] = [
     { to: '/admin/insights', label: 'Insights', audience: 'admin' },
     { to: '/admin/audit', label: 'Audit log', audience: 'admin' },
     { to: '/admin/sitemap', label: 'Site map', audience: 'admin' },
+    { to: '/admin/workflow', label: 'Site workflow', audience: 'admin' },
     { to: '/admin/help', label: 'Officer guide', audience: 'admin' },
   ] },
 ];

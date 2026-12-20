@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import type { MyClimb } from '../data/myClimbs';
+import { memberBalance, submittedAmount, type MyClimb } from '../data/myClimbs';
 import { pesoLabel } from '../data/feeModel';
 import Modal from './Modal';
 import { peso } from '../lib/peso';
@@ -10,8 +10,7 @@ const day = (ms: number) => (ms ? new Date(ms).toLocaleString('en-PH', { dateSty
 // The Official Receipt: what was owed, what was accepted, every instalment behind it. The same document for the member
 // (My Climbs) and the officer (registrations), as in the old app.
 function Receipt({ row, status }: { row: MyClimb; status: string }) {
-  const accepted = row.payments.filter((p) => p.status !== 'rejected').reduce((t, p) => t + p.amount, 0);
-  const balance = Math.max(row.total - Math.max(row.paid, accepted) + row.refunded, 0);
+  const balance = memberBalance(row);
   return (
     <div className="receipt">
       <p className="receipt-meta"><span className={`status-chip is-${status}`}>{STATUS[status] ?? status}</span> <small>OR-{row.id.slice(-8).toUpperCase()}</small></p>
@@ -27,7 +26,7 @@ function Receipt({ row, status }: { row: MyClimb; status: string }) {
         </table>
       )}
       <dl className="receipt-grid">
-        <div><dt>Amount paid</dt><dd>{peso(row.paid)}</dd></div>
+        <div><dt>Amount paid</dt><dd>{peso(submittedAmount(row))}</dd></div>
         {row.refunded > 0 && <div><dt>Refunded</dt><dd>{peso(row.refunded)}</dd></div>}
         <div><dt>Balance</dt><dd className={balance > 0 ? 'is-owed' : 'is-settled'}>{balance > 0 ? peso(balance) : 'Fully settled'}{row.tba && balance === 0 ? ' (+ TBA)' : ''}</dd></div>
         <div><dt>Confirmed on</dt><dd>{status === 'verified' ? day(row.verifiedAt) : '—'}</dd></div>

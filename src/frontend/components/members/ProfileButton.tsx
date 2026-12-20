@@ -29,14 +29,15 @@ function summarize(uid: string, name: string, officerResult: PromiseSettledResul
 function SummaryDetails({ current, name, publishedBatch, onRetry }: { current: Summary | null; name: string; publishedBatch?: string; onRetry: () => void }) {
   const { batch, roles, accountError, rolesError } = current ?? { batch: null, roles: [], accountError: false, rolesError: false };
   const label = batch ? String(batch) : publishedBatch;
+  if (!label && !roles.length && !accountError && !rolesError) return null;
   return (
-    <>
+    <span className="profile-button-summary">
       {label && <small>Batch {label}</small>}
       {roles.map((role, i) => <small key={`${role}${i}`}>{role}</small>)}
       {accountError && <small role="status">Account roles and batch could not be loaded.</small>}
       {rolesError && <small role="status">Published roles could not be loaded.</small>}
       {(accountError || rolesError) && <button type="button" className="link-button" aria-label={`Retry member details for ${name}`} onClick={onRetry}>Retry</button>}
-    </>
+    </span>
   );
 }
 
@@ -64,8 +65,10 @@ export default function ProfileButton({ uid, name, here, publishedBatch }: { uid
   const [open, setOpen] = useState(false);
   return (
     <>
-      <button type="button" className="link-button profile-name-link" aria-haspopup="dialog" onClick={() => setOpen(true)}><strong>{name}</strong></button>
-      <MemberSummary uid={uid} name={name} publishedBatch={publishedBatch} />
+      <span className="profile-button">
+        <button type="button" className="link-button profile-name-link" aria-haspopup="dialog" onClick={() => setOpen(true)}><strong>{name}</strong></button>
+        <MemberSummary uid={uid} name={name} publishedBatch={publishedBatch} />
+      </span>
       {open && <Suspense fallback={null}><PublicProfile uid={uid} name={name} here={here} onClose={() => setOpen(false)} /></Suspense>}
     </>
   );

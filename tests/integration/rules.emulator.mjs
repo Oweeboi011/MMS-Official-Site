@@ -45,6 +45,8 @@ async function seed() {
     await db.doc("eventRosterOwners/2026-01-02-m--training").set({ entryId: "", climbId: "train1" });
     await db.doc("climbInternal/c1").set({ registeredUserIds: ["m1"], officerEmails: [{ email: "o@x.com" }] });
     await db.doc("climbPrivate/c1").set({ resources: [] });
+    await db.doc("climbCloseouts/c1").set({ climbId: "c1", status: "submitted", review: { status: "pending" } });
+    await db.doc("climbCloseouts/train1").set({ climbId: "train1", status: "submitted", review: { status: "pending" } });
     // c2: not yet migrated — roster still only on the climb doc.
     await db.doc("climbs/c2").set({ status: "open", title: "Apo", registeredUserIds: ["m2"] });
     await db.doc("climbPrivate/c2").set({ resources: [] });
@@ -171,8 +173,14 @@ await no("an account with no membership type cannot register for a training clim
 await ok("admin can still change membership during a correction", () => admin().doc("users/m1").update({ accountType: "member", membershipStage: "trainee", memberSince: 2026 }));
 await ok("admin marks m1 an MMS member", () => admin().doc("users/m1").update({ accountType: "member", membershipStage: "trainee", memberSince: 2026 }));
 await ok("a verified MMS member can register at the member fee", () => registrationForRuleTest(m1(), { ...baseReg, memberType: "member" }));
-await ok("an MMS member registers for a training climb", () => registrationForRuleTest(m1(), { ...baseReg, climbId: "train1", memberType: "member" }));
-await ok("admin adds anyone to a training climb", () => registrationForRuleTest(admin(), { ...baseReg, userId: "m2", climbId: "train1" }));
+await no("new enrolment waits for an approved Training intake mapping", () => registrationForRuleTest(m1(), { ...baseReg, climbId: "train1", memberType: "member" }));
+await env.withSecurityRulesDisabled(async (c) => {
+  const db = c.firestore();
+  await db.doc("climbs/train1").update({ trainingIntake: { course: "bmcm" } });
+  await db.doc("trainingClimbFees/train1").set({ fees: [] });
+});
+await ok("an MMS member registers for a confirmed BMCM intake without BMC Proper attendance", () => registrationForRuleTest(m1(), { ...baseReg, climbId: "train1", memberType: "member" }));
+await ok("admin adds a trainee to a confirmed BMCM intake", () => registrationForRuleTest(admin(), { ...baseReg, userId: "m2", climbId: "train1" }));
 await ok("member creates with one submitted payment", () => registrationForRuleTest(m1(), { ...baseReg, paymentStatus: "submitted", amountPaid: 800, payments: [newPay(800)] }));
 // Full doc the new site's form writes (src/frontend/data/registration.ts buildRegistrationDoc).
 await ok("site form registration", () => registrationForRuleTest(m1(), {
@@ -199,6 +207,8 @@ console.log("Firestore: TCom manages Training records (ADR 0020)");
 await seed();
 await env.withSecurityRulesDisabled(async (c) => {
   const db = c.firestore();
+  await db.doc("climbs/train1").update({ trainingIntake: { course: "bmcm" } });
+  await db.doc("trainingClimbFees/train1").set({ fees: [] });
   await db.doc("registrations/t_reg").set({ ...baseReg, climbId: "train1", paymentStatus: "submitted" });
   await db.doc("climbExpenses/train1").set({ items: [] });
   await db.doc("climbPrivate/train1").set({ resources: [] });
@@ -216,13 +226,93 @@ await ok("TCom records training expenses", () => tc().doc("climbExpenses/train1"
 await no("TCom can't read climb expenses", () => tc().doc("climbExpenses/c1").get());
 await ok("TCom edits training meetings", () => tc().doc("climbPrivate/train1").set({ resources: [] }, { merge: true }));
 await no("TCom can't edit climb meetings", () => tc().doc("climbPrivate/c1").set({ resources: [] }, { merge: true }));
-await ok("TCom edits a Training record's fees", () => tc().doc("climbs/train1").update({ fees: [{ label: "Course", amount: "3500" }] }));
+const trainingSchedule = { fees: [{ label: "Course", amount: "3500", session: "Session 1", traineesOnly: true }] };
+await ok("TCom edits a Training record's private fees", () => tc().doc("trainingClimbFees/train1").set(trainingSchedule));
+await no("old clients cannot restore public Training fees", () => tc().doc("climbs/train1").update(trainingSchedule));
+await no("signed-out visitor cannot read a private Training schedule", () => anon().doc("trainingClimbFees/train1").get());
+await ok("public Training plan is still readable without fee fields", async () => {
+  const plan = await anon().doc("climbs/train1").get();
+  if (!plan.exists || "fees" in plan.data()) throw new Error("Training plan exposes private fees");
+});
+await ok("admin verifies two MMS member accounts", () => {
+  const db = admin(), batch = db.batch();
+  for (const uid of ["m1", "m2"]) batch.update(db.doc(`users/${uid}`), { accountType: "member" });
+  return batch.commit();
+});
+await ok("an eligible MMS member can price a confirmed BMCM intake before enrolment", () => m2().doc("trainingClimbFees/train1").get());
+await ok("a verified enrolment has an account-specific registration claim", () => claimedRegistration(admin(), {
+  ...baseReg, climbId: "train1", memberType: "member", status: "confirmed",
+}, "training-enrolment"));
+await ok("admin closes enrolments but preserves existing access", () => admin().doc("climbs/train1").update({ status: "closed" }));
+await no("membership alone does not open a Training schedule without an eligible intake", () => m2().doc("trainingClimbFees/train1").get());
+await ok("an enrolled trainee can read the current fee schedule", () => m1().doc("trainingClimbFees/train1").get());
+await ok("a managed trainee can still see fees after a change in membership classification", async () => {
+  await admin().doc("users/m1").update({ accountType: "guest" });
+  await m1().doc("trainingClimbFees/train1").get();
+});
+await no("trainees cannot list Training schedules", () => m1().collection("trainingClimbFees").get());
+await no("an enrolled trainee cannot edit Training fees", () => m1().doc("trainingClimbFees/train1").set({ fees: [] }));
+await ok("an officer cancels the enrolment", () => admin().doc("registrations/training-enrolment").update({ status: "cancelled" }));
+await no("a cancelled enrolment no longer grants current schedule access", () => m1().doc("trainingClimbFees/train1").get());
+await ok("the former trainee still reads their own payment record", () => m1().doc("registrations/training-enrolment").get());
+await no("an admin cannot delete a schedule under an existing Training record", () => admin().doc("trainingClimbFees/train1").delete());
+await no("a manager cannot create a private schedule on an Open Climb", () => admin().doc("trainingClimbFees/c1").set(trainingSchedule));
 await no("TCom can't turn a Training record into a climb", () => tc().doc("climbs/train1").update({ type: "minor" }));
 await no("TCom can't edit a climb", () => tc().doc("climbs/c1").update({ title: "x" }));
 await no("TCom can't create a climb record", () => tc().doc("climbs/new1").set({ title: "x", type: "training" }));
 await ok("TCom logs its own registration change", () => tc().collection("auditLog").add({ actorUid: "tcom1", action: "payment verified", targetType: "registration", targetId: "t_reg", createdAt: FV.serverTimestamp() }));
 await no("TCom can't log as someone else", () => tc().collection("auditLog").add({ actorUid: "admin", action: "x", targetType: "registration", targetId: "t_reg" }));
 await no("a member without TCom can't read a training's registrations", () => m2().collection("registrations").where("climbId", "==", "train1").get());
+
+console.log("Firestore: Training intake uses verified BMC Proper attendance");
+await seed();
+const properRoster = "2026-01-05-m--event--proper";
+await env.withSecurityRulesDisabled(async (c) => {
+  const db = c.firestore(), batch = db.batch();
+  for (const uid of ["m1", "m2"]) batch.update(db.doc(`users/${uid}`), { accountType: "member" });
+  batch.set(db.doc("contentEntries/proper"), { page: "calendar", status: "published", data: { kind: "training", course: "bmcm", bmcProper: "1", rosterId: properRoster } });
+  batch.set(db.doc(`eventRosterOwners/${properRoster}`), { entryId: "proper" });
+  batch.set(db.doc(`eventParticipants/${properRoster}__m1`), { eventId: properRoster, uid: "m1", name: "Trainee", attended: true });
+  batch.set(db.doc(`eventParticipants/${properRoster}__m2`), { eventId: properRoster, uid: "m2", name: "Trainee", attended: false });
+  batch.set(db.doc("trainingClimbFees/train1"), trainingSchedule);
+  return batch.commit();
+});
+const laterIntake = { trainingIntake: { course: "later", bmcProperEntryId: "proper" } };
+const laterReg = { ...baseReg, climbId: "train1", memberType: "member" };
+await no("contributor cannot select the course prerequisite", () => as("con1").doc("climbs/train1").update(laterIntake));
+await ok("TCom configures the explicitly verified source session", () => tc().doc("climbs/train1").update(laterIntake));
+await ok("verified attendee reads fees before enrolling", () => m1().doc("trainingClimbFees/train1").get());
+await no("roster presence without verified attendance does not grant fees", () => m2().doc("trainingClimbFees/train1").get());
+await env.withSecurityRulesDisabled((c) => c.firestore().doc(`eventParticipants/${properRoster}__m2`).update({ uid: "m1", attended: true }));
+await no("a mismatched legacy participant does not grant fees by document ID alone", () => m2().doc("trainingClimbFees/train1").get());
+await no("TCom cannot enrol an account without verified attendance", () => registrationForRuleTest(tc(), { ...laterReg, userId: "m2", status: "confirmed" }));
+await no("an admin cannot create an unlinked later-course walk-in", () => registrationForRuleTest(admin(), { ...laterReg, userId: null, status: "confirmed" }));
+const secondTrainingRoster = "2026-01-09-m--climb--train2";
+const secondTraining = (attachSchedule, publicFees = {}) => {
+  const db = admin(), batch = db.batch();
+  batch.set(db.doc("climbs/train2"), { type: "training", status: "open", rosterId: secondTrainingRoster, ...laterIntake, ...publicFees });
+  batch.set(db.doc(`eventRosterOwners/${secondTrainingRoster}`), { entryId: "", climbId: "train2" });
+  if (attachSchedule) batch.set(db.doc("trainingClimbFees/train2"), { fees: [] });
+  return batch.commit();
+};
+await no("creating a Training plan without a schedule is rejected", () => secondTraining(false));
+await no("creating a Training plan with public fee fields is rejected", () => secondTraining(true, trainingSchedule));
+await ok("admin creates a Training plan, roster and explicit empty schedule together", () => secondTraining(true));
+await ok("verified attendee can read the second intake's empty schedule too", () => m1().doc("trainingClimbFees/train2").get());
+await ok("account-linked attendance authorizes a new later-course enrolment", () => claimedRegistration(m1(), laterReg, "later-course"));
+await ok("TCom revokes incorrect attendance", () => tc().doc(`eventParticipants/${properRoster}__m1`).update({ attended: false, updatedAt: FV.serverTimestamp() }));
+await no("revoking attendance removes pre-enrolment access on the second intake", () => m1().doc("trainingClimbFees/train2").get());
+await no("the revoked attendee cannot create another enrolment", () => registrationForRuleTest(m1(), { ...laterReg, climbId: "train2" }));
+await ok("revocation does not prevent updating the existing registration", () => m1().doc("registrations/later-course").update({ mobile: "09170000000" }));
+const deleteSecondTraining = (removeSchedule) => {
+  const db = admin(), batch = db.batch();
+  batch.update(db.doc(`eventRosterOwners/${secondTrainingRoster}`), { retired: true });
+  batch.delete(db.doc("climbs/train2"));
+  if (removeSchedule) batch.delete(db.doc("trainingClimbFees/train2"));
+  return batch.commit();
+};
+await no("deleting a Training record cannot strand its schedule", () => deleteSecondTraining(false));
+await ok("admin deletes a Training record and schedule and retires the roster together", () => deleteSecondTraining(true));
 
 console.log("Firestore: payment history updates");
 await seed();
@@ -272,9 +362,24 @@ await seed();
 await no("member cannot self-confirm while 'cancelling'", () => m1().doc("registrations/r_unpaid").update({ ...cancelPatch, status: "confirmed" }));
 await no("cancel cannot smuggle other fields", () => m1().doc("registrations/r_unpaid").update({ ...cancelPatch, paymentStatus: "verified" }));
 await ok("admin edits payment", () => admin().doc("registrations/r_hist").update({ paymentStatus: "verified", amountPaid: 1 }));
+await no("admin cannot write refunds directly; use the validated callable", () => admin().doc("registrations/r_hist").update({ refunds: [{ amount: 1 }] }));
 
 console.log("Firestore: roster, private, feedback, analytics");
 await seed();
+await ok("ExeCom reads closeout reports for review", () => as("exec1").doc("climbCloseouts/c1").get());
+await ok("ExeCom reads immutable closeout versions", () => as("exec1").doc("climbCloseouts/c1/versions/1").get());
+await no("ExeCom cannot write a closeout directly", () => as("exec1").doc("climbCloseouts/c1").update({ review: { status: "approved" } }));
+await no("ExeCom cannot write a closeout version directly", () => as("exec1").doc("climbCloseouts/c1/versions/1").set({ narrative: "Changed" }));
+await no("TCom cannot read a training closeout", () => as("tcom1").doc("climbCloseouts/train1").get());
+await no("TCom cannot read an Open Climb closeout", () => as("tcom1").doc("climbCloseouts/c1").get());
+await no("TCom cannot read an Open Climb closeout version", () => as("tcom1").doc("climbCloseouts/c1/versions/1").get());
+await ok("climb contributor reads an Open Climb closeout", () => as("con1").doc("climbCloseouts/c1").get());
+await ok("climb contributor can check whether an Open Climb report exists before filing", () => as("con1").doc("climbCloseouts/c2").get());
+await no("climb contributor cannot read a report for a training climb", () => as("con1").doc("climbCloseouts/train1").get());
+await no("climb contributor cannot list the ExeCom queue", () => as("con1").collection("climbCloseouts").get());
+await no("member cannot read a closeout report", () => m1().doc("climbCloseouts/c1").get());
+await no("member cannot read closeout versions", () => m1().doc("climbCloseouts/c1/versions/1").get());
+await no("admin cannot write closeout state directly", () => admin().doc("climbCloseouts/c1").update({ status: "approved" }));
 await env.withSecurityRulesDisabled(async (c) => {
   const db = c.firestore();
   await db.doc("registrationClaims/m1/climbs/c1").set({ registrationId: "r_unpaid" });
@@ -624,12 +729,45 @@ const calendarEntry = (db, uid, id, fields, extra = {}) => {
 };
 await ok("TCom publishes its own calendar entry", () => calendarEntry(as("tcom1"), "tcom1", "published1", { date: "2026-12-05" }, { status: "published" }));
 await ok("TCom tags a calendar event with a training course", () => calendarEntry(as("tcom1"), "tcom1", "firstaid", { date: "2026-12-06", kind: "training", course: "first-aid" }));
+const sessionFeeData = { fees: '[{"label":"Course","amount":"500"}]' };
+await ok("TCom saves public session and private fees atomically", () => {
+  const db = as("tcom1"), batch = db.batch(), rosterId = "2026-12-06-event--session-fees";
+  batch.set(db.doc("contentEntries/session-fees"), entry("tcom1", "calendar", {
+    status: "published", data: { date: "2026-12-06", kind: "training", rosterId },
+  }));
+  batch.set(db.doc(`eventRosterOwners/${rosterId}`), { entryId: "session-fees" });
+  batch.set(db.doc("trainingSessionFees/session-fees"), sessionFeeData);
+  return batch.commit();
+});
+await no("public calendar entry cannot add training fees", () => as("tcom1").doc("contentEntries/session-fees").update({ "data.fees": sessionFeeData.fees }));
+await no("guest cannot read private session fees", () => anon().doc("trainingSessionFees/session-fees").get());
+await no("signed-in nonmember cannot read private session fees", () => m2().doc("trainingSessionFees/session-fees").get());
+await no("a contributor without a calendar or trainee role cannot read session fees", () => as("con1").doc("trainingSessionFees/session-fees").get());
+await ok("admin sets member access for training fee tests", () => admin().doc("users/m1").update({ accountType: "member" }));
+await no("MMS member outside the session roster cannot read its fees", () => m1().doc("trainingSessionFees/session-fees").get());
+await ok("TCom links a trainee to the session's owned roster", () => as("tcom1").doc("eventParticipants/2026-12-06-event--session-fees__m1").set({
+  eventId: "2026-12-06-event--session-fees", uid: "m1", name: "Trainee", addedBy: "tcom1", updatedAt: FV.serverTimestamp(),
+}));
+await ok("MMS trainee on the active roster reads fees for their published session", () => m1().doc("trainingSessionFees/session-fees").get());
+await ok("organizers can grant fees to an account-linked trainee without MMS membership", async () => {
+  await as("tcom1").doc("eventParticipants/2026-12-06-event--session-fees__m2").set({
+    eventId: "2026-12-06-event--session-fees", uid: "m2", name: "Guest Trainee", addedBy: "tcom1", updatedAt: FV.serverTimestamp(),
+  });
+  await m2().doc("trainingSessionFees/session-fees").get();
+});
+await ok("another training officer reads published session fees", () => as("tcom2").doc("trainingSessionFees/session-fees").get());
+await no("another training officer cannot edit session fees", () => as("tcom2").doc("trainingSessionFees/session-fees").set(sessionFeeData));
+await no("MMS member cannot list the private session fee collection", () => m1().collection("trainingSessionFees").get());
+await ok("TCom takes its session back to draft", () => as("tcom1").doc("contentEntries/session-fees").update({ status: "draft" }));
+await no("MMS member cannot read fees for a draft session", () => m1().doc("trainingSessionFees/session-fees").get());
+await ok("ExeCom can read fees to review a draft session", () => as("exec1").doc("trainingSessionFees/session-fees").get());
+await ok("ExeCom can open an edit on a draft session with no fee document", () => as("exec1").doc("trainingSessionFees/firstaid").get());
 await ok("a course session links to an existing training record", () => calendarEntry(as("tcom1"), "tcom1", "training-link", { date: "2026-12-06", kind: "training", course: "amc", trainingRecordId: "train1" }));
 await ok("a complete BMC Proper session can link its training record", () => calendarEntry(as("tcom1"), "tcom1", "complete-training-link", {
   date: "2026-12-06", endDate: "2026-12-07", place: "Venue", kind: "training", course: "bmcm",
   trainingRecordId: "train1", bmcProper: "1", activities: "Activities", expectations: "Expectations", needs: "Needs",
   agenda: "[]", speakers: "[]", required: "1", hike: "1", officers: "[]", itinerary: "[]",
-  details: "Details", url: "https://example.org", poster: "https://example.org/poster.jpg",
+  details: "Details", url: "https://example.org", poster: "https://example.org/poster.jpg", expenses: "[]",
 }, { status: "published" }));
 await no("a session cannot link to a non-training climb", () => calendarEntry(as("tcom1"), "tcom1", "wrong-training-link", { date: "2026-12-06", kind: "training", course: "amc", trainingRecordId: "c1" }));
 await no("a session cannot link to a missing training record", () => calendarEntry(as("tcom1"), "tcom1", "missing-training-link", { date: "2026-12-06", kind: "training", course: "amc", trainingRecordId: "missing" }));
@@ -892,6 +1030,7 @@ await env.withSecurityRulesDisabled(async (c) => {
   const db = c.firestore();
   await db.doc("contentEntries/participant-training").set(entry("tcom1", "calendar", { status: "published", data: { date: "2026-12-12", course: "bmcm", rosterId: EV } }));
   await db.doc(`eventRosterOwners/${EV}`).set({ entryId: "participant-training" });
+  await db.doc("trainingSessionFees/participant-training").set(sessionFeeData);
   await db.doc(`eventRosterOwners/${RETIRED}`).set({ entryId: "old", retired: true });
   await db.doc(`eventParticipants/${RETIRED}__o-1`).set({ eventId: RETIRED, uid: "", name: "Ana", addedBy: "tcom1", updatedAt: new Date() });
 });
@@ -901,6 +1040,7 @@ await no("a member cannot join a retired roster", () => m2().doc(`eventParticipa
 await no("an editor cannot add a trainee to a retired roster", () => as("tcom1").doc(`eventParticipants/${RETIRED}__o-2`).set(part("", "tcom1", { eventId: RETIRED })));
 await no("an editor cannot change attendance on a retired roster", () => as("tcom1").doc(`eventParticipants/${RETIRED}__o-1`).update({ attended: true, updatedAt: FV.serverTimestamp() }));
 await ok("an MMS member joins under their own id", () => m2().doc(`eventParticipants/${EV}__m2`).set(part("m2", "m2")));
+await no("self-joining a BMCM roster does not grant private fees", () => m2().doc("trainingSessionFees/participant-training").get());
 await no("an account that isn't an MMS member can't join", () => m1().doc(`eventParticipants/${EV}__m1`).set(part("m1", "m1")));
 await no("a member can't add someone else", () => m2().doc(`eventParticipants/${EV}__o-1`).set(part("", "m2")));
 await ok("TCom adds a walk-in without an account", () => as("tcom1").doc(`eventParticipants/${EV}__o-1`).set(part("", "tcom1", { name: "Walk In" })));
@@ -932,6 +1072,7 @@ await ok("TCom ticks attendance", () => as("tcom1").doc(`eventParticipants/${EV}
 await no("TCom can't rename while ticking", () => as("tcom1").doc(`eventParticipants/${EV}__o-5`).update({ attended: true, name: "X", updatedAt: FV.serverTimestamp() }));
 await ok("member joins again", () => m2().doc(`eventParticipants/${EV}__m2`).set(part("m2", "m2")));
 await ok("TCom ticks the member", () => as("tcom1").doc(`eventParticipants/${EV}__m2`).update({ attended: true, updatedAt: FV.serverTimestamp() }));
+await ok("organizer-verified attendance grants private session fees", () => m2().doc("trainingSessionFees/participant-training").get());
 await no("a member can't untick their own attendance", () => m2().doc(`eventParticipants/${EV}__m2`).update({ attended: false, updatedAt: FV.serverTimestamp() }));
 await ok("pressing Going again keeps the tick", () => m2().doc(`eventParticipants/${EV}__m2`).set({ eventId: EV, uid: "m2", name: "Ana", addedBy: "m2", updatedAt: FV.serverTimestamp() }, { merge: true }));
 await no("a member can't delete a session TCom ticked as attended", () => m2().doc(`eventParticipants/${EV}__m2`).delete());

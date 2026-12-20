@@ -1,5 +1,5 @@
 import type { ClimbDetail } from '../../data/climbDetail';
-import type { AdminReg } from '../../data/adminRegistrations';
+import { isActiveRegistration, outstandingAfterVerification, receiptTotal, refundedTotal, type AdminReg } from '../../data/adminRegistrations';
 import { pesoLabel } from '../../data/feeModel';
 import FeeSchedule from '../FeeSchedule';
 import GcashButton from '../GcashModal';
@@ -7,13 +7,14 @@ import { payToOr } from '../../data/payTo';
 import { useSiteSettings } from '../../services/useSiteData';
 import AdminStats from './AdminStats';
 import { peso } from '../../lib/peso';
+import { isTraining } from '../../data/climbs';
+import PrivateTrainingFees from '../PrivateTrainingFees';
 
 
 // Who still owes money on this climb: active registrations with a balance, biggest first (old app BalanceDueTable).
 function balancesDue(regs: AdminReg[]) {
   return regs
-    .filter((r) => r.status !== 'cancelled')
-    .map((r) => ({ reg: r, balance: Math.max(r.total - r.paid, 0) }))
+    .map((r) => ({ reg: r, balance: outstandingAfterVerification(r) }))
     .filter((b) => b.balance > 0 || b.reg.tba)
     .sort((a, b) => b.balance - a.balance);
 }
@@ -26,29 +27,39 @@ function Owed({ reg, balance }: { reg: AdminReg; balance: number }) {
       <table className="balance-breakdown">
         <tbody>
           {reg.fees.map((l, i) => <tr key={`${l.label}-${i}`}><td>{l.label}</td><td>{pesoLabel(l.amount)}</td></tr>)}
-          <tr><td>Paid so far</td><td>− {peso(reg.paid)}</td></tr>
-          <tr><td><strong>Not paid yet</strong></td><td><strong>{pesoLabel(String(balance))}</strong></td></tr>
+          <tr><td>Verified payments</td><td>− {peso(receiptTotal(reg, 'verified'))}</td></tr>
+          {refundedTotal(reg) > 0 && <tr><td>Refunds</td><td>+ {peso(refundedTotal(reg))}</td></tr>}
+          <tr><td><strong>Remaining balance</strong></td><td><strong>{pesoLabel(String(balance))}</strong></td></tr>
         </tbody>
       </table>
     </details>
   );
 }
 
+function PaymentSchedule({ climb, registration, uid }: { climb: ClimbDetail | null | undefined; registration?: AdminReg; uid: string | null }) {
+  if (!climb) return <p className="climb-muted">Loading…</p>;
+  if (!isTraining(climb)) return <FeeSchedule items={climb.feeItems} />;
+  if (registration?.ctx) return <FeeSchedule items={registration.ctx.fees} />;
+  return <PrivateTrainingFees id={climb.id ?? ''} uid={uid}>{(fees) => <FeeSchedule items={fees} />}</PrivateTrainingFees>;
+}
+
 // The payments side of one climb: what it costs, where to pay, what has come in and who still owes (old app climb card).
-export default function ClimbPayments({ climb, regs }: { climb: ClimbDetail | null | undefined; regs: AdminReg[] }) {
-  const live = regs.filter((r) => r.status !== 'cancelled');
+export default function ClimbPayments({ climb, regs, uid = null }: { climb: ClimbDetail | null | undefined; regs: AdminReg[]; uid?: string | null }) {
+  const live = regs.filter(isActiveRegistration);
   const expected = live.reduce((t, r) => t + r.total, 0);
-  const collected = live.reduce((t, r) => t + r.paid, 0);
-  const due = balancesDue(regs);
+  const recorded = live.reduce((t, r) => t + r.paid, 0);
+  const due = balancesDue(live);
+  const owed = due.reduce((t, r) => t + Math.round(r.balance * 100), 0) / 100;
   const pay = payToOr(climb?.payTo ?? null, useSiteSettings().payTo);
   return (
     <details className="register-section climb-payments" open>
-      <summary><strong>Payments and fees</strong> · {peso(collected)} of {peso(expected)} collected</summary>
-      <AdminStats items={[['Expected', peso(expected)], ['Collected', peso(collected)], ['Still owed', peso(Math.max(expected - collected, 0)), expected > collected], ['Registrants owing', String(due.length)]]} />
+      <summary><strong>Payments and fees</strong> · {peso(recorded)} recorded</summary>
+      <AdminStats items={[['Expected', peso(expected)], ['Recorded', peso(recorded)], ['Still owed', peso(owed), owed > 0], ['Registrants owing', String(due.length)]]} />
+      <p className="climb-muted">Recorded payments include submissions awaiting verification. Balances only credit verified payments, after refunds.</p>
       <div className="panel-grid">
         <section className="panel">
           <h3>Fee schedule</h3>
-          {climb ? <FeeSchedule items={climb.feeItems} /> : <p className="climb-muted">Loading…</p>}
+          <PaymentSchedule climb={climb} registration={regs[0]} uid={uid} />
         </section>
         <section className="panel">
           <h3>GCash details</h3>
@@ -62,11 +73,11 @@ export default function ClimbPayments({ climb, regs }: { climb: ClimbDetail | nu
       </div>
       <section className="panel">
         <h3>Balances due</h3>
-        {due.length === 0 ? <p className="climb-muted">Everyone is settled.</p> : (
+        {due.length === 0 ? <p className="climb-muted">No balances due based on verified payments.</p> : (
           <div className="admin-table"><table>
-            <thead><tr><th scope="col">Registrant</th><th scope="col">Status</th><th scope="col">Paid</th><th scope="col">Total</th><th scope="col">Balance</th></tr></thead>
+            <thead><tr><th scope="col">Registrant</th><th scope="col">Status</th><th scope="col">Verified payments</th><th scope="col">Total</th><th scope="col">Balance</th></tr></thead>
             <tbody>{due.map(({ reg, balance }) => (
-              <tr key={reg.id}><td><Owed reg={reg} balance={balance} /></td><td><span className={`status-chip is-${reg.status}`}>{reg.status}</span></td><td>{peso(reg.paid)}</td><td>{peso(reg.total)}{reg.tba ? ' + TBA' : ''}</td><td><strong>{pesoLabel(String(balance))}</strong></td></tr>
+              <tr key={reg.id}><td><Owed reg={reg} balance={balance} /></td><td><span className={`status-chip is-${reg.status}`}>{reg.status}</span></td><td>{peso(receiptTotal(reg, 'verified'))}</td><td>{peso(reg.total)}{reg.tba ? ' + TBA' : ''}</td><td><strong>{pesoLabel(String(balance))}</strong></td></tr>
             ))}</tbody>
           </table></div>
         )}

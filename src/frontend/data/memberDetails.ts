@@ -31,6 +31,16 @@ export function validate(d: Details): string {
   return tooLong ? `Too long: ${tooLong} (max ${MAX[tooLong]} characters).` : '';
 }
 
+export function missingRegistrationDetails(d: Details): string[] {
+  return [
+    !d.fullName.trim() && 'full name',
+    !d.mobile.trim() && 'mobile number',
+    !d.ecName.trim() && 'emergency contact name',
+    !d.ecMobile.trim() && 'emergency contact mobile',
+    !d.ecRelationship.trim() && 'emergency contact relationship',
+  ].filter((field): field is string => typeof field === 'string');
+}
+
 // Trimmed values; a blank answer comes back as null so the service can delete the field (rules reject '' for the choices).
 export function toPatch(d: Details): Record<string, string | null> {
   return Object.fromEntries(Object.entries(d).map(([k, v]) => [k, v.trim() || null]));

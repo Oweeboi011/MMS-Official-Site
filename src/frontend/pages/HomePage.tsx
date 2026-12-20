@@ -1,4 +1,4 @@
-import { Fragment, lazy, Suspense, type ReactNode } from 'react';
+import { Fragment, lazy, Suspense } from 'react';
 import Hero from '../components/Hero';
 import Ticker from '../components/Ticker';
 import Intro from '../components/Intro';
@@ -11,10 +11,12 @@ import { sitemap } from '../data/sitemap';
 
 const HomeMerch = lazy(() => import('../components/merch/HomeMerch'));
 
-// Live previews shown right after a section's cards.
-const previews: Record<string, ReactNode> = {
-  activities: <OpenClimbs limit={4} />,
-};
+const sectionPriority = ['activities', 'training', 'membership'];
+const homeSections = [...sitemap].sort((a, b) => {
+  const aPriority = sectionPriority.indexOf(a.slug);
+  const bPriority = sectionPriority.indexOf(b.slug);
+  return (aPriority < 0 ? sectionPriority.length : aPriority) - (bPriority < 0 ? sectionPriority.length : bPriority);
+});
 
 export default function HomePage() {
   return (
@@ -23,17 +25,16 @@ export default function HomePage() {
       <Ticker />
       <main>
         <Intro />
-        {/* What's new: merch on sale, then the latest announcements */}
-        <Suspense fallback={null}><HomeMerch /></Suspense>
-        <Announcements limit={3} />
-        {sitemap.map((section) => (
+        {homeSections.map((section) => (
           <Fragment key={section.slug}>
             <HomeSection section={section} limit={3} />
-            {previews[section.slug]}
+            {section.slug === 'activities' && <OpenClimbs limit={4} />}
+            {section.slug === 'membership' && <JoinCta />}
           </Fragment>
         ))}
+        <Announcements limit={3} />
+        <Suspense fallback={null}><HomeMerch /></Suspense>
         <Faq />
-        <JoinCta />
       </main>
     </>
   );

@@ -1,9 +1,16 @@
 import { fireEvent, screen } from '@testing-library/react';
+import { feeItemsFromDoc } from '../../src/frontend/data/feeModel';
+import { loadTrainingFeeItems } from '../../src/frontend/services/trainingClimbFees';
 import { renderAt } from '../helpers';
 
-const reg = vi.hoisted(() => ({ calls: [] as unknown[][], already: false, checkFails: false, saved: {} as Record<string, unknown>, type: 'minor', membership: undefined as { accountType: string } | undefined }));
+const reg = vi.hoisted(() => ({ calls: [] as unknown[][], already: false, checkFails: false, saved: {} as Record<string, unknown>, type: 'minor', membership: undefined as { accountType: string } | undefined, writesEnabled: true }));
+vi.mock('../../src/frontend/services/trainingClimbFees', () => ({ loadTrainingFeeItems: vi.fn() }));
 vi.mock('../../src/frontend/services/memberDetails', () => ({ savedForRegistration: async () => reg.saved }));
-vi.mock('../../src/frontend/services/firebaseEnv', async (original) => ({ ...(await original<object>()), registrationEnabled: true }));
+vi.mock('../../src/frontend/services/firebaseEnv', async (original) => ({
+  ...(await original<object>()),
+  registrationEnabled: true,
+  get writesEnabled() { return reg.writesEnabled; },
+}));
 vi.mock('../../src/frontend/services/useAccount', () => ({ useAccount: () => ({ status: 'signedIn', account: { uid: 'u1', email: 'ana@x.com', role: 'member', membership: reg.membership } }) }));
 vi.mock('../../src/frontend/services/registrations', () => ({
   hasRegistered: async () => {
@@ -23,7 +30,17 @@ vi.mock('../../src/frontend/services/publicData', () => ({
 const type = (id: string, value: string) => fireEvent.change(document.getElementById(id)!, { target: { value } });
 
 describe('climb registration (switch on)', () => {
-  beforeEach(() => { reg.calls = []; reg.already = false; reg.checkFails = false; reg.saved = {}; reg.type = 'minor'; reg.membership = undefined; });
+  beforeEach(() => { reg.calls = []; reg.already = false; reg.checkFails = false; reg.saved = {}; reg.type = 'minor'; reg.membership = undefined; reg.writesEnabled = true; });
+
+  it('blocks registration and Notify me in a read-only preview and links to the official site', async () => {
+    reg.writesEnabled = false;
+    renderAt('/climbs/c1/register');
+    expect(await screen.findByText(/This preview is read-only/)).toBeInTheDocument();
+    expect(screen.getByRole('link', { name: 'official MMS site' })).toHaveAttribute('href', 'https://www.metropolitanms.org/climbs/c1/register');
+    expect(screen.queryByRole('button', { name: 'Register' })).not.toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: /Notify me/ })).not.toBeInTheDocument();
+    expect(reg.calls).toHaveLength(0);
+  });
 
   it('blocks an incomplete form, then registers a guest with the guest fee', async () => {
     renderAt('/climbs/c1/register');
@@ -98,16 +115,33 @@ describe('climb registration (switch on)', () => {
   it('training climb: turns away accounts not marked MMS member', async () => {
     reg.type = 'training';
     renderAt('/climbs/c1/register');
-    expect(await screen.findByText(/training climb \(BMCM\) for MMS members only/)).toBeInTheDocument();
+    expect(await screen.findByText(/Online Training registration requires an MMS member account/)).toBeInTheDocument();
     expect(screen.queryByRole('button', { name: 'Register' })).not.toBeInTheDocument();
+    expect(loadTrainingFeeItems).not.toHaveBeenCalled();
   });
 
-  it('training climb: an MMS member registers as a member, with no guest choice', async () => {
+  it('training climb: an eligible trainee sees the private trainee rate with no guest choice', async () => {
     reg.type = 'training';
     reg.membership = { accountType: 'member' };
+    vi.mocked(loadTrainingFeeItems).mockResolvedValueOnce(feeItemsFromDoc([
+      { label: 'Training venue', amount: '1500' },
+      { label: 'Course materials', amount: '325', traineesOnly: true },
+    ]));
     renderAt('/climbs/c1/register');
     await screen.findByRole('button', { name: 'Register' });
     expect(screen.queryByLabelText(/Guest \(not an MMS member\)/)).not.toBeInTheDocument();
-    expect(document.querySelector('.fee-total')).toHaveTextContent('Total₱1,500'); // guest fee never applies
+    expect(screen.getByText('Course materials')).toBeInTheDocument();
+    expect(screen.queryByText('Guide Fee')).not.toBeInTheDocument();
+    expect(document.querySelector('.fee-total')).toHaveTextContent('Total₱1,825');
+  });
+
+  it('training climb: a denied price read does not offer registration against a legacy quote', async () => {
+    reg.type = 'training';
+    reg.membership = { accountType: 'member' };
+    vi.mocked(loadTrainingFeeItems).mockRejectedValueOnce(Object.assign(new Error('Permission denied'), { code: 'permission-denied' }));
+    renderAt('/climbs/c1/register');
+    expect(await screen.findByText(/Contact TCom if you should have access/)).toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: 'Register' })).not.toBeInTheDocument();
+    expect(screen.queryByText('Guide Fee')).not.toBeInTheDocument();
   });
 });

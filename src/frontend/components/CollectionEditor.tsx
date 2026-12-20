@@ -1,7 +1,7 @@
 import { Fragment, useCallback, useMemo, useRef, useState, type ReactNode } from 'react';
 import { Link } from 'react-router-dom';
 import { listColumns, lockedKeys, toForm, validate, type CollectionSpec, type Field, type FormValues } from '../data/siteSchemas';
-import { MAX_ROWS, removeRow, saveRow, type Row } from '../services/siteData';
+import { loadEditableRow, MAX_ROWS, removeRow, saveRow, type Row } from '../services/siteData';
 import { uploadMyPoster } from '../services/uploads';
 import AccountSelect from './admin/AccountSelect';
 import PhotosField from './admin/PhotosField';
@@ -128,6 +128,14 @@ interface FormProps {
   onDelete: () => void;
 }
 
+type Opening = 'loading' | { error: string } | null;
+
+function OpenedForm({ opening, onRetry, children }: { opening: Opening; onRetry: () => void; children: ReactNode }) {
+  if (opening === 'loading') return <p role="status">Loading Training fees…</p>;
+  if (opening) return <><p role="alert">Couldn’t open this Training record: {opening.error}</p><button type="button" className="btn" onClick={onRetry}>Retry</button></>;
+  return children;
+}
+
 function Todo({ items }: { items: string[] }) {
   if (!items.length) return null;
   return <div className="editor-todo" role="note"><strong>Before opening this climb:</strong><ul>{items.map((i) => <li key={i}>{i}</li>)}</ul></div>;
@@ -168,16 +176,35 @@ export default function CollectionEditor({ spec, onBusyChange, initialId, only =
   const [status, setStatus] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
   const [confirmDelete, setConfirmDelete] = useState(false);
+  const [opening, setOpening] = useState<Opening>(null);
+  const openRequest = useRef(0);
+  const loadedFees = useRef<unknown[] | undefined>(undefined);
   const current = useRef<string | null>(null);
   const inFlight = useRef(false); // a ref, not state: two fast clicks share one render
 
   const open = useCallback((id: string | null, list: Row[]) => {
+    const request = ++openRequest.current;
     current.current = id ?? NEW;
     setSelected(current.current);
-    const data = list.find((r) => r.id === id)?.data ?? (id === null ? spec.defaults : undefined);
-    setValues(toForm(spec, data));
-    setLocked(lockedKeys(spec, data));
     setConfirmDelete(false);
+    const row = list.find((r) => r.id === id);
+    const show = (data: Row['data'] | undefined) => {
+      loadedFees.current = spec.id === 'climbs' && data?.type === 'training' && Array.isArray(data.fees) ? data.fees : undefined;
+      setValues(toForm(spec, data));
+      setLocked(lockedKeys(spec, data));
+      setOpening(null);
+    };
+    if (spec.id !== 'climbs' || row?.data.type !== 'training') {
+      show(row?.data ?? (id === null ? spec.defaults : undefined));
+      return;
+    }
+    setOpening('loading');
+    void loadEditableRow(spec, row).then(
+      (data) => { if (request === openRequest.current) show(data); },
+      (err: unknown) => {
+        if (request === openRequest.current) setOpening({ error: err instanceof Error ? err.message : 'Request failed.' });
+      },
+    );
   }, [spec]);
 
   // No form before data: a blank save would wipe siteSettings.
@@ -209,7 +236,7 @@ export default function CollectionEditor({ spec, onBusyChange, initialId, only =
     if (problem) return setStatus(problem);
     const editing = selected;
     try {
-      const id = await saveRow(spec, editing === NEW ? null : editing, final, locked);
+      const id = await saveRow(spec, editing === NEW ? null : editing, final, locked, loadedFees.current);
       // From here the row exists: a second Save must update it, not add another.
       if (current.current === editing) { current.current = id; setSelected(id); }
       const list = await reload();
@@ -240,9 +267,13 @@ export default function CollectionEditor({ spec, onBusyChange, initialId, only =
   const reuses = spec.fields.some((f) => f.reuse);
   const others = useMemo(() => (reuses ? rows.filter((r) => r.id !== selected).map((r) => toForm(spec, r.data)) : []), [reuses, rows, selected, spec]);
   const pick = (id: string | null) => { open(id, rows); setStatus(null); clearError(); };
-  const form = selected && <EditorForm key={selected} spec={spec} values={values} others={others} locked={locked} busy={busy} confirmDelete={confirmDelete}
-    canDelete={selected !== NEW && !spec.singleton && !only} onChange={setValues} onSave={save} onDelete={remove} />;
-  const close = () => { current.current = null; setSelected(null); setStatus(null); };
+  const form = selected && (
+    <OpenedForm opening={opening} onRetry={() => pick(selected)}>
+      <EditorForm key={selected} spec={spec} values={values} others={others} locked={locked} busy={busy} confirmDelete={confirmDelete}
+        canDelete={selected !== NEW && !spec.singleton && !only} onChange={setValues} onSave={save} onDelete={remove} />
+    </OpenedForm>
+  );
+  const close = () => { ++openRequest.current; current.current = null; setSelected(null); setStatus(null); };
   const title = selected === NEW ? spec.newTitle ?? `${spec.label}: new` : String(rows.find((r) => r.id === selected)?.data[spec.titleField] ?? '') || spec.label;
   return <Layout spec={spec} only={only} loaded={loaded} error={error} message={status ?? error} list={<RowList spec={spec} rows={rows} selected={selected} busy={busy} onPick={pick} />} link={<RowLink spec={spec} selected={selected} />} form={form || null} title={title} onClose={close} busy={busy} />;
 }
