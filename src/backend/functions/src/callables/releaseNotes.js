@@ -7,6 +7,7 @@ import { requireAdmin } from "../callables/users.js";
 import { db } from "../shared/admin.js";
 import { groupCommitsIntoChangelog } from "../shared/changelog.js";
 import { SITE_ORIGIN } from "../shared/siteUrl.js";
+import { isPlaceholderEmail } from "../email/sendEmail.js";
 
 // ── Emailing every member about a published release note ─────────────────────
 // Sending is a job: the callable queues releaseNoteEmailJobs/{id} and returns
@@ -59,7 +60,7 @@ async function emailRecipients() {
   const usersSnap = await db.collection("users").get();
   return usersSnap.docs
     .map((d) => ({ id: d.id, ...d.data() }))
-    .filter((u) => u.email)
+    .filter((u) => u.email && !isPlaceholderEmail(u.email))
     .sort(byCursor);
 }
 

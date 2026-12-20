@@ -1,4 +1,4 @@
-import { CSV_HEADERS, NO_FILTER, derivePaymentStatus, emptyWalkIn, expensesTotal, filterRegs, matches, missingDocs, noShowPatch, refundPatch, refundedTotal, reviewPayment, summary, toAdminReg, type RegFilter, toCsv, walkInDoc, walkInProblem } from '../../src/frontend/data/adminRegistrations';
+import { CSV_HEADERS, NO_FILTER, derivePaymentStatus, emptyWalkIn, expensesTotal, filterRegs, manualPaymentPatch, matches, missingDocs, noShowPatch, refundPatch, refundedTotal, reviewPayment, summary, toAdminReg, type RegFilter, toCsv, walkInDoc, walkInProblem } from '../../src/frontend/data/adminRegistrations';
 
 const pay = (amount: number, status = 'submitted', extra = {}) => ({ amount, proofs: [{ url: 'https://x/r.jpg', fileName: 'r.jpg' }], status, submittedAt: 1, ...extra });
 const reg = toAdminReg('r1', {
@@ -8,6 +8,25 @@ const reg = toAdminReg('r1', {
 });
 
 describe('admin registrations', () => {
+  it('registers a picked account for the climb, a walk-in without one', () => {
+    const climb = { id: 'c1', title: 'Pulag', dateLabel: 'Jan 10', location: 'Benguet' };
+    const member = walkInDoc(climb, { ...emptyWalkIn(), uid: 'u9', name: 'Ana', email: 'Ana@X.com', memberType: 'member' }, 'tl', 'NOW', 'STAMP');
+    expect(member).toMatchObject({ userId: 'u9', email: 'ana@x.com', memberType: 'member', adminNotes: 'Registered by an officer for this account.' });
+    expect(walkInDoc(climb, { ...emptyWalkIn(), name: 'Carlo' }, 'tl', 'NOW', 'STAMP')).toMatchObject({ userId: null, addedByAdmin: true });
+  });
+
+  it('records money received outside the app as a new history entry, verified or awaiting review', () => {
+    const tl = { name: 'tl@x.com', uid: 'a1' };
+    const p = manualPaymentPatch(reg, 200, ' cash at jump-off ', true, tl, 'STAMP', 'NOW');
+    expect(p.payments).toHaveLength(3);
+    expect(p.payments[2]).toEqual({ amount: 200, proofs: [], submittedAt: 'STAMP', status: 'verified', recordedBy: 'tl@x.com', note: 'cash at jump-off' });
+    expect(p).toMatchObject({ amountPaid: 1500, paymentStatus: 'submitted', verifiedAt: null }); // the 800 still waits
+    const legacy = toAdminReg('r2', { name: 'Ben', status: 'confirmed', amountPaid: 300, paymentStatus: 'verified' });
+    const q = manualPaymentPatch(legacy, 100, '', true, tl, 'STAMP', 'NOW');
+    expect(q).toMatchObject({ amountPaid: 400, paymentStatus: 'verified', verifiedAt: 'NOW', verifiedBy: tl });
+    expect(q.payments[0]).toMatchObject({ amount: 300, status: 'verified', note: 'Earlier payment' });
+  });
+
   it('verifying the last open payment verifies the registration and stamps the reviewer', () => {
     const p = reviewPayment(reg, 1, 'verified', { name: 'tl@x.com', uid: 'a1' }, 'NOW');
     expect(p.paymentStatus).toBe('verified');

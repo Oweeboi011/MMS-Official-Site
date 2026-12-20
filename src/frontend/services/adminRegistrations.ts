@@ -1,7 +1,7 @@
 // Officer side of `registrations`; refunds are written by a server callable. Lazy: /admin/climbs/:id only.
 import { getFunctions, httpsCallable } from 'firebase/functions';
 import { Timestamp, addDoc, collection, doc, getDoc, getDocs, limit, orderBy, query, runTransaction, serverTimestamp, setDoc, updateDoc, where } from 'firebase/firestore/lite';
-import { noShowPatch, reviewPayment, splitPatches, toAdminReg, walkInDoc, type AdminReg, type Expense, type WalkIn } from '../data/adminRegistrations';
+import { manualPaymentPatch, noShowPatch, reviewPayment, splitPatches, toAdminReg, walkInDoc, type AdminReg, type Expense, type WalkIn } from '../data/adminRegistrations';
 import type { BulkAction, BulkStep } from '../data/bulkRegs';
 import { logAudit } from './auditLog';
 import { groupsToDoc } from '../data/feeEngine';
@@ -30,6 +30,11 @@ export async function reviewRegistrationPayment(reg: AdminReg, index: number | n
   await logAudit({ action: `payment ${status}`, targetType: 'registration', targetId: reg.id, targetLabel: `${reg.name} · ${reg.title}`, details: `₱${amount}` });
 }
 
+export async function recordManualPayment(reg: AdminReg, amount: number, note: string, verified: boolean, reviewer: { name: string; uid: string }) {
+  await patch(reg.id, manualPaymentPatch(reg, amount, note, verified, reviewer, Timestamp.now(), serverTimestamp()));
+  await logAudit({ action: 'payment recorded', targetType: 'registration', targetId: reg.id, targetLabel: `${reg.name} · ${reg.title}`, details: [`₱${amount}`, verified ? 'verified' : 'awaiting review', note.trim()].filter(Boolean).join(' · ') });
+}
+
 // One write and one audit entry per registration, in order; stops at the first failure (the reload shows what saved).
 export async function applyBulk(steps: BulkStep[], action: BulkAction, reviewer: { name: string; uid: string }) {
   for (const { reg, payments } of steps) {
@@ -56,10 +61,24 @@ export async function setAdminNotes(id: string, notes: string, label = '') {
   await logAudit({ action: 'notes edited', targetType: 'registration', targetId: id, targetLabel: label });
 }
 
+// A picked account is registered with its registrationClaims doc in the same transaction (rules check both).
+async function registerAccount(data: Record<string, unknown>, uid: string, climbId: string): Promise<string> {
+  const db = firebase().db;
+  const ref = doc(collection(db, 'registrations'));
+  const claim = doc(db, 'registrationClaims', uid, 'climbs', climbId);
+  await runTransaction(db, async (tx) => {
+    if ((await tx.get(claim)).exists()) throw new Error('This account already has a registration for this climb.');
+    tx.set(ref, data);
+    tx.set(claim, { registrationId: ref.id });
+  });
+  return ref.id;
+}
+
 export async function addWalkIn(climb: { id: string; title: string; dateLabel: string; location: string }, w: WalkIn, recorder: string): Promise<void> {
   if (!writesEnabled) throw new Error(readOnlyMessage);
-  const ref = await addDoc(collection(firebase().db, 'registrations'), walkInDoc(climb, w, recorder, serverTimestamp(), Timestamp.now()));
-  await logAudit({ action: 'walk-in added', targetType: 'registration', targetId: ref.id, targetLabel: `${w.name} · ${climb.title}`, details: w.cash ? `cash ₱${w.cash}` : '' });
+  const data = walkInDoc(climb, w, recorder, serverTimestamp(), Timestamp.now());
+  const id = w.uid ? await registerAccount(data, w.uid, climb.id) : (await addDoc(collection(firebase().db, 'registrations'), data)).id;
+  await logAudit({ action: w.uid ? 'registered by officer' : 'walk-in added', targetType: 'registration', targetId: id, targetLabel: `${w.name} · ${climb.title}`, details: w.cash ? `cash ₱${w.cash}` : '' });
 }
 
 // Newest 300 across all climbs, for search (old app AllRegistrations).

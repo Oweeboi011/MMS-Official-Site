@@ -62,6 +62,17 @@ export function reviewPayment(reg: AdminReg, index: number | number[], status: '
   };
 }
 
+// Money received outside the app (cash at the jump-off, bank transfer): appended to the history like a member's own
+// payment (old RecordPaymentModal), so amountPaid stays a sum of entries. A legacy single payment is folded in first.
+export function manualPaymentPatch(reg: AdminReg, amount: number, note: string, verified: boolean, reviewer: { name: string; uid: string }, stamp: unknown, now: unknown) {
+  const legacy = !reg.payments.length && amountOf(reg.raw.amountPaid) > 0
+    ? [{ amount: amountOf(reg.raw.amountPaid), proofs: [], status: statusOf(reg.raw.paymentStatus), note: 'Earlier payment' }] : [];
+  const entry = { amount: round2(amount), proofs: [], submittedAt: stamp, status: verified ? 'verified' : 'submitted', recordedBy: reviewer.name || reviewer.uid, ...(note.trim() ? { note: note.trim().slice(0, 500) } : {}) };
+  const rolled = rollUp([...legacy, ...reg.payments.map((p) => p.raw), entry]);
+  const done = rolled.paymentStatus === 'verified';
+  return { ...rolled, verifiedAt: done ? now : null, verifiedBy: done ? { name: reviewer.name, uid: reviewer.uid } : null, updatedAt: now };
+}
+
 export const REG_STATUSES = ['pending', 'confirmed', 'waitlisted', 'cancelled', 'rejected'] as const;
 export const isActiveRegistration = (reg: AdminReg) => ['pending', 'confirmed', 'waitlisted'].includes(reg.status);
 
@@ -92,8 +103,8 @@ export function toCsv(regs: AdminReg[]): string {
   return csvRows([CSV_HEADERS, ...rows]);
 }
 
-export interface WalkIn { name: string; mobile: string; email: string; memberType: 'member' | 'joiner'; status: 'confirmed' | 'pending' | 'waitlisted'; cash: string; notes: string }
-export const emptyWalkIn = (): WalkIn => ({ name: '', mobile: '', email: '', memberType: 'joiner', status: 'confirmed', cash: '', notes: '' });
+export interface WalkIn { uid: string; name: string; mobile: string; email: string; memberType: 'member' | 'joiner'; status: 'confirmed' | 'pending' | 'waitlisted'; cash: string; notes: string }
+export const emptyWalkIn = (): WalkIn => ({ uid: '', name: '', mobile: '', email: '', memberType: 'joiner', status: 'confirmed', cash: '', notes: '' });
 
 export function walkInProblem(w: WalkIn): string | null {
   if (!w.name.trim()) return 'Enter the participant’s name.';
@@ -101,16 +112,17 @@ export function walkInProblem(w: WalkIn): string | null {
   return null;
 }
 
-// Someone added by an officer (no account): old app AddJoinerModal shape. Cash handed over is recorded as verified.
+// Someone added by an officer: old app AddJoinerModal shape, with no account (walk-in) or a picked one (uid; the caller
+// writes its registrationClaims doc). Cash handed over is recorded as verified.
 export function walkInDoc(climb: { id: string; title: string; dateLabel: string; location: string }, w: WalkIn, recorder: string, now: unknown, stamp: unknown) {
   const cash = amountOf(w.cash);
   const payments = cash > 0 ? [{ amount: cash, proofs: [], submittedAt: stamp, status: 'verified', recordedBy: recorder, note: 'Cash, recorded by an officer' }] : [];
   return {
     climbId: climb.id, climbTitle: climb.title, climbDate: climb.dateLabel, climbLocation: climb.location,
-    userId: null, name: w.name.trim(), email: w.email.trim(), mobile: w.mobile.trim(), memberType: w.memberType,
+    userId: w.uid || null, name: w.name.trim(), email: w.uid ? w.email.trim().toLowerCase() : w.email.trim(), mobile: w.mobile.trim(), memberType: w.memberType,
     emergencyContact: { name: '', mobile: '', relationship: '' }, medicalConditions: '', experienceLevel: 'beginner',
     waiverSigned: false, status: w.status, paymentStatus: cash > 0 ? 'verified' : 'unpaid', amountPaid: cash > 0 ? cash : null,
-    paymentProofs: [], payments, adminNotes: w.notes.trim() || 'Added by an officer (walk-in), not self-registered.',
+    paymentProofs: [], payments, adminNotes: w.notes.trim() || (w.uid ? 'Registered by an officer for this account.' : 'Added by an officer (walk-in), not self-registered.'),
     addedByAdmin: true, createdAt: now, updatedAt: now, ...(w.status === 'confirmed' ? { confirmedAt: now } : {}),
   };
 }

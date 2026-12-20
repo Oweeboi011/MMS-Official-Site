@@ -12,6 +12,18 @@ describe("sendEmail switch (EMAILS_ENABLED)", () => {
     vi.unstubAllGlobals();
   });
 
+  it("never mails a placeholder .invalid address, as recipient or cc", async () => {
+    vi.stubEnv("EMAILS_ENABLED", "true");
+    vi.stubEnv("BREVO_API_KEY", "k");
+    vi.stubEnv("BREVO_FROM_EMAIL", "noreply@x.com");
+    const fetch = vi.fn().mockResolvedValue({ ok: true });
+    vi.stubGlobal("fetch", fetch);
+    await expect(sendEmail({ ...mail, to: "no-email+94-000001@metropolitanms.invalid" })).resolves.toBe(false);
+    expect(fetch).not.toHaveBeenCalled();
+    await sendEmail({ ...mail, cc: [{ email: "no-email+1@metropolitanms.invalid" }, { email: "b@x.com" }] });
+    expect(JSON.parse(fetch.mock.calls[0][1].body).cc).toEqual([{ email: "b@x.com" }]);
+  });
+
   it("sends nothing while emails are off (default during sync)", async () => {
     vi.stubEnv("EMAILS_ENABLED", "");
     vi.stubEnv("BREVO_API_KEY", "k");
