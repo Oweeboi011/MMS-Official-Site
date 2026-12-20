@@ -12,6 +12,7 @@ import { manilaDay } from '../lib/manila';
 import { initialForm, prefillForm, validateRegistration, type FormErrors, type RegistrationForm } from '../data/registration';
 import { climbTrail } from '../data/breadcrumbs';
 import { isTraining } from '../data/climbs';
+import { staffOf } from '../data/feeEngine';
 import { SITE_ORIGIN } from '../lib/siteUrl';
 import type { Account } from '../services/auth';
 import { registrationEnabled, writesEnabled } from '../services/firebaseEnv';
@@ -116,7 +117,7 @@ function Form({ climb, account }: { climb: ClimbDetail; account: Account }) {
           {errors.guests && <p className="field-error" role="alert">{errors.guests}</p>}
         </fieldset>
       )}
-      <FeeBreakdown {...props} fees={climb.feeItems} startIso={startIso} />
+      <FeeBreakdown {...props} fees={climb.feeItems} startIso={startIso} userId={account.uid} staff={membersOnly ? staffOf(climb.officers) : undefined} />
       <WaiverConsent {...props} activity={[climb.title, climb.dates, climb.location].filter(Boolean).join(' · ')} />
       <button type="submit" className="btn btn-primary" disabled={status === 'saving'}>{status === 'saving' ? 'Registering…' : 'Register'}</button>
     </form>

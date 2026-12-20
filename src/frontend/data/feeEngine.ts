@@ -7,9 +7,11 @@ import { feeItemsFromDoc } from './feeModel';
 import type { FeeItem } from './registration';
 
 export type ServiceGroups = Record<string, string[][]>; // fee label → groups of registration ids sharing one unit
-export interface FeeContext { fees: FeeItem[]; startIso: string; groups: ServiceGroups; training?: boolean }
+type StaffRole = 'officer' | 'speaker';
+// staff: Training record officers by account uid; they skip trainees-only lines, speakers pay only speakersPay lines.
+export interface FeeContext { fees: FeeItem[]; startIso: string; groups: ServiceGroups; training?: boolean; staff?: Record<string, StaffRole> }
 export interface OwedItem { label: string; amount: string; optional: boolean; isGuestFee: boolean; shareable: boolean; guestName?: string; unitAmount?: string; groupSize?: number }
-export interface FeeReg { id: string; memberType?: unknown; feeBreakdown?: unknown; guests?: unknown; selfPaidFees?: unknown; status?: unknown }
+export interface FeeReg { id: string; userId?: unknown; memberType?: unknown; feeBreakdown?: unknown; guests?: unknown; selfPaidFees?: unknown; status?: unknown }
 
 function parseFeeAmount(amount: unknown): number | null {
   const n = Number.parseFloat(String(amount ?? '').replace(/[^0-9.]/g, ''));
@@ -39,10 +41,22 @@ export const groupsToDoc = (groups: string[][]) => groups.map((ids) => ({ ids })
 
 const dayOf = (v: unknown) => (v && typeof v === 'object' && 'toDate' in v ? (v as { toDate: () => Date }).toDate().toLocaleDateString('en-CA', { timeZone: 'Asia/Manila' }) : '');
 
+// A role naming "speaker" marks a speaker; any other listed role is an officer.
+export function staffOf(officers: unknown): Record<string, StaffRole> {
+  const staff: Record<string, StaffRole> = {};
+  for (const o of Array.isArray(officers) ? officers : []) {
+    const { uid, role } = (o ?? {}) as { uid?: unknown; role?: unknown };
+    if (typeof uid !== 'string' || !uid) continue;
+    const r: StaffRole = /speaker/i.test(String(role ?? '')) ? 'speaker' : 'officer';
+    if (staff[uid] !== 'officer') staff[uid] = r;
+  }
+  return staff;
+}
+
 // A climb doc (and its climbPrivate doc, for sharing groups) as a fee context.
 export const contextOf = (climb: Record<string, unknown>, priv?: Record<string, unknown>): FeeContext =>
   ({ fees: feeItemsFromDoc(climb.fees), startIso: dayOf(climb.startDate), groups: groupsFromDoc(priv?.serviceGroups),
-    ...(climb.type === 'training' && { training: true }) });
+    ...(climb.type === 'training' && { training: true, staff: staffOf(climb.officers) }) });
 
 const breakdown = (reg: FeeReg) => (Array.isArray(reg.feeBreakdown) ? reg.feeBreakdown : []) as { label?: string; amount?: string; optional?: boolean; selected?: boolean }[];
 const isAvailing = (reg: FeeReg, label: string) => Boolean(breakdown(reg).find((f) => f.label === label)?.selected);
@@ -61,11 +75,18 @@ function splitShare(unit: number, reg: FeeReg, group: string[]): number {
 
 const asItem = (f: FeeItem): OwedItem => ({ label: f.label, amount: f.amount, optional: f.optional, isGuestFee: f.isGuestFee, shareable: Boolean(f.shareable) });
 
+function staffOwes(f: FeeItem, role: StaffRole | undefined): boolean {
+  if (!role || f.optional) return true;
+  if (f.traineesOnly) return false;
+  return role === 'officer' || Boolean(f.speakersPay);
+}
+
 function memberItems(reg: FeeReg, ctx: FeeContext): OwedItem[] {
   if (!ctx.fees.length) return breakdown(reg).filter((f) => f.selected).map((f) => ({ label: String(f.label ?? ''), amount: String(f.amount ?? ''), optional: Boolean(f.optional), isGuestFee: false, shareable: false }));
+  const role = typeof reg.userId === 'string' ? ctx.staff?.[reg.userId] : undefined;
   return ctx.fees.filter((f) => {
     if (f.isGuestFee) return reg.memberType === 'joiner';
-    return !f.optional || isAvailing(reg, f.label);
+    return (!f.optional || isAvailing(reg, f.label)) && staffOwes(f, role);
   }).map(asItem);
 }
 

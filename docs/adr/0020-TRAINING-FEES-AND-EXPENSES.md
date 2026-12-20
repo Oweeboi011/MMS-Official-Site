@@ -17,6 +17,7 @@ Training climbs (climb type Training) already had fees, receipts, verification a
 - A batch (e.g. BMCM 2027) is a climb record of type Training, listed on the BMCM page: fee schedule, MMS QR or own GCash (ADR 0019), enrolment, receipts, verification, official receipt, expenses, /finance.
 - Fee lines and expense lines take an optional `session` (free text, ≤ 80). Blank = the course as a whole. Session fees are usually optional add-ons trainees tick.
 - Admins and TCom manage training records (verify payments, edit enrolments, record expenses); climbs stay admin-only. BOT, ExeCom and TCom see training totals on /finance.
+- Officers and speakers pay too when a Training charges them (owner 2026-12-20: transport, climb and food fees; "even speakers will pay too sometime"). They register on the record. Accounts listed under the record's officers skip **Trainees only** lines; role **Speaker** pays only **Speakers pay** lines. Role comes from the admin-set officer list, never the registrant.
 - Delivered in steps: (1) session tags + hints, (2) TCom access in rules and the admin page, (3) /finance trainings with per-session lines, (4) calendar sessions link to their batch.
 
 ## Consequences

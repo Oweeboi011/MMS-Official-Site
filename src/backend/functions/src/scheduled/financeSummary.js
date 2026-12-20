@@ -22,6 +22,10 @@ const costOf = (items) => (Array.isArray(items) ? items : []).reduce((s, i) => s
 const amountOf = (v) => Number.parseFloat(String(v ?? "").replace(/[^0-9.]/g, "")) || 0;
 const sessionOf = (v) => (typeof v === "string" ? v.trim() : "");
 
+// The organization's own income (owner 2026-12-20): guest fees and lines marked mmsIncome (e.g. new members' registration fee).
+const mmsIncomeOf = (reg, climb, priv) =>
+  getFeeItems(reg, climb, priv).filter((i) => i.isGuestFee || i.mmsIncome === true).reduce((s, i) => s + amountOf(i.amount), 0);
+
 // Training batches (ADR 0020): fees trainees picked and expenses per session; blank session = the whole course.
 const listOf = (v) => (Array.isArray(v) ? v : []);
 const sessionFees = (climb) => new Map(listOf(climb?.fees).filter((f) => sessionOf(f?.session)).map((f) => [f.label, sessionOf(f.session)]));
@@ -46,7 +50,7 @@ export function summarizeFinance(climbs, regs, expenses, privates = new Map()) {
       const c = climbs.get(id);
       rows.set(id, { climbId: id, title: String(c?.title ?? "Unknown climb"), date: dateOf(c), cancelled: c ? isClimbCancelled(c) : false, teamLeader: teamLeaderOf(c),
         training: c?.type === "training",
-        people: 0, expected: 0, verified: 0, inReview: 0, refunds: 0, expenses: 0, donations: 0, outstanding: 0 });
+        people: 0, expected: 0, verified: 0, inReview: 0, refunds: 0, expenses: 0, donations: 0, mmsIncome: 0, outstanding: 0 });
     }
     return rows.get(id);
   };
@@ -59,6 +63,7 @@ export function summarizeFinance(climbs, regs, expenses, privates = new Map()) {
       x.expected += expected;
       x.outstanding += outstandingAfterVerification(r, expected);
       x.donations += Number(r.donation?.cashPledge) || 0; // for the drive's beneficiary, not the organization's money
+      x.mmsIncome += mmsIncomeOf(r, climbs.get(r.climbId), privates.get(r.climbId));
     }
     x.verified += paid(r, "verified");
     x.inReview += paid(r, "submitted");
@@ -71,7 +76,7 @@ export function summarizeFinance(climbs, regs, expenses, privates = new Map()) {
   const list = [...rows.values()]
     .map((x) => ({ ...x, net: x.verified - x.refunds - x.expenses }))
     .sort((a, b) => b.date.localeCompare(a.date));
-  const totals = Object.fromEntries(["expected", "verified", "inReview", "refunds", "expenses", "outstanding", "net", "donations"].map((k) => [k, list.reduce((s, x) => s + x[k], 0)]));
+  const totals = Object.fromEntries(["expected", "verified", "inReview", "refunds", "expenses", "outstanding", "net", "donations", "mmsIncome"].map((k) => [k, list.reduce((s, x) => s + x[k], 0)]));
   return { climbs: list, totals };
 }
 

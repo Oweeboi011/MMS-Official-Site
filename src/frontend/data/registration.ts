@@ -3,7 +3,7 @@ import { cleanGuests, guestsProblem, type Guest } from './guests';
 import { PRIVACY_NOTICE_VERSION } from './privacyNotice';
 
 // shareable: one unit split by a group (porter); guestFreeUpToAge: guests that age or younger skip it (old app fee flags).
-export interface FeeItem { label: string; amount: string; note: string; optional: boolean; isGuestFee: boolean; shareable?: boolean; guestFreeUpToAge?: number; requiresMedCert?: boolean; session?: string; traineesOnly?: boolean } // session: a training session's fee (ADR 0020); traineesOnly: members joining don't pay
+export interface FeeItem { label: string; amount: string; note: string; optional: boolean; isGuestFee: boolean; shareable?: boolean; guestFreeUpToAge?: number; requiresMedCert?: boolean; session?: string; traineesOnly?: boolean; speakersPay?: boolean } // session: a training session's fee (ADR 0020); traineesOnly: officers and members joining don't pay; speakersPay: speakers pay it too
 export type MemberType = 'member' | 'joiner'; // joiner = guest (CONTEXT.md)
 
 export interface RegistrationForm {
