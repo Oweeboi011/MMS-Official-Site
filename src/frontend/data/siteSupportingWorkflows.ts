@@ -299,7 +299,7 @@ export const supportingDiagrams = {
         kind: 'manual',
         link: { to: '/finance', label: 'Finance' },
         substeps: [
-          ['record', 'Include verified collections, recorded refunds and actual expenses. Review registration/payment status and actual expenses at the underlying record.'],
+          ['record', 'List verified collections, recorded refunds, actual expenses and collected MMS income separately. Review receipts and expenses on the climb record.'],
           ['manual', 'Compare site totals with receiving-account transactions and receipts. Unpaid balances and unverified proofs are not cash; expected expenses are not actual expenses.'],
           ['manual', 'Report a shortfall explicitly. If a surplus remains, state the amount actually handed over to ExeCom and keep its handover evidence.'],
         ],
@@ -311,9 +311,10 @@ export const supportingDiagrams = {
           ['planned', 'The unreleased closeout adds a private warning, officer reminders, Save draft and Submit both reports to ExeCom under the completed climb. Saving a draft is not filing.'],
         ],
       }),
-      handover: step([0, 3], 'Hand over and record remaining funds', 'Climb officers · ExeCom', 'Hand over only the actual amount remaining after verified collections, refunds and actual costs. Explicitly record zero or a shortfall when that is the reconciled result.', {
+      handover: step([0, 3], 'Hand over and record remaining funds', 'Climb officers · ExeCom', 'Subtract refunds, actual expenses and collected MMS income from verified collections. Hand over only a positive remainder; report zero or a shortfall otherwise.', {
         kind: 'manual',
         substeps: [
+          ['manual', 'Unpaid expected MMS income does not reduce the handover. Allocate verified payments after refunds proportionally across priced fee lines.'],
           ['manual', 'Transfer or deliver the actual remaining amount using the agreed MMS process. Confirm receipt with ExeCom.'],
           ['manual', 'Record the handed-over amount and confirmation alongside the financial report outside the site until the closeout is released.'],
           ['planned', 'In the unreleased closeout, record the actual handover date and recipient before filing a report with a surplus.'],

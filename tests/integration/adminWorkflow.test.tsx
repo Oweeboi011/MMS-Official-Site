@@ -171,6 +171,8 @@ describe('admin: site workflow', () => {
     const closeout = within(screen.getByRole('region', { name: 'Open Climb reports and ExeCom handover' }));
     expect(closeout.getByText(/Postponed \/ cancelled: The climb was postponed or cancelled/)).toBeVisible();
     expect(closeout.getByText(/no separate site workflow or policy for these exceptions is defined here/)).toBeVisible();
+    expect(closeout.getByText(/Subtract refunds, actual expenses and collected MMS income from verified collections/)).toBeVisible();
+    expect(closeout.getByText(/Unpaid expected MMS income does not reduce the handover/)).toBeVisible();
   });
 
   it('lets admins explore training money and distinguishes planned reviews from site features', async () => {
@@ -194,7 +196,7 @@ describe('admin: site workflow', () => {
     expect(screen.getByText(/ExeCom reviews Open Climbs/)).toBeInTheDocument();
     expect(screen.getByText(/TCom reviews trainings and Training Climbs/)).toBeInTheDocument();
     expect(screen.getByText(/ExeCom reviews all MMS programs, overall training, finances and events/)).toBeInTheDocument();
-    expect(screen.getByText(/Hand over remaining funds to ExeCom and record the amount and handover/)).toBeInTheDocument();
+    expect(screen.getByText(/Hand over only the remainder after all three deductions/)).toBeInTheDocument();
     expect(reports.getByText(/implemented locally but not released; use the agreed off-site process/)).toBeInTheDocument();
   });
 

@@ -136,7 +136,7 @@ test('an admin explores Site workflow and opens its page guide', async ({ page }
   await page.getByRole('button', { name: /Back to Open Climb lifecycle/ }).click();
   await expect(lifecycle).toBeVisible();
   await lifecycle.getByRole('button', { name: /Prepare the financial report/ }).click();
-  await expect(page.getByRole('listitem').filter({ hasText: 'Calculate net funds as verified collections less recorded refunds and expenses' })).toBeVisible();
+  await expect(page.getByRole('listitem').filter({ hasText: 'Exclude collected MMS income separately when calculating the ExeCom handover' })).toBeVisible();
   await page.getByRole('combobox', { name: 'Diagram' }).selectOption({ label: 'Climb preparation' });
   const preparation = page.getByRole('group', { name: 'Climb preparation process diagram' });
   await preparation.getByRole('button', { name: /Contact the LGU and providers.*Manual/ }).click();
