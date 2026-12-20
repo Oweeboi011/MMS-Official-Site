@@ -5,10 +5,15 @@ import { db } from "../shared/admin.js";
 import { isClimbCancelled, isClimbOver } from "../shared/climbStatus.js";
 
 // Public counts for the home page, so visitors read one doc instead of counting collections.
-// accounts = every sign-up (incl. officers); "active members" needs a definition from leads (open item 14).
+// accounts = every sign-up (incl. officers), less roster imports still on a placeholder email; "active members"
+// needs a definition from leads (open item 14).
+const PLACEHOLDER_PREFIX = "no-email+";
 export async function computeSiteStats(firestore, now = Date.now()) {
-  const [accounts, regsSnap, climbsSnap] = await Promise.all([
-    firestore.collection("users").count().get(),
+  const users = firestore.collection("users");
+  const [accounts, placeholders, regsSnap, climbsSnap] = await Promise.all([
+    users.count().get(),
+    users.where("email", ">=", PLACEHOLDER_PREFIX).where("email", "<", "no-email,").count().get(), // "," follows "+"
+
     firestore.collection("registrations").where("status", "==", "confirmed").get(),
     firestore.collection("climbs").get(),
   ]);
@@ -18,7 +23,7 @@ export async function computeSiteStats(firestore, now = Date.now()) {
   const climbers = new Set(
     regsSnap.docs.map((d) => d.data()).filter((r) => done.has(r.climbId) && !r.noShow && r.userId).map((r) => r.userId),
   );
-  return { accounts: accounts.data().count, climbers: climbers.size, climbs: climbs.length, climbsCompleted: done.size };
+  return { accounts: accounts.data().count - placeholders.data().count, climbers: climbers.size, climbs: climbs.length, climbsCompleted: done.size };
 }
 
 export const refreshSiteStats = onSchedule(

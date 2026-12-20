@@ -59,6 +59,10 @@ function CloseoutForClimb({ climbId, climb, regs }: { climbId: string; climb: Cl
   return <CloseoutPanel climbId={climbId} climbStatus={climbStatus} training={Boolean(climb && isTraining(climb))} postponed={climb?.postponed === true} regs={regs} />;
 }
 
+// The climb's required documents, in the shape missingDocs reads, so rows flag what's missing.
+const docFlags = (climbId: string, climb: ClimbDetail | null | undefined) =>
+  new Map([[climbId, { requires: Object.fromEntries((climb?.requiredDocs ?? []).map((d) => [d.requiresField, true])) }]]);
+
 function Registrations({ climbId, climb, admin }: { climbId: string; climb: ClimbDetail | null | undefined; admin: Account }) {
   const load = useCallback(() => climbRegistrations(climbId), [climbId]);
   const { rows, message, busy, run } = useAdminList(load);
@@ -86,12 +90,12 @@ function Registrations({ climbId, climb, admin }: { climbId: string; climb: Clim
       <SharingPanel climbId={climbId} regs={rows} run={run} busy={busy} />
       <SelfPaidPanel regs={rows} />
       {admin.role === 'admin' && <AdminOnly climbId={climbId} climb={climb} title={ref.title} run={run} busy={busy} />}
-      <WalkInForm busy={busy} onAdd={(w) => run(() => addWalkIn(ref, w, admin.email))} />
+      <WalkInForm busy={busy} canPickAccount={admin.role === 'admin'} run={run} add={(w) => addWalkIn(ref, w, admin.email)} />
       <MeetingsEditor store={meetingsStore} title="Pre-climb meetings and resources (registrants only)" meetingsLabel="Pre-climb meetings" run={run} busy={busy} />
       <ExpensesPanel climbId={climbId} regs={rows} run={run} busy={busy} />
       <CloseoutForClimb climbId={climbId} climb={climb} regs={rows} />
       {message && <p role="status">{message}</p>}
-      <RegistrationTable regs={rows} admin={admin} run={run} busy={busy} />
+      <RegistrationTable regs={rows} admin={admin} run={run} busy={busy} flags={docFlags(climbId, climb)} />
     </>
   );
 }

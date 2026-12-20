@@ -6,12 +6,27 @@ import { AddAccount, DeleteAccount } from '../components/admin/AccountForms';
 import GroupBoxes from '../components/admin/GroupBoxes';
 import UserDetail from '../components/admin/UserDetail';
 import { useAdminList } from '../components/admin/useAdminList';
-import { addedByLabel, type UserRow } from '../data/users';
+import { addedByLabel, missingOf, type UserRow } from '../data/users';
 import { duplicateReasons } from '../data/duplicateAccounts';
 import Avatar from '../components/Avatar';
 import { batchLabel, NO_MEMBERSHIP, stageLabel } from '../data/membership';
 import type { Account } from '../services/auth';
 import { listUsers, setGroups, setRole, type SiteRole } from '../services/users';
+
+// Name (opens the detail), email and what needs a look: possible duplicate, missing details.
+function AccountCell({ user, self, dupe, missing, onOpen }: { user: UserRow; self: boolean; dupe?: string; missing?: string[]; onOpen: () => void }) {
+  return (
+    <>
+      <span className="user-photo"><Avatar uid={user.uid} name={user.name || user.email} /></span>
+      <span className="user-cell">
+        <button type="button" className="link-button" onClick={onOpen}><strong>{user.name || user.email || user.uid}</strong></button>{self && <span className="you-tag">You</span>}
+        <small>{user.email}</small>
+        {dupe && <small className="dupe-tag">⚠ Possible duplicate: {dupe}</small>}
+        {missing && <small className="dupe-tag">⚠ Missing: {missing.join(', ')}</small>}
+      </span>
+    </>
+  );
+}
 
 function Users({ admin }: { admin: Account }) {
   const { rows, message, busy, run } = useAdminList(listUsers);
@@ -20,16 +35,19 @@ function Users({ admin }: { admin: Account }) {
   const [openUid, setOpenUid] = useState('');
   if (!rows) return <p role="status">{message || 'Loading accounts…'}</p>;
   const dupes = duplicateReasons(rows);
-  const shown = rows.filter((u) => `${u.email} ${u.name}`.toLowerCase().includes(q.trim().toLowerCase()) && (!role || (role === 'dupes' ? dupes.has(u.uid) : u.role === role)));
+  const missing = new Map(rows.map((u) => [u.uid, missingOf(u)] as const).filter(([, m]) => m.length > 0));
+  const flags: Record<string, (u: UserRow) => boolean> = { dupes: (u) => dupes.has(u.uid), missing: (u) => missing.has(u.uid) };
+  const flagged = flags[role] ?? ((u: UserRow) => u.role === role);
+  const shown = rows.filter((u) => `${u.email} ${u.name}`.toLowerCase().includes(q.trim().toLowerCase()) && (!role || flagged(u)));
   const open: UserRow | undefined = rows.find((u) => u.uid === openUid);
   return (
     <>
-      <AdminStats items={[['Accounts', String(rows.length)], ['Admins', String(rows.filter((u) => u.role === 'admin').length)], ['Contributors', String(rows.filter((u) => u.role === 'contributor').length)], ['Standard', String(rows.filter((u) => u.role !== 'admin' && u.role !== 'contributor').length)], ['Possible duplicates', String(dupes.size)]]} />
+      <AdminStats items={[['Accounts', String(rows.length)], ['Admins', String(rows.filter((u) => u.role === 'admin').length)], ['Contributors', String(rows.filter((u) => u.role === 'contributor').length)], ['Standard', String(rows.filter((u) => u.role !== 'admin' && u.role !== 'contributor').length)], ['Possible duplicates', String(dupes.size)], ['Missing details', String(missing.size), missing.size > 0]]} />
       {dupes.size > 0 && <p className="dupe-note" role="status">{dupes.size} accounts look like duplicates (same email or same full name). Check them under Show → Possible duplicates before editing roles or membership.</p>}
       <div className="admin-filterbar">
         <div className="editor-field filter-wide"><label htmlFor="user-search">Search email or name</label><input id="user-search" type="search" value={q} onChange={(e) => setQ(e.target.value)} /></div>
         <div className="editor-field"><label htmlFor="user-role">Show</label>
-          <select id="user-role" value={role} onChange={(e) => setRoleFilter(e.target.value)}><option value="">All roles</option><option value="admin">Admins</option><option value="contributor">Contributors</option><option value="member">Standard</option><option value="dupes">Possible duplicates</option></select>
+          <select id="user-role" value={role} onChange={(e) => setRoleFilter(e.target.value)}><option value="">All roles</option><option value="admin">Admins</option><option value="contributor">Contributors</option><option value="member">Standard</option><option value="dupes">Possible duplicates</option><option value="missing">Missing details</option></select>
         </div>
       </div>
       <AddAccount run={run} busy={busy} />
@@ -40,7 +58,7 @@ function Users({ admin }: { admin: Account }) {
           <tbody>
             {shown.map((u) => (
               <tr key={u.uid} className={dupes.has(u.uid) ? 'is-dupe' : undefined}>
-                <td><span className="user-photo"><Avatar uid={u.uid} name={u.name || u.email} /></span><span className="user-cell"><button type="button" className="link-button" onClick={() => setOpenUid(u.uid)}><strong>{u.name || u.email || u.uid}</strong></button>{u.uid === admin.uid && <span className="you-tag">You</span>}<small>{u.email}</small>{dupes.has(u.uid) && <small className="dupe-tag">⚠ Possible duplicate: {dupes.get(u.uid)}</small>}</span></td>
+                <td><AccountCell user={u} self={u.uid === admin.uid} dupe={dupes.get(u.uid)} missing={missing.get(u.uid)} onOpen={() => setOpenUid(u.uid)} /></td>
                 <td>
                   <label className="sr-only" htmlFor={`role-${u.uid}`}>Role for {u.email}</label>
                   {/* Your own role is locked here so an admin can't lock themselves out. */}
@@ -74,7 +92,6 @@ export default function AdminUsersPage() {
       <PageHero compact eyebrow="Admin" title="Accounts and roles" intro="Everyone with a site account, and who can manage the site." image="/images/page-surveys.webp" />
       <main><section className="section page-section"><div className="shell">
         <AdminGate>{(admin) => <Users admin={admin} />}</AdminGate>
-        
       </div></section></main>
     </>
   );

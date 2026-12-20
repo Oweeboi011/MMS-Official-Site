@@ -10,14 +10,15 @@ const now = Date.UTC(2026, 10, 9);
 const at = (ms) => ({ toDate: () => new Date(ms) });
 const docs = (rows) => rows.map(([id, data]) => ({ id, data: () => data }));
 
-function fakeDb({ climbs = [], regs = [], users = 0 }) {
+function fakeDb({ climbs = [], regs = [], users = 0, placeholders = 0 }) {
   const where = vi.fn((field, op, value) => ({
     get: () => Promise.resolve({ docs: docs(regs.filter((r) => op === "==" && r[1][field] === value)) }),
   }));
   const db = {
     where,
     collection: (name) => {
-      if (name === "users") return { count: () => ({ get: () => Promise.resolve({ data: () => ({ count: users }) }) }) };
+      const count = (n) => ({ count: () => ({ get: () => Promise.resolve({ data: () => ({ count: n }) }) }) });
+      if (name === "users") return { ...count(users), where: () => ({ where: () => count(placeholders) }) };
       if (name === "registrations") return { where };
       return { get: () => Promise.resolve({ docs: docs(climbs) }) };
     },
@@ -45,6 +46,10 @@ describe("computeSiteStats", () => {
     const db = fakeDb({ climbs, regs, users: 42 });
     expect(await computeSiteStats(db, now)).toEqual({ accounts: 42, climbers: 1, climbs: 3, climbsCompleted: 2 });
     expect(db.where).toHaveBeenCalledWith("status", "==", "confirmed");
+  });
+
+  it("leaves roster imports on a placeholder email out of accounts", async () => {
+    expect((await computeSiteStats(fakeDb({ users: 500, placeholders: 345 }), now)).accounts).toBe(155);
   });
 
   it("handles an empty database", async () => {

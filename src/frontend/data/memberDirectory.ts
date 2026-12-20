@@ -6,7 +6,7 @@ import type { Contributions, RoleItem } from './memberContributions';
 import { batchLabel, NO_MEMBERSHIP, stageLabel } from './membership';
 import { roleLabel } from './memberRecord';
 import { toMyClimb, type MyClimb } from './myClimbs';
-import type { UserRow } from './users';
+import { missingOf, type UserRow } from './users';
 
 interface OfficerClimb { climbId: string; title: string; date: string; role: string; kind: string }
 // A climb someone was on, with its type (Minor, Major, Special, Training; '' when not set).
@@ -15,7 +15,7 @@ type JoinedClimb = MyClimb & { kind: string };
 export interface DirectoryClimb { id: string; title: string; dateLabel: string; start?: Date; end?: Date; officers: { uid: string; role: string }[]; cancelled?: boolean; kind?: string }
 interface DirectoryRow {
   uid: string; name: string; email: string; role: string; committee: string; stage: string; batch: string; memberNo: string; member: boolean; since: number; // account created
-  joined: JoinedClimb[]; officerOn: OfficerClimb[];
+  joined: JoinedClimb[]; officerOn: OfficerClimb[]; missing: string[]; // account details to fill in (missingAccountDetails)
 }
 export type FullRow = DirectoryRow & Contributions;
 export const profilePath = (uid: string) => `/admin/members/${encodeURIComponent(uid)}`;
@@ -63,16 +63,17 @@ export function buildDirectory(users: UserRow[], regs: { userId: string; climb: 
       uid: u.uid, name: u.name || u.email || u.uid, email: u.email, role: roleLabel(u.role, []), since: u.createdAt,
       committee: GROUPS.filter(([k]) => u.groups.includes(k)).map(([, n]) => n).join(', ') || '—',
       stage: stageLabel(m), batch: batchLabel(m), memberNo: m.accountType === 'member' ? m.memberNo : '', member: m.accountType === 'member',
-      joined: newest(withLed(u.uid)), officerOn: newest(ledBy.get(u.uid)), ...(more.get(u.uid) ?? NONE),
+      joined: newest(withLed(u.uid)), officerOn: newest(ledBy.get(u.uid)), missing: missingOf(u), ...(more.get(u.uid) ?? NONE),
     };
   }).sort((a, b) => a.name.localeCompare(b.name));
 }
 
-export type DirectoryView = 'all' | 'members' | 'officers' | 'committee' | 'speakers' | 'trainees';
+export type DirectoryView = 'all' | 'members' | 'officers' | 'committee' | 'speakers' | 'trainees' | 'missing';
 export interface DirectoryFilter { text: string; view: DirectoryView }
 const IN_VIEW: Record<DirectoryView, (r: FullRow) => boolean> = {
   all: () => true, members: (r) => r.member, officers: (r) => r.officerOn.length > 0,
   committee: (r) => r.committee !== '—' || r.posts.length > 0, speakers: (r) => r.speaker.length > 0, trainees: (r) => r.trained.length > 0,
+  missing: (r) => r.missing.length > 0,
 };
 
 export function filterDirectory(rows: FullRow[], f: DirectoryFilter): FullRow[] {
@@ -83,9 +84,9 @@ export function filterDirectory(rows: FullRow[], f: DirectoryFilter): FullRow[] 
 const titles = (items: { title: string }[]) => items.map((c) => c.title).join('; ');
 export const directoryCsv = (rows: FullRow[]) => csvRows([
   ['Name', 'Email', 'Site role', 'Committee', 'Organization posts', 'Stage', 'Batch', 'Membership no.', 'Experience', 'Climbs joined', 'Joined climbs', 'Officer on', 'Officer climbs',
-    'Training attended', 'Speaker at'],
+    'Training attended', 'Speaker at', 'Missing details'],
   ...rows.map((r) => [r.name, r.email, r.role, r.committee, r.posts.join('; '), r.stage, r.batch, r.memberNo, r.experience, r.joined.length, titles(r.joined),
-    r.officerOn.length, r.officerOn.map((c) => `${c.role}: ${c.title}`).join('; '), titles(r.trained), r.speaker.map((e) => [e.title, e.note].filter(Boolean).join(': ')).join('; ')]),
+    r.officerOn.length, r.officerOn.map((c) => `${c.role}: ${c.title}`).join('; '), titles(r.trained), r.speaker.map((e) => [e.title, e.note].filter(Boolean).join(': ')).join('; '), r.missing.join('; ')]),
 ]);
 
 // "Lead ×3 · Sweep ×1": what someone has done on climbs, most often first.

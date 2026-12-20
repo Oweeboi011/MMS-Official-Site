@@ -4,8 +4,17 @@ function hasEmailCredentials() {
   return Boolean(process.env.BREVO_API_KEY && process.env.BREVO_FROM_EMAIL);
 }
 
+// Roster accounts imported without an email carry one on the reserved .invalid domain: never mail it.
+const isPlaceholderEmail = (email) => typeof email === "string" && /\.invalid$/i.test(email.trim());
+const ccEmail = (c) => (typeof c === "string" ? c : c?.email);
+
 // ── Email sender (Brevo REST API v3) ─────────────────────────────────────────
-async function sendEmail({ to, toName, subject, html, cc = [] }) {
+async function sendEmail({ to, toName, subject, html, cc: allCc = [] }) {
+  if (isPlaceholderEmail(to)) {
+    logger.info("Email skipped: placeholder address");
+    return false;
+  }
+  const cc = allCc.filter((c) => !isPlaceholderEmail(ccEmail(c)));
   // Off until the switch: the old site still emails members during sync (SOLUTION-PLAN, Open Climbs migration).
   if (process.env.EMAILS_ENABLED !== "true") {
     logger.info("Email skipped: EMAILS_ENABLED is off");
@@ -43,4 +52,4 @@ async function sendEmail({ to, toName, subject, html, cc = [] }) {
   return true;
 }
 
-export { hasEmailCredentials, sendEmail };
+export { hasEmailCredentials, isPlaceholderEmail, sendEmail };
