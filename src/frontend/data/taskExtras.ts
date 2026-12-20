@@ -1,37 +1,9 @@
-// Pure helpers around committee tasks: checklist text, links in notes, summary counts, date moves, repeats.
+// Pure helpers around committee tasks: links in notes, summary counts, date moves, repeats.
 import type { Doc } from '../lib/firestoreRest';
 import { toClimb } from './climbs';
 import type { GroupBy } from './taskBoard';
-import { COMMITTEES, REPEATS, STATUSES, isOverdue, type Task, type TaskInput, type TaskView } from './tasks';
-
-export interface CheckItem { text: string; done: boolean; remark?: string }
-
-// A tab splits item from remark: inputs cannot type one. Remark line breaks are stored as U+2028 (one line per item).
-const LS = ' ';
-const split = (rest: string, done: boolean): CheckItem => {
-  const [text, ...remark] = rest.split('\t');
-  return remark.length ? { text, done, remark: remark.join(' ').replaceAll(LS, '\n') } : { text, done };
-};
-
-// One line per item: "[x] done thing" or "[ ] open thing", then an optional tab and remark; a plain line counts as open.
-export const parseChecklist = (s: string): CheckItem[] =>
-  s.split('\n').filter((l) => l.trim()).map((line) => {
-    const l = line.trimStart();
-    const m = /^\[([ xX])\] ?(.*)$/s.exec(l);
-    // Item text keeps its trailing space so a person can type a multi-word item in the editor.
-    return m ? split(m[2], m[1] !== ' ') : split(l.trimEnd(), false);
-  });
-
-const oneLine = (s: string) => s.replace(/[\t\r\n]/g, ' ');
-const keepBreaks = (s: string) => s.replace(/\t/g, ' ').replace(/\r\n?|\n/g, LS);
-
-export const formatChecklist = (items: CheckItem[]): string =>
-  items.map((i) => `[${i.done ? 'x' : ' '}] ${oneLine(i.text)}${i.remark ? '\t' + keepBreaks(i.remark) : ''}`).join('\n');
-
-export function checklistProgress(s: string): string {
-  const items = parseChecklist(s);
-  return items.length ? `${items.filter((i) => i.done).length}/${items.length}` : '';
-}
+import { COMMITTEES, REPEATS, STATUSES, isOverdue, myOpenTasks, type Task, type TaskInput, type TaskView } from './tasks';
+import { formatChecklist, openItemsFor, parseChecklist } from './taskChecklist';
 
 export type Segment = { text: string; href?: string };
 
@@ -175,11 +147,23 @@ export function changeSummary(prev: TaskInput | null, next: TaskInput): string {
 
 const plural = (n: number, word: string) => (n === 1 ? `1 ${word}` : `${n} ${word}s`);
 
+export interface MyWork { tasks: Task[]; overdue: number; dueSoon: number; blocked: number; items: number }
+
+// The signed-in person's unfinished work: tasks they own or hold an open checklist item on (as Profile's My tasks).
+export function myWork(tasks: Task[], uid: string, today: string): MyWork {
+  const mine = myOpenTasks(tasks, uid);
+  return {
+    tasks: mine,
+    overdue: mine.filter((t) => isOverdue(t, today)).length,
+    dueSoon: mine.filter((t) => t.dueDate && t.dueDate >= today && t.dueDate <= shift(today, 7)).length,
+    blocked: mine.filter((t) => t.status === 'blocked').length,
+    items: mine.reduce((n, t) => n + openItemsFor(t.checklist, uid).length, 0),
+  };
+}
+
 // An in-app nudge for the signed-in person: their unfinished tasks that are late or due within a week.
 export function reminderText(tasks: Task[], uid: string, today: string): string {
-  const mine = tasks.filter((t) => t.ownerUid === uid && t.status !== 'done' && t.dueDate);
-  const late = mine.filter((t) => isOverdue(t, today)).length;
-  const soon = mine.filter((t) => t.dueDate >= today && t.dueDate <= shift(today, 7)).length;
+  const { overdue: late, dueSoon: soon } = myWork(tasks, uid, today);
   const parts = [late && `${plural(late, 'overdue task')}`, soon && (late ? `${soon} due in the next 7 days` : `${plural(soon, 'task')} due in the next 7 days`)].filter(Boolean);
   return parts.length ? `You have ${parts.join(' and ')}.` : '';
 }

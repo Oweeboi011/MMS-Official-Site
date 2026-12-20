@@ -170,16 +170,16 @@ const diagrams = {
         ],
       }),
       report: step([0, 6], 'Prepare the post-climb report', 'Climb officers', 'Document actual attendance, planned versus actual itinerary, feedback and supporting records. This report is required after every completed Open Climb.', { kind: 'manual', detailWorkflow: 'open-climb-closeout' }),
-      finance: step([2, 6], 'Prepare the financial report', 'Climb officers · finance reviewer', 'Reconcile verified collections, actual refunds and actual expenses. Report any shortfall or remaining funds. Expected fees, unverified receipts and unpaid balances are not cash available for handover.', {
+      finance: step([2, 6], 'Prepare the financial report', 'Climb officers · finance reviewer', 'Reconcile verified collections, refunds, actual expenses and collected MMS income. Report any shortfall or remaining funds. Expected fees, unverified receipts and unpaid balances are not cash available for handover.', {
         kind: 'manual',
         link: { to: '/finance', label: 'Financial report' },
         detailWorkflow: 'open-climb-closeout',
         substeps: [
-          ['automated', 'Calculate net funds as verified collections less recorded refunds and expenses.'],
+          ['automated', 'Show net funds as verified collections less refunds and expenses. Exclude collected MMS income separately when calculating the ExeCom handover.'],
           ['manual', 'Check the site totals against the money and supporting records. Keep planned expenses and actual expenses separate.'],
         ],
       }),
-      handoff: step([1, 7], 'Send both reports and hand over funds', 'Climb officers · ExeCom', 'Send both reports through the agreed off-site process. Hand over any remaining funds to ExeCom and record the amount and handover. Report any shortfall explicitly. Filing is not approval.', { kind: 'manual', detailWorkflow: 'open-climb-closeout' }),
+      handoff: step([1, 7], 'Send both reports and hand over funds', 'Climb officers · ExeCom', 'Send both reports through the agreed off-site process. Hand over the remaining funds after excluding collected MMS income, and record the amount and handover. Report any shortfall explicitly. Filing is not approval.', { kind: 'manual', detailWorkflow: 'open-climb-closeout' }),
       review: step([1, 8], 'ExeCom reviews the closeout', 'ExeCom', 'Review the activity, financial reconciliation and any remaining-funds handover together.', {
         kind: 'manual',
         substeps: [
@@ -301,7 +301,7 @@ const diagrams = {
         ],
       }),
       activity: step([0, 2], 'Prepare the post-climb report', 'Open Climb officers', 'Summarize actual attendance, what happened versus the planned itinerary, feedback and supporting records. Get the report to ExeCom through the agreed offline process while in-site filing is unavailable.', { kind: 'manual' }),
-      money: step([1, 2], 'Reconcile and hand over funds', 'Open Climb officers · ExeCom', 'In the financial report, list verified collections, recorded refunds and actual expenses separately. Report any shortfall explicitly. Hand over remaining funds to ExeCom and record the amount and handover; outstanding fees and unverified payments are not cash to hand over.', { kind: 'manual' }),
+      money: step([1, 2], 'Reconcile and hand over funds', 'Open Climb officers · ExeCom', 'In the financial report, list verified collections, refunds, actual expenses and collected MMS income separately. Hand over only the remainder after all three deductions and report any shortfall. Outstanding fees and unverified payments are not cash to hand over.', { kind: 'manual' }),
       training: step([2, 2], 'Gather training evidence', 'Training team', 'Bring together objectives, attendance, field notes and actual session costs. A training calendar session with a hike is still training, not an Open Climb.', { kind: 'manual' }),
       file: step([0, 3], 'File both Open Climb reports on site', 'Assigned officers', 'The unreleased site workflow stores a filed version with the handover details. Filing clears the missing-report warning and stops reminders. Filing is not committee approval.', { kind: 'planned' }),
       execom: step([0, 4], 'Open Climb review', 'ExeCom', 'ExeCom reviews Open Climbs. Officers give ExeCom both reports to review actual operations, financial reconciliation and any remaining funds handed over.', { kind: 'manual' }),

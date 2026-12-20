@@ -1,5 +1,6 @@
 import { Link } from 'react-router-dom';
-import { checklistProgress, linkify, parseChecklist } from '../../data/taskExtras';
+import { checklistProgress, parseChecklist } from '../../data/taskChecklist';
+import { linkify } from '../../data/taskExtras';
 import type { Task } from '../../data/tasks';
 
 // Only http(s) addresses in notes become links (see linkify); everything else is plain text.
@@ -32,7 +33,7 @@ export default function TaskDetails({ task }: { task: Task }) {
       {task.notes && <Notes text={task.notes} />}
       {items.length > 0 && (
         <ul className="task-checklist">
-          {items.map((i, n) => <li key={n}><span aria-hidden="true">{i.done ? '☑' : '☐'}</span> <span className="sr-only">{i.done ? 'Done: ' : 'Open: '}</span>{i.text}{i.remark?.trim() && <span className="climb-muted"> — {i.remark.trim()}</span>}</li>)}
+          {items.map((i, n) => <li key={n}><span aria-hidden="true">{i.done ? '☑' : '☐'}</span> <span className="sr-only">{i.done ? 'Done: ' : 'Open: '}</span>{i.text}{i.assignee && <span> · {i.assignee.name}</span>}{i.remark?.trim() && <span className="climb-muted"> — {i.remark.trim()}</span>}</li>)}
         </ul>
       )}
       {task.link && <RelatedLink href={task.link} />}

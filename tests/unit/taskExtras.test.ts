@@ -1,5 +1,6 @@
 import type { Task, TaskInput } from '../../src/frontend/data/tasks';
-import { reminderText, changeSummary, climbChoices, parseStoredView, checklistProgress, dragDays, todayMarker, formatChecklist, linkify, nextOccurrence, parseChecklist, shiftDates, summaryOf } from '../../src/frontend/data/taskExtras';
+import { reminderText, myWork, changeSummary, climbChoices, parseStoredView, dragDays, todayMarker, linkify, nextOccurrence, shiftDates, summaryOf } from '../../src/frontend/data/taskExtras';
+import { checklistProgress, formatChecklist, parseChecklist } from '../../src/frontend/data/taskChecklist';
 
 const input = (extra: Partial<TaskInput> = {}): TaskInput => ({
   title: 'Prep meeting', committee: 'execom', status: 'done', ownerUid: '', ownerName: '', startDate: '', dueDate: '', notes: '', checklist: '', repeat: '', link: '', ...extra,
@@ -24,6 +25,16 @@ describe('checklist', () => {
   it('keeps a remark after a tab and folds tabs or line breaks typed into the item', () => {
     expect(parseChecklist('[x] Book hall\tpaid 50%\n[ ] Print')).toEqual([{ text: 'Book hall', done: true, remark: 'paid 50%' }, { text: 'Print', done: false }]);
     expect(formatChecklist([{ text: 'a\tb\nc', done: false, remark: 'x\ty' }, { text: 'e', done: true, remark: '' }])).toBe('[ ] a b c\tx y\n[x] e');
+  });
+  it('keeps an assignee per item, with or without a remark, and reads older lines without one', () => {
+    const items = [
+      { text: 'Book hall', done: false, assignee: { uid: 'u1', name: 'Ana Cruz' } },
+      { text: 'Print', done: true, remark: 'two copies', assignee: { uid: 'u2', name: 'Ben' } },
+      { text: 'Call', done: false },
+    ];
+    expect(formatChecklist(items)).toBe('[ ] Book hall\t\tu1 Ana Cruz\n[x] Print\ttwo copies\tu2 Ben\n[ ] Call');
+    expect(parseChecklist(formatChecklist(items))).toEqual(items);
+    expect(parseChecklist('[ ] Old\tnote')).toEqual([{ text: 'Old', done: false, remark: 'note' }]);
   });
   it('shows progress only when there are items', () => {
     expect(checklistProgress('[x] a\n[ ] b\n[x] c')).toBe('2/3');
@@ -164,5 +175,23 @@ describe('reminderText', () => {
   it('uses plain plurals', () => {
     expect(reminderText([mine('a', { dueDate: '2026-11-01' }), mine('b', { dueDate: '2026-11-02' })], 'u1', today)).toBe('You have 2 overdue tasks.');
     expect(reminderText([mine('a', { dueDate: '2026-11-25' })], 'u1', today)).toBe('You have 1 task due in the next 7 days.');
+  });
+  it('also counts tasks where I hold an open checklist item', () => {
+    expect(reminderText([mk('help', { ownerUid: 'u2', status: 'todo', dueDate: '2026-11-01', checklist: '[ ] Call\t\tu1 Ana' })], 'u1', today)).toBe('You have 1 overdue task.');
+  });
+});
+
+describe('myWork', () => {
+  const today = '2026-11-23';
+  it('counts my open tasks, late, due soon, blocked and my open checklist items', () => {
+    const rows = [
+      mk('own', { ownerUid: 'u1', status: 'blocked', dueDate: '2026-11-01', checklist: '[ ] A\t\tu2 Ben' }),
+      mk('help', { ownerUid: 'u2', status: 'doing', dueDate: '2026-11-25', checklist: '[ ] B\t\tu1 Ana\n[ ] C\t\tu1 Ana\n[x] D\t\tu1 Ana' }),
+      mk('done', { ownerUid: 'u1', status: 'done' }),
+      mk('theirs', { ownerUid: 'u2', status: 'todo', checklist: '[ ] E\t\tu2 Ben' }),
+    ];
+    const w = myWork(rows, 'u1', today);
+    expect(w.tasks.map((t) => t.id)).toEqual(['own', 'help']);
+    expect([w.overdue, w.dueSoon, w.blocked, w.items]).toEqual([1, 1, 1, 2]);
   });
 });
