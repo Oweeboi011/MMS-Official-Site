@@ -21,7 +21,7 @@ vi.mock('firebase/firestore/lite', () => ({
   collection: () => ({}), limit: () => ({}), where: () => ({}), query: () => ({}),
   getDocs: async () => ({ size: 0, docs: [] }),
 }));
-vi.mock('../../src/frontend/services/publicData', async (real) => ({ ...(await real<object>()), loadOfficers: async () => [{ name: 'Ana', role: 'Training Director', body: 'tcomm', current: true }] }));
+vi.mock('../../src/frontend/services/publicData', async (real) => ({ ...(await real<object>()), loadOfficers: async () => [{ uid: 'u1', name: 'Ana', role: 'Training Director', body: 'tcomm', current: true }] }));
 
 describe('admin: members', () => {
   it('lists each account with committee, stage, batch and counts, with leaderboards', async () => {

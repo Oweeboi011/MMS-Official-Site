@@ -61,7 +61,11 @@ service cloud.firestore {
     }
     // ADR 0010: admins, BOT and ExeCom review every page; TCom handles its own pages.
     function isContentReviewer() {
-      return isAdmin() || hasGroup('bot') || hasGroup('execom');
+      return isSignedIn() && reviewsContent(get(/databases/$(database)/documents/users/$(request.auth.uid)));
+    }
+    function reviewsContent(account) {
+      return account != null && (account.data.get('role', '') == 'admin' ||
+        account.data.get('groups', []).hasAny(['bot', 'execom']));
     }
     function isTcomPage(page) {
       return page in ['calendar', 'media', 'trails', 'destinations'];
@@ -69,7 +73,26 @@ service cloud.firestore {
     function climbIsOpen(climbId) {
       return get(/databases/$(database)/documents/climbs/$(climbId)).data.status == 'open';
     }
-    // Training climbs (BMCM) take MMS members only: account type Member, set by admins.
+    function bmcProperAttendance(entryId, uid) {
+      let entry = get(/databases/$(database)/documents/contentEntries/$(entryId));
+      return entry != null && entry.data.page == 'calendar' && entry.data.status == 'published' &&
+        entry.data.data.get('removed', '') != '1' && entry.data.data.get('kind', '') == 'training' &&
+        entry.data.data.get('course', '') == 'bmcm' && entry.data.data.get('bmcProper', '') == '1' &&
+        entry.data.data.get('rosterId', '') != '' && ownsTrainingAttendance(entryId, entry.data.data.rosterId, uid, true);
+    }
+    function trainingIntakeAllows(climb, uid) {
+      let intake = climb.get('trainingIntake', {});
+      return intake.get('course', '') == 'bmcm' ||
+        (intake.get('course', '') == 'later' && uid is string && uid != '' &&
+          intake.get('bmcProperEntryId', '') != '' && bmcProperAttendance(intake.bmcProperEntryId, uid));
+    }
+    function newEnrolmentAllowed(d) {
+      let climb = get(/databases/$(database)/documents/climbs/$(d.climbId));
+      return climb != null &&
+        (climb.data.get('type', '') != 'training' ||
+          (!('fees' in climb.data) && exists(/databases/$(database)/documents/trainingClimbFees/$(d.climbId)) &&
+            trainingIntakeAllows(climb.data, d.get('userId', null))));
+    }
     function climbTakesMe(climbId) {
       return get(/databases/$(database)/documents/climbs/$(climbId)).data.get('type', '') != 'training' || isMemberAccount();
     }
@@ -179,9 +202,9 @@ service cloud.firestore {
     }
 
     // Page data submitted by officers and published after review (ADR 0010).
-    // Known field keys and max lengths mirror FIELDS in data/contentEntries.ts.
+    // Known field keys and max lengths mirror public FIELDS; session fees are stored separately.
     function entryDataIsValid(f) {
-      return f.keys().hasOnly(['date', 'endDate', 'place', 'kind', 'details', 'url', 'poster', 'removed', 'section', 'body', 'mountain', 'region', 'course', 'trainingRecordId', 'bmcProper', 'activities', 'expectations', 'needs', 'agenda', 'speakers', 'required', 'hike', 'officers', 'itinerary', 'fees', 'expenses', 'rosterId']) &&
+      return f.keys().hasOnly(['date', 'endDate', 'place', 'kind', 'details', 'url', 'poster', 'removed', 'section', 'body', 'mountain', 'region', 'course', 'trainingRecordId', 'bmcProper', 'activities', 'expectations', 'needs', 'agenda', 'speakers', 'required', 'hike', 'officers', 'itinerary', 'expenses', 'rosterId']) &&
         shortText(f, 'date', 10) && shortText(f, 'endDate', 10) && shortText(f, 'place', 200) && shortText(f, 'kind', 20) &&
         shortText(f, 'details', 2000) && shortText(f, 'url', 500) && (!('url' in f) || f.url == '' || f.url.lower().matches('^https://.*')) &&
         shortText(f, 'poster', 500) && shortText(f, 'removed', 1) && (!('poster' in f) || f.poster == '' || f.poster.lower().matches('^https://.*')) &&
@@ -190,7 +213,7 @@ service cloud.firestore {
           (shortText(f, 'section', 20) && shortText(f, 'body', 2000) && shortText(f, 'mountain', 200) && shortText(f, 'region', 200))) &&
         (!f.keys().hasAny(['course', 'activities', 'expectations', 'needs', 'agenda', 'speakers', 'required']) || trainingDataIsValid(f)) &&
         (!f.keys().hasAny(['hike', 'officers', 'itinerary']) || (shortText(f, 'hike', 1) && shortText(f, 'officers', 4000) && shortText(f, 'itinerary', 6000))) &&
-        (!f.keys().hasAny(['fees', 'expenses']) || (shortText(f, 'fees', 4000) && shortText(f, 'expenses', 4000))) &&
+        shortText(f, 'expenses', 4000) &&
         (!('bmcProper' in f) || (f.bmcProper == '1' && f.get('course', '') == 'bmcm' && f.get('kind', '') == 'training')) &&
         (!('trainingRecordId' in f) || trainingRecordIsValid(f)) &&
         (!('rosterId' in f) || (f.rosterId is string && f.rosterId.matches('^[0-9]{4}-[0-9]{2}-[0-9]{2}-(m--)?[a-z0-9-]{1,80}$')));
@@ -199,8 +222,10 @@ service cloud.firestore {
       let id = f.trainingRecordId;
       return id is string && id.size() > 0 && id.size() <= 1000 && id.matches('^[^/]+$') &&
         f.get('kind', '') == 'training' && f.get('course', '') != '' &&
-        exists(/databases/$(database)/documents/climbs/$(id)) &&
-        get(/databases/$(database)/documents/climbs/$(id)).data.get('type', '') == 'training';
+        isTrainingRecord(get(/databases/$(database)/documents/climbs/$(id)));
+    }
+    function isTrainingRecord(record) {
+      return record != null && record.data.get('type', '') == 'training';
     }
     function trainingDataIsValid(f) {
       return shortText(f, 'course', 20) && shortText(f, 'activities', 2000) && shortText(f, 'expectations', 2000) && shortText(f, 'needs', 2000) &&
@@ -224,9 +249,10 @@ service cloud.firestore {
         d.page != 'calendar' :
         (d.page == 'calendar' &&
           (id.matches('^[0-9]{4}-[0-9]{2}-[0-9]{2}-m--.*') == (d.data.get('course', '') == 'bmcm')) &&
-          existsAfter(/databases/$(database)/documents/eventRosterOwners/$(id)) &&
-          getAfter(/databases/$(database)/documents/eventRosterOwners/$(id)).data.entryId == entryId &&
-          getAfter(/databases/$(database)/documents/eventRosterOwners/$(id)).data.get('retired', false) == false);
+          ownsEntryRoster(getAfter(/databases/$(database)/documents/eventRosterOwners/$(id)), entryId));
+    }
+    function ownsEntryRoster(owner, entryId) {
+      return owner != null && owner.data.entryId == entryId && owner.data.get('retired', false) == false;
     }
     function rosterIsUnchanged(before, after) {
       let id = before.data.get('rosterId', '');
@@ -260,7 +286,42 @@ service cloud.firestore {
         (isContentReviewer() ||
           (hasGroup('tcom') && isTcomPage(resource.data.page) && resource.data.submittedBy == request.auth.uid &&
             request.resource.data.status != 'rejected' && !affected().hasAny(['reviewedBy'])));
-      allow delete: if mayDeleteEntry(resource.data) && rosterIsRetired(resource.data, entryId);
+      allow delete: if mayDeleteEntry(resource.data) && rosterIsRetired(resource.data, entryId) &&
+        (resource.data.page != 'calendar' || !existsAfter(/databases/$(database)/documents/trainingSessionFees/$(entryId)));
+    }
+
+    function trainingSession(d) {
+      return d.page == 'calendar' && (d.data.get('kind', '') == 'training' || d.data.get('course', '') != '');
+    }
+    function editsSessionFees(d) {
+      return isContentReviewer() || (hasGroup('tcom') && d.submittedBy == request.auth.uid);
+    }
+    function ownsTrainingAttendance(entryId, rosterId, uid, requireAttended) {
+      let roster = get(/databases/$(database)/documents/eventRosterOwners/$(rosterId));
+      let participant = get(/databases/$(database)/documents/eventParticipants/$(rosterId + '__' + uid));
+      return ownsEntryRoster(roster, entryId) && participant != null &&
+        participant.data.eventId == rosterId && participant.data.uid == uid &&
+        (participant.data.get('attended', false) == true ||
+          (!requireAttended && participant.data.get('addedBy', uid) != uid));
+    }
+    function readsPublishedSessionFees(entryId, d) {
+      return d.status == 'published' && d.data.get('removed', '') != '1' &&
+        (hasGroup('tcom') ||
+          (isSignedIn() && d.data.get('rosterId', '') != '' &&
+            ownsTrainingAttendance(entryId, d.data.rosterId, request.auth.uid, false)));
+    }
+    match /trainingSessionFees/{entryId} {
+      allow get: if exists(/databases/$(database)/documents/contentEntries/$(entryId)) &&
+        trainingSession(get(/databases/$(database)/documents/contentEntries/$(entryId)).data) &&
+        (editsSessionFees(get(/databases/$(database)/documents/contentEntries/$(entryId)).data) ||
+          readsPublishedSessionFees(entryId, get(/databases/$(database)/documents/contentEntries/$(entryId)).data));
+      allow create, update: if existsAfter(/databases/$(database)/documents/contentEntries/$(entryId)) &&
+        trainingSession(getAfter(/databases/$(database)/documents/contentEntries/$(entryId)).data) &&
+        editsSessionFees(getAfter(/databases/$(database)/documents/contentEntries/$(entryId)).data) &&
+        request.resource.data.keys().hasOnly(['fees']) && text(request.resource.data, 'fees', 1, 4000);
+      allow delete: if exists(/databases/$(database)/documents/contentEntries/$(entryId)) &&
+        trainingSession(get(/databases/$(database)/documents/contentEntries/$(entryId)).data) &&
+        editsSessionFees(get(/databases/$(database)/documents/contentEntries/$(entryId)).data);
     }
 
     function newCalendarRoster(rosterId) {
@@ -408,7 +469,8 @@ service cloud.firestore {
         activeRoster(resource.data.eventId) &&
         ((isCalendarEditor() && affected().hasOnly(['attended', 'updatedAt']) &&
           request.resource.data.attended is bool && request.resource.data.updatedAt == request.time) ||
-        (participantIsValid(request.resource.data) && joinsSelf(request.resource.data) && request.resource.data.uid == resource.data.uid &&
+        (participantIsValid(request.resource.data) && joinsSelf(request.resource.data) &&
+          resource.data.get('addedBy', '') == request.auth.uid && request.resource.data.uid == resource.data.uid &&
           request.resource.data.eventId == resource.data.eventId && request.resource.data.get('attended', false) == resource.data.get('attended', false)));
       // By id, so leaving works even when no entry exists yet.
       allow delete: if isCalendarEditor() || (isSignedIn() && id.split('__').size() == 2 && id.split('__')[1] == request.auth.uid &&
@@ -478,17 +540,54 @@ service cloud.firestore {
         getAfter(/databases/$(database)/documents/eventRosterOwners/$(id)).data.get('climbId', '') == climbId &&
         getAfter(/databases/$(database)/documents/eventRosterOwners/$(id)).data.get('retired', false) == false;
     }
+    function climbFeesAreStoredPrivately(climbId, climb) {
+      return climb.get('type', '') != 'training' ||
+        (!('fees' in climb) && existsAfter(/databases/$(database)/documents/trainingClimbFees/$(climbId)));
+    }
+    function trainingIntakeIsValid(climb) {
+      let intake = climb.get('trainingIntake', {});
+      return !('trainingIntake' in climb) || (climb.get('type', '') == 'training' && intake is map &&
+        ((intake.get('course', '') == 'bmcm' && intake.keys().hasOnly(['course'])) ||
+          (intake.get('course', '') == 'later' && intake.keys().hasOnly(['course', 'bmcProperEntryId']) &&
+            intake.get('bmcProperEntryId', '') is string && intake.bmcProperEntryId.matches('^[A-Za-z0-9_-]{1,128}$'))));
+    }
+    function mayEditTrainingIntake(touched) {
+      return !touched.hasAny(['trainingIntake']) || isAdmin() || hasGroup('tcom');
+    }
     match /climbs/{climbId} {
       allow read: if true;
-      allow create: if (isAdmin() || isContributor()) && climbRosterIsOwned(request.resource.data, climbId);
+      allow create: if (isAdmin() || isContributor()) && climbRosterIsOwned(request.resource.data, climbId) &&
+        climbFeesAreStoredPrivately(climbId, request.resource.data) &&
+        trainingIntakeIsValid(request.resource.data) && mayEditTrainingIntake(request.resource.data.keys().toSet());
       allow delete: if isAdmin() && resource.data.get('rosterId', '') != '' &&
         getAfter(/databases/$(database)/documents/eventRosterOwners/$(resource.data.rosterId)).data.get('retired', false) == true &&
-        getAfter(/databases/$(database)/documents/eventRosterOwners/$(resource.data.rosterId)).data.get('climbId', '') == climbId;
+        getAfter(/databases/$(database)/documents/eventRosterOwners/$(resource.data.rosterId)).data.get('climbId', '') == climbId &&
+        !existsAfter(/databases/$(database)/documents/trainingClimbFees/$(climbId));
       // TCom edits a Training record (fees, sessions) but can't turn it into a climb.
       allow update: if request.resource.data.get('rosterId', '') == resource.data.get('rosterId', '') &&
         climbRosterIsOwned(request.resource.data, climbId) &&
+        climbFeesAreStoredPrivately(climbId, request.resource.data) &&
+        trainingIntakeIsValid(request.resource.data) && mayEditTrainingIntake(affected()) &&
         (isAdmin() || isContributor() ||
           (hasGroup('tcom') && resource.data.get('type', '') == 'training' && request.resource.data.get('type', '') == 'training'));
+    }
+    function mayReadTrainingClimbFees(climbId, climb) {
+      return isTrainingRecord(climb) && (isAdmin() || isContributor() || hasGroup('tcom') ||
+        (!(climb.data.get('status', '') in ['draft', 'cancelled']) && climb.data.get('cancellationStatus', '') != 'cancelled' &&
+          (isRegisteredFor(climbId) ||
+            (isMemberAccount() && climb.data.get('status', '') == 'open' && trainingIntakeAllows(climb.data, request.auth.uid)))));
+    }
+    function trainingFeeWriteIsValid(climb) {
+      let d = request.resource.data;
+      return isTrainingRecord(climb) && !('fees' in climb.data) &&
+        (isAdmin() || isContributor() || hasGroup('tcom')) &&
+        d.keys().hasOnly(['fees']) && d.fees is list;
+    }
+    match /trainingClimbFees/{climbId} {
+      allow get: if mayReadTrainingClimbFees(climbId, get(/databases/$(database)/documents/climbs/$(climbId)));
+      allow create, update: if trainingFeeWriteIsValid(getAfter(/databases/$(database)/documents/climbs/$(climbId)));
+      allow delete: if isAdmin() && isTrainingRecord(get(/databases/$(database)/documents/climbs/$(climbId))) &&
+        !existsAfter(/databases/$(database)/documents/climbs/$(climbId));
     }
 
     // A participant signs their own waiver — and only their own, only once,
@@ -709,10 +808,11 @@ service cloud.firestore {
     }
     match /registrations/{regId} {
       allow read: if isSignedIn() && (isOwner(resource.data.userId) || isAdmin() || isClimbManager(resource.data.climbId));
-      allow create: if !request.resource.data.keys().hasAny(thankYouMarkers()) &&
+      allow create: if isSignedIn() && !request.resource.data.keys().hasAny(thankYouMarkers()) &&
+        !request.resource.data.keys().hasAny(['refunds']) &&
+        newEnrolmentAllowed(request.resource.data) &&
         registrationHasClaim(request.resource.data, regId) && (isAdmin() || isClimbManager(request.resource.data.climbId) ||
-        (isSignedIn() &&
-          isOwner(request.resource.data.userId) &&
+        (isOwner(request.resource.data.userId) &&
           climbIsOpen(request.resource.data.climbId) &&
           climbTakesMe(request.resource.data.climbId) &&
           memberRegistrationIsHonest()));
@@ -722,9 +822,10 @@ service cloud.firestore {
       // admin territory.
       // Owner branch first so the common member write never pays for the
       // users/ lookup isAdmin() needs.
-      allow update: if !affected().hasAny(thankYouMarkers()) && thankYouDeliveryIsStable() &&
+      allow update: if !affected().hasAny(thankYouMarkers()) && !affected().hasAny(['refunds']) && thankYouDeliveryIsStable() &&
         !affected().hasAny(['climbId']) &&
-        (!affected().hasAny(['userId']) || registrationIdentityIsValid(regId)) &&
+        (!affected().hasAny(['userId']) || (registrationIdentityIsValid(regId) &&
+          (!hasRegistrationAccount(request.resource.data) || newEnrolmentAllowed(request.resource.data)))) &&
         ((isOwner(resource.data.userId) &&
           affected().hasOnly([
             'paymentProofs', 'payments', 'amountPaid', 'paymentStatus',
@@ -898,6 +999,25 @@ service cloud.firestore {
       // this: it's the organization's internal cost breakdown, not something a
       // registrant's fee/outstanding view needs to disclose. TCom: Training records only.
       allow read, write: if isAdmin() || isClimbManager(climbId);
+    }
+
+    function canReadCloseout(climbId) {
+      let path = /databases/$(database)/documents/climbs/$(climbId);
+      return isAdmin() || hasGroup('execom') ||
+        (isContributor() && exists(path) && get(path).data.get('type', '') != 'training');
+    }
+
+    match /climbCloseouts/{climbId} {
+      // Check the climb even if an eligible closeout has not been created yet.
+      allow get: if canReadCloseout(climbId);
+      allow list: if isAdmin() || hasGroup('execom');
+      // All state transitions go through validated callable transactions.
+      allow write: if false;
+
+      match /versions/{versionId} {
+        allow read: if canReadCloseout(climbId);
+        allow write: if false;
+      }
     }
 
     function feedbackTextIsBounded(d) {

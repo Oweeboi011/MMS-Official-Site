@@ -5,6 +5,7 @@ import { sendEmail } from "../email/sendEmail.js";
 import { tplOfficerStatusUpdate, tplWaitlistPromoted } from "../email/templates.js";
 import { db } from "../shared/admin.js";
 import { SEAT_HOLDING_STATUSES, pickPromotions, seatsTaken, waitlistOpen } from "./waitlist.js";
+import { SITE_ORIGIN } from "./siteUrl.js";
 
 // ── Helper: registrant roster ─────────────────────────────────────────────────
 // The denormalized list remains for compatibility; authorization uses registration claims.
@@ -118,7 +119,7 @@ async function promoteOne(reg, climb, climbId, lists) {
       type: "waitlist_promoted",
       title: "You're off the waitlist",
       message: `A slot opened on ${climb.title}. Your registration is pending confirmation — settle your fees from My Climbs.`,
-      link: "/my-registrations",
+      link: "/account/climbs",
       id: `waitlist_promoted_${reg.id}`,
     });
   }
@@ -129,15 +130,13 @@ async function promoteOne(reg, climb, climbId, lists) {
   }
 }
 
-const appBase = () => process.env.APP_URL || "https://mms-open-climbs.web.app";
-
 async function emailMember(reg, climb) {
   if (!reg.email) return;
   await sendEmail({
     to: reg.email,
     toName: reg.name || "",
     subject: `A slot opened — ${climb.title} | MMS Open Climbs`,
-    html: tplWaitlistPromoted({ name: reg.name || "there", climbTitle: climb.title || "your climb", appUrl: appBase() }),
+    html: tplWaitlistPromoted({ name: reg.name || "there", climbTitle: climb.title || "your climb", appUrl: SITE_ORIGIN }),
   });
 }
 
@@ -155,7 +154,7 @@ async function emailOfficers(reg, climb, { officerEmails, adminEmails }) {
       climbTitle: climb.title || "",
       newStatus: "pending",
       reason: "Promoted from the waitlist — a seat opened. Please confirm.",
-      appUrl: appBase(),
+      appUrl: SITE_ORIGIN,
     }),
     cc: officerEmails.length ? [...officerEmails.slice(1), ...adminEmails] : rest,
   });
@@ -220,7 +219,7 @@ async function getOfficerContacts(climbId, climb) {
   }
   return (climb?.officers || []).map((o, i) => ({
     name: o.name || internal[i]?.name || "",
-    userId: o.userId || internal[i]?.userId || "",
+    userId: o.uid || o.userId || internal[i]?.userId || "",
     email: o.email || internal[i]?.email || "",
   }));
 }

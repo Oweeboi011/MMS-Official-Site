@@ -1,9 +1,10 @@
 import { Timestamp, addDoc, collection, deleteDoc, deleteField, doc, getDocs, limit, orderBy, query, serverTimestamp, setDoc, where } from 'firebase/firestore/lite';
-import { fromForm, type CollectionSpec, type FormValues } from '../data/siteSchemas';
+import { fromForm, toForm, type CollectionSpec, type FormValues } from '../data/siteSchemas';
 import { firebase } from './firebase';
 import { readOnlyMessage, writesEnabled } from './firebaseEnv';
 import { forgetPublicData } from './publicData';
 import { deleteClimb, saveClimb } from './climbRoster';
+import { withTrainingClimbFees } from './trainingClimbFees';
 
 export interface Row {
   id: string;
@@ -26,6 +27,10 @@ export async function listTrainingRecords(): Promise<Row[]> {
   return snap.docs.map((d) => ({ id: d.id, data: d.data() }));
 }
 
+export function loadEditableRow(spec: CollectionSpec, row: Row): Promise<Record<string, unknown>> {
+  return spec.id === 'climbs' ? withTrainingClimbFees(row.id, row.data) : Promise.resolve(row.data);
+}
+
 // Edits merge (keeps fields the form doesn't show, e.g. reviews.feedbackId); blanked fields are deleted.
 function assertWritable() {
   if (!writesEnabled) throw new Error(readOnlyMessage);
@@ -39,15 +44,24 @@ function omitLocked(fields: Record<string, unknown>, locked: string[]) {
   }
 }
 
-export async function saveRow(spec: CollectionSpec, id: string | null, values: FormValues, locked: string[] = []): Promise<string> {
+function trainingFees(spec: CollectionSpec, values: FormValues, encoded: unknown, loaded?: unknown[]) {
+  // The records codec fills defaults and stringifies amounts even when no fee was edited.
+  if (loaded && values.fees === toForm(spec, { fees: loaded }).fees) return loaded;
+  return Array.isArray(encoded) ? encoded : [];
+}
+
+export async function saveRow(spec: CollectionSpec, id: string | null, values: FormValues, locked: string[] = [], loadedFees?: unknown[]): Promise<string> {
   assertWritable();
   const { db } = firebase();
   const docId = spec.singleton ?? id;
   const fields = fromForm(spec, values, Timestamp.fromDate, docId ? deleteField() : undefined);
   omitLocked(fields, locked);
-  const data = { ...fields, updatedAt: serverTimestamp() };
+  const data: Record<string, unknown> = { ...fields, updatedAt: serverTimestamp() };
   if (spec.id === 'climbs') {
-    const saved = await saveClimb(docId, data, String(values.startDate ?? ''), String(values.type ?? ''));
+    if (values.type === 'training' && !locked.includes('fees')) {
+      data.fees = trainingFees(spec, values, data.fees, loadedFees);
+    }
+    const saved = await saveClimb(docId, data, String(values.startDate ?? ''), String(values.type ?? ''), loadedFees);
     forgetPublicData();
     return saved;
   }

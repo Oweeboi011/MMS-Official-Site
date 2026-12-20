@@ -1,5 +1,9 @@
 import * as logger from "firebase-functions/logger";
 
+function hasEmailCredentials() {
+  return Boolean(process.env.BREVO_API_KEY && process.env.BREVO_FROM_EMAIL);
+}
+
 // ── Email sender (Brevo REST API v3) ─────────────────────────────────────────
 async function sendEmail({ to, toName, subject, html, cc = [] }) {
   // Off until the switch: the old site still emails members during sync (SOLUTION-PLAN, Open Climbs migration).
@@ -10,7 +14,7 @@ async function sendEmail({ to, toName, subject, html, cc = [] }) {
   const apiKey = process.env.BREVO_API_KEY;
   const fromEmail = process.env.BREVO_FROM_EMAIL;
 
-  if (!apiKey || !fromEmail) {
+  if (!hasEmailCredentials()) {
     throw new Error("Brevo credentials not configured (BREVO_API_KEY / BREVO_FROM_EMAIL)");
   }
 
@@ -39,4 +43,4 @@ async function sendEmail({ to, toName, subject, html, cc = [] }) {
   return true;
 }
 
-export { sendEmail };
+export { hasEmailCredentials, sendEmail };

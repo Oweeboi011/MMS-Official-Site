@@ -4,7 +4,7 @@ import type { PageFacts } from '../data/siteMapStatus';
 import { programSlug } from '../data/pages';
 import { programPages } from '../data/programPages';
 import { firebase } from './firebase';
-import { registrationEnabled } from './firebaseEnv';
+import { registrationEnabled, writesEnabled } from './firebaseEnv';
 
 const COLLECTIONS = ['announcements', 'officers', 'committees', 'surveys', 'faqs', 'glossary', 'media', 'reviews', 'sportfestGames', 'mountains'];
 
@@ -44,5 +44,5 @@ export async function loadSiteFacts(): Promise<PageFacts> {
     attempt('climbs', () => count('climbs', where('status', '==', 'open')), 0),
     attempt('siteSettings', () => getDoc(doc(db, 'siteSettings', 'site')), null),
   ]);
-  return { counts: Object.fromEntries([...counts, ...entryCounts, ...programCounts]), settings: settings?.exists() ? flatten(settings.data()) : {}, openClimbs, registrationOpen: registrationEnabled, unreadable };
+  return { counts: Object.fromEntries([...counts, ...entryCounts, ...programCounts]), settings: settings?.exists() ? flatten(settings.data()) : {}, openClimbs, registrationOpen: registrationEnabled, writesEnabled, unreadable };
 }

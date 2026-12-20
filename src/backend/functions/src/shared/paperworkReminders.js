@@ -19,7 +19,7 @@ async function remindOutstandingPaperwork(reg, regId, climb, climbTitle) {
       type: "document_reminder",
       title: `${docType.sentenceLabel} still needed`,
       message: `Please upload your ${docType.label.toLowerCase()} for ${climbTitle}.`,
-      link: "/my-registrations",
+      link: "/account/climbs",
       id: `${docType.notificationPrefix}_${regId}`,
     });
   }
@@ -29,7 +29,7 @@ async function remindOutstandingPaperwork(reg, regId, climb, climbTitle) {
       type: "waiver_reminder",
       title: "Waiver not signed yet",
       message: `Please read and sign the waiver for ${climbTitle}: tap Sign Waiver on its card in My Climbs.`,
-      link: "/my-registrations",
+      link: "/account/climbs",
       id: waiverReminderId(regId),
     });
   }

@@ -12,13 +12,15 @@ import { manilaDay } from '../lib/manila';
 import { initialForm, prefillForm, validateRegistration, type FormErrors, type RegistrationForm } from '../data/registration';
 import { climbTrail } from '../data/breadcrumbs';
 import { isTraining } from '../data/climbs';
+import { SITE_ORIGIN } from '../lib/siteUrl';
 import type { Account } from '../services/auth';
-import { registrationEnabled } from '../services/firebaseEnv';
+import { registrationEnabled, writesEnabled } from '../services/firebaseEnv';
 import { savedForRegistration } from '../services/memberDetails';
 import { hasRegistered, register } from '../services/registrations';
 import { useAccount } from '../services/useAccount';
 import { useClimb } from '../services/useClimb';
 import NotifyMe from '../components/NotifyMe';
+import PrivateTrainingFees from '../components/PrivateTrainingFees';
 
 const HERO_IMAGE = '/images/page-open-climbs.webp';
 
@@ -127,13 +129,15 @@ function Signed({ climb, account }: { climb: ClimbDetail; account: Account }) {
   if (already === undefined) return <p role="status">Checking your registrations…</p>;
   if (already === 'error') return <><p role="alert">Could not check your registrations. Check your connection and try again.</p><button type="button" className="btn" onClick={() => setAttempt((n) => n + 1)}>Retry registration check</button> {climbLink(climb.id ?? '')}</>;
   if (already) return <><p>You already have a registration for this climb. If it was cancelled or rejected, ask an admin about reinstating it.</p>{climbLink(climb.id ?? '')}</>;
-  return <Form climb={climb} account={account} />;
+  return isTraining(climb) ? (
+    <PrivateTrainingFees id={climb.id ?? ''} uid={account.uid}>{(feeItems) => <Form climb={{ ...climb, feeItems }} account={account} />}</PrivateTrainingFees>
+  ) : <Form climb={climb} account={account} />;
 }
 
-// Training climbs (BMCM) take MMS member accounts and admins; everyone else is told why (rules enforce it too).
+// Rules verify the intake and attendance when the schedule is read and again when the registration is created.
 function SignedGate({ climb, account }: { climb: ClimbDetail; account: Account }) {
   if (isTraining(climb) && account.role !== 'admin' && account.membership?.accountType !== 'member') {
-    return <><p>This is a training climb (BMCM) for MMS members only. Your account isn’t marked as an MMS member yet: ask an admin to set it under Membership. Just set? Sign out and back in.</p>{climbLink(climb.id ?? '')}</>;
+    return <><p>Online Training registration requires an MMS member account. Your account isn’t marked as an MMS member yet. Ask TCom how to apply.</p>{climbLink(climb.id ?? '')}</>;
   }
   return <><VerifyEmailBanner account={account} /><Signed climb={climb} account={account} /></>;
 }
@@ -156,7 +160,10 @@ export default function RegisterPage() {
   const climb = useClimb(id);
   if (climb === undefined) return <Shell><p role="status">Loading…</p></Shell>;
   if (climb === null) return <Shell><p>This climb isn’t on the schedule.</p><Link className="btn" to="/activities/open-climbs">All open climbs</Link></Shell>;
-  if (!registrationEnabled) { // switch off: hold a place in line instead (NotifyMe asks signed-out visitors to sign in)
+  if (!writesEnabled) {
+    return <Shell climb={climb}><p role="note">This preview is read-only. Registration and Notify me are unavailable here. Continue on the <a href={`${SITE_ORIGIN}/climbs/${encodeURIComponent(id)}/register`}>official MMS site</a>.</p> {climbLink(id)}</Shell>;
+  }
+  if (!registrationEnabled) { // intake paused: hold a place in line instead (NotifyMe asks signed-out visitors to sign in)
     return <Shell climb={climb}><p>Online registration for this climb opens soon. Press Notify me: officers will contact you when slots open.</p><NotifyMe climb={climb} /> {climbLink(id)}</Shell>;
   }
   return <Shell climb={climb}><Gate climb={climb} /></Shell>;

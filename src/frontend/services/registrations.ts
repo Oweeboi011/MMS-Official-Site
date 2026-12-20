@@ -3,7 +3,8 @@ import { collection, doc, getDoc, getDocs, limit, query, runTransaction, serverT
 import type { Pledge } from '../data/donations';
 import { newestFirst, toMyClimb, type Details, type MyClimb } from '../data/myClimbs';
 import { buildRegistrationDoc, type ClimbRef, type FeeItem, type FeeLine, type RegistrationForm } from '../data/registration';
-import { feeContext, feeContexts } from './feeContext';
+import { feeContext } from './feeContext';
+import type { FeeContext } from '../data/feeEngine';
 import { firebase } from './firebase';
 import { readOnlyMessage, writesEnabled } from './firebaseEnv';
 
@@ -31,14 +32,22 @@ export async function register(climb: ClimbRef, user: { uid: string; email: stri
 export async function myRegistration(id: string): Promise<MyClimb | null> {
   const snap = await getDoc(doc(firebase().db, 'registrations', id));
   if (!snap.exists()) return null;
-  const ctx = await feeContext(String(snap.data().climbId ?? '')).catch(() => undefined);
-  return toMyClimb(snap.id, snap.data(), ctx);
+  return withMyPricing(snap.id, snap.data(), await myPricing(String(snap.data().climbId ?? '')));
+}
+
+const myPricing = (climbId: string) => climbId ? feeContext(climbId).catch(() => null) : Promise.resolve(null);
+
+function withMyPricing(id: string, data: Record<string, unknown>, ctx: FeeContext | null): MyClimb {
+  const row = toMyClimb(id, data, ctx ?? undefined);
+  if (!ctx) return { ...row, pricingUnavailable: true };
+  return ctx.training ? { ...row, trainingFees: ctx.fees } : row;
 }
 
 export async function myRegistrations(uid: string): Promise<MyClimb[]> {
   const snap = await getDocs(query(collection(firebase().db, 'registrations'), where('userId', '==', uid), limit(100)));
-  const ctx = await feeContexts(snap.docs.map((d) => String(d.data().climbId ?? '')));
-  return newestFirst(snap.docs.map((d) => toMyClimb(d.id, d.data(), ctx.get(String(d.data().climbId ?? '')))));
+  const ids = [...new Set(snap.docs.map((d) => String(d.data().climbId ?? '')))];
+  const pricing = new Map(await Promise.all(ids.map(async (id) => [id, await myPricing(id)] as const)));
+  return newestFirst(snap.docs.map((d) => withMyPricing(d.id, d.data(), pricing.get(String(d.data().climbId ?? '')) ?? null)));
 }
 
 // Exactly the fields the rules allow a member to change when withdrawing.

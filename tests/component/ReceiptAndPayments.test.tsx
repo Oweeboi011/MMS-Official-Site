@@ -46,22 +46,32 @@ describe('climb payments panel', () => {
   const climb = { feeItems: [{ label: 'Guide Fee', amount: '1500', note: '', optional: false, isGuestFee: false }], payTo: { name: 'MMS Treasury', number: '0917', qrUrl: 'https://x/qr.png' } };
   const mk = (id: string, d: Record<string, unknown>) => toAdminReg(id, { climbId: 'c1', status: 'confirmed', ...d });
   const regs = [
-    mk('a', { name: 'Ana', feeBreakdown: [{ label: 'Guide', amount: '1500', selected: true }], amountPaid: 1500 }),
-    mk('b', { name: 'Ben', feeBreakdown: [{ label: 'Guide', amount: '1500', selected: true }], amountPaid: 500 }),
+    mk('a', { name: 'Ana', feeBreakdown: [{ label: 'Guide', amount: '1500', selected: true }], amountPaid: 1500, paymentStatus: 'verified' }),
+    mk('b', { name: 'Ben', feeBreakdown: [{ label: 'Guide', amount: '1500', selected: true }], amountPaid: 500, payments: [{ amount: 500, status: 'submitted' }] }),
     mk('c', { name: 'Cy', status: 'cancelled', feeBreakdown: [{ label: 'Guide', amount: '1500', selected: true }] }),
   ];
 
   it('totals the climb and lists only who still owes, with the fee schedule and GCash details', () => {
     render(<MemoryRouter><ClimbPayments climb={climb as never} regs={regs} /></MemoryRouter>);
     expect(screen.getByText('Expected').closest('li')).toHaveTextContent('₱3,000');
-    expect(screen.getByText('Collected').closest('li')).toHaveTextContent('₱2,000');
-    expect(screen.getByText('Still owed').closest('li')).toHaveTextContent('₱1,000');
+    expect(screen.getByText('Recorded').closest('li')).toHaveTextContent('₱2,000');
+    expect(screen.getByText(/submissions awaiting verification/)).toBeInTheDocument();
+    expect(screen.getByText('Still owed').closest('li')).toHaveTextContent('₱1,500');
     const balances = screen.getByText('Balances due').closest('section')!;
     expect(within(balances).getByText('Ben')).toBeInTheDocument();
     expect(within(balances).queryByText('Ana')).not.toBeInTheDocument();
     expect(within(balances).queryByText('Cy')).not.toBeInTheDocument();
     expect(screen.getByText('Member total').closest('p')).toHaveTextContent('₱1,500');
     expect(screen.getByRole('button', { name: 'View GCash QR' })).toBeInTheDocument();
+  });
+
+  it('does not let an overpayment reduce another registrant’s balance', () => {
+    const overpaid = mk('d', { name: 'Dee', feeBreakdown: [{ label: 'Guide', amount: '1500', selected: true }], amountPaid: 2500, paymentStatus: 'verified' });
+    render(<MemoryRouter><ClimbPayments climb={null} regs={[overpaid, regs[1]]} /></MemoryRouter>);
+    expect(screen.getByText('Still owed').closest('li')).toHaveTextContent('₱1,500');
+    const balances = screen.getByText('Balances due').closest('section')!;
+    expect(within(balances).getByText('Ben')).toBeInTheDocument();
+    expect(within(balances).queryByText('Dee')).not.toBeInTheDocument();
   });
 
   it('falls back to the MMS QR from Site settings when the climb has none (ADR 0019)', () => {

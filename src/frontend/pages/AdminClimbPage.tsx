@@ -15,10 +15,11 @@ import ClimbersPanel from '../components/admin/ClimbersPanel';
 import SharingPanel from '../components/admin/SharingPanel';
 import SelfPaidPanel from '../components/admin/SelfPaidPanel';
 import ExpensesPanel from '../components/admin/ExpensesPanel';
+import CloseoutPanel from '../components/admin/CloseoutPanel';
 import MeetingsEditor, { type LinksStore } from '../components/admin/MeetingsEditor';
 import WalkInForm from '../components/admin/WalkInForm';
 import { useAdminList } from '../components/admin/useAdminList';
-import { summary, toCsv } from '../data/adminRegistrations';
+import { summary, toCsv, type AdminReg } from '../data/adminRegistrations';
 import type { ClimbDetail } from '../data/climbDetail';
 import { climbTrail } from '../data/breadcrumbs';
 import { isTraining } from '../data/climbs';
@@ -53,6 +54,11 @@ function AdminOnly({ climbId, climb, title, run, busy }: { climbId: string; clim
 
 const climbRef = (id: string, c: ClimbDetail | null | undefined) => ({ id, title: c?.title ?? id, dateLabel: c?.dates ?? '', location: c?.location ?? '' });
 
+function CloseoutForClimb({ climbId, climb, regs }: { climbId: string; climb: ClimbDetail | null | undefined; regs: AdminReg[] }) {
+  const climbStatus = climb?.cancelled ? 'cancelled' : climb?.status ?? '';
+  return <CloseoutPanel climbId={climbId} climbStatus={climbStatus} training={Boolean(climb && isTraining(climb))} postponed={climb?.postponed === true} regs={regs} />;
+}
+
 function Registrations({ climbId, climb, admin }: { climbId: string; climb: ClimbDetail | null | undefined; admin: Account }) {
   const load = useCallback(() => climbRegistrations(climbId), [climbId]);
   const { rows, message, busy, run } = useAdminList(load);
@@ -67,12 +73,13 @@ function Registrations({ climbId, climb, admin }: { climbId: string; climb: Clim
     <>
       <AdminStats items={[['Confirmed', String(s.confirmed)], ['Pending', String(s.pending)], ['Waitlisted', String(s.waitlisted)], ['Cancelled', String(s.cancelled)], ['To review', String(s.toReview), s.toReview > 0], ['Recorded', peso(s.collected)]]} />
       <div className="editor-actions">
-        <button type="button" className="btn" disabled={!rows.length} onClick={() => downloadCsv(ref.title, toCsv(rows))}>Download CSV (LGU / jump-off)</button>
-        <Link className="btn" to={`/admin/climbs/${climbId}/sheet`}>Climb-day sheet (print)</Link>
+        <button type="button" className="btn" aria-describedby="climb-export-notice" disabled={!rows.length} onClick={() => downloadCsv(ref.title, toCsv(rows))}>Download confidential CSV</button>
+        <Link className="btn" to={`/admin/climbs/${climbId}/sheet`}>Print climb-day sheet</Link>
         <EditClimb id={climbId} title={ref.title} />
         <Link className="btn" to={`/climbs/${climbId}`}>View page</Link>
       </div>
-      <ClimbPayments climb={climb} regs={rows} />
+      <p id="climb-export-notice" className="climb-muted">For authorized internal use only. This CSV contains personal, health and payment details; it is not an LGU manifest.</p>
+      <ClimbPayments climb={climb} regs={rows} uid={admin.uid} />
       <DonationsPanel drive={climb?.drive} regs={rows} />
       <TransportPanel regs={rows} points={climb?.pickupPoints} run={run} busy={busy} />
       <ClimbersPanel regs={rows} />
@@ -82,15 +89,14 @@ function Registrations({ climbId, climb, admin }: { climbId: string; climb: Clim
       <WalkInForm busy={busy} onAdd={(w) => run(() => addWalkIn(ref, w, admin.email))} />
       <MeetingsEditor store={meetingsStore} title="Pre-climb meetings and resources (registrants only)" meetingsLabel="Pre-climb meetings" run={run} busy={busy} />
       <ExpensesPanel climbId={climbId} regs={rows} run={run} busy={busy} />
+      <CloseoutForClimb climbId={climbId} climb={climb} regs={rows} />
       {message && <p role="status">{message}</p>}
       <RegistrationTable regs={rows} admin={admin} run={run} busy={busy} />
     </>
   );
 }
 
-// /admin/climbs/:id: one climb's registrations, payments, walk-ins, CSV.
-export default function AdminClimbPage() {
-  const { id = '' } = useParams();
+function AdminClimb({ id }: { id: string }) {
   const climb = useClimb(id);
   const training = climb === undefined ? undefined : Boolean(climb && isTraining(climb));
   return (
@@ -106,4 +112,10 @@ export default function AdminClimbPage() {
       </div></section></main>
     </>
   );
+}
+
+// /admin/climbs/:id: one climb's registrations, payments, walk-ins, CSV.
+export default function AdminClimbPage() {
+  const { id = '' } = useParams();
+  return <AdminClimb key={id} id={id} />;
 }

@@ -7,7 +7,7 @@ import { STATE_LABEL, siteMapPages, stateCounts, type MapPage, type PageFacts, t
 import { loadSiteFacts } from '../services/siteFacts';
 
 const SiteFlow = lazy(() => import('../components/admin/SiteFlow'));
-const FILTERS: (PageState | 'all')[] = ['all', 'partial', 'sample', 'off', 'live'];
+const FILTERS: (PageState | 'all')[] = ['all', 'partial', 'sample', 'off', 'readonly', 'unverified', 'live'];
 const linkable = (path: string) => path.startsWith('/') && !path.includes(':') && !path.includes('#');
 
 function Rows({ pages }: { pages: MapPage[] }) {
@@ -49,9 +49,9 @@ function SiteMap() {
   const areas = [...new Set(shown.map((p) => p.area))];
   return (
     <>
-      <AdminStats items={[['Pages and features', String(pages.length)], ['Live', String(counts.live)], ['Partial', String(counts.partial), counts.partial > 0], ['Sample copy', String(counts.sample), counts.sample > 0], ['Off', String(counts.off)]]} />
+      <AdminStats items={[[ 'Pages and features', String(pages.length)], ['Live', String(counts.live)], ['Partial', String(counts.partial), counts.partial > 0], ['Sample copy', String(counts.sample), counts.sample > 0], ['Off', String(counts.off)], ['Read-only', String(counts.readonly), counts.readonly > 0], ['Not verified here', String(counts.unverified), counts.unverified > 0]]} />
       {unreadable.length > 0 && <p role="alert">Couldn’t read: {unreadable.join(', ')} (permissions or network). Pages that depend on them are shown as if empty.</p>}
-      <p className="climb-muted">Live shows real data. Partial is missing some data. Sample copy is placeholder text not yet confirmed by officers. Off is a feature not switched on yet.</p>
+      <p className="climb-muted">Live shows real data. Partial is missing some data. Sample copy is placeholder text not yet confirmed by officers. Off is a feature not switched on yet. Read-only features cannot accept changes in this build. Not verified here means this browser cannot read the deployed status.</p>
       <nav className="admin-tabs" aria-label="View">
         {(['diagram', 'table'] as const).map((v) => <button key={v} type="button" className={`chip${v === view ? ' is-active' : ''}`} onClick={() => setView(v)}>{v === 'diagram' ? 'Diagram' : 'List'}</button>)}
       </nav>
@@ -72,7 +72,7 @@ function SiteMap() {
 export default function AdminSitemapPage() {
   return (
     <>
-      <PageHero compact eyebrow="Admin" title="Site map" intro="Every page and feature of the site, and which still have sample copy, missing data or are switched off." image="/images/page-surveys.webp" />
+      <PageHero compact eyebrow="Admin" title="Site map" intro="Every page and feature of the site, with its content status, write availability and backend settings that need verification." image="/images/page-surveys.webp" />
       <main><section className="section page-section"><div className="shell"><AdminGate>{() => <SiteMap />}</AdminGate></div></section></main>
     </>
   );

@@ -195,7 +195,7 @@ function tplReleaseNoteRaw({ title, body, appUrl }) {
     <h2 style="color:#0d2b12;font-size:20px;margin:0 0 16px;">${title}</h2>
     ${paragraphs}
     <p style="margin:24px 0;">
-      <a href="${appUrl}/release-notes" style="background:#0d2b12;color:#f0c800;padding:12px 24px;text-decoration:none;border-radius:6px;font-size:13px;font-weight:700;letter-spacing:2px;text-transform:uppercase;display:inline-block;">View All Updates</a>
+      <a href="${appUrl}/account/whats-new" style="background:#0d2b12;color:#f0c800;padding:12px 24px;text-decoration:none;border-radius:6px;font-size:13px;font-weight:700;letter-spacing:2px;text-transform:uppercase;display:inline-block;">View All Updates</a>
     </p>`);
 }
 
@@ -260,7 +260,7 @@ function tplWaitlistPromotedRaw({ name, climbTitle, appUrl }) {
     <p style="color:#4a4a4a;font-size:15px;line-height:1.6;">Good news — a seat opened on <strong>${climbTitle}</strong> and you're off the waitlist. Your registration is now <strong>pending confirmation</strong> by the climb officers.</p>
     <p style="color:#4a4a4a;font-size:15px;line-height:1.6;">Please settle your fees and upload any required documents from My Climbs so they can confirm you.</p>
     <p style="margin:24px 0;">
-      <a href="${appUrl}/my-registrations" style="background:#0d2b12;color:#f0c800;padding:12px 24px;text-decoration:none;border-radius:6px;font-size:13px;font-weight:700;letter-spacing:2px;text-transform:uppercase;display:inline-block;">Open My Climbs</a>
+      <a href="${appUrl}/account/climbs" style="background:#0d2b12;color:#f0c800;padding:12px 24px;text-decoration:none;border-radius:6px;font-size:13px;font-weight:700;letter-spacing:2px;text-transform:uppercase;display:inline-block;">Open My Climbs</a>
     </p>`);
 }
 const tplWaitlistPromoted = escaped(tplWaitlistPromotedRaw);
@@ -278,7 +278,7 @@ function tplTaskDigestRaw({ name, overdue, soon, appUrl }) {
     <p style="color:#4a4a4a;font-size:15px;">Hi <strong>${name}</strong>, here is what needs your attention:</p>
     ${block("Overdue", overdue)}${block("Due in the next 7 days", soon)}
     <p style="margin:24px 0;">
-      <a href="${appUrl}/tasks" style="background:#0d2b12;color:#f0c800;padding:12px 24px;text-decoration:none;border-radius:6px;font-size:13px;font-weight:700;letter-spacing:2px;text-transform:uppercase;display:inline-block;">Open the task tracker</a>
+      <a href="${appUrl}/admin/tasks" style="background:#0d2b12;color:#f0c800;padding:12px 24px;text-decoration:none;border-radius:6px;font-size:13px;font-weight:700;letter-spacing:2px;text-transform:uppercase;display:inline-block;">Open the task tracker</a>
     </p>`);
 }
 const tplTaskDigest = escaped(tplTaskDigestRaw);

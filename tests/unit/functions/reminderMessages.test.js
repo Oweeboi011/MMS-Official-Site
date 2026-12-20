@@ -27,7 +27,7 @@ describe("daily reminder messages", () => {
     const priv = { preClimbMeetings: [{ date: "2026-11-01" }, { date: "2026-11-12", time: "7 PM", location: "Online" }] };
     const reg = { id: "r1", userId: "u1", climbId: "c1", status: "confirmed", paymentStatus: "unpaid" };
     const n = upcomingReminder(reg, climb, priv, NOW);
-    expect(n).toMatchObject({ id: "upcoming3_r1", title: "Your climb is in 3 days", link: "/event/c1" });
+    expect(n).toMatchObject({ id: "upcoming3_r1", title: "Your climb is in 3 days", link: "/climbs/c1" });
     expect(n.message).toContain("Pre-climb meeting: November 12 at 7 PM — Online.");
     expect(n.message).toContain("You haven't submitted payment yet");
     expect(upcomingReminder({ ...reg, status: "pending" }, climb, priv, NOW)).toBeNull();

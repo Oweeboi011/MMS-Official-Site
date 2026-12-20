@@ -308,6 +308,17 @@ describe("sendReleaseNoteEmail callable", () => {
     jobsStore["j0"] = { status: "failed", deliveryUncertain: false };
     await expect(call({ releaseNoteId: "rn1" })).resolves.toMatchObject({ jobId: "job-2" });
   });
+
+  it("does not create a second mailing for an already delivered note", async () => {
+    sender();
+    usersStore["m1"] = { email: "a@a.com" };
+    releaseNotesStore["rn1"] = { status: "published", title: "T", body: "B", emailJob: { id: "j0", status: "done" } };
+    jobsStore["j0"] = { status: "done", deliveryUncertain: false, sent: 1 };
+    await expect(call({ releaseNoteId: "rn1" })).rejects.toMatchObject({
+      code: "failed-precondition", message: expect.stringContaining("already emailed"),
+    });
+    expect(Object.keys(jobsStore)).toEqual(["j0"]);
+  });
 });
 
 describe("previewReleaseNoteEmail callable", () => {
@@ -342,14 +353,31 @@ describe("release-note email job", () => {
   const { runReleaseNoteEmailJob } = releaseNoteEmailJobsModule;
   const noSleep = { sleep: async () => {} };
 
-  it("holds a claimed job before loading recipients or sending", async () => {
+  it("holds a claimed job if recipient loading fails before delivery can be reconciled", async () => {
     releaseNotesStore["rn1"] = { status: "published", title: "T", body: "B", emailJob: { id: "job-9", status: "queued" } };
     jobsStore["job-9"] = { releaseNoteId: "rn1", status: "queued" };
-    process.env.EMAILS_ENABLED = "false";
+    mockDb.collection.mockImplementation((name) => {
+      if (name === "users") throw new Error("Firestore unavailable");
+      return collectionRef(name);
+    });
 
-    await expect(runReleaseNoteEmailJob("job-9", jobsStore["job-9"], noSleep)).rejects.toThrow("Email sending is disabled.");
+    await expect(runReleaseNoteEmailJob("job-9", jobsStore["job-9"], noSleep)).rejects.toThrow("Firestore unavailable");
     expect(jobsStore["job-9"]).toMatchObject({ status: "sending", deliveryUncertain: true });
     expect(global.fetch).not.toHaveBeenCalled();
+  });
+
+  it("never sends draft replacement content written after the published note was claimed", async () => {
+    releaseNotesStore.rn1 = { status: "published", title: "Approved version", body: "For members", emailJob: { id: "job-9", status: "queued" } };
+    jobsStore["job-9"] = { releaseNoteId: "rn1", status: "queued" };
+    usersStore.m1 = { email: "member@example.com" };
+    mockDb.runTransaction.mockImplementationOnce(async (fn) => {
+      const result = await runTransaction(fn);
+      releaseNotesStore.rn1 = { ...releaseNotesStore.rn1, status: "draft", title: "Private replacement" };
+      return result;
+    });
+    await runReleaseNoteEmailJob("job-9", jobsStore["job-9"], noSleep);
+    expect(global.fetch.mock.calls[0][1].body).toContain("Approved version");
+    expect(global.fetch.mock.calls[0][1].body).not.toContain("Private replacement");
   });
 
   it("sends to everyone, records progress and stamps the note", async () => {
@@ -418,7 +446,7 @@ describe("release-note email job", () => {
     await releaseNoteEmailJobsModule.onReleaseNoteEmailJobCreated({
       params: { jobId: "job-9" }, data: { data: () => jobsStore["job-9"] },
     });
-    expect(jobsStore["job-9"]).toMatchObject({ status: "failed", error: "Email sending is disabled." });
+    expect(jobsStore["job-9"]).toMatchObject({ status: "failed", deliveryUncertain: false, error: "Email sending is disabled." });
     expect(releaseNotesStore["rn1"].emailJob.status).toBe("failed");
     expect(releaseNotesStore["rn1"].emailSentAt).toBeUndefined();
     expect(global.fetch).not.toHaveBeenCalled();
@@ -443,6 +471,13 @@ describe("release-note email job", () => {
     expect(global.fetch).not.toHaveBeenCalled();
     expect(jobsStore["job-9"].status).toBe(live);
     expect(releaseNotesStore["rn1"].emailJob.status).toBe(live);
+  });
+
+  it("keeps completed delivery state when an older event is redelivered after the note was deleted", async () => {
+    jobsStore["job-9"] = { releaseNoteId: "deleted-note", status: "done", sent: 2, deliveryUncertain: false };
+    await runReleaseNoteEmailJob("job-9", { releaseNoteId: "deleted-note", status: "queued" }, noSleep);
+    expect(jobsStore["job-9"]).toMatchObject({ status: "done", sent: 2, deliveryUncertain: false });
+    expect(global.fetch).not.toHaveBeenCalled();
   });
 
   it("treats a job with only createdAt as recently queued", async () => {
@@ -488,7 +523,19 @@ describe("release-note email job", () => {
     expect(jobsStore["job-9"].status).toBe("failed");
   });
 
-  it("keeps a finished job done when only the closing stamp fails", async () => {
+  it("leaves a queued job retryable when credentials are missing before the first send", async () => {
+    releaseNotesStore["rn1"] = { status: "published", title: "T", body: "B", emailJob: { id: "job-9", status: "queued" } };
+    jobsStore["job-9"] = { releaseNoteId: "rn1", status: "queued" };
+    usersStore["m1"] = { email: "a@a.com" };
+    delete process.env.BREVO_API_KEY;
+    await runReleaseNoteEmailJob("job-9", jobsStore["job-9"], noSleep);
+    expect(global.fetch).not.toHaveBeenCalled();
+    expect(jobsStore["job-9"]).toMatchObject({ status: "failed", deliveryUncertain: false, error: "Email credentials are not configured." });
+    expect(releaseNotesStore["rn1"].emailSentAt).toBeUndefined();
+    expect(releaseNotesStore["rn1"].emailJob.status).toBe("failed");
+  });
+
+  it("cannot mark a job or note complete when the final delivery transaction fails", async () => {
     const { onReleaseNoteEmailJobCreated } = releaseNoteEmailJobsModule;
     releaseNotesStore["rn1"] = { status: "published", title: "T", body: "B", emailJob: { id: "job-9", status: "queued" } };
     jobsStore["job-9"] = { releaseNoteId: "rn1", status: "queued" };
@@ -496,13 +543,13 @@ describe("release-note email job", () => {
     let transactions = 0;
     mockDb.runTransaction.mockImplementation((fn) => {
       transactions++;
-      // claim succeeds; the final note stamp (2nd transaction) fails.
       if (transactions === 2) return Promise.reject(new Error("deadline exceeded"));
       return runTransaction(fn);
     });
     await onReleaseNoteEmailJobCreated({ params: { jobId: "job-9" }, data: { data: () => ({ releaseNoteId: "rn1", status: "queued" }) } });
-    expect(jobsStore["job-9"].status).toBe("done");
-    expect(jobsStore["job-9"].deliveryUncertain).toBe(true);
+    expect(jobsStore["job-9"]).toMatchObject({ status: "failed", deliveryUncertain: true, sent: 1, total: 1 });
+    expect(releaseNotesStore["rn1"].emailSentAt).toBeUndefined();
+    expect(releaseNotesStore["rn1"].emailJob.status).toBe("failed");
     usersStore["admin-1"] = { role: "admin", canEmailMembers: true };
     await expect(index.sendReleaseNoteEmail({ auth: { uid: "admin-1" }, data: { releaseNoteId: "rn1" } }))
       .rejects.toMatchObject({ code: "failed-precondition" });
@@ -523,9 +570,9 @@ describe("release-note email job", () => {
   });
 
   it("fails the job when the note was deleted", async () => {
-    jobsStore["job-9"] = { releaseNoteId: "gone" };
+    jobsStore["job-9"] = { releaseNoteId: "gone", status: "queued" };
     await runReleaseNoteEmailJob("job-9", jobsStore["job-9"], noSleep);
-    expect(jobsStore["job-9"].status).toBe("failed");
+    expect(jobsStore["job-9"]).toMatchObject({ status: "failed", deliveryUncertain: false });
     expect(global.fetch).not.toHaveBeenCalled();
   });
 });

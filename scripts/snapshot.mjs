@@ -28,6 +28,11 @@ async function call(path, body) {
 }
 const field = (fieldPath) => ({ field: { fieldPath } });
 const q = (collectionId, extra) => call(':runQuery', { structuredQuery: { from: [{ collectionId }], ...extra } });
+const climbs = await q('climbs', { where: { fieldFilter: { ...field('startDate'), op: 'GREATER_THAN_OR_EQUAL', value: { timestampValue: yearStart } } }, orderBy: [{ ...field('startDate') }], limit: 200 });
+for (const row of climbs ?? []) {
+  const fields = row.document?.fields;
+  if (fields?.type?.stringValue === 'training') delete fields.fees;
+}
 
 const snapshot = {
   generatedAt: new Date().toISOString(),
@@ -39,7 +44,7 @@ const snapshot = {
   programPages: await q('programPages', { limit: 10 }),
   media: await q('media', { orderBy: [{ ...field('order') }], limit: 100 }),
   officers: await q('officers', { orderBy: [{ ...field('current'), direction: 'DESCENDING' }], limit: 300 }),
-  climbs: await q('climbs', { where: { fieldFilter: { ...field('startDate'), op: 'GREATER_THAN_OR_EQUAL', value: { timestampValue: yearStart } } }, orderBy: [{ ...field('startDate') }], limit: 200 }),
+  climbs,
   settings: await call('/siteSettings/site'),
 };
 writeFileSync('dist/snapshot.json', JSON.stringify(snapshot));

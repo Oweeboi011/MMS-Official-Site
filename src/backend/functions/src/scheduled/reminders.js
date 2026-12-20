@@ -9,20 +9,31 @@ import { isClimbCancelled, isClimbOver } from "../shared/climbStatus.js";
 import { remindOutstandingPaperwork } from "../shared/paperworkReminders.js";
 import { isThankYouDue, officerSummary, paymentReminder, upcomingReminder } from "./reminderMessages.js";
 import { digestSubject, manilaToday, taskDigests } from "./taskReminderMessages.js";
+import { remindOpenClimbCloseouts } from "./closeouts.js";
+import { withTrainingFees } from "../shared/trainingFees.js";
+import { SITE_ORIGIN } from "../shared/siteUrl.js";
 
-const appUrl = () => process.env.APP_URL || "https://mms-open-climbs.web.app";
 const logFailure = (what, details) => (err) =>
   logger.error(`[sendReminderNotifications] ${what}`, { ...details, err: err.message });
 
 async function loadClimbs(climbIds) {
   const climbs = {};
   const climbPrivates = {};
+  const pricingFailures = new Set();
   await Promise.all(climbIds.map(async (climbId) => {
     const [snap, privSnap] = await Promise.all([db.doc(`climbs/${climbId}`).get(), db.doc(`climbPrivate/${climbId}`).get()]);
-    if (snap.exists) climbs[climbId] = snap.data();
     if (privSnap.exists) climbPrivates[climbId] = privSnap.data();
+    if (!snap.exists) return;
+    const climb = snap.data();
+    try {
+      climbs[climbId] = await withTrainingFees(db, climbId, climb);
+    } catch (err) {
+      climbs[climbId] = climb;
+      pricingFailures.add(climbId);
+      logFailure("Training fees unavailable; skipping payment reminders", { climbId })(err);
+    }
   }));
-  return { climbs, climbPrivates };
+  return { climbs, climbPrivates, pricingFailures };
 }
 
 // Safety net for the registrants-only participant list: triggers keep it current, but a climb whose
@@ -39,9 +50,19 @@ function syncParticipantLists(regs, climbIds, climbPrivates) {
 }
 
 // Payment, paperwork and upcoming-climb nudges; each re-surfaces as unread every run until resolved.
-async function remindRegistrant(reg, climb, priv, now, counts) {
+async function remindRegistrant(reg, { climbs, climbPrivates, pricingFailures }, now, counts) {
+  const climb = climbs[reg.climbId];
+  const priv = climbPrivates[reg.climbId];
   if (!reg.userId || isClimbCancelled(climb)) return;
-  const payment = paymentReminder(reg, climb, priv);
+  let payment;
+  if (!pricingFailures.has(reg.climbId)) {
+    try {
+      payment = paymentReminder(reg, climb, priv);
+    } catch (err) {
+      pricingFailures.add(reg.climbId);
+      logFailure("Pricing failed; skipping payment reminders", { climbId: reg.climbId })(err);
+    }
+  }
   if (payment) {
     await createNotification(payment);
     counts.paymentReminders++;
@@ -58,7 +79,7 @@ async function remindRegistrant(reg, climb, priv, now, counts) {
 
 // Each officer of a climb with outstanding items: bell + email, once per climb per day.
 async function notifyOfficers(climbId, climb, summary) {
-  const climbUrl = `${appUrl()}/admin/climbs/${climbId}`;
+  const climbUrl = `${SITE_ORIGIN}/admin/climbs/${climbId}`;
   for (const officer of await getOfficerContacts(climbId, climb)) {
     if (officer.userId) {
       await createNotification({
@@ -127,7 +148,7 @@ function notifyFeedback(reg, climbId, climb) {
         type: "feedback_request",
         title: "How was your climb?",
         message: `Share your feedback on ${climb.title} — it only takes a minute.`,
-        link: `/feedback/${climbId}`,
+        link: "/account/climbs",
         id,
         transaction: tx,
       });
@@ -151,8 +172,8 @@ async function thankJoiner(reg, climbId, climb, counts) {
         html: tplThankYou({
           name: reg.name,
           climbTitle: climb.title,
-          appUrl: appUrl(),
-          feedbackUrl: `${appUrl()}/feedback/${climbId}`,
+          appUrl: SITE_ORIGIN,
+          feedbackUrl: `${SITE_ORIGIN}/account/climbs`,
           beneficiary: reg.donationReceived ? climb.donationDrive?.beneficiary || "the outreach" : "",
         }),
       }).catch((err) => {
@@ -199,7 +220,7 @@ async function sendTaskDigests(now) {
       const user = (await db.doc(`users/${uid}`).get()).data();
       if (!user?.email) continue;
       const name = user.name || user.displayName || "there";
-      const sent = await sendEmail({ to: user.email, toName: name, subject: digestSubject(digest), html: tplTaskDigest({ name, ...digest, appUrl: appUrl() }) });
+      const sent = await sendEmail({ to: user.email, toName: name, subject: digestSubject(digest), html: tplTaskDigest({ name, ...digest, appUrl: SITE_ORIGIN }) });
       if (sent) handled++;
     } catch (err) {
       logFailure("Task digest email failed", { uid })(err);
@@ -227,15 +248,19 @@ export const sendReminderNotifications = onSchedule(
     const regsSnap = await db.collection("registrations").where("status", "in", ["pending", "confirmed"]).get();
     const regs = regsSnap.docs.map((d) => ({ id: d.id, ...d.data() }));
     const climbIds = [...new Set(regs.map((r) => r.climbId).filter(Boolean))];
-    const { climbs, climbPrivates } = await loadClimbs(climbIds);
+    const context = await loadClimbs(climbIds);
+    const { climbs, climbPrivates } = context;
     await syncParticipantLists(regs, climbIds, climbPrivates);
 
     const now = Date.now();
     const counts = { paymentReminders: 0, upcomingReminders: 0, thankYouEmails: 0, feedbackNotifications: 0 };
-    for (const reg of regs) await remindRegistrant(reg, climbs[reg.climbId], climbPrivates[reg.climbId], now, counts);
+    for (const reg of regs) await remindRegistrant(reg, context, now, counts);
     const officerSummariesSent = await sendOfficerSummaries(regs, climbIds, climbs, now);
     await sendThankYous(regs, climbIds, climbs, now, counts);
+    const closeouts = await remindOpenClimbCloseouts(now).catch(logFailure("Closeout reminders failed", {}));
 
-    logger.info("[sendReminderNotifications] Done", { totalRegs: regs.length, ...counts, officerSummariesSent });
+    logger.info("[sendReminderNotifications] Done", {
+      totalRegs: regs.length, ...counts, pricingFailures: context.pricingFailures.size, officerSummariesSent, closeouts,
+    });
   },
 );

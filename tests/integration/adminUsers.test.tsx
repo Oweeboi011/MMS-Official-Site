@@ -5,7 +5,7 @@ const svc = vi.hoisted(() => ({ roles: [] as string[][] }));
 vi.mock('../../src/frontend/services/useAccount', () => ({ useAccount: () => ({ status: 'signedIn', account: { uid: 'a1', email: 'me@x.com', role: 'admin', emailVerified: true } }) }));
 vi.mock('../../src/frontend/services/users', () => ({
   listUsers: async () => [
-    { uid: 'a1', email: 'me@x.com', name: 'Me', role: 'admin', createdAt: Date.UTC(2026, 0, 5), addedBy: 'self', canEmailMembers: true, groups: ['bot'], membership: { accountType: 'member', stage: 'full', memberSince: 2015 } },
+    { uid: 'a1', email: 'me@x.com', name: 'Me', role: 'admin', createdAt: Date.UTC(2026, 0, 5), addedBy: 'self', canEmailMembers: true, groups: ['bot'], membership: { accountType: 'member', stage: 'full', memberSince: 2015, memberNo: '' } },
     { uid: 'u2', email: 'ben@x.com', name: 'Ben', role: 'member', createdAt: 0, addedBy: 'a1', canEmailMembers: false, groups: [] },
   ],
   updateProfile: async (uid: string, c: { name: string; email: string }) => { svc.roles.push(['profile', uid, c.name, c.email]); },
@@ -25,6 +25,20 @@ vi.mock('../../src/frontend/services/siteData', () => ({
 }));
 
 describe('admin: accounts and roles', () => {
+  it('shows missing saved account or membership details without blocking edits', async () => {
+    renderAt('/admin/users');
+    fireEvent.click(await screen.findByRole('button', { name: 'Me' }, { timeout: 5000 }));
+    let dialog = screen.getByRole('dialog', { name: 'Me' });
+    expect(within(dialog).getByText('Details to verify:').parentElement).toHaveTextContent('Details to verify: membership number.');
+    fireEvent.click(within(dialog).getByRole('button', { name: /Membership/ }));
+    expect(within(dialog).getByLabelText('Membership number')).toBeEnabled();
+    fireEvent.click(within(dialog).getByRole('button', { name: 'Close' }));
+
+    fireEvent.click(screen.getByRole('button', { name: 'Ben' }));
+    dialog = screen.getByRole('dialog', { name: 'Ben' });
+    expect(within(dialog).getByText('Details to verify:').parentElement).toHaveTextContent('Details to verify: account type.');
+  });
+
   it('lists accounts, changes a role, and locks your own', async () => {
     renderAt('/admin/users');
     expect(await screen.findByText('ben@x.com', {}, { timeout: 5000 })).toBeInTheDocument();

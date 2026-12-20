@@ -6,6 +6,7 @@ import { logFailedRequest } from "../shared/registrationOps.js";
 import { requireAdmin } from "../callables/users.js";
 import { db } from "../shared/admin.js";
 import { groupCommitsIntoChangelog } from "../shared/changelog.js";
+import { SITE_ORIGIN } from "../shared/siteUrl.js";
 
 // ── Emailing every member about a published release note ─────────────────────
 // Sending is a job: the callable queues releaseNoteEmailJobs/{id} and returns
@@ -63,10 +64,9 @@ async function emailRecipients() {
 }
 
 function renderReleaseNoteEmail(note) {
-  const appUrl = process.env.APP_URL || "https://mms-open-climbs.web.app";
   return {
     subject: `MMS Open Climbs Update: ${note.title}`,
-    html: tplReleaseNote({ title: note.title, body: note.body, appUrl }),
+    html: tplReleaseNote({ title: note.title, body: note.body, appUrl: SITE_ORIGIN }),
   };
 }
 
@@ -107,13 +107,20 @@ function requireNoFailedRecipients(job, jobId) {
   }
 }
 
+function requireUnsentNote(note, job) {
+  if (note.emailSentAt || job?.status === "done") {
+    throw new HttpsError("failed-precondition", "This release note was already emailed.");
+  }
+  requireNoFailedRecipients(job, note.emailJob?.id);
+}
+
 // What members would receive, and how many of them — shown before sending.
 // When the send would resume a stopped one, the count is what is left.
 export const previewReleaseNoteEmail = onCall(async (request) => {
   await requireEmailSender(request.auth?.uid);
   const note = await loadPublishedNote(request.data?.releaseNoteId);
   const previous = await readJob(note.emailJob?.id);
-  requireNoFailedRecipients(previous, note.emailJob?.id);
+  requireUnsentNote(note, previous);
   const resume = resumePoint(previous);
   const recipients = (await emailRecipients()).filter((u) => isAfter(u, resume?.afterCursor));
   return {
@@ -137,12 +144,14 @@ export const sendReleaseNoteEmail = onCall(async (request) => {
     const jobRef = db.collection("releaseNoteEmailJobs").doc();
     // One transaction, so two simultaneous clicks can't both queue a send.
     const total = await db.runTransaction(async (tx) => {
-      const current = (await tx.get(noteRef)).data()?.emailJob?.id;
+      const note = (await tx.get(noteRef)).data();
+      if (note?.status !== "published") throw new HttpsError("failed-precondition", "Only published release notes can be emailed.");
+      const current = note.emailJob?.id;
       const currentJob = current ? (await tx.get(db.doc(`releaseNoteEmailJobs/${current}`))).data() : null;
       if (isLocked(currentJob)) {
         throw new HttpsError("failed-precondition", "This note is already being sent.");
       }
-      requireNoFailedRecipients(currentJob, current);
+      requireUnsentNote(note, currentJob);
       const resume = resumePoint(currentJob);
       if (["queued", "sending"].includes(currentJob?.status)) {
         tx.update(db.doc(`releaseNoteEmailJobs/${current}`), { status: "failed", error: "Stalled; resumed by a new job." });

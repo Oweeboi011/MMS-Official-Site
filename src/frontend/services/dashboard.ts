@@ -8,6 +8,7 @@ import type { DashboardData, DashboardRow } from '../data/dashboardModel';
 import { feeItemsFromDoc, feeModel, pesoLabel } from '../data/feeModel';
 import { allGroups } from './feeContext';
 import { firebase } from './firebase';
+import { withTrainingClimbFees } from './trainingClimbFees';
 
 // The member total for a dense list: "₱3,590", "₱3,590+" when some fee is still TBA, or "TBA".
 function feeLabel(model: ReturnType<typeof feeModel>): string {
@@ -25,8 +26,9 @@ export async function loadDashboard(now = new Date()): Promise<DashboardData> {
     getDocs(query(regs, orderBy('createdAt', 'desc'), limit(10))),
     count(), count(where('paymentStatus', '==', 'submitted')), count(where('paymentStatus', '==', 'unpaid')), count(where('status', '==', 'pending')),
   ]);
-  const rows: DashboardRow[] = await Promise.all(climbSnap.docs.map(async (d) => {
-    const data = d.data();
+  const priced = await Promise.all(climbSnap.docs.map(async (d) => ({ id: d.id, data: await withTrainingClimbFees(d.id, d.data()) })));
+  const rows: DashboardRow[] = await Promise.all(priced.map(async (d) => {
+    const data = d.data;
     const [confirmed, pendingHere, waitlisted, unpaidHere, toReviewHere] = await Promise.all([
       forClimb(d.id, 'status', 'confirmed'), forClimb(d.id, 'status', 'pending'), forClimb(d.id, 'status', 'waitlisted'), forClimb(d.id, 'paymentStatus', 'unpaid'), forClimb(d.id, 'paymentStatus', 'submitted'),
     ]);
@@ -37,7 +39,7 @@ export async function loadDashboard(now = new Date()): Promise<DashboardData> {
     };
   }));
   const priv = await allGroups();
-  const ctxOf = new Map(climbSnap.docs.map((c) => [c.id, contextOf(c.data(), priv.get(c.id))]));
+  const ctxOf = new Map(priced.map((c) => [c.id, contextOf(c.data, priv.get(c.id))]));
   return {
     rows, totals: { climbs: rows.length, registrations, toReview, unpaid, pending },
     recent: recentSnap.docs.map((d) => toAdminReg(d.id, d.data(), ctxOf.get(String(d.data().climbId ?? '')))),

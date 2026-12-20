@@ -10,6 +10,9 @@ if (!process.env.FIRESTORE_EMULATOR_HOST || !process.env.FIREBASE_AUTH_EMULATOR_
 const tool = 'tools/admin/recover-profile-correction.mjs';
 const runTool = (uid, ...flags) => execFileSync(process.execPath, [tool, uid, '--project', 'demo-profile', ...flags], { encoding: 'utf8' });
 assert.throws(() => execFileSync(process.execPath, ['tools/admin/swap-account.mjs', '--project', 'demo-profile', '--apply']), /confirm-writes-paused/);
+for (const legacy of ['move-account-data', 'copy-old-data']) {
+  assert.throws(() => execFileSync(process.execPath, [`tools/admin/${legacy}.mjs`, '--project', 'demo-profile', '--apply']), /This tool is read-only/);
+}
 await db.doc('users/admin').set({ role: 'admin' });
 await adminAuth.createUser({ uid: 'member', email: 'member@example.test', displayName: 'Old Name' });
 await db.doc('users/member').set({ name: 'Old Name', role: 'member' });

@@ -152,7 +152,7 @@ function Block({ block }: { block: ContentBlock }) {
             <div className="officer" key={p.role + p.name + (p.note ?? '')}>
               <PersonFace photo={p.photo} uid={p.uid} name={p.name} />
               <span>{p.role}</span>
-              <Suspense fallback={<><strong>{p.name}</strong>{p.batch && <small>Batch {p.batch}</small>}</>}><ProfileButton uid={p.uid ?? ''} name={p.name} here={{ role: p.role, title: block.eyebrow }} publishedBatch={p.batch} /></Suspense>
+              <Suspense fallback={<span className="profile-button"><strong>{p.name}</strong>{p.batch && <span className="profile-button-summary"><small>Batch {p.batch}</small></span>}</span>}><ProfileButton uid={p.uid ?? ''} name={p.name} here={{ role: p.role, title: block.eyebrow }} publishedBatch={p.batch} /></Suspense>
               {p.note && <small><GlossaryText text={p.note} /></small>}
             </div>
           ))}

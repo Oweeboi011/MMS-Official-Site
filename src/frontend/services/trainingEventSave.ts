@@ -3,6 +3,7 @@ import { cleanData, FIELDS, isTrainingEntry } from '../data/contentEntries';
 import { eventId } from '../data/eventRsvp';
 import { rowsFromForm } from '../data/records';
 import { firebase } from './firebase';
+import { sessionFeesInTransaction, sessionFeesRef } from './trainingSessionFees';
 
 type CalendarData = { title: string; data: Record<string, string>; status: string };
 const text = (value: unknown) => typeof value === 'string' ? value.trim() : '';
@@ -79,31 +80,60 @@ function previousEntry(snap: { exists: () => boolean; data: () => Record<string,
   return { title: typeof value.title === 'string' ? value.title : '', data: storedData(value.data), status: typeof value.status === 'string' ? value.status : '' };
 }
 
+async function entryForEdit(tx: Transaction, ref: DocumentReference): Promise<CalendarData> {
+  const previous = previousEntry(await tx.get(ref));
+  if (isTrainingEntry(previous.data)) {
+    const fees = await checkedSessionFees(tx, ref.id, previous.data.fees);
+    if (fees) previous.data.fees = fees;
+  }
+  return previous;
+}
+
+async function checkedSessionFees(tx: Transaction, entryId: string, legacy?: string): Promise<string> {
+  const fees = await sessionFeesInTransaction(tx, entryId);
+  if (legacy && fees && legacy !== fees) throw new Error('This session has conflicting public and private fees. Ask an admin to reconcile both schedules before editing or publishing.');
+  return fees;
+}
+
+function checkEditVersion(previous: CalendarData | undefined, before: CalendarData | undefined): void {
+  if (!previous || !before) return;
+  const keys = Object.keys(previous.data);
+  if (previous.title !== before.title || previous.status !== before.status ||
+      keys.length !== Object.keys(before.data).length || keys.some((key) => previous.data[key] !== before.data[key])) {
+    throw new Error('This event changed after you opened it. Copy your edits, then reopen the event and try again.');
+  }
+}
+
 export async function saveCalendar(ref: DocumentReference, next: CalendarData & { original?: CalendarData }, extra: Record<string, unknown>, exists: boolean): Promise<void> {
   await runTransaction(firebase().db, async (tx) => {
-    const previous = exists ? previousEntry(await tx.get(ref)) : undefined;
-    if (previous && next.original) {
-      const before = next.original;
-      const keys = Object.keys(previous.data);
-      if (previous.title !== before.title || previous.status !== before.status ||
-          keys.length !== Object.keys(before.data).length || keys.some((key) => previous.data[key] !== before.data[key])) {
-        throw new Error('This event changed after you opened it. Copy your edits, then reopen the event and try again.');
-      }
-    }
+    const previous = exists ? await entryForEdit(tx, ref) : undefined;
+    checkEditVersion(previous, next.original);
     const prepared = await prepare(tx, ref, { ...next, data: editData(next.data, previous?.data) }, previous);
     if (previous?.data.removed) prepared.data.removed = previous.data.removed;
-    const body = { ...extra, title: next.title.trim(), data: prepared.data, status: next.status, updatedAt: serverTimestamp() };
+    const { fees, ...data } = prepared.data;
+    const body = { ...extra, title: next.title.trim(), data, status: next.status, updatedAt: serverTimestamp() };
     if (exists) tx.update(ref, body);
     else tx.set(ref, body);
+    if (fees) tx.set(sessionFeesRef(ref.id), { fees });
+    else if (previous?.data.fees) tx.delete(sessionFeesRef(ref.id));
     claimRoster(tx, prepared);
   });
 }
 
-export async function reviewCalendar(ref: DocumentReference, status: string, extra: Record<string, unknown>): Promise<void> {
+export async function reviewCalendar(ref: DocumentReference, status: string, extra: Record<string, unknown>, removed = false): Promise<void> {
   await runTransaction(firebase().db, async (tx) => {
     const previous = previousEntry(await tx.get(ref));
+    const legacy = previous.data.fees;
+    if (legacy && isTrainingEntry(previous.data)) await checkedSessionFees(tx, ref.id, legacy);
     const prepared = await prepare(tx, ref, { ...previous, status }, previous);
-    tx.update(ref, { ...extra, ...(prepared.data.rosterId && { 'data.rosterId': prepared.data.rosterId }) });
+    if ('fees' in previous.data) {
+      const { fees, ...data } = previous.data;
+      if (fees && !isTrainingEntry(previous.data)) throw new Error('This event has legacy fees but is not marked as training. Ask an admin to review it.');
+      if (fees) tx.set(sessionFeesRef(ref.id), { fees });
+      tx.update(ref, { ...extra, data: { ...data, rosterId: prepared.data.rosterId, ...(removed && { removed: '1' }) } });
+    } else {
+      tx.update(ref, { ...extra, 'data.rosterId': prepared.data.rosterId, ...(removed && { 'data.removed': '1' }) });
+    }
     claimRoster(tx, prepared);
   });
 }
@@ -118,6 +148,7 @@ export async function deleteCalendar(ref: DocumentReference): Promise<void> {
       throw new Error('This roster ownership could not be verified. Ask an admin for help.');
     }
     tx.update(ownerRef, { retired: true });
+    if (isTrainingEntry(previous.data)) tx.delete(sessionFeesRef(ref.id));
     tx.delete(ref);
   });
 }

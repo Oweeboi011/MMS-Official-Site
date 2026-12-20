@@ -18,7 +18,8 @@ function stored(): string | null {
 export const readSignedInHint = (): boolean => stored() !== null;
 export const readAdminHint = (): boolean => stored() === 'admin'; // shows Admin in the account menu; /admin still checks the real role
 export const readClimbsHint = (): boolean => stored() === 'admin' || stored() === 'contributor'; // climb admin pages
-export const readOfficerHint = (): boolean => stored() === 'admin' || stored() === 'officer'; // Tasks and Page content
+export const readOfficerHint = (): boolean => stored() === 'admin' || stored() === 'officer' || stored() === 'execom'; // Tasks and Page content
+export const readExecomHint = (): boolean => stored() === 'admin' || stored() === 'execom';
 
 export function signedInHintStorageUnavailable(): boolean {
   try {
@@ -33,14 +34,15 @@ export function signedInHintStorageUnavailable(): boolean {
   }
 }
 
-function hintValue(role?: string, officer = false): string {
+function hintValue(role?: string, officer = false, execom = false): string {
   if (role === 'admin') return 'admin';
   if (role === 'contributor' && !officer) return 'contributor';
+  if (execom) return 'execom';
   return officer ? 'officer' : '1';
 }
 
-export function setSignedInHint(signedIn: boolean, role?: string, officer = false): void {
-  memoryValue = signedIn ? hintValue(role, officer) : null;
+export function setSignedInHint(signedIn: boolean, role?: string, officer = false, execom = false): void {
+  memoryValue = signedIn ? hintValue(role, officer, execom) : null;
   useMemory = true;
   try {
     if (memoryValue) localStorage.setItem(KEY, memoryValue);

@@ -1,9 +1,9 @@
-import { fireEvent, screen } from '@testing-library/react';
+import { fireEvent, screen, waitFor, within } from '@testing-library/react';
 import { renderAt } from '../helpers';
 import { toMyClimb } from '../../src/frontend/data/myClimbs';
 
-const svc = vi.hoisted(() => ({ cancelled: [] as string[][], rows: [] as unknown[], payments: [] as unknown[], docs: [] as unknown[][], details: [] as unknown[][], verified: true, resent: 0 }));
-vi.mock('../../src/frontend/services/firebaseEnv', async (original) => ({ ...(await original<object>()), registrationEnabled: true }));
+const svc = vi.hoisted(() => ({ cancelled: [] as string[][], rows: [] as unknown[], payments: [] as unknown[], docs: [] as unknown[][], details: [] as unknown[][], verified: true, resent: 0, calendar: [] as unknown[], climbs: [] as unknown[] }));
+vi.mock('../../src/frontend/services/firebaseEnv', async (original) => ({ ...(await original<object>()), registrationEnabled: false, writesEnabled: true }));
 vi.mock('../../src/frontend/services/useAccount', () => ({ useAccount: () => ({ status: 'signedIn', account: { uid: 'u1', email: 'ana@x.com', role: 'member', emailVerified: svc.verified } }) }));
 vi.mock('../../src/frontend/services/auth', async (original) => ({ ...(await original<object>()), resendVerification: async () => { svc.resent += 1; } }));
 vi.mock('../../src/frontend/services/registrations', () => ({
@@ -29,20 +29,57 @@ vi.mock('../../src/frontend/services/uploads', () => ({
 vi.mock('../../src/frontend/services/publicData', () => ({
   publicReadsEnabled: true,
   climbLoader: async (id: string) => ({ id, title: id, status: 'open', startDate: new Date(Date.now() + (id === 'past' ? -864e6 : 864e6)),
+    ...(id === 'training' && { type: 'training', paymentDueDate: '2027-01-20' }),
+    ...(id === 'cancelled-training' && { type: 'training', status: 'cancelled' }),
     gcashName: 'MMS Treasury', gcashNumber: '0917 000 0000', requiresMedicalCert: id === 'soon', fees: [{ label: 'Guide', amount: '1500' }, { label: 'Van', amount: '600', optional: true }], donationDrive: { enabled: id === 'soon', beneficiary: 'Sitio School', suggestedItems: 'Notebooks' } }),
   climbsLoader: () => async () => null, announcementsLoader: () => async () => null, loadSettings: async () => null,
   loadSurveys: async () => null, loadOfficers: async () => null, loadCurrentOfficers: async () => null,
+  entriesLoader: () => async () => svc.calendar, loadClimbLog: async () => svc.climbs,
 }));
 
 const receipt = new File(['x'], 'receipt.jpg', { type: 'image/jpeg' });
 
-describe('My Climbs (switch on)', () => {
+describe('My Climbs with writes enabled and new intake paused', () => {
   beforeEach(() => {
-    Object.assign(svc, { cancelled: [], payments: [], docs: [], details: [], verified: true, resent: 0 });
+    Object.assign(svc, { cancelled: [], payments: [], docs: [], details: [], verified: true, resent: 0, calendar: [], climbs: [] });
     svc.rows = [
       toMyClimb('r1', { climbId: 'soon', climbTitle: 'Mt. Pulag', status: 'pending', mobile: '0917', emergencyContact: { name: 'Ben', mobile: '0918', relationship: 'Brother' }, paymentStatus: 'unpaid', amountPaid: 200, feeBreakdown: [{ label: 'Guide', amount: '1500', selected: true }] }),
       toMyClimb('r2', { climbId: 'past', climbTitle: 'Mt. Apo', name: 'Ana Cruz', status: 'confirmed', paymentStatus: 'verified', amountPaid: 900, feeBreakdown: [{ label: 'Guide', amount: '900', selected: true }] }),
     ];
+  });
+
+  it('shows linked Training speakers and officers even without a registration', async () => {
+    svc.rows = [];
+    const dates = { date: '2027-01-20', kind: 'training', hike: '1' };
+    const speakers = JSON.stringify([{ uid: 'u1', name: 'Ana', topic: 'Navigation' }]);
+    const officers = [{ uid: 'u1', name: 'Ana', role: 'Team Leader' }];
+    svc.calendar = [
+      { id: 'field-day', title: 'Field day', data: { ...dates, speakers, officers: JSON.stringify(officers) } },
+      { id: 'removed', title: 'Removed session', data: { ...dates, speakers, removed: '1' } },
+      { id: 'namesake', title: 'Unlinked session', data: { ...dates, speakers: JSON.stringify([{ name: 'Ana' }]) } },
+      { id: 'other', title: 'Non-training talk', data: { ...dates, kind: 'event', speakers } },
+    ];
+    const climb = { type: 'training', status: 'open', startDate: new Date('2027-02-03'), officers };
+    svc.climbs = [
+      { ...climb, id: 'training', title: 'Training hike' },
+      { ...climb, id: 'draft', status: 'draft', title: 'Draft hike' },
+      { ...climb, id: 'open', type: 'minor', title: 'Open hike' },
+    ];
+    renderAt('/account/climbs');
+    const assignments = within(await screen.findByRole('region', { name: 'Training assignments' }));
+    expect(assignments.getByRole('link', { name: 'Training hike' })).toHaveAttribute('href', '/climbs/training');
+    expect(assignments.getByRole('link', { name: 'Field day' })).toHaveAttribute('href', '/events/field-day');
+    expect(assignments.getByText('Speaker: Navigation')).toBeVisible();
+    expect(assignments.getAllByText('Team Leader')).toHaveLength(2);
+    expect(assignments.getAllByRole('link')).toHaveLength(2);
+    expect(screen.getByText('No registrations yet.')).toBeVisible();
+    expect(screen.queryByRole('button', { name: /Send payment|Cancel registration/ })).not.toBeInTheDocument();
+  });
+
+  it('keeps existing registration actions available when new intake is paused', async () => {
+    renderAt('/account/climbs');
+    expect(await screen.findByRole('button', { name: 'Cancel registration' })).toBeVisible();
+    expect(screen.queryByText(/Payments, document uploads and cancellations are unavailable/)).not.toBeInTheDocument();
   });
 
   it('shows balances and cancels only climbs not yet over', async () => {
@@ -60,6 +97,19 @@ describe('My Climbs (switch on)', () => {
     await vi.waitFor(() => expect(svc.cancelled).toEqual([['r1', 'Sick']]));
   });
 
+  it('restores payment actions after a refund without counting rejected or double-counting submitted payments', async () => {
+    svc.rows = [toMyClimb('r1', {
+      climbId: 'soon', status: 'confirmed', amountPaid: 1500,
+      feeBreakdown: [{ label: 'Guide', amount: '1500', selected: true }],
+      payments: [{ amount: 1500, status: 'verified' }, { amount: 50, status: 'submitted' }, { amount: 100, status: 'rejected' }],
+      refunds: [{ amount: 200 }],
+    })];
+    renderAt('/account/climbs');
+    expect(await screen.findByText(/Balance ₱150$/)).toBeVisible();
+    expect(await screen.findByText('Pay your balance below.')).toBeVisible();
+    expect(screen.getByRole('button', { name: 'Send payment' })).toBeVisible();
+  });
+
   it('sends a payment with its receipt, only where a balance is due', async () => {
     renderAt('/account/climbs');
     expect(await screen.findByText('MMS Treasury', {}, { timeout: 5000 })).toBeInTheDocument();
@@ -75,6 +125,35 @@ describe('My Climbs (switch on)', () => {
     await vi.waitFor(() => expect(svc.payments).toHaveLength(1));
     expect(svc.docs[0]?.slice(3, 5)).toEqual(['medical-cert-uploads', 'medicalCertUpload']);
     expect(svc.payments[0]).toMatchObject({ registrationId: 'r1', climbId: 'soon', uid: 'u1', amount: 1300, previousPaid: 200, files: [receipt] });
+  });
+
+  it('keeps payment history without soliciting a replacement payment for cancelled Training', async () => {
+    svc.rows = [{ ...toMyClimb('r3', {
+      climbId: 'cancelled-training', status: 'confirmed', payments: [{ amount: 1500, status: 'verified' }],
+      feeBreakdown: [{ label: 'Field fee', amount: '1500', selected: true }], refunds: [{ amount: 500 }],
+    }), trainingFees: [] }];
+    renderAt('/account/climbs');
+    expect(await screen.findByText(/Training record is cancelled/)).toBeVisible();
+    expect(screen.getByText('Payments (1)')).toBeVisible();
+    expect(screen.queryByText(/Please pay by|Pay your balance below|Send payment/)).toBeNull();
+  });
+
+  it('keeps recorded Training payments without asking for payment when current pricing is unavailable', async () => {
+    svc.rows = [{
+      ...toMyClimb('r3', {
+        climbId: 'training', climbTitle: 'Training intake', status: 'pending', amountPaid: 200,
+        feeBreakdown: [{ label: 'Recorded fee', amount: '1500', selected: true }],
+        payments: [{ amount: 200, status: 'verified' }],
+      }),
+      pricingUnavailable: true,
+    }];
+    renderAt('/account/climbs');
+    expect(await screen.findByText(/fees recorded on your registration, not a current quote/)).toBeVisible();
+    await waitFor(() => expect(screen.getByText('Payments (1)')).toBeVisible());
+    expect(screen.getByText(/Balance at recorded prices ₱1,300/)).toBeVisible();
+    expect(screen.getByText('Contact an officer for current payment instructions.')).toBeVisible();
+    expect(screen.queryByText(/Please pay by|Pay your balance below/)).not.toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: 'Send payment' })).not.toBeInTheDocument();
   });
 
   it('saves what you are paying for as a draft, no receipt', async () => {

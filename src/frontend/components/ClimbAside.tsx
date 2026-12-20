@@ -12,6 +12,8 @@ import ShareClimb from './ShareClimb';
 import AccountNudge from './AccountNudge';
 import { canAskToNotify } from '../data/eventRsvp';
 import { CLIMB_FIRST } from '../data/joinLinks';
+import { useSignedIn } from '../services/useSignedIn';
+import PrivateTrainingFees, { cancelledTrainingNotice } from './PrivateTrainingFees';
 
 const ClimbEditModal = lazy(() => import('./ClimbEditModal')); // admin only: keeps the editor out of the climb page
 const ClimbContacts = lazy(() => import('./ClimbContacts')); // admins and members: needs the Firebase SDK
@@ -121,6 +123,21 @@ function Fees({ climb }: { climb: ClimbDetail }) {
   );
 }
 
+function TrainingFees({ climb, id }: { climb: ClimbDetail; id: string }) {
+  const who = useSignedIn();
+  return (
+    <section className="aside-card" aria-labelledby="fees-title">
+      <h2 id="fees-title">Fees</h2>
+      {climb.cancelled ? <p className="fee-help">{cancelledTrainingNotice}</p> : <PrivateTrainingFees id={id} uid={who.uid}>{(fees) => (
+        <>
+          <FeeSchedule items={fees} />
+          <p className="fee-due"><strong>Payment due by:</strong> {climb.paymentDue ? dueLabel(climb.paymentDue) : 'to be announced'}</p>
+        </>
+      )}</PrivateTrainingFees>}
+    </section>
+  );
+}
+
 function Requirements({ climb }: { climb: ClimbDetail }) {
   return (
     <section className="aside-card" aria-labelledby="requirements-title">
@@ -146,7 +163,7 @@ export default function ClimbAside({ climb, id, registered }: { climb: ClimbDeta
         {climb.poster && <p><a href={climb.poster} target="_blank" rel="noopener noreferrer">View full poster<span className="sr-only"> (opens in new tab)</span></a></p>}
       </div>
       <Facts climb={climb} />
-      <Fees climb={climb} />
+      {isTraining(climb) ? <TrainingFees climb={climb} id={id} /> : <Fees climb={climb} />}
       <Requirements climb={climb} />
       <ClimbOfficers officers={climb.officers} title={climb.title} dates={climb.dates} />
       <MemberContacts id={id} />

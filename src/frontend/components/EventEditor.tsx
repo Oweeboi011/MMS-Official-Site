@@ -14,17 +14,17 @@ import type { Uploader } from './useUpload';
 type Loaded = { status: 'loading' } | { status: 'ready'; entry?: Entry } | { status: 'error'; message: string };
 
 // The event's own entry, or none for a sample event (saving then creates its entry).
-function useEventEntry(entryId: string | undefined, signedIn: boolean): Loaded {
+function useEventEntry(entryId: string | undefined, account: Account | undefined): Loaded {
   const [state, setState] = useState<Loaded>({ status: entryId ? 'loading' : 'ready' });
   useEffect(() => {
-    if (!entryId || !signedIn) return undefined;
+    if (!entryId || !account) return undefined;
     let live = true;
-    loadEntry(entryId).then(
+    loadEntry(entryId, account).then(
       (entry) => { if (live) setState(entry ? { status: 'ready', entry } : { status: 'error', message: 'This event was removed.' }); },
       () => { if (live) setState({ status: 'error', message: 'Could not open this event. Try again.' }); },
     );
     return () => { live = false; };
-  }, [entryId, signedIn]);
+  }, [entryId, account]);
   return state;
 }
 
@@ -75,21 +75,23 @@ const heading = (e: CalendarEvent) => (e.title ? 'Edit event' : 'Add event');
 // "Edit event" inside the event's modal: only this event, never the whole Page content list.
 export default function EventEditor({ event, onDone, onBusyChange }: { event: CalendarEvent; onDone: () => void; onBusyChange: (busy: boolean) => void }) {
   const state = useAccount();
-  const signedIn = state.status === 'signedIn';
-  const loaded = useEventEntry(event.entryId, signedIn);
+  const account = state.status === 'signedIn' ? state.account : undefined;
+  const loaded = useEventEntry(event.entryId, account);
+  const editable = account && loaded.status === 'ready' && mayEdit(account, loaded.entry);
   let body = <p role="status">Opening…</p>;
   if (state.status === 'signedOut' || state.status === 'unconfigured') body = <p>Sign in to edit events.</p>;
-  else if (state.status === 'error' || loaded.status === 'error') body = <p role="alert">{state.status === 'error' ? state.error : (loaded as { message: string }).message}</p>;
-  else if (signedIn && loaded.status === 'ready') {
-    body = mayEdit(state.account, loaded.entry)
-      ? <Form account={state.account} event={event} entry={loaded.entry} onDone={onDone} onBusyChange={onBusyChange} />
+  else if (state.status === 'error') body = <p role="alert">{state.error}</p>;
+  else if (loaded.status === 'error') body = <p role="alert">{loaded.message}</p>;
+  else if (account && loaded.status === 'ready') {
+    body = editable
+      ? <Form account={account} event={event} entry={loaded.entry} onDone={onDone} onBusyChange={onBusyChange} />
       : <p>Your account can’t edit this event. Ask an admin, BOT or ExeCom.</p>;
   }
   return (
     <div className="event-sheet">
       <h2 className="event-title">{heading(event)}</h2>
       {body}
-      {!(signedIn && loaded.status === 'ready' && mayEdit(state.account, loaded.entry)) && <p><button type="button" className="btn" onClick={onDone}>Back</button></p>}
+      {!editable && <p><button type="button" className="btn" onClick={onDone}>Back</button></p>}
     </div>
   );
 }

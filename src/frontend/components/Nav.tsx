@@ -1,12 +1,41 @@
-import { useEffect, useState, useSyncExternalStore } from 'react';
+import { type KeyboardEvent, useEffect, useRef, useState, useSyncExternalStore } from 'react';
 import { Link, useLocation } from 'react-router-dom';
 import { asset } from '../lib/asset';
 import { openNotifications } from '../lib/notificationsModal';
 import { readSignedInHint, signedInHintStorageUnavailable, subscribeSignedInHint } from '../lib/signedInHint';
 import AccountMenu from './AccountMenu';
-import { sectionPath, sitemap } from '../data/sitemap';
+import { sectionPath, sitemap, type SiteSection } from '../data/sitemap';
 import { useSiteSettings } from '../services/useSiteData';
 import { firebaseConfigured } from '../services/firebaseEnv';
+
+function SectionMenu({ label, sections, active }: { label: string; sections: SiteSection[]; active: string }) {
+  const details = useRef<HTMLDetailsElement>(null);
+  const { pathname } = useLocation();
+  useEffect(() => {
+    if (details.current) details.current.open = false;
+  }, [pathname]);
+  if (!sections.length) return null;
+  const isActive = sections.some((section) => section.slug === active);
+  const closeOnEscape = (event: KeyboardEvent<HTMLElement>) => {
+    if (event.key === 'Escape' && details.current) details.current.open = false;
+  };
+  return (
+    <li>
+      <details ref={details} className={isActive ? 'nav-group is-active' : 'nav-group'}>
+        <summary onKeyDown={closeOnEscape}>{label}</summary>
+        <div className="nav-dropdown">
+          {sections.map((section) => (
+            <Link key={section.slug} to={sectionPath(section)} aria-current={active === section.slug ? 'page' : undefined} onClick={() => {
+              if (details.current) details.current.open = false;
+            }} onKeyDown={closeOnEscape}>
+              {section.label}
+            </Link>
+          ))}
+        </div>
+      </details>
+    </li>
+  );
+}
 
 // Which top-nav item is current: the section under the viewport on the home page, else the subpage's section.
 function useActiveSection() {
@@ -63,6 +92,9 @@ export default function Nav() {
   const { previewNotice } = useSiteSettings();
   const { pathname } = useLocation();
   const [scrolled, setScrolled] = useState(false);
+  const about = sitemap.find((section) => section.slug === 'about');
+  const training = sitemap.find((section) => section.slug === 'training');
+  const membership = sitemap.find((section) => section.slug === 'membership');
 
   // The nav is fixed; it turns solid once the page scrolls past the hero's top edge.
   useEffect(() => {
@@ -84,11 +116,11 @@ export default function Nav() {
         </Link>
         <ul className="desktop-links">
           <li><Link to="/" aria-current={active === 'home' ? 'true' : undefined}>Home</Link></li>
-          {sitemap.map((section) => (
-            <li key={section.slug}>
-              <Link to={sectionPath(section)} aria-current={active === section.slug ? 'true' : undefined}>{section.label}</Link>
-            </li>
-          ))}
+          {about && <li><Link to={sectionPath(about)} aria-current={active === about.slug ? 'true' : undefined}>About MMS</Link></li>}
+          <SectionMenu label="Climbs &amp; Events" sections={sitemap.filter((section) => section.slug === 'activities' || section.slug === 'explore')} active={active} />
+          {training && <li><Link to={sectionPath(training)} aria-current={active === training.slug ? 'true' : undefined}>Training</Link></li>}
+          <SectionMenu label="Community" sections={sitemap.filter((section) => section.slug === 'community' || section.slug === 'media')} active={active} />
+          {membership && <li><Link to="/membership/join" aria-current={active === membership.slug ? 'true' : undefined}>Join</Link></li>}
         </ul>
         <Link className="nav-search" to="/search" aria-label="Search the site" aria-current={pathname === '/search' ? 'page' : undefined}>Search</Link>
         <AccountLinks pathname={pathname} />
