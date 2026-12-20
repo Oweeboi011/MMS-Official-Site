@@ -381,7 +381,7 @@ service cloud.firestore {
     }
     function taskIsValid(d) {
       return d.keys().hasOnly(['title', 'committee', 'status', 'ownerUid', 'ownerName', 'startDate', 'dueDate', 'notes', 'checklist', 'repeat', 'link', 'updatedByName', 'updatedBy', 'createdBy', 'createdAt', 'updatedAt']) &&
-        d.committee in ['execom', 'tcom'] && d.get('repeat', '') in ['', 'weekly', 'monthly'] && d.status in ['todo', 'doing', 'blocked', 'done'] &&
+        d.committee in ['execom', 'tcom', 'bot'] && d.get('repeat', '') in ['', 'weekly', 'monthly'] && d.status in ['todo', 'doing', 'blocked', 'done'] &&
         text(d, 'title', 1, 200) && shortText(d, 'ownerUid', 128) && shortText(d, 'ownerName', 200) && shortText(d, 'notes', 2000) &&
         shortText(d, 'checklist', 2000) && shortText(d, 'updatedByName', 200) && shortText(d, 'link', 300) &&
         (!('updatedBy' in d) || d.updatedBy == request.auth.uid) &&

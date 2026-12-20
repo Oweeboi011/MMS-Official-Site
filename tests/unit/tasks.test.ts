@@ -108,7 +108,8 @@ describe('validateTask', () => {
   it('rejects a blank or long title, bad committee or status, bad or reversed dates', () => {
     expect(validateTask({ ...ok, title: '  ' })).toMatch(/title/i);
     expect(validateTask({ ...ok, title: 'x'.repeat(201) })).toMatch(/title/i);
-    expect(validateTask({ ...ok, committee: 'bot' as 'tcom' })).toMatch(/committee/i);
+    expect(validateTask({ ...ok, committee: 'sar' as 'tcom' })).toMatch(/committee/i);
+    expect(validateTask({ ...ok, committee: 'bot' })).toBe(''); // BOT files its own tasks (ADR 0024)
     expect(validateTask({ ...ok, status: 'later' as 'todo' })).toMatch(/status/i);
     expect(validateTask({ ...ok, dueDate: '10/12/2026' })).toMatch(/date/i);
     expect(validateTask({ ...ok, startDate: '2026-12-11' })).toMatch(/before/i);

@@ -34,8 +34,9 @@ export function toFinance(d: Record<string, unknown> | undefined): Finance {
 
 export const financeYears = (f: Finance) => [...new Set([...f.climbs, ...f.merch].map((c) => c.date.slice(0, 4)).filter(Boolean))].sort().reverse();
 
+// Outstanding leaves out cancelled climbs: nobody owes for a climb that didn't happen.
 export const totalsOf = (rows: ClimbFinance[]): Money =>
-  Object.fromEntries(MONEY.map((k) => [k, rows.reduce((s, r) => s + r[k], 0)])) as Money;
+  Object.fromEntries(MONEY.map((k) => [k, rows.reduce((s, r) => s + (k === 'outstanding' && r.cancelled ? 0 : r[k]), 0)])) as Money;
 
 // What needs a look: money waiting for review, climbs that lost money, done climbs still owed.
 export function financeFlags(c: ClimbFinance, today: string): string[] {
@@ -76,8 +77,9 @@ export function monthly(climbs: ClimbFinance[], merch: MerchFinance[]): MonthMon
 
 export function financeCsv(climbs: ClimbFinance[], merch: MerchFinance[]): string {
   return csvRows([
-    ['Type', 'Name', 'Date', 'Team leader', 'People / orders', 'Expected', 'Collected', 'In review', 'Outstanding', 'Refunds', 'Expenses', 'Net', 'Donations', 'MMS income'],
-    ...climbs.flatMap((c) => [[c.training ? 'Training' : 'Climb', c.title, c.date, c.teamLeader, c.people, c.expected, c.verified, c.inReview, c.outstanding, c.refunds, c.expenses, c.net, c.donations, c.mmsIncome], ...c.sessions.map((x) => ['Session', `${c.title}: ${x.session}`, c.date, '', '', x.fees, '', '', '', '', x.expenses, '', '', ''])]),
-    ...merch.map((m) => ['Merch', m.title, m.date, '', m.orders, m.expected, m.verified, m.inReview, m.outstanding, 0, 0, m.verified, 0, 0]),
+    ['Type', 'Name', 'Date', 'Team leader', 'People / orders', 'Expected', 'Collected', 'In review', 'Outstanding', 'Refunds', 'Expenses', 'Net', 'Donations', 'MMS income', 'Session fees picked', 'Session expenses'],
+    // Session lines break down their training's totals: own columns, so summing Expected or Expenses counts once.
+    ...climbs.flatMap((c) => [[c.training ? 'Training' : 'Climb', c.title, c.date, c.teamLeader, c.people, c.expected, c.verified, c.inReview, c.outstanding, c.refunds, c.expenses, c.net, c.donations, c.mmsIncome, '', ''], ...c.sessions.map((x) => ['Session', `${c.title}: ${x.session}`, c.date, '', '', '', '', '', '', '', '', '', '', '', x.fees, x.expenses])]),
+    ...merch.map((m) => ['Merch', m.title, m.date, '', m.orders, m.expected, m.verified, m.inReview, m.outstanding, 0, 0, m.verified, 0, 0, '', '']),
   ]);
 }
