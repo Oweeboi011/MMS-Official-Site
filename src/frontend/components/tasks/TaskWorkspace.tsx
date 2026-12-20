@@ -90,12 +90,15 @@ function DoneToggle({ show, keep, hidden, onChange }: { show: boolean; keep: boo
   return <p className="climb-muted"><label><input type="checkbox" checked={keep} onChange={(e) => onChange(e.target.checked)} /> Show tasks done more than 14 days ago ({keep ? 'all shown' : `${hidden} hidden`})</label></p>;
 }
 
-// Other officers change tasks too: reload every minute while nobody is editing.
+// Other officers change tasks too: reload every minute while nobody is editing and the tab is in view (reads cost),
+// and once when the tab comes back.
 function useAutoRefresh(reload: () => Promise<unknown>, paused: boolean) {
   useEffect(() => {
     if (paused) return undefined;
-    const id = window.setInterval(() => { void reload(); }, 60_000);
-    return () => window.clearInterval(id);
+    const id = window.setInterval(() => { if (!document.hidden) void reload(); }, 60_000);
+    const back = () => { if (!document.hidden) void reload(); };
+    document.addEventListener('visibilitychange', back);
+    return () => { window.clearInterval(id); document.removeEventListener('visibilitychange', back); };
   }, [reload, paused]);
 }
 

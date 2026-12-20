@@ -910,12 +910,13 @@ await env.withSecurityRulesDisabled(async (c) => { await c.firestore().doc("task
 await ok("history entries can go once their task is gone", () => as("exec1").doc("tasks/gone/history/h1").delete());
 await no("a plain member cannot delete history", async () => { await env.withSecurityRulesDisabled(async (c) => { await c.firestore().doc("tasks/gone/history/h2").set({ at: new Date(), byUid: "exec1", byName: "Ana", summary: "x" }); }); await m2().doc("tasks/gone/history/h2").delete(); });
 await ok("admin adds a task", () => admin().collection("tasks").add(task("admin")));
+await ok("admin adds a BOT task (ADR 0024)", () => admin().collection("tasks").add(task("admin", { committee: "bot" })));
 await no("plain member cannot read tasks", () => m2().doc("tasks/t1").get());
 await no("plain member cannot add a task", () => m2().collection("tasks").add(task("m2")));
 await no("guest cannot read tasks", () => anon().doc("tasks/t1").get());
 await no("task cannot be created in someone else's name", () => as("tcom1").collection("tasks").add(task("exec1")));
 await no("task rejects a blank title", () => as("exec1").collection("tasks").add(task("exec1", { title: " " })));
-await no("task rejects an unknown committee", () => as("exec1").collection("tasks").add(task("exec1", { committee: "bot" })));
+await no("task rejects an unknown committee", () => as("exec1").collection("tasks").add(task("exec1", { committee: "sar" })));
 await no("task rejects an unknown status", () => as("exec1").collection("tasks").add(task("exec1", { status: "later" })));
 await no("task rejects a badly formatted date", () => as("exec1").collection("tasks").add(task("exec1", { dueDate: "10/12/2026" })));
 await no("task rejects start after due", () => as("exec1").collection("tasks").add(task("exec1", { startDate: "2026-12-11" })));

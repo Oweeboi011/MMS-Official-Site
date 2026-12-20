@@ -28,6 +28,30 @@ function AccountCell({ user, self, dupe, missing, onOpen }: { user: UserRow; sel
   );
 }
 
+// Admin can read every registration and health record (ADR 0021), so granting it takes a second click.
+// Your own role is locked here so an admin can't lock themselves out.
+function RoleCell({ user, self, busy, onSet }: { user: UserRow; self: boolean; busy: boolean; onSet: (role: SiteRole) => void }) {
+  const [asking, setAsking] = useState(false);
+  const pick = (role: SiteRole) => (role === 'admin' ? setAsking(true) : onSet(role));
+  return (
+    <>
+      <label className="sr-only" htmlFor={`role-${user.uid}`}>Role for {user.email}</label>
+      <select id={`role-${user.uid}`} value={asking ? 'admin' : user.role} disabled={busy || self || asking} onChange={(e) => pick(e.target.value as SiteRole)}>
+        <option value="member">member (any account)</option>
+        <option value="contributor">contributor (runs climbs)</option>
+        <option value="admin" disabled={!user.groups.length}>admin (committee members)</option>
+      </select>
+      {asking && (
+        <span className="admin-refund" role="group" aria-label={`Confirm admin for ${user.email}`}>
+          <span>Make {user.name || user.email} an admin? They will see every registration, including health details.</span>
+          <button type="button" className="chip" disabled={busy} onClick={() => { setAsking(false); onSet('admin'); }}>Make admin</button>
+          <button type="button" className="link-button" onClick={() => setAsking(false)}>Cancel</button>
+        </span>
+      )}
+    </>
+  );
+}
+
 function Users({ admin }: { admin: Account }) {
   const { rows, message, busy, run } = useAdminList(listUsers);
   const [q, setQ] = useState('');
@@ -36,7 +60,7 @@ function Users({ admin }: { admin: Account }) {
   if (!rows) return <p role="status">{message || 'Loading accounts…'}</p>;
   const dupes = duplicateReasons(rows);
   const missing = new Map(rows.map((u) => [u.uid, missingOf(u)] as const).filter(([, m]) => m.length > 0));
-  const flags: Record<string, (u: UserRow) => boolean> = { dupes: (u) => dupes.has(u.uid), missing: (u) => missing.has(u.uid) };
+  const flags: Record<string, (u: UserRow) => boolean> = { dupes: (u) => dupes.has(u.uid), missing: (u) => missing.has(u.uid), member: (u) => u.role !== 'admin' && u.role !== 'contributor' }; // member = Standard, as the tile counts
   const flagged = flags[role] ?? ((u: UserRow) => u.role === role);
   const shown = rows.filter((u) => `${u.email} ${u.name}`.toLowerCase().includes(q.trim().toLowerCase()) && (!role || flagged(u)));
   const open: UserRow | undefined = rows.find((u) => u.uid === openUid);
@@ -59,17 +83,7 @@ function Users({ admin }: { admin: Account }) {
             {shown.map((u) => (
               <tr key={u.uid} className={dupes.has(u.uid) ? 'is-dupe' : undefined}>
                 <td><AccountCell user={u} self={u.uid === admin.uid} dupe={dupes.get(u.uid)} missing={missing.get(u.uid)} onOpen={() => setOpenUid(u.uid)} /></td>
-                <td>
-                  <label className="sr-only" htmlFor={`role-${u.uid}`}>Role for {u.email}</label>
-                  {/* Your own role is locked here so an admin can't lock themselves out. */}
-                  <select id={`role-${u.uid}`} value={u.role} disabled={busy || u.uid === admin.uid}
-                    onChange={(e) => void run(() => setRole(u.uid, e.target.value as SiteRole, u.email))}>
-                    <option value="member">member (any account)</option>
-                    <option value="contributor">contributor (runs climbs)</option>
-                    {/* Admin comes with BOT, ExeCom or TCom (ADR 0021): ticking a committee sets it. */}
-                    <option value="admin" disabled={!u.groups.length}>admin (committee members)</option>
-                  </select>
-                </td>
+                <td><RoleCell user={u} self={u.uid === admin.uid} busy={busy} onSet={(r) => void run(() => setRole(u.uid, r, u.email))} /></td>
                 <td><GroupBoxes user={u} busy={busy} onChange={(groups) => void run(() => setGroups(u.uid, groups, u.email, u.name))} /></td>
                 <td>{stageLabel(u.membership ?? NO_MEMBERSHIP)}</td>
                 <td>{batchLabel(u.membership ?? NO_MEMBERSHIP)}</td>

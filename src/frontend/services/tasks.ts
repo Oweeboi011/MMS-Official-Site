@@ -1,5 +1,5 @@
-// tasks: ExeCom and TCom tracker; groupMembers: who can own a task (rules: firestore.rules, ADR 0012).
-import { addDoc, collection, deleteDoc, doc, getDocs, limit, orderBy, query, serverTimestamp, updateDoc } from 'firebase/firestore/lite';
+// tasks: BOT, ExeCom and TCom tracker; groupMembers: who can own a task (rules: firestore.rules, ADR 0012).
+import { addDoc, collection, deleteDoc, doc, getDocs, limit, orderBy, query, serverTimestamp, updateDoc, where } from 'firebase/firestore/lite';
 import { NO_CHANGE, changeSummary, nextOccurrence } from '../data/taskExtras';
 import { taskInput, toTask, validateTask, type Task, type TaskInput } from '../data/tasks';
 import { logAudit } from './auditLog';
@@ -11,9 +11,14 @@ import { readOnlyMessage, writesEnabled } from './firebaseEnv';
 const tasks = () => collection(firebase().db, 'tasks');
 export const TASK_LIMIT = 500;
 
-// Newest changes first, so the limit drops the oldest tasks, never the latest.
+// Newest changes first, so the limit drops the oldest tasks. Only when it bites, a second read adds every open task,
+// so old unfinished work never drops off (no extra reads in the usual case).
 export async function loadTasks(max = TASK_LIMIT): Promise<Task[]> {
-  return (await getDocs(query(tasks(), orderBy('updatedAt', 'desc'), limit(max)))).docs.map((d) => toTask(d.id, d.data()));
+  const recent = (await getDocs(query(tasks(), orderBy('updatedAt', 'desc'), limit(max)))).docs.map((d) => toTask(d.id, d.data()));
+  if (recent.length < max) return recent;
+  const open = (await getDocs(query(tasks(), where('status', 'in', ['todo', 'doing', 'blocked'])))).docs.map((d) => toTask(d.id, d.data()));
+  const seen = new Set(recent.map((t) => t.id));
+  return [...recent, ...open.filter((t) => !seen.has(t.id))];
 }
 
 // groups: which of bot / execom / tcom the person holds, so the form can list a committee's members first.

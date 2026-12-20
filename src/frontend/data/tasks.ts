@@ -1,9 +1,9 @@
-// ExeCom and TCom tasks (ADR 0012; collection tasks). Plain data: no Firebase here. Mirrors firestore.rules.
+// BOT, ExeCom and TCom tasks (ADR 0012; collection tasks). Plain data: no Firebase here. Mirrors firestore.rules.
 import { csvRows } from '../lib/csv';
 import { isOfficer } from './contentRights';
 import { checklistText, openItemsFor } from './taskChecklist';
 
-export const COMMITTEES = [['execom', 'ExeCom'], ['tcom', 'TCom']] as const;
+export const COMMITTEES = [['execom', 'ExeCom'], ['tcom', 'TCom'], ['bot', 'BOT']] as const;
 type Committee = (typeof COMMITTEES)[number][0];
 
 export const STATUSES = [['todo', 'To do'], ['doing', 'Doing'], ['blocked', 'Blocked'], ['done', 'Done']] as const;
