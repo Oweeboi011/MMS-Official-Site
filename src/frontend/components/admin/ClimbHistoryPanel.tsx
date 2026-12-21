@@ -1,8 +1,9 @@
 import { useState } from 'react';
 import type { AdminReg } from '../../data/adminRegistrations';
 import { auditFor, type AuditEntry } from '../../services/auditLog';
+import { manilaStamp } from '../../lib/manila';
 
-const when = (ms: number) => (ms ? new Date(ms).toLocaleString('en-PH', { dateStyle: 'medium', timeStyle: 'short', timeZone: 'Asia/Manila' }) : '');
+const when = (ms: number) => manilaStamp(ms);
 
 type Load = { status: 'idle' | 'loading' } | { status: 'failed'; message: string } | { status: 'ready'; rows: AuditEntry[] };
 

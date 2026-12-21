@@ -9,6 +9,7 @@ import { byPickup, sheetRows, sheetTotals, type SheetRow } from '../data/climbDa
 import { climbRegistrations } from '../services/adminRegistrations';
 import { useClimb } from '../services/useClimb';
 import { peso } from '../lib/peso';
+import { manilaStamp } from '../lib/manila';
 
 
 function FieldPlan({ climb }: { climb: ClimbDetail }) {
@@ -72,7 +73,7 @@ function SheetTable({ rows, label, number }: { rows: SheetRow[]; label: string; 
   );
 }
 
-const printedAt = () => new Date().toLocaleString('en-PH', { dateStyle: 'medium', timeStyle: 'short', timeZone: 'Asia/Manila' });
+const printedAt = () => manilaStamp(Date.now());
 
 function Sheet({ climbId, climb }: { climbId: string; climb: ClimbDetail | null }) {
   const load = useCallback(() => climbRegistrations(climbId), [climbId]);

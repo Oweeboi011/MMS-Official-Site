@@ -6,8 +6,9 @@ import { useAdminList } from '../components/admin/useAdminList';
 import { NO_AUDIT_FILTER, auditCsv, auditOptions, filterAudit, type AuditFilter, type AuditRow } from '../data/auditFilter';
 import { downloadCsv } from '../lib/download';
 import { recentAudit } from '../services/auditLog';
+import { manilaStamp } from '../lib/manila';
 
-const when = (ms: number) => (ms ? new Date(ms).toLocaleString('en-PH', { dateStyle: 'medium', timeStyle: 'short', timeZone: 'Asia/Manila' }) : '');
+const when = (ms: number) => manilaStamp(ms);
 
 function Filters({ rows, f, setF }: { rows: AuditRow[]; f: AuditFilter; setF: (f: AuditFilter) => void }) {
   const set = (k: keyof AuditFilter) => (v: string) => setF({ ...f, [k]: v });

@@ -10,6 +10,7 @@ import { AdminGate } from '../components/admin/RegistrationTable';
 import { loadInsightData } from '../services/insightData';
 import { recentAudit } from '../services/auditLog';
 import { INSIGHTS, callInsight, recentErrors, recentViews } from '../services/insights';
+import { manilaStamp } from '../lib/manila';
 
 type Load<T> = { ok: true; value: T } | { ok: false; error: string } | null;
 
@@ -24,7 +25,7 @@ function useLoad<T>(load: () => Promise<T>): Load<T> {
 }
 
 const show = (v: unknown) => (typeof v === 'object' ? JSON.stringify(v) : String(v));
-const when = (ms: number) => (ms ? new Date(ms).toLocaleString('en-PH', { dateStyle: 'medium', timeStyle: 'short', timeZone: 'Asia/Manila' }) : '');
+const when = (ms: number) => manilaStamp(ms);
 
 function Loaded<T>({ load, children, what }: { load: () => Promise<T>; children: (value: T) => ReactNode; what: string }) {
   const [fn] = useState(() => load);
