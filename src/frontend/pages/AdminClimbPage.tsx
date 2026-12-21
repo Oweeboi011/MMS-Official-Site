@@ -43,13 +43,13 @@ function EditClimb({ id, title }: { id: string; title: string }) {
 }
 
 // Admin-only panels (rules: admins only); TCom on a training sees the rest.
-function AdminOnly({ climbId, climb, title, run, busy }: { climbId: string; climb: ClimbDetail | null | undefined; title: string; run: (a: () => Promise<void>) => Promise<boolean>; busy: boolean }) {
+function AdminOnly({ climbId, climb, title, run, busy, account }: { climbId: string; climb: ClimbDetail | null | undefined; title: string; run: (a: () => Promise<void>) => Promise<boolean>; busy: boolean; account: Account }) {
   return (
     <>
       <NotifyListPanel climb={climb} />
       <ClimbContactsPanel climbId={climbId} title={title} run={run} busy={busy} />
       <FeedbackPanel climbId={climbId} climbTitle={title} />
-      <ClimbTasksPanel climbId={climbId} />
+      <ClimbTasksPanel climbId={climbId} account={account} start={climb?.start ? climb.start.toLocaleDateString('en-CA', { timeZone: 'Asia/Manila' }) : ''} />
     </>
   );
 }
@@ -91,7 +91,7 @@ function Registrations({ climbId, climb, admin }: { climbId: string; climb: Clim
       <ClimbersPanel regs={rows} />
       <SharingPanel climbId={climbId} regs={rows} run={run} busy={busy} />
       <SelfPaidPanel regs={rows} />
-      {admin.role === 'admin' && <AdminOnly climbId={climbId} climb={climb} title={ref.title} run={run} busy={busy} />}
+      {admin.role === 'admin' && <AdminOnly climbId={climbId} climb={climb} title={ref.title} run={run} busy={busy} account={admin} />}
       <WalkInForm busy={busy} canPickAccount={admin.role === 'admin'} run={run} add={(w) => addWalkIn(ref, w, admin.email)} />
       <MeetingsEditor store={meetingsStore} title="Pre-climb meetings and resources (registrants only)" meetingsLabel="Pre-climb meetings" run={run} busy={busy} />
       <ExpensesPanel climbId={climbId} regs={rows} run={run} busy={busy} />

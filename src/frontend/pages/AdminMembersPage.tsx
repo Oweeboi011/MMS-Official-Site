@@ -12,6 +12,7 @@ import { downloadCsv } from '../lib/download';
 import { logAudit } from '../services/auditLog';
 import { STAGES } from '../data/membership';
 import { useMemberDirectory } from '../services/useMemberDirectory';
+import { useSignIns } from '../services/useSignIns';
 import { DIRECTORY_SORTS, readDirectoryState, sortDirectory, writeDirectoryState, type DirectoryState, type DirectorySort } from '../data/memberDirectoryView';
 
 const VIEWS: [DirectoryView, string][] = [['all', 'All accounts'], ['active', 'Active (last 12 months)'], ['members', 'MMS members'], ['committee', 'Committees and organization posts'], ['officers', 'Climb officers'], ['speakers', 'Training speakers'], ['trainees', 'Attended training'], ['missing', 'Missing details'], ['placeholder', 'Imported, never signed in'], ['dupes', 'Possible duplicates']];
@@ -43,7 +44,7 @@ function Leaderboards({ rows }: { rows: FullRow[] }) {
   );
 }
 
-function Table({ rows, emails, search }: { rows: FullRow[]; emails: boolean; search: string }) {
+function Table({ rows, emails, search, disabled }: { rows: FullRow[]; emails: boolean; search: string; disabled: Set<string> }) {
   return (
     <div className="admin-table card-table">
       <table>
@@ -52,7 +53,7 @@ function Table({ rows, emails, search }: { rows: FullRow[]; emails: boolean; sea
         <tbody>
           {rows.map((r) => (
             <tr key={r.uid}>
-              <th scope="row"><BadgedAvatar uid={r.uid} name={r.name} badge={roleBadge(r)} /> <Link to={{ pathname: profilePath(r.uid), search }}>{r.name}</Link>{r.nickname && <small> “{r.nickname}”</small>}{emails && <><br /><small>{r.email}</small></>}{r.missing.length > 0 && <><br /><small className="dupe-tag">⚠ Missing: {r.missing.join(', ')}</small></>}{r.dupe && <><br /><small className="dupe-tag">⚠ Possible duplicate: {r.dupe}</small></>}</th>
+              <th scope="row"><BadgedAvatar uid={r.uid} name={r.name} badge={roleBadge(r)} /> <Link to={{ pathname: profilePath(r.uid), search }}>{r.name}</Link>{r.nickname && <small> “{r.nickname}”</small>}{emails && <><br /><small>{r.email}</small></>}{r.missing.length > 0 && <><br /><small className="dupe-tag">⚠ Missing: {r.missing.join(', ')}</small></>}{r.dupe && <><br /><small className="dupe-tag">⚠ Possible duplicate: {r.dupe}</small></>}{disabled.has(r.uid) && <><br /><small className="dupe-tag">⚠ Sign-in disabled</small></>}</th>
               <td data-label="Site role">{r.role}</td>
               <td data-label="Committee">{r.committee}{r.posts.length > 0 && <><br /><small>{r.posts.join('; ')}</small></>}</td>
               <td data-label="Stage">{r.stage}</td><td data-label="Batch">{r.batch}{r.memberNo && <><br /><small>No. {r.memberNo}</small></>}</td><td data-label="Experience">{r.experience}</td>
@@ -83,6 +84,8 @@ function exportCsv(rows: FullRow[]) {
 
 function Directory({ uid }: { uid?: string }) {
   const { rows, capped, error } = useMemberDirectory(true);
+  const signIns = useSignIns(rows);
+  const disabled = new Set([...signIns.values()].filter((i) => i.disabled).map((i) => i.uid));
   const navigate = useNavigate();
   const { search } = useLocation();
   const [params, setParams] = useSearchParams();
@@ -112,7 +115,7 @@ function Directory({ uid }: { uid?: string }) {
         <label className="consent-check"><input type="checkbox" checked={emails} onChange={(e) => setEmails(e.target.checked)} /> Show emails</label>
         <div className="filter-actions"><button type="button" className="btn" disabled={!shown.length} onClick={() => exportCsv(shown)}>Download CSV ({shown.length})</button></div>
       </div>
-      <Table rows={shown} emails={emails} search={search} />
+      <Table rows={shown} emails={emails} search={search} disabled={disabled} />
       {uid && <ProfileModal row={rows.find((r) => r.uid === uid)} admin onClose={() => navigate({ pathname: '/admin/members', search })} />}
       <p className="climb-muted">Click a name for their profile. Climbs joined = confirmed climbs that are over, no-shows left out, plus climbs they led. Climbs led = climbs listing them as an officer with their account linked. Training = BMCM sessions TCom ticked as attended. Talks = events listing them as a speaker by account. Organization posts come from MMS roles linked to the account (Admin → Users), including batch officers. Experience is what they chose on My details. Active = a climb joined or led, training attended or talk given in the last 12 months. Imported, never signed in = accounts made from the directory with a placeholder email; add their real email in Admin → Users. Missing details = name, a real email, account type, and for members stage, batch and (full-fledged) membership number; fill them in Admin → Users.</p>
     </>

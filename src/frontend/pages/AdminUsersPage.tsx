@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react';
+import { useState } from 'react';
 import { useSearchParams } from 'react-router-dom';
 import PageHero from '../components/PageHero';
 import { AdminGate } from '../components/admin/RegistrationTable';
@@ -15,11 +15,13 @@ import Avatar from '../components/Avatar';
 import { batchLabel, NO_MEMBERSHIP, STAGES, stageLabel } from '../data/membership';
 import { GROUPS } from '../data/contentRights';
 import type { Account } from '../services/auth';
-import { listUsers, loadSignInInfo, setRole, type SiteRole } from '../services/users';
+import { listUsers, setRole, type SiteRole } from '../services/users';
+import { useSignIns } from '../services/useSignIns';
 
 const SHOW_MORE: [string, string][] = [
   ...GROUPS.map(([k, n]): [string, string] => [`group:${k}`, `In ${n}`]), ['nogroup', 'No committee or group'],
   ...STAGES.map(([, s]): [string, string] => [`stage:${s}`, s]), ['stage:Guest', 'Guests'], ['stage:Not set', 'Account type not set'],
+  ['disabled', 'Sign-in disabled'], ['neversigned', 'Never signed in'], ['unverified', 'Email not verified'],
 ];
 
 // Name (opens the detail), email and what needs a look: possible duplicate, missing details.
@@ -66,16 +68,11 @@ function RoleCell({ user, self, busy, onSet }: { user: UserRow; self: boolean; b
 // Members only; a member with no number yet shows a dash (it is also flagged under Missing details when full-fledged).
 const memberNoLabel = (u: UserRow) => (u.membership?.accountType === 'member' && u.membership.memberNo) || '—';
 
-// Loaded once the list is in, and again after any change (rows is a new array), so Disable shows at once.
-function useSignIns(rows: UserRow[] | null): Map<string, SignInInfo> {
-  const [map, setMap] = useState<Map<string, SignInInfo>>(new Map());
-  useEffect(() => {
-    if (!rows) return undefined;
-    let live = true;
-    loadSignInInfo().then((list) => { if (live) setMap(new Map(list.map((i) => [i.uid, i]))); }, () => undefined); // optional detail
-    return () => { live = false; };
-  }, [rows]);
-  return map;
+// Shown once sign-in details load (admins); counts accounts that can't sign in.
+function disabledTile(signIns: Map<string, SignInInfo>): [string, string, boolean][] {
+  if (!signIns.size) return [];
+  const n = [...signIns.values()].filter((s) => s.disabled).length;
+  return [['Sign-in disabled', String(n), n > 0]];
 }
 
 function Users({ admin }: { admin: Account }) {
@@ -93,11 +90,11 @@ function Users({ admin }: { admin: Account }) {
   if (!rows) return <p role="status">{message || 'Loading accounts…'}</p>;
   const dupes = duplicateReasons(rows);
   const missing = new Map(rows.map((u) => [u.uid, missingOf(u)] as const).filter(([, m]) => m.length > 0));
-  const shown = sortUsers(searchUsers(rows, q).filter(userFilter(role, dupes, missing)), sort);
+  const shown = sortUsers(searchUsers(rows, q).filter(userFilter(role, dupes, missing, signIns)), sort);
   const open: UserRow | undefined = rows.find((u) => u.uid === openUid);
   return (
     <>
-      <AdminStats items={[['Accounts', String(rows.length)], ['Admins', String(rows.filter((u) => u.role === 'admin').length)], ['Contributors', String(rows.filter((u) => u.role === 'contributor').length)], ['Standard', String(rows.filter((u) => u.role !== 'admin' && u.role !== 'contributor').length)], ['MMS members', String(rows.filter((u) => u.membership?.accountType === 'member').length)], ['Possible duplicates', String(dupes.size)], ['Missing details', String(missing.size), missing.size > 0]]} />
+      <AdminStats items={[['Accounts', String(rows.length)], ['Admins', String(rows.filter((u) => u.role === 'admin').length)], ['Contributors', String(rows.filter((u) => u.role === 'contributor').length)], ['Standard', String(rows.filter((u) => u.role !== 'admin' && u.role !== 'contributor').length)], ['MMS members', String(rows.filter((u) => u.membership?.accountType === 'member').length)], ['Possible duplicates', String(dupes.size)], ['Missing details', String(missing.size), missing.size > 0], ...disabledTile(signIns)]} />
       {dupes.size > 0 && <p className="dupe-note" role="status">{dupes.size} accounts look like duplicates (same email or same full name). Check them under Show → Possible duplicates before editing roles or membership.</p>}
       <div className="admin-filterbar">
         <div className="editor-field filter-wide"><label htmlFor="user-search">Search email, name, membership no. or batch</label><input id="user-search" type="search" value={q} onChange={(e) => setQ(e.target.value)} /></div>
@@ -107,7 +104,7 @@ function Users({ admin }: { admin: Account }) {
         <div className="editor-field"><label htmlFor="user-sort">Sort by</label>
           <select id="user-sort" value={sort} onChange={(e) => setSort(e.target.value as UserSort)}>{USER_SORTS.map(([v, l]) => <option key={v} value={v}>{l}</option>)}</select>
         </div>
-        <div className="filter-actions"><button type="button" className="btn" disabled={!shown.length} onClick={() => { downloadCsv('accounts', usersCsv(shown)); void logAudit({ action: 'accounts exported', targetType: 'user', targetId: 'accounts', targetLabel: 'Accounts CSV', details: `${shown.length} rows` }); }}>Download CSV ({shown.length})</button></div>
+        <div className="filter-actions"><button type="button" className="btn" disabled={!shown.length} onClick={() => { downloadCsv('accounts', usersCsv(shown, signIns)); void logAudit({ action: 'accounts exported', targetType: 'user', targetId: 'accounts', targetLabel: 'Accounts CSV', details: `${shown.length} rows` }); }}>Download CSV ({shown.length})</button></div>
       </div>
       <AddAccount run={run} busy={busy} rows={rows} />
       {message && !shown.some((u) => u.uid === rowUid) && <p role="status">{message}</p>}

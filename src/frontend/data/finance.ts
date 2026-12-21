@@ -129,6 +129,12 @@ export function monthly(climbs: ClimbFinance[], merch: MerchFinance[], dated: Se
   });
 }
 
+export const monthsCsv = (months: MonthMoney[]) =>
+  csvRows([['Month', 'Collected', 'Refunds', 'Expenses', 'Net', 'Running balance'], ...months.map((m) => [m.month, m.collected, m.refunds, m.expenses, m.net, m.balance])]);
+
+// Past climbs with money in whose report doesn't show the handover yet (Finance #11).
+export const notHandedOverCount = (climbs: ClimbFinance[], today: string) => climbs.filter((c) => financeFlags(c, today).some((f) => f.startsWith('Not handed over'))).length;
+
 export function financeCsv(climbs: ClimbFinance[], merch: MerchFinance[]): string {
   return csvRows([
     ['Type', 'Name', 'Date', 'Team leader', 'People / orders', 'Expected', 'Collected', 'In review', 'Outstanding', 'Refunds', 'Expenses', 'Net', 'Donations', 'MMS income', 'Session fees picked', 'Session expenses', 'Budget', 'Handover'],
@@ -149,8 +155,10 @@ export function compareYears(data: Finance, year: string, today: string): { befo
   const sum = (y: string, end: string) => {
     const c = pick(data.climbs, y, end);
     const t = totalsOf(c);
-    const merch = pick(data.merch, y, end).reduce((n, m) => n + m.verified, 0);
-    return { climbs: c.filter((x) => !x.cancelled).length, people: t.people, collected: t.verified + merch, expenses: t.expenses, net: t.net + merch, mmsIncome: t.mmsIncome };
+    const m = pick(data.merch, y, end);
+    const merch = m.reduce((n, x) => n + x.verified, 0);
+    const costs = m.reduce((n, x) => n + x.costs, 0); // merch supplier costs count as expenses (Finance #13)
+    return { climbs: c.filter((x) => !x.cancelled).length, people: t.people, collected: t.verified + merch, expenses: t.expenses + costs, net: t.net + merch - costs, mmsIncome: t.mmsIncome };
   };
   const a = sum(year, `${year}-12-31`);
   const b = sum(before, upTo);

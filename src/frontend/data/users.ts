@@ -64,11 +64,17 @@ export function searchUsers(rows: UserRow[], q: string): UserRow[] {
   });
 }
 
-export const usersCsv = (rows: UserRow[]) => csvRows([
-  ['Name', 'Nickname', 'Email', 'Role', 'Groups', 'Account type', 'Stage', 'Batch', 'Membership no.', 'Joined', 'Missing details'],
+function yesNo(v: boolean | undefined): string {
+  if (v === undefined) return '';
+  return v ? 'yes' : 'no';
+}
+export const usersCsv = (rows: UserRow[], signIns = new Map<string, SignInInfo>()) => csvRows([
+  ['Name', 'Nickname', 'Email', 'Role', 'Groups', 'Account type', 'Stage', 'Batch', 'Membership no.', 'Joined', 'Missing details', 'Last sign-in', 'Sign-in method', 'Email verified', 'Sign-in disabled'],
   ...rows.map((u) => {
     const m = u.membership ?? NO_MEMBERSHIP;
-    return [u.name, u.nickname ?? '', u.email, u.role, u.groups.join('; '), m.accountType, stageLabel(m), batchLabel(m), m.memberNo, joinedLabel(u.createdAt), missingOf(u).join('; ')];
+    const s = signIns.get(u.uid);
+    return [u.name, u.nickname ?? '', u.email, u.role, u.groups.join('; '), m.accountType, stageLabel(m), batchLabel(m), m.memberNo, joinedLabel(u.createdAt), missingOf(u).join('; '),
+      s ? lastLabel(s.lastSignIn) : '', s?.methods.join('; ') ?? '', yesNo(s?.verified), yesNo(s?.disabled)];
   }),
 ]);
 
@@ -80,13 +86,16 @@ export function existingMatch(rows: UserRow[], email: string, name: string): Use
 }
 
 // The Show filter: role, flags, committee or no committee, and stage.
-export function userFilter(key: string, dupes: Map<string, string>, missing: Map<string, string[]>): (u: UserRow) => boolean {
+export function userFilter(key: string, dupes: Map<string, string>, missing: Map<string, string[]>, signIns = new Map<string, SignInInfo>()): (u: UserRow) => boolean {
   if (!key) return () => true;
   if (key.startsWith('group:')) return (u) => u.groups.includes(key.slice(6));
   if (key.startsWith('stage:')) return (u) => stageLabel(u.membership ?? NO_MEMBERSHIP) === key.slice(6);
   const flags: Record<string, (u: UserRow) => boolean> = {
     dupes: (u) => dupes.has(u.uid), missing: (u) => missing.has(u.uid), nogroup: (u) => !u.groups.length,
     member: (u) => u.role !== 'admin' && u.role !== 'contributor', // Standard, as the tile counts
+    // Sign-in flags need listSignInInfo; an account with no sign-in record at all (placeholder) isn't "never signed in" here.
+    disabled: (u) => signIns.get(u.uid)?.disabled === true, neversigned: (u) => signIns.get(u.uid)?.lastSignIn === 0,
+    unverified: (u) => signIns.get(u.uid)?.verified === false,
   };
   return flags[key] ?? ((u) => u.role === key);
 }
