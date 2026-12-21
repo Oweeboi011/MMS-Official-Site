@@ -20,7 +20,7 @@ describe('members directory', () => {
   it('joins role, membership, climbs joined (confirmed, over, no-shows out) and climbs led', () => {
     expect(rows[0]).toMatchObject({ name: 'ana', role: 'Standard', committee: 'ExeCom', stage: 'Full-fledged member', batch: '2015', member: true });
     expect(rows[0].joined.map((c) => [c.climbId, c.kind])).toEqual([['c1', 'Major']]); // not the no-show, the pending or the future climb
-    expect(rows[0].officerOn).toEqual([{ climbId: 'c1', title: 'Pulag', date: expect.stringMatching(/^Jan 10\s–\s11, 2026$/), role: 'Team Leader', kind: 'Major' }]); // Intl puts thin spaces round the dash
+    expect(rows[0].officerOn).toEqual([{ climbId: 'c1', title: 'Pulag', date: expect.stringMatching(/^Jan 10\s–\s11, 2026$/), role: 'Team Leader', kind: 'Major', at: expect.any(Number) }]); // Intl puts thin spaces round the dash
     expect(rows[1]).toMatchObject({ name: 'ben', stage: 'Not set', batch: '—', joined: [], officerOn: [] });
   });
 

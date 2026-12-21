@@ -26,7 +26,7 @@ vi.mock('../../src/frontend/services/publicData', async (real) => ({ ...(await r
 describe('admin: members', () => {
   it('lists each account with committee, stage, batch and counts, with leaderboards', async () => {
     renderAt('/admin/members');
-    const table = await screen.findByRole('table', {}, { timeout: 5000 });
+    const table = await screen.findByRole('table', { name: /^Members with/ }, { timeout: 5000 });
     const ana = within(table).getByRole('link', { name: 'Ana' }).closest('tr')!;
     expect(ana).toHaveTextContent('TCom');
     expect(ana).toHaveTextContent('TCom Training Director (current)');

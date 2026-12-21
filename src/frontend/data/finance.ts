@@ -93,3 +93,24 @@ export function financeCsv(climbs: ClimbFinance[], merch: MerchFinance[]): strin
     ...merch.map((m) => ['Merch', m.title, m.date, '', m.orders, m.expected, m.verified, m.inReview, m.outstanding, 0, 0, m.verified, 0, 0, '', '']),
   ]);
 }
+
+// One year against the year before (Finance #20). For the current year, the year before is cut at the same day, so a
+// part year isn't set against a full one. null when the year before has nothing.
+export interface YearLine { label: string; now: number; before: number }
+export function compareYears(data: Finance, year: string, today: string): { before: string; sameDay: boolean; lines: YearLine[] } | null {
+  const before = String(Number(year) - 1);
+  const sameDay = today.startsWith(year);
+  const upTo = sameDay ? `${before}${today.slice(4)}` : `${before}-12-31`;
+  const pick = <T extends { date: string }>(rows: T[], y: string, end: string) => rows.filter((r) => r.date.startsWith(y) && r.date <= end);
+  const sum = (y: string, end: string) => {
+    const c = pick(data.climbs, y, end);
+    const t = totalsOf(c);
+    const merch = pick(data.merch, y, end).reduce((n, m) => n + m.verified, 0);
+    return { climbs: c.filter((x) => !x.cancelled).length, people: t.people, collected: t.verified + merch, expenses: t.expenses, net: t.net + merch, mmsIncome: t.mmsIncome };
+  };
+  const a = sum(year, `${year}-12-31`);
+  const b = sum(before, upTo);
+  if (!b.climbs && !b.collected && !b.expenses) return null;
+  const LABELS: [keyof typeof a, string][] = [['climbs', 'Climbs and trainings'], ['people', 'People'], ['collected', 'Collected'], ['expenses', 'Expenses'], ['net', 'Net funds'], ['mmsIncome', 'MMS income']];
+  return { before, sameDay, lines: LABELS.map(([k, label]) => ({ label, now: a[k], before: b[k] })) };
+}

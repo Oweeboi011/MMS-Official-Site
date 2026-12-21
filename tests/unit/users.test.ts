@@ -1,4 +1,4 @@
-import { existingMatch, searchUsers, usersCsv, type UserRow } from '../../src/frontend/data/users';
+import { detailSteps, existingMatch, searchUsers, sortUsers, usersCsv, type UserRow } from '../../src/frontend/data/users';
 
 const u = (uid: string, email: string, name: string, extra: Partial<UserRow> = {}): UserRow => ({ uid, email, name, role: 'member', createdAt: 0, addedBy: '', canEmailMembers: false, groups: [], ...extra });
 const rows = [
@@ -24,5 +24,24 @@ describe('accounts page data', () => {
     const lines = usersCsv(rows).split('\r\n');
     expect(lines[0]).toBe('"Name","Nickname","Email","Role","Groups","Account type","Stage","Batch","Membership no.","Joined","Missing details"');
     expect(lines[1]).toContain('"15-000123"');
+  });
+});
+
+describe('account detail steps', () => {
+  it('counts missing details under Account and Membership', () => {
+    const steps = detailSteps(u('x', 'x@mms.invalid', '', { membership: { accountType: 'member', stage: 'full', memberSince: 2015, memberNo: '' } as never }));
+    expect(steps.account).toEqual({ filled: 0, total: 2, missing: ['name', 'email'] });
+    expect(steps.membership).toEqual({ filled: 3, total: 4, missing: ['membership number'] });
+    expect(detailSteps(u('y', 'y@x.com', 'Yna')).account).toEqual({ filled: 2, total: 2, missing: [] });
+  });
+});
+
+describe('sorting accounts', () => {
+  const list = [u('1', 'b@x.com', 'Ben', { createdAt: 2 }), u('2', 'a@x.com', 'Ana', { role: 'admin', createdAt: 0 }), u('3', 'c@x.com', 'Cara', { role: 'contributor', createdAt: 5 })];
+  it('by name, newest, oldest (unknown last) and role', () => {
+    expect(sortUsers(list, 'name').map((x) => x.name)).toEqual(['Ana', 'Ben', 'Cara']);
+    expect(sortUsers(list, 'newest').map((x) => x.name)).toEqual(['Cara', 'Ben', 'Ana']);
+    expect(sortUsers(list, 'oldest').map((x) => x.name)).toEqual(['Ben', 'Cara', 'Ana']);
+    expect(sortUsers(list, 'role').map((x) => x.name)).toEqual(['Ana', 'Cara', 'Ben']);
   });
 });

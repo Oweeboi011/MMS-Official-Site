@@ -29,8 +29,14 @@ function OwnerField({ choices, committee, ownerUid, onPick }: { choices: TaskOwn
 }
 
 // New or edited task. The owner list is people who hold a group; an owner who left it stays selectable on their old tasks.
-export default function TaskForm({ task, initial, owners, climbs, busy, onSave, onCancel }: {
+function DeleteButton({ task, busy, onDelete }: { task?: Task; busy: boolean; onDelete?: (t: Task) => void }) {
+  if (!task || !onDelete) return null;
+  return <button type="button" className="chip" disabled={busy} onClick={() => onDelete(task)}>Delete task</button>;
+}
+
+export default function TaskForm({ task, initial, owners, climbs, busy, onSave, onCancel, onDelete }: {
   task?: Task; initial?: Partial<TaskInput>; owners: TaskOwner[]; climbs: ClimbChoice[]; busy: boolean; onSave: (input: TaskInput, id?: string) => Promise<boolean>; onCancel: () => void;
+  onDelete?: (t: Task) => void; // undoable on the page, so no confirm here
 }) {
   const [v, setV] = useState<TaskInput>(task ? taskInput(task) : { ...blankTaskInput(), ...initial });
   const [error, setError] = useState('');
@@ -85,6 +91,7 @@ export default function TaskForm({ task, initial, owners, climbs, busy, onSave, 
       <div className="editor-actions">
         <button type="submit" className="btn btn-primary" disabled={busy}>Save task</button>
         <button type="button" className="link-button" onClick={onCancel}>Cancel</button>
+        <DeleteButton task={task} busy={busy} onDelete={onDelete} />
       </div>
     </form>
   );

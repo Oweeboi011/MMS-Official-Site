@@ -9,9 +9,11 @@ import { roleLabel } from './memberRecord';
 import { toMyClimb, type MyClimb } from './myClimbs';
 import { missingOf, type UserRow } from './users';
 
-interface OfficerClimb { climbId: string; title: string; date: string; role: string; kind: string }
-// A climb someone was on, with its type (Minor, Major, Special, Training; '' when not set).
-type JoinedClimb = MyClimb & { kind: string };
+interface OfficerClimb { climbId: string; title: string; date: string; role: string; kind: string; at: number } // at: start ms, 0 unknown
+// A climb someone was on, with its type (Minor, Major, Special, Training; '' when not set) and start ms (0 unknown).
+type JoinedClimb = MyClimb & { kind: string; at: number };
+// A calendar activity's ISO start day as ms in Manila (0 when unknown), so climbs and activities compare.
+export const eventAt = (start?: string) => (start ? new Date(`${start}T00:00:00+08:00`).getTime() || 0 : 0);
 // One climb as the directory needs it: its date (label override, else start to end) and linked officers.
 export interface DirectoryClimb { id: string; title: string; dateLabel: string; start?: Date; end?: Date; officers: { uid: string; role: string }[]; cancelled?: boolean; kind?: string }
 interface DirectoryRow {
@@ -38,6 +40,7 @@ export function buildDirectory(users: UserRow[], regs: { userId: string; climb: 
     const last = c?.end ?? c?.start;
     return !last || last < now;
   };
+  const startOf = (id: string) => byId.get(id)?.start?.getTime() ?? 0;
   const kindOf = (id: string) => { const k = byId.get(id)?.kind?.toLowerCase() ?? ''; return k ? k[0].toUpperCase() + k.slice(1) : ''; };
   const regsOf = new Map<string, MyClimb[]>();
   for (const r of regs) {
@@ -46,7 +49,7 @@ export function buildDirectory(users: UserRow[], regs: { userId: string; climb: 
   const ledBy = new Map<string, OfficerClimb[]>();
   for (const c of climbs) {
     for (const o of c.officers) {
-      if (o.uid) ledBy.set(o.uid, [...(ledBy.get(o.uid) ?? []), { climbId: c.id, title: c.title, date: dateOf(c), role: o.role, kind: kindOf(c.id) }]);
+      if (o.uid) ledBy.set(o.uid, [...(ledBy.get(o.uid) ?? []), { climbId: c.id, title: c.title, date: dateOf(c), role: o.role, kind: kindOf(c.id), at: startOf(c.id) }]);
     }
   }
   // Officers rarely register for the climb they lead: a led climb that took place counts as joined too.
@@ -55,15 +58,13 @@ export function buildDirectory(users: UserRow[], regs: { userId: string; climb: 
     const onIt = new Set(regsHere.map((r) => r.climbId));
     const led = (ledBy.get(uid) ?? []).filter((o) => !onIt.has(o.climbId) && over(o.climbId) && !byId.get(o.climbId)?.cancelled && onIt.add(o.climbId))
       .map((o) => ({ ...toMyClimb(`led-${o.climbId}`, { climbId: o.climbId, climbTitle: o.title, status: 'confirmed' }), date: o.date }));
-    return [...regsHere, ...led].map((c): JoinedClimb => ({ ...c, kind: kindOf(c.climbId) }));
+    return [...regsHere, ...led].map((c): JoinedClimb => ({ ...c, kind: kindOf(c.climbId), at: startOf(c.climbId) }));
   };
   // Newest climb first (owner ask 2026-12-17); climbs with no date go last.
-  const startOf = (id: string) => byId.get(id)?.start?.getTime() ?? 0;
   const newest = <T extends { climbId: string }>(list: T[] = []) => [...list].sort((a, b) => startOf(b.climbId) - startOf(a.climbId));
   const dupes = duplicateReasons(users);
   const since = new Date(now); since.setFullYear(since.getFullYear() - 1);
-  const recent = (c: JoinedClimb) => (byId.get(c.climbId)?.start ?? new Date(0)) >= since;
-  const recentEvent = (e: { start?: string }) => Boolean(e.start) && new Date(`${e.start}T00:00:00+08:00`) >= since && new Date(`${e.start}T00:00:00+08:00`) <= now;
+  const recent = (at: number) => at >= since.getTime() && at <= now.getTime();
   return users.map((u) => {
     const m = u.membership ?? NO_MEMBERSHIP;
     const joined = newest(withLed(u.uid));
@@ -73,7 +74,7 @@ export function buildDirectory(users: UserRow[], regs: { userId: string; climb: 
       committee: GROUPS.filter(([k]) => u.groups.includes(k)).map(([, n]) => n).join(', ') || '—',
       stage: stageLabel(m), batch: batchLabel(m), memberNo: m.accountType === 'member' ? m.memberNo : '', member: m.accountType === 'member',
       joined, officerOn: newest(ledBy.get(u.uid)), missing: missingOf(u), ...extra,
-      active: joined.some(recent) || [...extra.trained, ...extra.speaker].some(recentEvent),
+      active: joined.some((c) => recent(c.at)) || [...extra.trained, ...extra.speaker].some((e) => recent(eventAt(e.start))),
       placeholder: isPlaceholderEmail(u.email), dupe: dupes.get(u.uid) ?? '',
     };
   }).sort((a, b) => a.name.localeCompare(b.name));

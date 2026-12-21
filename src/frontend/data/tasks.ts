@@ -57,6 +57,11 @@ export const isStaleDone = (t: Task, nowMs: number, days = 14) => t.status === '
 export const myOpenTasks = (tasks: Task[], uid: string): Task[] =>
   tasks.filter((t) => t.status !== 'done' && (t.ownerUid === uid || openItemsFor(t.checklist, uid).length > 0)).sort((a, b) => (a.dueDate || '9999').localeCompare(b.dueDate || '9999'));
 
+// Tasks whose Related link points at one climb (the form's climb picker stores /climbs/<id>), unfinished first by due date.
+export const climbLinks = (climbId: string) => [`/climbs/${climbId}`, `/admin/climbs/${climbId}`];
+export const openTasksFor = (tasks: Task[], climbId: string): Task[] =>
+  tasks.filter((t) => t.status !== 'done' && climbLinks(climbId).includes(t.link)).sort((a, b) => (a.dueDate || '9999').localeCompare(b.dueDate || '9999'));
+
 export const isOverdue = (t: Task, today: string) => Boolean(t.dueDate) && t.dueDate < today && t.status !== 'done';
 
 // Officers are in the Philippines; the same task is overdue for everyone on the same day.
@@ -179,7 +184,7 @@ export function timelineOf(tasks: Task[]): Timeline {
   return { from, to, months, groups, undated };
 }
 
-const label = (options: readonly (readonly [string, string])[], key: string) => options.find(([k]) => k === key)?.[1] ?? key;
+export const label = (options: readonly (readonly [string, string])[], key: string) => options.find(([k]) => k === key)?.[1] ?? key;
 
 export const tasksToCsv = (tasks: Task[]): string =>
   csvRows([
