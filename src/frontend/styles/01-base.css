@@ -3,7 +3,7 @@
   --navy: #252b73;
   --green: #2f7a44;
   --gold: #e1b827;
-  --warn-text: #9a7400; /* yellow warning text, dark enough to read on white */
+  --warn-text: #806000; /* yellow warning text: darkest-yellow that passes AA contrast on white and on duplicate rows */
   --red: #a92e2a;
   --ink: #101a24;
   --muted: #66717e;
