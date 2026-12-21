@@ -51,6 +51,12 @@ export async function reviewOrder(o: MerchOrder, status: Extract<MerchPayment, '
   await logAudit({ action: `merch payment ${status}`, targetType: 'merchOrder', targetId: o.id, targetLabel: `${o.name} · ${o.merchTitle}`, details: `₱${o.total}` });
 }
 
+export async function setClaimed(o: MerchOrder, claimed: boolean): Promise<void> {
+  guard();
+  await updateDoc(doc(orders(), o.id), { claimedAt: claimed ? serverTimestamp() : null, updatedAt: serverTimestamp() });
+  await logAudit({ action: claimed ? 'merch claimed' : 'merch claim undone', targetType: 'merchOrder', targetId: o.id, targetLabel: `${o.name} · ${o.merchTitle}`, details: o.items.map((l) => `${l.size} × ${l.qty}`).join(', ') });
+}
+
 export async function setOrderNotes(o: MerchOrder, adminNotes: string): Promise<void> {
   guard();
   await updateDoc(doc(orders(), o.id), { adminNotes: adminNotes.slice(0, 1000), updatedAt: serverTimestamp() });

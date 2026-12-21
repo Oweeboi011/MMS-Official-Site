@@ -57,7 +57,7 @@ function Order({ order, uid, onChange }: { order: MerchOrder; uid: string; onCha
     <li className="climb-card">
       <h2><Link to={`/merch/${order.merchId}`}>{order.merchTitle}</Link></h2>
       <p>{order.items.map((l) => `${l.size} × ${l.qty}`).join(' · ')} · <strong>{peso(order.total)}</strong></p>
-      <p><span className={`status-chip is-${order.status === 'cancelled' ? 'cancelled' : order.paymentStatus}`}>{order.status === 'cancelled' ? 'Cancelled' : PAYMENT_LABEL[order.paymentStatus]}</span></p>
+      <p><span className={`status-chip is-${order.status === 'cancelled' ? 'cancelled' : order.paymentStatus}`}>{order.status === 'cancelled' ? 'Cancelled' : PAYMENT_LABEL[order.paymentStatus]}</span>{order.claimedAt > 0 && ' · Claimed'}</p>
       {order.paymentStatus === 'rejected' && order.adminNotes && <p className="climb-notice" role="note">{order.adminNotes}</p>}
       {canPay(order) && <Pay order={order} uid={uid} onDone={onChange} />}
       {canCancel(order) && (confirm

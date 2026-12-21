@@ -1,4 +1,5 @@
 import { useState } from 'react';
+import { useSearchParams } from 'react-router-dom';
 import CollectionEditor from '../CollectionEditor';
 import type { siteCollections } from '../../data/siteSchemas';
 
@@ -6,7 +7,8 @@ type Spec = (typeof siteCollections)[number];
 
 // Tabs for one family of collections; switching mid-save would drop the result, so they lock while busy.
 export default function CollectionTabs({ specs, label, initialId }: { specs: Spec[]; label: string; initialId?: string }) {
-  const [active, setActive] = useState(specs[0]);
+  const [params] = useSearchParams(); // ?tab=inquiries: links from the dashboard open that collection
+  const [active, setActive] = useState(() => specs.find((c) => c.id === params.get('tab')) ?? specs[0]);
   const [busy, setBusy] = useState(false);
   return (
     <>

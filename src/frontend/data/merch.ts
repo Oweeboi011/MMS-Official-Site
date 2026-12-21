@@ -17,6 +17,7 @@ export interface MerchOrder {
   id: string; merchId: string; merchTitle: string; userId: string; name: string; email: string; mobile: string;
   items: OrderLine[]; total: number; status: 'pending' | 'cancelled'; paymentStatus: MerchPayment;
   receipt: { url: string; fileName: string } | null; adminNotes: string; createdAt: number;
+  claimedAt: number; // handed to the buyer (0 = not yet)
   payTo: MerchItem['payTo']; // copied at order time, so the buyer can still pay if the item is later hidden
 }
 
@@ -86,7 +87,7 @@ export function toOrder(id: string, d: Doc): MerchOrder {
     total: typeof d.total === 'number' ? d.total : 0, status: d.status === 'cancelled' ? 'cancelled' : 'pending',
     paymentStatus: PAYMENTS.includes(d.paymentStatus as MerchPayment) ? (d.paymentStatus as MerchPayment) : 'unpaid',
     receipt: r && https(r.url) ? { url: https(r.url), fileName: str(r.fileName) } : null, adminNotes: str(d.adminNotes), createdAt: millis(d.createdAt),
-    payTo: payToCopy(d.payTo),
+    claimedAt: millis(d.claimedAt), payTo: payToCopy(d.payTo),
   };
 }
 
@@ -110,17 +111,18 @@ export function sizeTotals(orders: MerchOrder[]): { size: string; all: number; p
 }
 
 export function ordersCsv(orders: MerchOrder[]): string {
-  const head = ['Name', 'Email', 'Mobile', 'Items', 'Total', 'Payment', 'Status'];
-  const rows = orders.map((o) => [o.name, o.email, o.mobile, o.items.map((l) => `${l.size} × ${l.qty}`).join('; '), String(o.total), PAYMENT_LABEL[o.paymentStatus], o.status]);
+  const head = ['Name', 'Email', 'Mobile', 'Items', 'Total', 'Payment', 'Status', 'Claimed'];
+  const rows = orders.map((o) => [o.name, o.email, o.mobile, o.items.map((l) => `${l.size} × ${l.qty}`).join('; '), String(o.total), PAYMENT_LABEL[o.paymentStatus], o.status, o.claimedAt ? 'Yes' : '']);
   return csvRows([head, ...rows]);
 }
 
 // Admin order list filter: what to act on (receipt to check, still unpaid) and a buyer search.
-export const ORDER_VIEWS = [['', 'All orders'], ['check', 'Receipt to check'], ['unpaid', 'Not paid yet'], ['paid', 'Paid'], ['cancelled', 'Cancelled']] as const;
+export const ORDER_VIEWS = [['', 'All orders'], ['check', 'Receipt to check'], ['unpaid', 'Not paid yet'], ['paid', 'Paid'], ['unclaimed', 'Paid, not claimed'], ['cancelled', 'Cancelled']] as const;
 const VIEW_TEST: Record<string, (o: MerchOrder) => boolean> = {
   check: (o) => o.status === 'pending' && o.paymentStatus === 'submitted',
   unpaid: (o) => canPay(o),
   paid: (o) => o.status === 'pending' && o.paymentStatus === 'verified',
+  unclaimed: (o) => o.status === 'pending' && o.paymentStatus === 'verified' && !o.claimedAt,
   cancelled: (o) => o.status === 'cancelled',
 };
 export function filterOrders(orders: MerchOrder[], view: string, text: string): MerchOrder[] {
@@ -147,3 +149,6 @@ export const pieces = (items: OrderLine[]) => items.reduce((n, l) => n + l.qty, 
 
 // This buyer's live orders for one item, to avoid ordering twice by mistake.
 export const ordersForItem = (orders: MerchOrder[], merchId: string) => orders.filter((o) => o.merchId === merchId && o.status === 'pending');
+
+// Paid orders still waiting to be handed over (the claim list at the climb or meet-up).
+export const toClaim = (orders: MerchOrder[]) => orders.filter((o) => o.status === 'pending' && o.paymentStatus === 'verified' && !o.claimedAt);

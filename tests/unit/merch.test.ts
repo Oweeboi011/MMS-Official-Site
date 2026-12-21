@@ -1,4 +1,4 @@
-import { canCancel, canOrder, canPay, daysToOrder, filterOrders, myOrdersSummary, ordersForItem, pieces, orderDoc, orderProblem, ordersCsv, orderWindow, sizeTotals, toMerch, toOrder } from '../../src/frontend/data/merch';
+import { canCancel, canOrder, canPay, daysToOrder, filterOrders, myOrdersSummary, ordersForItem, pieces, toClaim, orderDoc, orderProblem, ordersCsv, orderWindow, sizeTotals, toMerch, toOrder } from '../../src/frontend/data/merch';
 
 const item = toMerch('m1', { title: 'Climb shirt', price: 450, sizes: ['S', 'M', 'L'], ordersOpen: true, published: true, orderDeadline: '2026-12-20', photos: ['https://x/a.jpg', '/images/local.jpg'] });
 const at = (day: string) => new Date(`${day}T12:00:00+08:00`);
@@ -97,5 +97,13 @@ describe('merch (ADR 0017)', () => {
     expect(pieces([{ size: 'S', qty: 2 }, { size: 'M', qty: 1 }])).toBe(3);
     const orders = [toOrder('a', { merchId: 'm1', status: 'pending' }), toOrder('b', { merchId: 'm1', status: 'cancelled' }), toOrder('c', { merchId: 'm2', status: 'pending' })];
     expect(ordersForItem(orders, 'm1').map((o) => o.id)).toEqual(['a']);
+  });
+
+  it('lists paid orders still to hand over, and filters them', () => {
+    const ts = { toMillis: () => 1 };
+    const orders = [toOrder('a', { status: 'pending', paymentStatus: 'verified' }), toOrder('b', { status: 'pending', paymentStatus: 'verified', claimedAt: ts }), toOrder('c', { status: 'pending', paymentStatus: 'unpaid' })];
+    expect(toClaim(orders).map((o) => o.id)).toEqual(['a']);
+    expect(filterOrders(orders, 'unclaimed', '').map((o) => o.id)).toEqual(['a']);
+    expect(orders[1].claimedAt).toBe(1);
   });
 });

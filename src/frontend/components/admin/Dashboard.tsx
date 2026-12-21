@@ -4,6 +4,7 @@ import type { AdminReg } from '../../data/adminRegistrations';
 import { PAST_GROUPS, groupByStatus, searchRows, pastNotCompleted, waitlistedTotal, type DashboardData, type DashboardRow } from '../../data/dashboardModel';
 import { loadDashboard } from '../../services/dashboard';
 import AdminStats from './AdminStats';
+import { recentInquiries } from '../../services/inquiry';
 
 function slotsLabel(left: number | undefined) {
   if (left === undefined) return '—';
@@ -63,6 +64,8 @@ export default function Dashboard() {
   const [data, setData] = useState<DashboardData | null>(null);
   const [error, setError] = useState('');
   const [text, setText] = useState('');
+  const [inquiries, setInquiries] = useState<number | null>(null);
+  useEffect(() => { recentInquiries().then(setInquiries, () => setInquiries(null)); }, []); // a hint; the tile hides on failure
   useEffect(() => {
     let live = true;
     loadDashboard().then((r) => { if (live) setData(r); }, (e: Error) => { if (live) setError(e.message); });
@@ -83,6 +86,7 @@ export default function Dashboard() {
         ['Unpaid registrations', String(totals.unpaid), false, '/admin/registrations?payment=unpaid'],
         ['Pending confirmation', String(totals.pending), false, '/admin/registrations?status=pending'],
         ['Waitlisted', String(waitlisted), false, '/admin/registrations?status=waitlisted'],
+        ...(inquiries === null ? [] : [['Membership inquiries (30 days)', String(inquiries), inquiries > 0, '/admin/site-content?tab=inquiries'] as [string, string, boolean, string]]),
       ]} />
       {stale.length > 0 && (
         <p className="dupe-tag" role="note">
