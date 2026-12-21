@@ -27,3 +27,11 @@ export function groupByStatus(rows: DashboardRow[]): { status: string; label: st
   const others = [...new Set(rows.map((r) => r.status))].filter((s) => !(STATUS_ORDER as readonly string[]).includes(s));
   return [...known, ...others.map((status) => ({ status, label: status || 'No status', rows: rows.filter((r) => r.status === status) }))].filter((g) => g.rows.length > 0);
 }
+
+// Climb search on the dashboard: title, location or type.
+export const searchRows = (rows: DashboardRow[], text: string) => {
+  const q = text.trim().toLowerCase();
+  return q ? rows.filter((r) => [r.climb.title, r.climb.location, r.climb.type].some((v) => (v ?? '').toLowerCase().includes(q))) : rows;
+};
+
+export const waitlistedTotal = (rows: DashboardRow[]) => rows.reduce((t, r) => t + r.waitlisted, 0);
