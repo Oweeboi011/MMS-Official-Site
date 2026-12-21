@@ -9,6 +9,7 @@ import AdminStats from './AdminStats';
 import { peso } from '../../lib/peso';
 import { isTraining } from '../../data/climbs';
 import PrivateTrainingFees from '../PrivateTrainingFees';
+import { FeeCollectionCard, MoneyCheckCard } from './ClimbMoneyCards';
 
 
 // Who still owes money on this climb: active registrations with a balance, biggest first (old app BalanceDueTable).
@@ -71,6 +72,10 @@ export default function ClimbPayments({ climb, regs, uid = null }: { climb: Clim
             </div>
           ) : <p className="climb-muted">No GCash details: add the MMS QR in Site settings → Payment.</p>}
         </section>
+      </div>
+      <div className="panel-grid">
+        <FeeCollectionCard regs={regs} />
+        <MoneyCheckCard regs={regs} />
       </div>
       <section className="panel">
         <h3>Balances due</h3>

@@ -62,6 +62,8 @@ describe('climb payments panel', () => {
     expect(within(balances).queryByText('Ana')).not.toBeInTheDocument();
     expect(within(balances).queryByText('Cy')).not.toBeInTheDocument();
     expect(screen.getByText('Member total').closest('p')).toHaveTextContent('₱1,500');
+    expect(screen.getByText('Collection by fee').closest('section')).toHaveTextContent('Guide');
+    expect(screen.getByText('Awaiting review').closest('li')).toHaveTextContent('₱500');
     expect(screen.getByRole('button', { name: 'View GCash QR' })).toBeInTheDocument();
     expect(screen.getByAltText('GCash / QR Ph code registrants pay to')).toHaveAttribute('src', 'https://x/qr.png');
   });
