@@ -83,7 +83,7 @@ interface PanelProps { climbId: string; climbStatus: string; training: boolean; 
 
 export default function CloseoutPanel(props: PanelProps) {
   const climb = useClimb(props.climbId);
-  if (awaitingCompletion(props.climbStatus, props.training, props.postponed, climb)) return <p className="dupe-tag" role="note">This climb’s dates have passed. Set its status to Completed (or Cancelled) to start the closeout and the post-climb report.</p>;
+  if (awaitingCompletion(props.climbStatus, props.training, props.postponed, climb)) return <p className="dupe-tag" role="note">This climb’s dates have passed. The site marks it Completed at 9 a.m. the next day; set it now (or Cancelled) to start the closeout and the post-climb report sooner.</p>;
   if (!shouldShowCloseout(props.climbStatus, props.training, props.postponed)) return null;
   return <OpenClimbCloseout {...props} climb={climb} />;
 }

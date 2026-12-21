@@ -275,7 +275,7 @@ export const supportingDiagrams = {
     startHere: 'Begin by checking the final climb status. A completed Open Climb follows the two-report closeout. For a postponed or cancelled climb, confirm the applicable report, refund and funds-handover requirements with ExeCom; do not assume the completed-climb process applies.',
     steps: {
       status: step([0, 0], 'Check the final climb status', 'Climb officers', 'Use the actual outcome, not the original plan, to choose the next process.', { kind: 'decision' }),
-      completed: step([1, 0], 'Confirm completion and gather actuals', 'Climb officers', 'For a completed Open Climb, set the record to Completed and compare the plan with what actually occurred. Completion does not file reports.', {
+      completed: step([1, 0], 'Confirm completion and gather actuals', 'Climb officers', 'The site sets an open or closed climb to Completed at 9 a.m. the day after its last day (not cancelled, postponed or draft ones); officers can set it sooner. Then compare the plan with what actually occurred. Completion does not file reports.', {
         substeps: [
           ['record', 'Update the registration-level no-show flags and actual expenses/refunds in the climb records; a no-show flag is not a full attendance record and does not track each guest. Preserve the ITI separately from field changes.'],
           ['manual', 'Use the field attendance notes to report actual headcount, including guests, itinerary changes and supporting records. Keep private participant information restricted.'],
