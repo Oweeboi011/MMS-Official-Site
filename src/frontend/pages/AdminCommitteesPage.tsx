@@ -4,25 +4,48 @@ import PageHero from '../components/PageHero';
 import { AdminGate } from '../components/admin/RegistrationTable';
 import { useAdminList } from '../components/admin/useAdminList';
 import { GROUPS, type Group } from '../data/contentRights';
-import { membersOf, nonMembersOf } from '../data/committeeMembers';
+import { addCandidates, committeesCsv, membersOf } from '../data/committeeMembers';
+import { batchLabel, NO_MEMBERSHIP } from '../data/membership';
+import { downloadCsv } from '../lib/download';
 import type { UserRow } from '../data/users';
 import { listUsers, setGroups } from '../services/users';
 
 const whoIs = (u: UserRow) => u.name || u.email;
 
-function AddMember({ label, candidates, busy, onAdd }: { label: string; candidates: UserRow[]; busy: boolean; onAdd: (u: UserRow) => void }) {
+const option = (u: UserRow) => <option key={u.uid} value={u.uid}>{whoIs(u)}{u.name ? ` (${u.email})` : ''}</option>;
+
+function AddMember({ group, label, users, busy, onAdd }: { group: Group; label: string; users: UserRow[]; busy: boolean; onAdd: (u: UserRow) => void }) {
   const [uid, setUid] = useState('');
+  const [text, setText] = useState('');
+  const { members, others } = addCandidates(users, group, text);
+  const all = [...members, ...others];
   return (
-    <form className="committee-add" onSubmit={(e) => { e.preventDefault(); const u = candidates.find((c) => c.uid === uid); if (u) { onAdd(u); setUid(''); } }}>
+    <form className="committee-add" onSubmit={(e) => { e.preventDefault(); const u = all.find((c) => c.uid === uid); if (u) { onAdd(u); setUid(''); setText(''); } }}>
+      <label>
+        <span className="sr-only">Find a person to add to {label}</span>
+        <input type="search" value={text} placeholder="Find by name, nickname or email" disabled={busy} onChange={(e) => { setText(e.target.value); setUid(''); }} />
+      </label>
       <label>
         <span className="sr-only">Add a person to {label}</span>
-        <select value={uid} onChange={(e) => setUid(e.target.value)} disabled={busy || candidates.length === 0}>
-          <option value="">{candidates.length ? `Add someone to ${label}…` : 'Everyone is already in'}</option>
-          {candidates.map((u) => <option key={u.uid} value={u.uid}>{whoIs(u)}{u.name ? ` (${u.email})` : ''}</option>)}
+        <select value={uid} onChange={(e) => setUid(e.target.value)} disabled={busy || all.length === 0}>
+          <option value="">{all.length ? `Add someone to ${label}…` : 'Nobody matches'}</option>
+          {members.length > 0 && <optgroup label="MMS members">{members.map(option)}</optgroup>}
+          {others.length > 0 && <optgroup label="Guests and accounts without a type">{others.map(option)}</optgroup>}
         </select>
       </label>
       <button type="submit" className="btn" disabled={busy || !uid}>Add to {label}</button>
     </form>
+  );
+}
+
+function MemberLine({ u }: { u: UserRow }) {
+  const m = u.membership ?? NO_MEMBERSHIP;
+  return (
+    <span>
+      <Avatar uid={u.uid} name={whoIs(u)} /> {whoIs(u)}
+      <span className="climb-muted">{m.accountType === 'member' ? ` · Batch ${batchLabel(m)}` : ''}{u.name ? ` · ${u.email}` : ''}</span>
+      {m.accountType !== 'member' && <span className="dupe-tag"> ⚠ Not an MMS member</span>}
+    </span>
   );
 }
 
@@ -35,12 +58,12 @@ function Committee({ group, label, users, busy, onChange }: { group: Group; labe
       <ul className="committee-members">
         {members.map((u) => (
           <li key={u.uid}>
-            <span><Avatar uid={u.uid} name={whoIs(u)} /> {whoIs(u)}{u.name && <span className="climb-muted"> · {u.email}</span>}</span>
+            <MemberLine u={u} />
             <button type="button" className="link-button" disabled={busy} aria-label={`Remove ${whoIs(u)} from ${label}`} onClick={() => onChange(u, u.groups.filter((g) => g !== group))}>Remove</button>
           </li>
         ))}
       </ul>
-      <AddMember label={label} candidates={nonMembersOf(users, group)} busy={busy} onAdd={(u) => onChange(u, [...u.groups, group])} />
+      <AddMember group={group} label={label} users={users} busy={busy} onAdd={(u) => onChange(u, [...u.groups, group])} />
     </section>
   );
 }
@@ -51,6 +74,7 @@ function Committees() {
   return (
     <>
       {message && <p role="status">{message}</p>}
+      <p><button type="button" className="btn" onClick={() => downloadCsv('MMS committees', committeesCsv(rows))}>Download CSV</button></p>
       <p className="climb-muted">A committee's members can use the task tracker, and are the first names offered as task owners for that committee. Admins can also assign tasks to anyone.</p>
       <div className="committee-grid">
         {GROUPS.map(([group, label]) => (
