@@ -1,8 +1,9 @@
 import { useCallback, useEffect, useState, type KeyboardEvent } from 'react';
 import type { Account } from '../../services/auth';
 import { addComment, loadComments, removeComment, type TaskComment } from '../../services/tasks';
+import { manilaStamp } from '../../lib/manila';
 
-const when = (ms: number) => (ms ? new Date(ms).toLocaleString('en-PH', { timeZone: 'Asia/Manila', dateStyle: 'medium', timeStyle: 'short' }) : '');
+const when = (ms: number) => manilaStamp(ms);
 
 // Tasks #11: talk about a task where it lives. Sits inside the task form, so Enter posts instead of saving the task.
 export default function TaskComments({ taskId, account }: { taskId: string; account: Account }) {

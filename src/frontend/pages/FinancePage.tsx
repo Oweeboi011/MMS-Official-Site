@@ -11,8 +11,9 @@ import { peso } from '../lib/peso';
 import { manilaToday } from '../data/tasks';
 import { downloadCsv } from '../lib/download';
 import { loadFinance, refreshFinance } from '../services/finance';
+import { manilaStamp } from '../lib/manila';
 
-const when = (ms: number) => (ms ? new Date(ms).toLocaleString('en-PH', { dateStyle: 'medium', timeStyle: 'short', timeZone: 'Asia/Manila' }) : 'not yet');
+const when = (ms: number) => manilaStamp(ms, 'not yet');
 const monthName = (m: string) => (m.length === 7 ? new Date(`${m}-01T12:00:00+08:00`).toLocaleString('en-PH', { month: 'long', timeZone: 'Asia/Manila' }) : m);
 
 function Refresh({ updatedAt, onDone }: { updatedAt: number; onDone: () => void }) {

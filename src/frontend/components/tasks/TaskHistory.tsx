@@ -1,7 +1,8 @@
 import { useEffect, useState } from 'react';
 import { loadHistory, type TaskEvent } from '../../services/tasks';
+import { manilaStamp } from '../../lib/manila';
 
-const when = (ms: number) => (ms ? new Date(ms).toLocaleString('en-PH', { timeZone: 'Asia/Manila', dateStyle: 'medium', timeStyle: 'short' }) : '');
+const when = (ms: number) => manilaStamp(ms);
 
 // What changed and who did it, newest first. Mount it with key={taskId}: a new task starts from an empty list. Shown in the edit form; nothing renders until there is something to show.
 export default function TaskHistory({ taskId }: { taskId: string }) {

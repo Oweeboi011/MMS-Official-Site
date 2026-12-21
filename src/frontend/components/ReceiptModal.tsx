@@ -3,9 +3,10 @@ import { memberBalance, submittedAmount, type MyClimb } from '../data/myClimbs';
 import { pesoLabel } from '../data/feeModel';
 import Modal from './Modal';
 import { peso } from '../lib/peso';
+import { manilaStamp } from '../lib/manila';
 
 const STATUS: Record<string, string> = { submitted: 'Awaiting review', verified: 'Verified', rejected: 'Rejected', unpaid: 'Not paid yet' };
-const day = (ms: number) => (ms ? new Date(ms).toLocaleString('en-PH', { dateStyle: 'medium', timeStyle: 'short', timeZone: 'Asia/Manila' }) : '—');
+const day = (ms: number) => manilaStamp(ms, '—');
 
 // The Official Receipt: what was owed, what was accepted, every instalment behind it. The same document for the member
 // (My Climbs) and the officer (registrations), as in the old app.
