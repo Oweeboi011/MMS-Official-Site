@@ -15,6 +15,7 @@ vi.mock('../../src/frontend/services/dashboard', () => ({
     recent: [{ id: 'r9', name: 'Ana Cruz', memberType: 'joiner', climbId: 'c1', title: 'Mt. Pulag', status: 'pending', statusLabel: 'Pending confirmation', paymentLabel: 'Not paid yet', createdAt: Date.UTC(2026, 10, 9) }],
   }),
 }));
+vi.mock('../../src/frontend/services/inquiry', () => ({ inquiriesOpen: false, sendInquiry: vi.fn(), recentInquiries: async () => 2 }));
 vi.mock('../../src/frontend/services/siteData', () => ({
   MAX_ROWS: 200,
   listRows: vi.fn(async () => [{ id: 'a1', data: { title: 'BMC open' } }]),
@@ -61,6 +62,13 @@ describe('sign-in and admin pages', () => {
     expect(screen.getByRole('link', { name: /Unpaid registrations/ })).toHaveAttribute('href', '/admin/registrations?payment=unpaid');
     expect(screen.getByText('Recent registrations')).toBeInTheDocument();
     expect(screen.getByText('Completed', { exact: false })).toBeInTheDocument();
+    expect(await screen.findByRole('link', { name: /Membership inquiries \(30 days\)/ })).toHaveAttribute('href', '/admin/site-content?tab=inquiries');
+  });
+
+  it('opens the collection named in ?tab=', async () => {
+    state = { status: 'signedIn', account: { uid: 'a1', email: 'a@x.com', role: 'admin', emailVerified: true } };
+    renderAt('/admin/site-content?tab=inquiries');
+    expect(await screen.findByRole('heading', { name: 'Inquiries' })).toBeInTheDocument();
   });
 
   it('an admin edits site content on its own page', async () => {

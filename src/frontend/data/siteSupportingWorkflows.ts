@@ -551,7 +551,7 @@ export const supportingDiagrams = {
       join: step([0, 0], 'Choose how to get started', 'Visitor', 'Choose to climb as a guest or explore the MMS membership path. A site account or climb registration does not itself grant MMS membership.', { kind: 'decision', link: { to: '/membership/join', label: 'Join MMS' } }),
       climb: step([1, 1], 'Climb with MMS first', 'Guest', 'Create the account and complete Profile. Pick an Open Climb, register as an eligible guest, pay and upload proof in My climbs. Follow officer confirmation and requirements before joining.'),
       membershipPath: step([0, 1], 'Choose the membership path', 'Interested visitor', 'Ask MMS about membership, or follow BMCM if that is the next step for you. An inquiry does not enrol you in training, and a site account does not make you a member.', { kind: 'decision' }),
-      ask: step([0, 2], 'Ask about membership', 'Interested account holder', 'Sign in and submit an inquiry. Officers receive the inquiry for follow-up; it does not auto-enrol you or change your account type.'),
+      ask: step([0, 2], 'Ask about membership', 'Interested account holder', 'Sign in and submit an inquiry. Admins see the count of recent inquiries on the Admin dashboard (Membership inquiries, 30 days) and open them in Site content → Inquiries to reply by email. It does not auto-enrol you or change your account type.'),
       training: step([1, 2], 'Follow the BMCM pathway', 'Trainee · TCom', 'BMCM has its own sequence: batch registration, fee, required sessions, completion, induction and oath. Follow the detailed BMCM diagram; none of those steps alone changes account membership.', {
         detailWorkflow: 'bmcm-membership',
       }),
@@ -581,7 +581,7 @@ export const supportingDiagrams = {
       cancel: step([0, 2], 'Cancel before receipt submission', 'Buyer', 'If you do not want the order, cancel it before uploading payment proof. Do not assume that cancellation after proof submission is available.', {
         link: { to: '/account/orders', label: 'My orders' },
       }),
-      fulfil: step([1, 4], 'Prepare fulfilment', 'Admin', 'Use order and size totals and the admin export to prepare items and coordinate pickup. Use the order’s verification state rather than a submitted receipt as evidence of payment.'),
+      fulfil: step([1, 4], 'Prepare fulfilment', 'Admin', 'Use order and size totals and the admin export to prepare items and coordinate pickup. Use the order’s verification state rather than a submitted receipt as evidence of payment. At hand-over, press Mark claimed on the paid order; Show → Paid, not claimed is the claim list, and the buyer sees Claimed in My orders.'),
       finance: step([1, 5], 'Reconcile merchandise separately', 'Finance team', 'Review item totals in Finance, separating expected, verified and in-review amounts. Do not add merchandise orders to climb fees or treat cancelled orders as active demand.', { link: { to: '/finance', label: 'Financial report' } }),
     },
     connections: [['publish', 'order'], ['order', 'payment', 'Continue purchase'], ['order', 'cancel', 'Cancel before proof'], ['payment', 'review', 'Proof submitted'], ['review', 'correct', 'Rejected'], ['correct', 'payment', 'Resubmit'], ['review', 'fulfil', 'Verified'], ['fulfil', 'finance']],
