@@ -3,7 +3,8 @@ import { useEffect, useState, type ReactNode } from 'react';
 import { Link } from 'react-router-dom';
 import PageHero from '../components/PageHero';
 import AdminStats from '../components/admin/AdminStats';
-import { trafficSummary } from '../data/insightStats';
+import { errorGroups, errorsCsv, trafficSummary, type ErrorRow } from '../data/insightStats';
+import { downloadCsv } from '../lib/download';
 import { Attention, Bars, Compliance, Failures, Money, Overview, Panel } from '../components/admin/InsightPanels';
 import { AdminGate } from '../components/admin/RegistrationTable';
 import { loadInsightData } from '../services/insightData';
@@ -60,14 +61,28 @@ function Traffic() {
   );
 }
 
+function ErrorList({ rows }: { rows: ErrorRow[] }) {
+  const [grouped, setGrouped] = useState(true);
+  if (!rows.length) return <p className="climb-muted">No errors logged.</p>;
+  const groups = errorGroups(rows);
+  return (
+    <>
+      <div className="editor-actions">
+        <button type="button" className={`chip${grouped ? ' is-active' : ''}`} aria-pressed={grouped} onClick={() => setGrouped(true)}>Repeats grouped ({groups.length})</button>
+        <button type="button" className={`chip${grouped ? '' : ' is-active'}`} aria-pressed={!grouped} onClick={() => setGrouped(false)}>Every error ({rows.length})</button>
+        <button type="button" className="btn" onClick={() => downloadCsv('recent-errors', errorsCsv(rows))}>Download CSV</button>
+      </div>
+      {grouped
+        ? <DataTable caption="Recent errors, repeats grouped" head={['Times', 'Last seen', 'Type', 'Source', 'Message', 'Pages']} num={['Times']}>{groups.map((g) => <tr key={`${g.type}|${g.source}|${g.message}`}><td className="num">{g.count > 1 ? <strong className="dupe-tag">{g.count}</strong> : 1}</td><td>{when(g.last)}</td><td>{g.type}</td><td>{g.source}</td><td className="long-text">{g.message}</td><td>{g.pages.join(', ')}</td></tr>)}</DataTable>
+        : <DataTable caption="Recent errors" head={['When', 'Type', 'Source', 'Message', 'Page']}>{rows.map((e) => <tr key={e.id}><td>{when(e.at)}</td><td>{e.type}</td><td>{e.source}</td><td className="long-text">{e.message}</td><td>{e.path}</td></tr>)}</DataTable>}
+    </>
+  );
+}
+
 function RecentErrors() {
   return (
     <Panel title="Recent errors">
-      <Loaded load={recentErrors} what="errors">
-        {(rows) => (rows.length
-          ? <DataTable caption="Recent errors" head={['When', 'Type', 'Source', 'Message', 'Page']}>{rows.map((e) => <tr key={e.id}><td>{when(e.at)}</td><td>{e.type}</td><td>{e.source}</td><td className="long-text">{e.message}</td><td>{e.path}</td></tr>)}</DataTable>
-          : <p className="climb-muted">No errors logged.</p>)}
-      </Loaded>
+      <Loaded load={recentErrors} what="errors">{(rows) => <ErrorList rows={rows} />}</Loaded>
     </Panel>
   );
 }
@@ -77,9 +92,9 @@ function Activity() {
     <Panel title="Recent admin activity">
       <Loaded load={() => recentAudit(10)} what="activity">
         {(rows) => (rows.length ? (
-          <div className="admin-table"><table>
+          <div className="admin-table card-table"><table>
             <thead><tr><th scope="col">When</th><th scope="col">Admin</th><th scope="col">Action</th><th scope="col">Target</th></tr></thead>
-            <tbody>{rows.map((e) => <tr key={e.id}><td>{when(e.createdAt)}</td><td>{e.actorName}</td><td>{e.action}</td><td>{e.targetLabel || e.targetId}</td></tr>)}</tbody>
+            <tbody>{rows.map((e) => <tr key={e.id}><td data-label="When">{when(e.createdAt)}</td><td data-label="Admin">{e.actorName}</td><td data-label="Action">{e.action}</td><td data-label="Target">{e.targetLabel || e.targetId}</td></tr>)}</tbody>
           </table></div>
         ) : <p className="climb-muted">No admin actions logged yet.</p>)}
       </Loaded>
@@ -95,18 +110,20 @@ function Figures() {
       {(data) => (
         <>
           <Overview data={data} />
-          <h2 className="insight-head">Registrations and payments</h2>
+          <h2 className="insight-head" id="insights-money">Registrations and payments</h2>
           <Money data={data} now={now} />
           <Compliance data={data} />
-          <h2 className="insight-head">Needs attention</h2>
+          <h2 className="insight-head" id="insights-attention">Needs attention</h2>
           <Attention data={data} now={now} />
-          <h2 className="insight-head">Errors and notifications</h2>
+          <h2 className="insight-head" id="insights-failures">Errors and notifications</h2>
           <Failures data={data} now={now} />
         </>
       )}
     </Loaded>
   );
 }
+
+const JUMPS = [['insights-money', 'Payments'], ['insights-attention', 'Needs attention'], ['insights-failures', 'Failures'], ['insights-traffic', 'Traffic'], ['insights-services', 'Services'], ['insights-errors', 'Recent errors'], ['insights-activity', 'Admin activity']] as const;
 
 // #157 / #156: how the site and its services are doing (admins only; callables check the role too).
 export default function AdminInsightsPage() {
@@ -116,13 +133,16 @@ export default function AdminInsightsPage() {
       <main><section className="section page-section"><div className="shell insights-shell">
         <AdminGate>{() => (
           <>
+            <nav aria-label="Insights sections" className="admin-tabs">
+              {JUMPS.map(([id, label]) => <a key={id} className="chip" href={`#${id}`}>{label}</a>)}
+            </nav>
             <Figures />
-            <h2 className="insight-head">Traffic</h2>
+            <h2 className="insight-head" id="insights-traffic">Traffic</h2>
             <Traffic />
-            <h2 className="insight-head">Services</h2>
+            <h2 className="insight-head" id="insights-services">Services</h2>
             <div className="panel-grid">{INSIGHTS.map(([name, title]) => <ServiceCard key={name} name={name} title={title} />)}</div>
-            <RecentErrors />
-            <Activity />
+            <div id="insights-errors"><RecentErrors /></div>
+            <div id="insights-activity"><Activity /></div>
           </>
         )}</AdminGate>
       </div></section></main>
