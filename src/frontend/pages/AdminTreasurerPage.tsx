@@ -1,8 +1,10 @@
 import { Link } from 'react-router-dom';
 import PageHero from '../components/PageHero';
+import AdminStats from '../components/admin/AdminStats';
 import { AdminGate } from '../components/admin/RegistrationTable';
 import { useAdminList } from '../components/admin/useAdminList';
-import { treasury } from '../data/treasury';
+import { treasury, treasuryCsv, treasuryTotals } from '../data/treasury';
+import { downloadCsv } from '../lib/download';
 import { recentRegistrations } from '../services/adminRegistrations';
 import { peso } from '../lib/peso';
 
@@ -12,26 +14,31 @@ function Summary() {
   if (!rows) return <p role="status">{message || 'Loading…'}</p>;
   const climbs = treasury(rows);
   if (!climbs.length) return <p>No registrations yet.</p>;
+  const t = treasuryTotals(climbs);
   return (
-    <div className="admin-table">
-      <table>
-        <caption className="sr-only">Money per climb</caption>
-        <thead><tr><th scope="col">Climb</th><th scope="col">People</th><th scope="col">Expected</th><th scope="col">Verified</th><th scope="col">In review</th><th scope="col">Outstanding</th><th scope="col">Optional services</th></tr></thead>
-        <tbody>
-          {climbs.map((c) => (
-            <tr key={c.climbId}>
-              <td><Link to={`/admin/climbs/${c.climbId}`}>{c.title}</Link><br /><small>{c.date}</small></td>
-              <td>{c.people}</td>
-              <td>{peso(c.expected)}{c.tba ? ' + TBA' : ''}</td>
-              <td>{peso(c.verified)}</td>
-              <td>{peso(c.inReview)}</td>
-              <td><strong>{peso(c.outstanding)}</strong></td>
-              <td>{c.services.map(([label, n]) => `${label}: ${n}`).join(' · ') || '—'}</td>
-            </tr>
-          ))}
-        </tbody>
-      </table>
-    </div>
+    <>
+      <AdminStats items={[['People', String(t.people)], ['Expected', peso(t.expected)], ['Verified', peso(t.verified)], ['In review', peso(t.inReview), t.inReview > 0], ['Outstanding', peso(t.outstanding), t.outstanding > 0]]} />
+      <p><button type="button" className="btn" onClick={() => downloadCsv('treasurer-summary', treasuryCsv(climbs))}>Download CSV</button></p>
+      <div className="admin-table card-table">
+        <table>
+          <caption className="sr-only">Money per climb</caption>
+          <thead><tr><th scope="col">Climb</th><th scope="col">People</th><th scope="col">Expected</th><th scope="col">Verified</th><th scope="col">In review</th><th scope="col">Outstanding</th><th scope="col">Optional services</th></tr></thead>
+          <tbody>
+            {climbs.map((c) => (
+              <tr key={c.climbId}>
+                <td data-label="Climb"><Link to={`/admin/climbs/${c.climbId}`}>{c.title}</Link><br /><small>{c.date}</small></td>
+                <td data-label="People">{c.people}</td>
+                <td data-label="Expected">{peso(c.expected)}{c.tba ? ' + TBA' : ''}</td>
+                <td data-label="Verified">{peso(c.verified)}</td>
+                <td data-label="In review">{peso(c.inReview)}</td>
+                <td data-label="Outstanding"><strong className={c.outstanding > 0 ? 'dupe-tag' : undefined}>{peso(c.outstanding)}</strong></td>
+                <td data-label="Optional services">{c.services.map(([label, n]) => `${label}: ${n}`).join(' · ') || '—'}</td>
+              </tr>
+            ))}
+          </tbody>
+        </table>
+      </div>
+    </>
   );
 }
 
@@ -39,12 +46,11 @@ function Summary() {
 export default function AdminTreasurerPage() {
   return (
     <>
-      <PageHero compact eyebrow="Admin" title="Treasurer summary" intro="Expected, verified and outstanding money per climb, and who chose each optional service." image="/images/page-surveys.webp" />
-      <main><section className="section page-section"><div className="shell">
-        <AdminGate>{() => <Summary />}</AdminGate>
-        <p className="climb-muted">Donation pledges sent with fees are included in Expected; they belong to the drive’s beneficiary, not the organization.</p>
-        
-      </div></section></main>
+        <PageHero compact eyebrow="Admin" title="Treasurer summary" intro="Expected, verified and outstanding money per climb, and who chose each optional service." image="/images/page-surveys.webp" />
+        <main><section className="section page-section"><div className="shell">
+          <AdminGate>{() => <Summary />}</AdminGate>
+          <p className="climb-muted">Donation pledges sent with fees are included in Expected; they belong to the drive’s beneficiary, not the organization.</p>
+        </div></section></main>
     </>
   );
 }

@@ -5,17 +5,16 @@ import AdminStats from '../components/admin/AdminStats';
 import PageHero from '../components/PageHero';
 import RegistrationTable, { AdminGate } from '../components/admin/RegistrationTable';
 import { useAdminList } from '../components/admin/useAdminList';
-import { NO_FILTER, REG_STATUSES, filterRegs, missingDocs, summary, toCsv, type RegFilter } from '../data/adminRegistrations';
+import { NO_FILTER, REG_STATUSES, filterRegs, missingDocs, readRegFilter, summary, toCsv, writeRegFilter, type RegFilter } from '../data/adminRegistrations';
 import type { ClimbFacts } from '../data/insightStats';
 import { downloadCsv } from '../lib/download';
 import type { Account } from '../services/auth';
 import { recentRegistrations } from '../services/adminRegistrations';
 import { loadClimbFlags } from '../services/climbFlags';
 
-const PAYMENTS = [['', 'All payments'], ['balance_due', 'Has balance due'], ['unpaid', 'Unpaid'], ['submitted', 'Payment submitted'], ['verified', 'Payment verified'], ['rejected', 'Payment rejected']] as const;
+const PAYMENTS = [['', 'All payments'], ['balance_due', 'Has balance due'], ['unpaid', 'Unpaid'], ['submitted', 'Payment submitted'], ['verified', 'Payment verified'], ['rejected', 'Payment rejected'], ['overpaid', 'Overpaid'], ['mismatch', 'Status doesn’t match payments']] as const;
 
-// A filter value from a dashboard link, only if it is one the page offers.
-const allowed = (value: string | null, options: readonly string[]) => (value && options.includes(value) ? value : '');
+const ALLOWED = { payment: PAYMENTS.map(([v]) => v), status: ['', ...REG_STATUSES], docs: ['', 'missing'] };
 
 function useClimbFlags() {
   const [flags, setFlags] = useState<ClimbFacts[]>([]);
@@ -26,14 +25,10 @@ function useClimbFlags() {
 function Search({ admin }: { admin: Account }) {
   const { rows, message, busy, run } = useAdminList(recentRegistrations);
   const flags = useClimbFlags();
-  const [params] = useSearchParams();
-  const [f, setF] = useState<RegFilter>(() => ({
-    ...NO_FILTER,
-    payment: allowed(params.get('payment'), PAYMENTS.map(([v]) => v)),
-    status: allowed(params.get('status'), REG_STATUSES),
-    climb: params.get('climb') ?? '',
-  }));
-  const set = (key: keyof RegFilter) => (value: string) => setF((cur) => ({ ...cur, [key]: value }));
+  const [params, setParams] = useSearchParams();
+  const f = readRegFilter(params, ALLOWED);
+  const setF = (next: RegFilter) => setParams(writeRegFilter(next), { replace: true });
+  const set = (key: keyof RegFilter) => (value: string) => setF({ ...f, [key]: value });
   const climbs = useMemo(() => [...new Map((rows ?? []).map((r) => [r.climbId, r.title])).entries()].sort((a, b) => a[1].localeCompare(b[1])), [rows]);
   if (!rows) return <p role="status">{message || 'Loading registrations…'}</p>;
   const shown = filterRegs(rows, f, flags);
@@ -79,7 +74,7 @@ function Search({ admin }: { admin: Account }) {
           </select>
         </div>
         <div className="filter-actions">
-          <button type="button" className="chip" disabled={f === NO_FILTER || JSON.stringify(f) === JSON.stringify(NO_FILTER)} onClick={() => setF(NO_FILTER)}>Clear filters</button>
+          <button type="button" className="chip" disabled={JSON.stringify(f) === JSON.stringify(NO_FILTER)} onClick={() => setF(NO_FILTER)}>Clear filters</button>
           <button type="button" className="btn" disabled={!shown.length} onClick={() => downloadCsv('registrations', toCsv(shown))}>Download CSV ({shown.length})</button>
         </div>
       </div>

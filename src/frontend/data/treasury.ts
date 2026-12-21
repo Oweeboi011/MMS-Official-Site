@@ -1,5 +1,6 @@
 // #155 / #82 treasurer summary: money per climb from its registrations (old app "payments: cash flow, service headcounts").
 import { isActiveRegistration, outstandingAfterVerification, receiptTotal, type AdminReg, type EntryStatus } from './adminRegistrations';
+import { csvRows } from '../lib/csv';
 
 export interface ClimbMoney {
   climbId: string;
@@ -41,3 +42,14 @@ export function treasury(all: AdminReg[]): ClimbMoney[] {
     };
   });
 }
+
+const add = (climbs: ClimbMoney[], key: 'people' | 'expected' | 'verified' | 'inReview' | 'outstanding') => climbs.reduce((t, c) => t + Math.round(c[key] * 100), 0) / 100;
+
+export const treasuryTotals = (climbs: ClimbMoney[]) => ({
+  people: add(climbs, 'people'), expected: add(climbs, 'expected'), verified: add(climbs, 'verified'), inReview: add(climbs, 'inReview'), outstanding: add(climbs, 'outstanding'),
+});
+
+export const treasuryCsv = (climbs: ClimbMoney[]) => csvRows([
+  ['Climb', 'Date', 'People', 'Expected', 'Expected has TBA', 'Verified', 'In review', 'Outstanding', 'Optional services'],
+  ...climbs.map((c) => [c.title, c.date, String(c.people), String(c.expected), c.tba ? 'yes' : 'no', String(c.verified), String(c.inReview), String(c.outstanding), c.services.map(([l, n]) => `${l}: ${n}`).join('; ')]),
+]);

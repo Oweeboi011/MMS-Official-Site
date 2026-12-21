@@ -1,5 +1,5 @@
 // Old-app climb cards: per-fee collection and a money check of one climb's registrations (amounts in pesos, summed in cents).
-import { derivePaymentStatus, isActiveRegistration, receiptTotal, refundedTotal, type AdminReg } from './adminRegistrations';
+import { derivePaymentStatus, isActiveRegistration, overpaidBy, receiptTotal, refundedTotal, statusMismatch, type AdminReg } from './adminRegistrations';
 
 const cents = (n: number) => Math.round(n * 100);
 const lineCents = (amount: string) => {
@@ -36,15 +36,9 @@ export interface MoneyCheck {
 
 const sum = (regs: AdminReg[], f: (r: AdminReg) => number) => regs.reduce((t, r) => t + cents(f(r)), 0) / 100;
 
-// Overpaid: verified net above what is owed (TBA totals skipped). Mismatched: stored payment status disagrees with its payments.
 export function moneyCheck(regs: AdminReg[]): MoneyCheck {
-  const overpaid = regs
-    .filter((r) => !r.tba && netCents(r) > cents(r.total))
-    .map((reg) => ({ reg, credit: (netCents(reg) - cents(reg.total)) / 100 }));
-  const mismatched = regs
-    .filter((r) => r.payments.length > 0)
-    .map((reg) => ({ reg, stored: reg.paymentStatus, actual: derivePaymentStatus(reg.payments) }))
-    .filter((m) => m.stored !== m.actual);
+  const overpaid = regs.filter((r) => overpaidBy(r) > 0).map((reg) => ({ reg, credit: overpaidBy(reg) }));
+  const mismatched = regs.filter(statusMismatch).map((reg) => ({ reg, stored: reg.paymentStatus, actual: derivePaymentStatus(reg.payments) }));
   return {
     verified: sum(regs, (r) => receiptTotal(r, 'verified')), awaiting: sum(regs, (r) => receiptTotal(r, 'submitted')),
     rejected: sum(regs, (r) => receiptTotal(r, 'rejected')), refunds: sum(regs, refundedTotal), overpaid, mismatched,

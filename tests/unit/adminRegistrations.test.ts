@@ -1,4 +1,4 @@
-import { CSV_HEADERS, NO_FILTER, derivePaymentStatus, emptyWalkIn, expensesTotal, filterRegs, manualPaymentPatch, matches, missingDocs, noShowPatch, refundPatch, refundedTotal, reviewPayment, summary, toAdminReg, type RegFilter, toCsv, walkInDoc, walkInProblem } from '../../src/frontend/data/adminRegistrations';
+import { CSV_HEADERS, NO_FILTER, readRegFilter, writeRegFilter, derivePaymentStatus, emptyWalkIn, expensesTotal, filterRegs, manualPaymentPatch, matches, missingDocs, noShowPatch, refundPatch, refundedTotal, reviewPayment, summary, toAdminReg, type RegFilter, toCsv, walkInDoc, walkInProblem } from '../../src/frontend/data/adminRegistrations';
 
 const pay = (amount: number, status = 'submitted', extra = {}) => ({ amount, proofs: [{ url: 'https://x/r.jpg', fileName: 'r.jpg' }], status, submittedAt: 1, ...extra });
 const reg = toAdminReg('r1', {
@@ -131,5 +131,21 @@ describe('registration filters', () => {
     expect(missingDocs(regs[3], climbs.get('c1'))).toEqual([]);
     expect(missingDocs(regs[1], undefined)).toEqual([]);
     expect(ids({ docs: 'missing' })).toEqual(['c']);
+  });
+
+  it('finds overpaid rows and stored statuses that disagree with the payments', () => {
+    const more = [
+      make('o', { feeBreakdown: [{ label: 'Guide', amount: '500', selected: true }], payments: [{ amount: 700, status: 'verified' }], paymentStatus: 'verified' }),
+      make('m', { payments: [{ amount: 100, status: 'verified' }], paymentStatus: 'submitted' }),
+    ];
+    const pick = (payment: string) => filterRegs(more, { ...NO_FILTER, payment }, climbs).map((r) => r.id);
+    expect(pick('overpaid')).toEqual(['o', 'm']); // m owes nothing (no fees) and paid 100
+    expect(pick('mismatch')).toEqual(['m']);
+  });
+
+  it('reads filters back from the URL, dropping values the page does not offer', () => {
+    const f = readRegFilter(new URLSearchParams('payment=overpaid&status=bogus&climb=c1&text=ana'), { payment: ['', 'overpaid'], status: ['', 'pending'] });
+    expect(f).toEqual({ ...NO_FILTER, payment: 'overpaid', climb: 'c1', text: 'ana' });
+    expect(writeRegFilter(f)).toEqual({ text: 'ana', climb: 'c1', payment: 'overpaid' });
   });
 });

@@ -23,7 +23,7 @@ function Contacts() {
       </div>
       <p role="status" className="climb-muted">{shown.length} of {all.length} contacts.</p>
       {shown.length ? (
-        <div className="admin-table">
+        <div className="admin-table card-table">
           <table>
             <caption className="sr-only">Contacts from every climb</caption>
             <thead><tr><th scope="col">Name</th><th scope="col">Role</th><th scope="col">Mobile</th><th scope="col">Notes</th><th scope="col">Climbs</th></tr></thead>
