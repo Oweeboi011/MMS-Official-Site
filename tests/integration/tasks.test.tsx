@@ -310,6 +310,18 @@ describe('task tracker table', () => {
       expect(calls.removed).toEqual([]);
     });
 
+    it('deletes from the editor, still undoable', async () => {
+      calls.removed = [];
+      renderAt('/admin/tasks');
+      await screen.findByText('Old chore', {}, { timeout: 5000 });
+      fireEvent.click(within(rowFor('Old chore')).getByRole('button', { name: 'Edit' }));
+      fireEvent.click(within(screen.getByRole('dialog', { name: 'Edit Old chore' })).getByRole('button', { name: 'Delete task' }));
+      expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
+      fireEvent.click(screen.getByRole('button', { name: 'Undo' }));
+      expect(rowFor('Old chore')).toBeInTheDocument();
+      expect(calls.removed).toEqual([]);
+    });
+
     it('deletes after a few seconds if not undone', async () => {
       calls.removed = [];
       renderAt('/admin/tasks');

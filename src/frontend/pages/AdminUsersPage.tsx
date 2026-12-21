@@ -7,7 +7,7 @@ import { AddAccount, DeleteAccount } from '../components/admin/AccountForms';
 import GroupBoxes from '../components/admin/GroupBoxes';
 import UserDetail from '../components/admin/UserDetail';
 import { useAdminList } from '../components/admin/useAdminList';
-import { addedByLabel, missingOf, searchUsers, userFilter, usersCsv, type UserRow } from '../data/users';
+import { addedByLabel, missingOf, searchUsers, sortUsers, userFilter, usersCsv, USER_SORTS, type UserRow, type UserSort } from '../data/users';
 import { downloadCsv } from '../lib/download';
 import { logAudit } from '../services/auditLog';
 import { duplicateReasons } from '../data/duplicateAccounts';
@@ -65,13 +65,14 @@ function Users({ admin }: { admin: Account }) {
   const { rows, message, busy, run } = useAdminList(listUsers);
   const [q, setQ] = useState('');
   const [role, setRoleFilter] = useState('');
+  const [sort, setSort] = useState<UserSort>('name');
   const [params, setParams] = useSearchParams();
   const openUid = params.get('open') ?? ''; // ?open=<uid>: the Members profile's "Edit account" lands on this detail
   const setOpenUid = (uid: string) => setParams(uid ? { open: uid } : {}, { replace: true });
   if (!rows) return <p role="status">{message || 'Loading accounts…'}</p>;
   const dupes = duplicateReasons(rows);
   const missing = new Map(rows.map((u) => [u.uid, missingOf(u)] as const).filter(([, m]) => m.length > 0));
-  const shown = searchUsers(rows, q).filter(userFilter(role, dupes, missing));
+  const shown = sortUsers(searchUsers(rows, q).filter(userFilter(role, dupes, missing)), sort);
   const open: UserRow | undefined = rows.find((u) => u.uid === openUid);
   return (
     <>
@@ -81,6 +82,9 @@ function Users({ admin }: { admin: Account }) {
         <div className="editor-field filter-wide"><label htmlFor="user-search">Search email, name, membership no. or batch</label><input id="user-search" type="search" value={q} onChange={(e) => setQ(e.target.value)} /></div>
         <div className="editor-field"><label htmlFor="user-role">Show</label>
           <select id="user-role" value={role} onChange={(e) => setRoleFilter(e.target.value)}><option value="">All roles</option><option value="admin">Admins</option><option value="contributor">Contributors</option><option value="member">Standard</option><option value="dupes">Possible duplicates</option><option value="missing">Missing details</option>{SHOW_MORE.map(([v, l]) => <option key={v} value={v}>{l}</option>)}</select>
+        </div>
+        <div className="editor-field"><label htmlFor="user-sort">Sort by</label>
+          <select id="user-sort" value={sort} onChange={(e) => setSort(e.target.value as UserSort)}>{USER_SORTS.map(([v, l]) => <option key={v} value={v}>{l}</option>)}</select>
         </div>
         <div className="filter-actions"><button type="button" className="btn" disabled={!shown.length} onClick={() => { downloadCsv('accounts', usersCsv(shown)); void logAudit({ action: 'accounts exported', targetType: 'user', targetId: 'accounts', targetLabel: 'Accounts CSV', details: `${shown.length} rows` }); }}>Download CSV ({shown.length})</button></div>
       </div>

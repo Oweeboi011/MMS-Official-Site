@@ -1,4 +1,4 @@
-import { UNASSIGNED, canUseTasks, dueNote, isOverdue, manilaToday, myOpenTasks, tasksToCsv, timelineOf, toTask, validateTask, viewTasks, type Task, type TaskInput, dayLabel } from '../../src/frontend/data/tasks';
+import { UNASSIGNED, canUseTasks, dueNote, isOverdue, manilaToday, myOpenTasks, tasksToCsv, timelineOf, toTask, validateTask, viewTasks, type Task, type TaskInput, dayLabel, openTasksFor } from '../../src/frontend/data/tasks';
 
 const mk = (id: string, extra: Partial<Task> = {}): Task => ({ id, title: id, committee: 'execom', status: 'todo', ownerUid: '', ownerName: '', startDate: '', dueDate: '', notes: '', checklist: '', repeat: '', link: '', updatedAt: 0, updatedByName: '', ...extra });
 const none = { committee: '', status: '', ownerUid: '', sort: 'due' } as const;
@@ -206,5 +206,15 @@ describe('dayLabel', () => {
     expect(dayLabel('2026-12-22', '2026-12-21')).toBe('Tue, Dec 22');
     expect(dayLabel('2027-01-05', '2026-12-21')).toContain('2027');
     expect(dayLabel('soon', '2026-12-21')).toBe('soon');
+  });
+});
+
+describe('open tasks for a climb', () => {
+  it('lists unfinished tasks linked to the climb, soonest due first', () => {
+    const tasks = [
+      mk('a', { link: '/climbs/c1', dueDate: '2026-12-30' }), mk('b', { link: '/admin/climbs/c1', dueDate: '2026-12-24' }),
+      mk('c', { link: '/climbs/c1', status: 'done' }), mk('d', { link: '/climbs/c10' }), mk('e', { link: '/climbs/c1' }),
+    ];
+    expect(openTasksFor(tasks, 'c1').map((t) => t.id)).toEqual(['b', 'a', 'e']);
   });
 });

@@ -10,6 +10,7 @@ import TransportPanel from '../components/admin/TransportPanel';
 import ClimbContactsPanel from '../components/admin/ClimbContactsPanel';
 import DonationsPanel from '../components/admin/DonationsPanel';
 import FeedbackPanel from '../components/admin/FeedbackPanel';
+import ClimbTasksPanel from '../components/admin/ClimbTasksPanel';
 import NotifyListPanel from '../components/admin/NotifyListPanel';
 import ClimbersPanel from '../components/admin/ClimbersPanel';
 import SharingPanel from '../components/admin/SharingPanel';
@@ -48,6 +49,7 @@ function AdminOnly({ climbId, climb, title, run, busy }: { climbId: string; clim
       <NotifyListPanel climb={climb} />
       <ClimbContactsPanel climbId={climbId} title={title} run={run} busy={busy} />
       <FeedbackPanel climbId={climbId} climbTitle={title} />
+      <ClimbTasksPanel climbId={climbId} />
     </>
   );
 }

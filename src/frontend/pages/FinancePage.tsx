@@ -4,7 +4,7 @@ import AccountGate from '../components/AccountGate';
 import AdminStats from '../components/admin/AdminStats';
 import DataTable from '../components/DataTable';
 import PageHero from '../components/PageHero';
-import { ALL_YEARS, CLIMB_COLUMNS, canSeeFinance, financeCsv, financeFlags, financeYears, isStale, monthly, shownColumns, totalsOf, type ClimbFinance, type Finance, type MerchFinance } from '../data/finance';
+import { ALL_YEARS, CLIMB_COLUMNS, canSeeFinance, compareYears, financeCsv, financeFlags, financeYears, isStale, monthly, shownColumns, totalsOf, type ClimbFinance, type Finance, type MerchFinance } from '../data/finance';
 import { peso } from '../lib/peso';
 import { manilaToday } from '../data/tasks';
 import { downloadCsv } from '../lib/download';
@@ -125,6 +125,27 @@ function Totals({ climbs, merch }: { climbs: ClimbFinance[]; merch: MerchFinance
   );
 }
 
+const COUNTS = new Set(['Climbs and trainings', 'People']);
+const amount = (label: string, n: number) => (COUNTS.has(label) ? String(n) : peso(n));
+function change(label: string, n: number): string {
+  if (n === 0) return '—';
+  const sign = n > 0 ? '+' : '−';
+  return `${sign}${amount(label, Math.abs(n))}`;
+}
+
+function YearCompare({ data, year }: { data: Finance; year: string }) {
+  const c = year ? compareYears(data, year, manilaToday()) : null;
+  if (!c) return null;
+  return (
+    <details className="register-section">
+      <summary><strong>Compared with {c.before}</strong>{c.sameDay ? ' (to the same day)' : ''}</summary>
+      <DataTable caption={`${year} against ${c.before}`} head={['', year, c.before, 'Change']}>
+        {c.lines.map((l) => <tr key={l.label}><th scope="row">{l.label}</th><td>{amount(l.label, l.now)}</td><td>{amount(l.label, l.before)}</td><td>{change(l.label, l.now - l.before)}</td></tr>)}
+      </DataTable>
+    </details>
+  );
+}
+
 function StaleNote({ updatedAt, admin }: { updatedAt: number; admin: boolean }) {
   const [now] = useState(() => Date.now());
   if (!isStale(updatedAt, now)) return null;
@@ -161,6 +182,7 @@ function Report({ admin }: { admin: boolean }) {
         {refresh}
       </div>
       <Totals climbs={climbs} merch={merch} />
+      <YearCompare data={data} year={shown} />
       <h2 className="finance-heading">Climbs</h2>
       <ClimbTable rows={climbs.filter((c) => !c.training)} admin={admin} flaggedOnly={flaggedOnly} />
       <Trainings rows={climbs.filter((c) => c.training)} admin={admin} flaggedOnly={flaggedOnly} />

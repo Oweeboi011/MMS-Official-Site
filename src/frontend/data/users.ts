@@ -6,6 +6,36 @@ export interface UserRow { uid: string; email: string; name: string; nickname?: 
 
 export const missingOf = (u: UserRow) => missingAccountDetails(u.name, u.email, u.membership ?? NO_MEMBERSHIP);
 
+// The account detail's step badges: which missing details sit under Account and which under Membership.
+export interface StepCount { filled: number; total: number; missing: string[] }
+const ACCOUNT_FIELDS = ['name', 'email'];
+function membershipFields(u: UserRow): string[] {
+  const m = u.membership ?? NO_MEMBERSHIP;
+  if (m.accountType !== 'member') return ['account type'];
+  return ['account type', 'membership stage', 'batch year', ...(m.stage === 'full' ? ['membership number'] : [])];
+}
+function countOf(fields: string[], missing: string[]): StepCount {
+  const here = missing.filter((f) => fields.includes(f));
+  return { filled: fields.length - here.length, total: fields.length, missing: here };
+}
+export function detailSteps(u: UserRow): { account: StepCount; membership: StepCount } {
+  const missing = missingOf(u);
+  return { account: countOf(ACCOUNT_FIELDS, missing), membership: countOf(membershipFields(u), missing) };
+}
+
+// Accounts table order: name, newest or oldest account, or role (admins, contributors, standard; then name).
+export const USER_SORTS = [['name', 'Name'], ['newest', 'Newest account'], ['oldest', 'Oldest account'], ['role', 'Role']] as const;
+export type UserSort = (typeof USER_SORTS)[number][0];
+const ROLE_RANK: Record<string, number> = { admin: 0, contributor: 1 };
+const byName = (a: UserRow, b: UserRow) => (a.name || a.email).localeCompare(b.name || b.email);
+const SORTERS: Record<UserSort, (a: UserRow, b: UserRow) => number> = {
+  name: byName,
+  newest: (a, b) => b.createdAt - a.createdAt || byName(a, b),
+  oldest: (a, b) => (a.createdAt || Infinity) - (b.createdAt || Infinity) || byName(a, b),
+  role: (a, b) => (ROLE_RANK[a.role] ?? 2) - (ROLE_RANK[b.role] ?? 2) || byName(a, b),
+};
+export const sortUsers = (rows: UserRow[], by: UserSort): UserRow[] => [...rows].sort(SORTERS[by]);
+
 export const joinedLabel = (ms: number) => (ms ? new Date(ms).toLocaleDateString('en-PH', { dateStyle: 'medium', timeZone: 'Asia/Manila' }) : '—');
 
 // "Added by" holds a uid (an admin made the account), 'self' (they signed up) or a script label.
