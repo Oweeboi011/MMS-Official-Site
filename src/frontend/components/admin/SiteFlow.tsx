@@ -1,5 +1,5 @@
 import { Background, Controls, MarkerType, Position, ReactFlow, type Edge, type Node } from '@xyflow/react';
-import '@xyflow/react/dist/style.css';
+import '@xyflow/react/dist/base.css';
 import { buildFlow, type FlowState } from '../../data/siteFlow';
 import { STATE_LABEL, type MapPage, type PageFacts, type PageState } from '../../data/siteMapStatus';
 

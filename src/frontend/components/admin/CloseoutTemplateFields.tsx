@@ -12,7 +12,7 @@ export function TemplateFields({ group, climbId, value, busy, onChange }: Props 
         const bad = f.group === 'photos' && !isHttpsLink(value[f.key]);
         const change = (v: string) => onChange({ ...value, [f.key]: v });
         return (
-          <span key={f.key}>
+          <span key={f.key} className={`editor-field${f.max > 300 ? ' filter-wide' : ''}`}>
             <label htmlFor={id}>{f.label}</label>
             {f.max > 300
               ? <textarea id={id} maxLength={f.max} rows={3} value={value[f.key]} disabled={busy} onChange={(e) => change(e.target.value)} />
