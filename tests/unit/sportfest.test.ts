@@ -1,5 +1,5 @@
 import {
-  computeTribeTotals, duplicateIds, emptyPlacements, gamesForYear, placementsOf, pointsFromPlacement, scoreRows, toGame, toScore, years, type Placement, type Score,
+  computeTribeTotals, duplicateIds, emptyPlacements, gamesForYear, placementsOf, pointsFromPlacement, scoreRows, toGame, toScore, years, needsResults, yearCounts, type Placement, type Score,
 } from '../../src/frontend/data/sportfest';
 
 const score = (tribe: Score['tribe'], placement: Placement, points: number, gameId = 'g1'): Score => ({ id: `${gameId}${tribe}`, gameId, tribe, placement, points });
@@ -68,5 +68,15 @@ describe('yearly games', () => {
   it('copies last year’s games as upcoming, skipping ones already there', () => {
     const games = [g('a', 'Tug of war', 2026, 'completed'), g('b', 'Relay', 2026, 'completed'), g('c', 'Relay', 2027, 'upcoming')];
     expect(gamesForYear(games, 2026, 2027)).toEqual([{ name: 'Tug of war', category: 'Sports', date: '', status: 'upcoming', gameClass: 'C', maxPoints: 40, year: 2027 }]);
+  });
+
+  it('flags completed games without results and counts a year', () => {
+    const done = toGame('a', { status: 'completed', year: 2026 });
+    const live = toGame('b', { status: 'ongoing', year: 2026 });
+    expect(needsResults(done, 0)).toBe(true);
+    expect(needsResults(done, 2)).toBe(false);
+    expect(needsResults(live, 0)).toBe(false);
+    expect(yearCounts([{ game: done, placed: 0 }, { game: live, placed: 0 }, { game: toGame('c', {}), placed: 0 }]))
+      .toEqual({ games: 3, upcoming: 1, ongoing: 1, completed: 1, noResults: 1 });
   });
 });

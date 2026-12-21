@@ -4,7 +4,8 @@ import { AdminGate } from '../components/admin/RegistrationTable';
 import { GameForm, ResultsForm } from '../components/admin/SportfestForms';
 import { useAdminList } from '../components/admin/useAdminList';
 import { manilaYear } from '../lib/manila';
-import { duplicateIds, gamesForYear, years, type Game, type GameFields, type Score } from '../data/sportfest';
+import { duplicateIds, gamesForYear, needsResults, yearCounts, years, type Game, type GameFields, type Score } from '../data/sportfest';
+import AdminStats from '../components/admin/AdminStats';
 import { loadGames, loadScores, removeGame, saveGame, saveResults } from '../services/sportfest';
 
 type Editing = { kind: 'game'; game?: Game } | { kind: 'results'; game: Game } | null;
@@ -24,6 +25,50 @@ function Toolbar({ copy, from, busy, onAdd, onCopy }: { copy: GameFields[]; from
   );
 }
 
+// Deleting a game also deletes its results, so a second click confirms.
+function DeleteGame({ game, busy, onDelete }: { game: Game; busy: boolean; onDelete: () => void }) {
+  const [confirm, setConfirm] = useState(false);
+  if (!confirm) return <button type="button" className="chip" disabled={busy} onClick={() => setConfirm(true)}>Delete</button>;
+  return (
+    <>
+      <button type="button" className="chip" disabled={busy} onClick={onDelete}>Yes, delete {game.name} and its results</button>{' '}
+      <button type="button" className="chip" disabled={busy} onClick={() => setConfirm(false)}>Keep</button>
+    </>
+  );
+}
+
+function resultsLabel(game: Game, placed: number) {
+  if (needsResults(game, placed)) return <span className="dupe-tag">⚠ Completed, no results yet</span>;
+  return placed ? `${placed} of 4 placed` : 'None yet';
+}
+
+function GameRow({ game, placed, dupe, busy, onResults, onEdit, onDelete }: { game: Game; placed: number; dupe: boolean; busy: boolean; onResults: () => void; onEdit: () => void; onDelete: () => void }) {
+  return (
+    <tr>
+      <td data-label="Game"><strong>{game.name}</strong><small>{game.category}{game.date && ` · ${game.date}`}</small></td>
+      <td data-label="Class">{`${game.gameClass} · ${game.maxPoints}`}</td>
+      <td data-label="Status">{game.status}{dupe && <small className="cell-note">Repeats a played game: safe to delete</small>}</td>
+      <td data-label="Results">{resultsLabel(game, placed)}</td>
+      <td>
+        <button type="button" className="chip" disabled={busy} onClick={onResults}>Results</button>{' '}
+        <button type="button" className="chip" disabled={busy} onClick={onEdit}>Edit</button>{' '}
+        <DeleteGame game={game} busy={busy} onDelete={onDelete} />
+      </td>
+    </tr>
+  );
+}
+
+function Editor({ editing, rows, year, busy, run, onClose }: { editing: Editing; rows: Row[]; year: number; busy: boolean; run: (a: () => Promise<void>) => Promise<boolean>; onClose: () => void }) {
+  if (editing?.kind === 'game') return <GameForm game={editing.game} year={year} busy={busy} onCancel={onClose} onSave={(input) => run(() => saveGame(editing.game?.id ?? null, input))} />;
+  if (editing?.kind === 'results') return <ResultsForm game={editing.game} scores={rows.find((r) => r.game.id === editing.game.id)?.scores ?? []} busy={busy} onCancel={onClose} onSave={(p) => run(() => saveResults(editing.game, p))} />;
+  return null;
+}
+
+function YearTiles({ rows }: { rows: Row[] }) {
+  const c = yearCounts(rows.map((r) => ({ game: r.game, placed: r.scores.length })));
+  return <AdminStats items={[['Games', String(c.games)], ['Upcoming', String(c.upcoming)], ['Ongoing', String(c.ongoing)], ['Completed', String(c.completed)], ['Completed, no results', String(c.noResults), c.noResults > 0]]} />;
+}
+
 function Games() {
   const { rows, message, busy, run } = useAdminList(loadRows);
   const [editing, setEditing] = useState<Editing>(null);
@@ -38,27 +83,15 @@ function Games() {
       <div className="editor-field" style={{ maxWidth: 200 }}><label htmlFor="sf-admin-year">Year</label>
         <select id="sf-admin-year" value={year} onChange={(e) => setYear(Number(e.target.value))}>{options.map((y) => <option key={y} value={y}>{y}</option>)}</select>
       </div>
-      {editing?.kind === 'game' && <GameForm game={editing.game} year={year} busy={busy} onCancel={() => setEditing(null)} onSave={(input) => run(() => saveGame(editing.game?.id ?? null, input))} />}
-      {editing?.kind === 'results' && <ResultsForm game={editing.game} scores={rows.find((r) => r.game.id === editing.game.id)?.scores ?? []} busy={busy} onCancel={() => setEditing(null)} onSave={(p) => run(() => saveResults(editing.game, p))} />}
+      {shown.length > 0 && <YearTiles rows={shown} />}
+      <Editor editing={editing} rows={rows} year={year} busy={busy} run={run} onClose={() => setEditing(null)} />
       {!editing && <Toolbar copy={copy} from={year - 1} busy={busy} onAdd={() => setEditing({ kind: 'game' })} onCopy={() => void run(async () => { for (const g of copy) await saveGame(null, g); })} />}
       {message && <p role="status">{message}</p>}
       {shown.length === 0 ? <p>No games for {year} yet.</p> : (
-        <div className="admin-table"><table>
+        <div className="admin-table card-table"><table>
           <thead><tr><th scope="col">Game</th><th scope="col">Class</th><th scope="col">Status</th><th scope="col">Results</th><th scope="col"><span className="sr-only">Actions</span></th></tr></thead>
           <tbody>
-            {shown.map(({ game, scores }) => (
-              <tr key={game.id}>
-                <td><strong>{game.name}</strong><small>{game.category}{game.date && ` · ${game.date}`}</small></td>
-                <td>{`${game.gameClass} · ${game.maxPoints}`}</td>
-                <td>{game.status}{dupes.has(game.id) && <small className="cell-note">Repeats a played game: safe to delete</small>}</td>
-                <td>{scores.length ? `${scores.length} of 4 placed` : 'None yet'}</td>
-                <td>
-                  <button type="button" className="chip" disabled={busy} onClick={() => setEditing({ kind: 'results', game })}>Results</button>{' '}
-                  <button type="button" className="chip" disabled={busy} onClick={() => setEditing({ kind: 'game', game })}>Edit</button>{' '}
-                  <button type="button" className="chip" disabled={busy} onClick={() => void run(() => removeGame(game))}>Delete</button>
-                </td>
-              </tr>
-            ))}
+            {shown.map(({ game, scores }) => <GameRow key={game.id} game={game} placed={scores.length} dupe={dupes.has(game.id)} busy={busy} onResults={() => setEditing({ kind: 'results', game })} onEdit={() => setEditing({ kind: 'game', game })} onDelete={() => void run(() => removeGame(game))} />)}
           </tbody>
         </table></div>
       )}
