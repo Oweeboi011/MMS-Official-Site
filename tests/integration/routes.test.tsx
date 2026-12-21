@@ -13,12 +13,12 @@ describe('Home page', () => {
     expect(container.querySelector('.brand-mark img')).toHaveAttribute('src', '/mms-logo.png');
   });
 
-  it('keeps section card grids on the section pages, not on home', () => {
+  it('keeps section page lists on the section pages, not on home', () => {
     const { container } = renderAt('/');
-    expect(container.querySelector('.section-grid')).toBeNull();
+    expect(container.querySelector('.link-list')).toBeNull();
     for (const section of sitemap) {
       const page = renderAt(sectionPath(section));
-      const hrefs = [...page.container.querySelectorAll('.section-grid a')].map((a) => a.getAttribute('href'));
+      const hrefs = [...page.container.querySelectorAll('.link-list a')].map((a) => a.getAttribute('href'));
       expect(hrefs).toEqual(section.pages.map((p) => subpagePath(section, p)));
       page.unmount();
     }
@@ -128,7 +128,7 @@ describe('Site structure', () => {
 
   it.each(sitemap.map((s) => [sectionPath(s), s] as const))('section page %s lists every subpage', (path, section) => {
     const { container } = renderAt(path);
-    const hrefs = [...container.querySelectorAll(`#${section.slug} .section-grid a`)].map((a) => a.getAttribute('href'));
+    const hrefs = [...container.querySelectorAll(`#${section.slug} .link-list a`)].map((a) => a.getAttribute('href'));
     expect(hrefs).toEqual(section.pages.map((p) => subpagePath(section, p)));
   });
 
