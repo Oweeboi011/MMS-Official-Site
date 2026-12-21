@@ -86,3 +86,15 @@ export const helpTopics: HelpTopic[] = [
     ],
   },
 ];
+
+// Help search: topics whose title, intro or any step mentions the text; steps keep their order.
+const stepText = (s: string | HelpStep) => (typeof s === 'string' ? s : [s.text, ...(s.details ?? [])].join(' '));
+export function searchTopics(topics: HelpTopic[], text: string): HelpTopic[] {
+  const q = text.trim().toLowerCase();
+  if (!q) return topics;
+  return topics.flatMap((t) => {
+    if (`${t.title} ${t.intro ?? ''}`.toLowerCase().includes(q)) return [t];
+    const steps = t.steps.filter((s) => stepText(s).toLowerCase().includes(q));
+    return steps.length ? [{ ...t, steps }] : [];
+  });
+}

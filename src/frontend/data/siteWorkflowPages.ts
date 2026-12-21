@@ -83,8 +83,8 @@ export const workflowPages = [
       page('Audit log', 'Admin', 'Review recorded site actions and who made them; filter by who, action, what it is about (On) and dates.', 'Audit records; formal post-climb committee audits are a separate process.', '/admin/audit'),
       page('Insights', 'Admin', 'Review site signals and operational issues.', 'Site monitoring and insights records.', '/admin/insights'),
       page('Anatomy of the MMS Site', 'MMS members, officers and admins', 'Follow the member-facing paths and officer handoffs through step-by-step diagrams and a text alternative. Nested details keep the parent step and show labeled outcomes.', 'Current site behavior, manual work outside the site, and planned features are marked separately.', '/admin/workflow'),
-      page('Site map', 'Admin', 'Find site features and see their content status, missing data or sample copy.', 'Site data checks. Site workflow instead explains how people and records move through the site.', '/admin/sitemap'),
-      page('Officer guide', 'Authorized officers', 'Follow task-level instructions for operating climbs and publishing site content.', 'The Site workflow explains relationships and handoffs; the guide explains the steps to perform a job.', '/admin/help'),
+      page('Site map', 'Admin', 'Find site features and see their content status, missing data or sample copy. The list view filters by status and searches pages.', 'Site data checks. Site workflow instead explains how people and records move through the site.', '/admin/sitemap'),
+      page('Officer guide', 'Authorized officers', 'Follow task-level instructions for operating climbs and publishing site content. Jump to a topic or search the guide; Checks and follow-ups covers the money check, filters, closeouts and gear.', 'The Site workflow explains relationships and handoffs; the guide explains the steps to perform a job.', '/admin/help'),
     ],
   },
 ];
