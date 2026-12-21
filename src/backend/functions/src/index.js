@@ -57,3 +57,4 @@ export { sendReleaseNoteEmail, previewReleaseNoteEmail, getReleaseNoteCommitOpti
 export { onReleaseNoteEmailJobCreated } from './triggers/releaseNoteEmailJobs.js';
 export { getEmailStats, getStorageUsage, getFunctionHealth, getBillingCost } from './callables/insights.js';
 export { onTaskWritten } from './triggers/tasks.js';
+export { onInquiryCreated } from './triggers/inquiries.js';
