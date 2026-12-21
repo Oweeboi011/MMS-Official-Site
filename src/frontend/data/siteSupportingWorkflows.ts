@@ -566,7 +566,7 @@ export const supportingDiagrams = {
     startHere: 'Buyers start with an item whose order window is open. Admins start by publishing the item and clear payment and fulfillment through the order record.',
     steps: {
       publish: step([1, 0], 'Publish and open orders', 'Admin', 'Set photos, price, sizes, deadline, payment instructions and optional climb link. Published items appear in Merch and can be shown on a linked climb page.', { link: { to: '/activities/merch', label: 'Merchandise listings' } }),
-      order: step([1, 1], 'Create the order', 'Signed-in buyer', 'Choose sizes and quantities while orders are open. The order is separate from any climb fee.', {
+      order: step([1, 1], 'Create the order', 'Signed-in buyer', 'Choose sizes and quantities while orders are open. The order is separate from any climb fee. If you already ordered the item, the form lists that order first so a second one is deliberate.', {
         kind: 'decision',
         link: { to: '/account/orders', label: 'My orders' },
       }),

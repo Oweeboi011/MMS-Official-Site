@@ -41,7 +41,7 @@ export const workflowPages = [
       page('Training course pages', 'Everyone', 'Understand each course, see upcoming sessions and, on BMCM, find Training Climbs.', 'Published course copy, calendar entries with a matching course tag, and applicable climb records.', '/training'),
       page('Trainee tracker', 'Admin · authorized committees', 'View a BMCM batch, check attendance and readiness, and set the oath-taking event.', 'Calendar requirements, trainee rosters and training climb attendance; not a finance report.', '/training/trainees'),
       page('Merchandise and item pages', 'Everyone · signed-in buyers', 'Browse open items, select options and place an order before its deadline.', 'Item and order records; payment proof and status continue in My orders.', '/activities/merch'),
-      page('Merchandise item (/merch/:id)', 'Everyone · signed-in buyers', 'Review one item’s options and deadline, then place an order if ordering is open.', 'The selected merchandise item and the buyer’s separate order record.'),
+      page('Merchandise item (/merch/:id)', 'Everyone · signed-in buyers', 'Review one item’s options and deadline, then place an order if ordering is open. The last three days are flagged; your earlier orders for the item are listed; the total counts pieces; your Profile mobile is prefilled.', 'The selected merchandise item and the buyer’s separate order record.'),
       page('Sportfest scoreboard', 'Authorized viewers', 'Check tribe standings and game results.', 'Scores from the separate Sportfest management page.', '/activities/sportfest'),
     ],
   },
