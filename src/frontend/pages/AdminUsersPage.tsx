@@ -28,7 +28,7 @@ function AccountCell({ user, self, dupe, missing, onOpen }: { user: UserRow; sel
     <>
       <span className="user-photo"><Avatar uid={user.uid} name={user.name || user.email} /></span>
       <span className="user-cell">
-        <button type="button" className="link-button" onClick={onOpen}><strong>{user.name || user.email || user.uid}</strong></button>{self && <span className="you-tag">You</span>}
+        <button type="button" className="link-button" onClick={onOpen}><strong>{user.name || user.email || user.uid}</strong></button>{user.nickname && <small> “{user.nickname}”</small>}{self && <span className="you-tag">You</span>}
         <small>{user.email}</small>
         {dupe && <small className="dupe-tag">⚠ Possible duplicate: {dupe}</small>}
         {missing && <small className="dupe-tag">⚠ Missing: {missing.join(', ')}</small>}

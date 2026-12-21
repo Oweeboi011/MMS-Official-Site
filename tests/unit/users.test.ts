@@ -22,7 +22,7 @@ describe('accounts page data', () => {
 
   it('exports accounts as CSV', () => {
     const lines = usersCsv(rows).split('\r\n');
-    expect(lines[0]).toBe('"Name","Email","Role","Groups","Account type","Stage","Batch","Membership no.","Joined","Missing details"');
+    expect(lines[0]).toBe('"Name","Nickname","Email","Role","Groups","Account type","Stage","Batch","Membership no.","Joined","Missing details"');
     expect(lines[1]).toContain('"15-000123"');
   });
 });

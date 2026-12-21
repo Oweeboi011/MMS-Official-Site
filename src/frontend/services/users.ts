@@ -14,7 +14,7 @@ import { readOnlyMessage, writesEnabled } from './firebaseEnv';
 
 function toUserRow(uid: string, v: Record<string, unknown>, now: Date): UserRow {
   const created = v.createdAt && typeof v.createdAt === 'object' && 'toMillis' in v.createdAt ? (v.createdAt as { toMillis: () => number }).toMillis() : 0;
-  return { uid, email: String(v.email ?? ''), name: String(v.name ?? v.displayName ?? ''), role: String(v.role ?? 'member'), createdAt: created, addedBy: String(v.addedBy ?? ''), canEmailMembers: v.canEmailMembers === true, groups: cleanGroups(v.groups), membership: toMembership(v, now) };
+  return { uid, email: String(v.email ?? ''), name: String(v.name ?? v.displayName ?? ''), nickname: typeof v.nickname === 'string' ? v.nickname : '', role: String(v.role ?? 'member'), createdAt: created, addedBy: String(v.addedBy ?? ''), canEmailMembers: v.canEmailMembers === true, groups: cleanGroups(v.groups), membership: toMembership(v, now) };
 }
 
 export async function listUsers(): Promise<UserRow[]> {
@@ -34,6 +34,12 @@ export async function setRole(uid: string, role: SiteRole, label = ''): Promise<
   if (!writesEnabled) throw new Error(readOnlyMessage);
   await updateDoc(doc(firebase().db, 'users', uid), { role, updatedAt: serverTimestamp() });
   await logAudit({ action: 'role changed', targetType: 'user', targetId: uid, targetLabel: label, details: role });
+}
+
+export async function setNickname(uid: string, nickname: string, label = ''): Promise<void> {
+  if (!writesEnabled) throw new Error(readOnlyMessage);
+  await updateDoc(doc(firebase().db, 'users', uid), { nickname: nickname.trim().slice(0, 60), updatedAt: serverTimestamp() });
+  await logAudit({ action: 'nickname changed', targetType: 'user', targetId: uid, targetLabel: label, details: nickname.trim() });
 }
 
 // Admin only (rules): account type, stage, member-since. Guests carry no stage or year.

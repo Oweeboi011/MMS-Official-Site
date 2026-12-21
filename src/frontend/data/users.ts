@@ -2,7 +2,7 @@
 import { csvRows } from '../lib/csv';
 import { emailKey, nameKey } from './duplicateAccounts';
 import { batchLabel, missingAccountDetails, NO_MEMBERSHIP, stageLabel, type Membership } from './membership';
-export interface UserRow { uid: string; email: string; name: string; role: string; createdAt: number; addedBy: string; canEmailMembers: boolean; groups: string[]; membership?: Membership }
+export interface UserRow { uid: string; email: string; name: string; nickname?: string; role: string; createdAt: number; addedBy: string; canEmailMembers: boolean; groups: string[]; membership?: Membership }
 
 export const missingOf = (u: UserRow) => missingAccountDetails(u.name, u.email, u.membership ?? NO_MEMBERSHIP);
 
@@ -22,15 +22,15 @@ export function searchUsers(rows: UserRow[], q: string): UserRow[] {
   if (!text) return rows;
   return rows.filter((u) => {
     const m = u.membership ?? NO_MEMBERSHIP;
-    return [u.email, u.name, m.memberNo, `batch ${batchLabel(m)}`].join(' ').toLowerCase().includes(text);
+    return [u.email, u.name, u.nickname ?? '', m.memberNo, `batch ${batchLabel(m)}`].join(' ').toLowerCase().includes(text);
   });
 }
 
 export const usersCsv = (rows: UserRow[]) => csvRows([
-  ['Name', 'Email', 'Role', 'Groups', 'Account type', 'Stage', 'Batch', 'Membership no.', 'Joined', 'Missing details'],
+  ['Name', 'Nickname', 'Email', 'Role', 'Groups', 'Account type', 'Stage', 'Batch', 'Membership no.', 'Joined', 'Missing details'],
   ...rows.map((u) => {
     const m = u.membership ?? NO_MEMBERSHIP;
-    return [u.name, u.email, u.role, u.groups.join('; '), m.accountType, stageLabel(m), batchLabel(m), m.memberNo, joinedLabel(u.createdAt), missingOf(u).join('; ')];
+    return [u.name, u.nickname ?? '', u.email, u.role, u.groups.join('; '), m.accountType, stageLabel(m), batchLabel(m), m.memberNo, joinedLabel(u.createdAt), missingOf(u).join('; ')];
   }),
 ]);
 

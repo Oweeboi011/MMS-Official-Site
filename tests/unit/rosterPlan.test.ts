@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { createPatch, mergePatch, placeholderEmail } from '../../tools/admin/rosterPlan.mjs';
+import { createPatch, mergePatch, nicknamePatch, placeholderEmail } from '../../tools/admin/rosterPlan.mjs';
 
 const year = 2026;
 
@@ -26,5 +26,16 @@ describe('roster import plan', () => {
     });
     expect(createPatch({ memberNo: '13-000262', name: 'Again', batch: '' }, taken, year)).toBeNull();
     expect(placeholderEmail('94-000001')).toMatch(/\.invalid$/);
+  });
+});
+
+describe('nickname import', () => {
+  it('fills only an empty nickname, trimmed and capped', () => {
+    expect(nicknamePatch({ nickname: '' }, ' Jobs ')).toEqual({ nickname: 'Jobs' });
+    expect(nicknamePatch({}, 'x'.repeat(70))).toEqual({ nickname: 'x'.repeat(60) });
+    expect(nicknamePatch({ nickname: 'Jobs' }, 'Jobs')).toBeNull();
+    expect(nicknamePatch({ nickname: 'Bert' }, 'Jobs')).toEqual({ keep: 'Bert' });
+    expect(nicknamePatch(undefined, 'Jobs')).toBeNull();
+    expect(nicknamePatch({}, ' ')).toBeNull();
   });
 });

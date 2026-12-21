@@ -16,6 +16,14 @@ _Avoid_: joiner, non-member
 A sign-in on the site (Google or email), held by guests and members alike. Not membership.
 _Avoid_: user, member account
 
+**Active member**:
+A member with a recorded climb or activity in the last 12 months: a climb joined or led, a training session attended, or a talk given (owner 2026-12-21). Shown on Admin → Members.
+_Avoid_: regular, current member
+
+**Nickname**:
+What friends call someone, from the directory's Nick Name column; set by admins on the account (`users.nickname`).
+_Avoid_: alias, handle
+
 **Batch**:
 The year a member joined MMS, set by an admin under Membership (stored as `memberSince`; shown as Batch on Accounts and Members). Members no longer type their own batch (free-text "BMC batch" dropped 2026-12-03; old values kept, unshown).
 _Avoid_: member since
