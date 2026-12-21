@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
 import type { AdminReg } from '../../data/adminRegistrations';
-import { PAST_GROUPS, groupByStatus, searchRows, waitlistedTotal, type DashboardData, type DashboardRow } from '../../data/dashboardModel';
+import { PAST_GROUPS, groupByStatus, searchRows, pastNotCompleted, waitlistedTotal, type DashboardData, type DashboardRow } from '../../data/dashboardModel';
 import { loadDashboard } from '../../services/dashboard';
 import AdminStats from './AdminStats';
 
@@ -73,6 +73,7 @@ export default function Dashboard() {
   const { totals, rows: all, recent } = data;
   const rows = searchRows(all, text);
   const waitlisted = waitlistedTotal(all);
+  const stale = pastNotCompleted(all);
   return (
     <>
       <AdminStats items={[
@@ -83,6 +84,11 @@ export default function Dashboard() {
         ['Pending confirmation', String(totals.pending), false, '/admin/registrations?status=pending'],
         ['Waitlisted', String(waitlisted), false, '/admin/registrations?status=waitlisted'],
       ]} />
+      {stale.length > 0 && (
+        <p className="dupe-tag" role="note">
+          Past their dates but not marked Completed: {stale.map((r, i) => <span key={r.climb.id}>{i > 0 && ', '}<Link to={`/admin/climbs/${r.climb.id}`}>{r.climb.title}</Link></span>)}. Set each to Completed (or Cancelled) so the closeout and post-climb report start.
+        </p>
+      )}
       {all.length > 0 && <div className="editor-field filter-wide"><label htmlFor="dash-search">Find a climb (title, place or type)</label><input id="dash-search" type="search" value={text} onChange={(e) => setText(e.target.value)} /></div>}
       {!all.length && <p>No climbs yet. Add one in Climbs below.</p>}
       {all.length > 0 && !rows.length && <p>No climbs match.</p>}
