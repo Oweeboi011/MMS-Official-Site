@@ -15,7 +15,7 @@ vi.mock('../../src/frontend/services/dashboard', () => ({
     recent: [{ id: 'r9', name: 'Ana Cruz', memberType: 'joiner', climbId: 'c1', title: 'Mt. Pulag', status: 'pending', statusLabel: 'Pending confirmation', paymentLabel: 'Not paid yet', createdAt: Date.UTC(2026, 10, 9) }],
   }),
 }));
-vi.mock('../../src/frontend/services/inquiry', () => ({ inquiriesOpen: false, sendInquiry: vi.fn(), recentInquiries: async () => 2 }));
+vi.mock('../../src/frontend/services/inquiry', () => ({ inquiriesOpen: false, sendInquiry: vi.fn(), recentInquiries: async () => ({ recent: 2, open: 1 }) }));
 vi.mock('../../src/frontend/services/siteData', () => ({
   MAX_ROWS: 200,
   listRows: vi.fn(async () => [{ id: 'a1', data: { title: 'BMC open' } }]),

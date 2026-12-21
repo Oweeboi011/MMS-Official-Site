@@ -1,6 +1,7 @@
 import { SITE_ORIGIN } from '../lib/siteUrl';
 import { Suspense, lazy, useState, useSyncExternalStore } from 'react';
 import { Link, useParams } from 'react-router-dom';
+import ClimbActionBar from '../components/ClimbActionBar';
 import ClimbAside from '../components/ClimbAside';
 import ClimbItinerary from '../components/ClimbItinerary';
 import ClimbMountains from '../components/ClimbMountains';
@@ -92,10 +93,23 @@ function Missing({ loading }: { loading: boolean }) {
   );
 }
 
-// Per-climb announcements; a finished climb drops them (stale reminders, menus).
+type Notice = ClimbDetail['notices'][number];
+const noticeList = (items: Notice[], label: string) => (
+  <ul className="climb-notices" aria-label={label}>{items.map((n) => <li key={n.message} className={n.pinned ? 'is-pinned' : undefined}>{n.pinned && <strong>Reminder: </strong>}<RichText text={n.message} />{n.date && <small className="climb-muted"> · {n.date}</small>}</li>)}</ul>
+);
+
+// Pinned reminders stay in view; other updates fold under "Updates (N)" so the climb's facts come first.
+// A finished climb drops them (stale reminders, menus).
 function ClimbNotices({ climb }: { climb: ClimbDetail }) {
   if (climb.over || !climb.notices.length) return null;
-  return <ul className="climb-notices" aria-label="Announcements">{climb.notices.map((n) => <li key={n.message} className={n.pinned ? 'is-pinned' : undefined}>{n.pinned && <strong>Reminder: </strong>}<RichText text={n.message} />{n.date && <small className="climb-muted"> · {n.date}</small>}</li>)}</ul>;
+  const pinned = climb.notices.filter((n) => n.pinned);
+  const rest = climb.notices.filter((n) => !n.pinned);
+  return (
+    <>
+      {pinned.length > 0 && noticeList(pinned, 'Reminders')}
+      {rest.length > 0 && <details className="register-section climb-updates"><summary><strong>Updates</strong> ({rest.length})</summary>{noticeList(rest, 'Announcements')}</details>}
+    </>
+  );
 }
 
 // Only for climbs still ahead: itinerary, forecast, water warning.
@@ -128,6 +142,7 @@ export default function ClimbPage() {
         <section className="section page-section climb-page">
           <div className="shell climb-layout">
             <ClimbAside climb={climb} id={id} registered={registered} />
+            <ClimbActionBar climb={climb} id={id} registered={Boolean(registered)} />
             {signedIn && !climb.cancelled && !climb.over && <Suspense fallback={null}><RegistrationProbe climbId={id} onFound={setRegistered} /></Suspense>}
             <div className="climb-main">
               <p className="print-only" aria-hidden="true"><strong>{climb.title}</strong><br />{[climb.dates, climb.location, `${SITE_ORIGIN}/climbs/${id}`].filter(Boolean).join(' · ')}</p>
