@@ -1,4 +1,5 @@
 import BadgedAvatar from '../components/members/BadgedAvatar';
+import ShowMore, { useShowMore } from '../components/ShowMore';
 import { useState } from 'react';
 import { Link, useLocation, useNavigate, useParams, useSearchParams } from 'react-router-dom';
 import AdminStats from '../components/admin/AdminStats';
@@ -45,15 +46,17 @@ function Leaderboards({ rows }: { rows: FullRow[] }) {
 }
 
 function Table({ rows, emails, search, disabled }: { rows: FullRow[]; emails: boolean; search: string; disabled: Set<string> }) {
+  const page = useShowMore();
   return (
+    <>
     <div className="admin-table card-table">
       <table>
         <caption className="sr-only">Members with their committee, batch, climbs, training and talks</caption>
         <thead><tr>{['Name', 'Site role', 'Committee', 'Stage', 'Batch', 'Experience', 'Climbs joined', 'Climbs led', 'Training', 'Talks'].map((h) => <th key={h} scope="col">{h}</th>)}</tr></thead>
         <tbody>
-          {rows.map((r) => (
+          {rows.slice(0, page.limit).map((r) => (
             <tr key={r.uid}>
-              <th scope="row"><BadgedAvatar uid={r.uid} name={r.name} badge={roleBadge(r)} /> <Link to={{ pathname: profilePath(r.uid), search }}>{r.name}</Link>{r.nickname && <small> “{r.nickname}”</small>}{emails && <><br /><small>{r.email}</small></>}{r.missing.length > 0 && <><br /><small className="dupe-tag">⚠ Missing: {r.missing.join(', ')}</small></>}{r.dupe && <><br /><small className="dupe-tag">⚠ Possible duplicate: {r.dupe}</small></>}{disabled.has(r.uid) && <><br /><small className="dupe-tag">⚠ Sign-in disabled</small></>}</th>
+              <th scope="row"><span className="person-cell"><BadgedAvatar uid={r.uid} name={r.name} badge={roleBadge(r)} /><span className="user-cell"><Link to={{ pathname: profilePath(r.uid), search }}>{r.name}</Link>{r.nickname && <small> “{r.nickname}”</small>}{emails && <><br /><small>{r.email}</small></>}{r.missing.length > 0 && <><br /><small className="dupe-tag">⚠ Missing: {r.missing.join(', ')}</small></>}{r.dupe && <><br /><small className="dupe-tag">⚠ Possible duplicate: {r.dupe}</small></>}{disabled.has(r.uid) && <><br /><small className="dupe-tag">⚠ Sign-in disabled</small></>}</span></span></th>
               <td data-label="Site role">{r.role}</td>
               <td data-label="Committee">{r.committee}{r.posts.length > 0 && <><br /><small>{r.posts.join('; ')}</small></>}</td>
               <td data-label="Stage">{r.stage}</td><td data-label="Batch">{r.batch}{r.memberNo && <><br /><small>No. {r.memberNo}</small></>}</td><td data-label="Experience">{r.experience}</td>
@@ -63,6 +66,8 @@ function Table({ rows, emails, search, disabled }: { rows: FullRow[]; emails: bo
         </tbody>
       </table>
     </div>
+    <ShowMore shown={Math.min(page.limit, rows.length)} total={rows.length} onMore={page.more} />
+    </>
   );
 }
 

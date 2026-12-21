@@ -1,8 +1,10 @@
 import { useEffect, useRef, useState, type KeyboardEvent } from 'react';
 
 // #138: trail photos; tap for a full-screen view (← → to browse; Close closes).
-export default function ClimbPhotos({ photos, title }: { photos: string[]; title: string }) {
+export default function ClimbPhotos({ photos: all, title }: { photos: string[]; title: string }) {
   const [open, setOpen] = useState<number | null>(null);
+  const [failed, setFailed] = useState<string[]>([]); // links to other sites expire: drop them, never show a broken box
+  const photos = all.filter((src) => !failed.includes(src));
   const close = useRef<HTMLButtonElement>(null);
   useEffect(() => { if (open !== null) close.current?.focus(); }, [open]);
   if (!photos.length) return null;
@@ -17,7 +19,7 @@ export default function ClimbPhotos({ photos, title }: { photos: string[]; title
       <div className="photo-grid">
         {photos.map((src, i) => (
           <button key={src} type="button" onClick={() => setOpen(i)} aria-label={`Open photo ${i + 1} of ${photos.length}`}>
-            <img src={src} alt="" loading="lazy" />
+            <img src={src} alt="" loading="lazy" onError={() => setFailed((f) => [...f, src])} />
           </button>
         ))}
       </div>

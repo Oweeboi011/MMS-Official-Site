@@ -8,7 +8,7 @@ import type { DashboardData, DashboardRow } from '../data/dashboardModel';
 import { feeItemsFromDoc, feeModel, pesoLabel } from '../data/feeModel';
 import { allGroups } from './feeContext';
 import { firebase } from './firebase';
-import { withTrainingClimbFees } from './trainingClimbFees';
+import { withTrainingClimbFeesOrNone } from './trainingClimbFees';
 
 // The member total for a dense list: "₱3,590", "₱3,590+" when some fee is still TBA, or "TBA".
 function feeLabel(model: ReturnType<typeof feeModel>): string {
@@ -26,7 +26,7 @@ export async function loadDashboard(now = new Date()): Promise<DashboardData> {
     getDocs(query(regs, orderBy('createdAt', 'desc'), limit(10))),
     count(), count(where('paymentStatus', '==', 'submitted')), count(where('paymentStatus', '==', 'unpaid')), count(where('status', '==', 'pending')),
   ]);
-  const priced = await Promise.all(climbSnap.docs.map(async (d) => ({ id: d.id, data: await withTrainingClimbFees(d.id, d.data()) })));
+  const priced = await Promise.all(climbSnap.docs.map(async (d) => ({ id: d.id, data: await withTrainingClimbFeesOrNone(d.id, d.data()) })));
   const rows: DashboardRow[] = await Promise.all(priced.map(async (d) => {
     const data = d.data;
     const [confirmed, pendingHere, waitlisted, unpaidHere, toReviewHere] = await Promise.all([

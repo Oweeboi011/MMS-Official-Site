@@ -16,6 +16,11 @@ export async function withTrainingClimbFees(id: string, climb: Record<string, un
   return { ...climb, fees: await readTrainingFees(id, () => climb.fees) };
 }
 
+// Overviews (dashboard, insights): one Training with no schedule counts as no fees, not a broken page.
+export async function withTrainingClimbFeesOrNone(id: string, climb: Record<string, unknown>): Promise<Record<string, unknown>> {
+  return withTrainingClimbFees(id, climb).catch(() => ({ ...climb, fees: [] }));
+}
+
 export async function loadTrainingFeeItems(id: string) {
   const fees = await readTrainingFees(id, async () => (await getDoc(doc(firebase().db, 'climbs', id))).data()?.fees);
   return feeItemsFromDoc(fees);

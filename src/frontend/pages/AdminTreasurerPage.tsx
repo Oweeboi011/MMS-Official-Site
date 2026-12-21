@@ -9,6 +9,13 @@ import { recentRegistrations } from '../services/adminRegistrations';
 import { peso } from '../lib/peso';
 
 
+// A climb can have 20+ optional services: past three, fold them so one row doesn't fill the screen.
+function Services({ list }: { list: [string, number][] }) {
+  const text = list.map(([label, n]) => `${label}: ${n}`);
+  if (text.length <= 3) return <>{text.join(' · ') || '—'}</>;
+  return <details><summary>{text.length} services</summary>{text.join(' · ')}</details>;
+}
+
 function Summary() {
   const { rows, message } = useAdminList(recentRegistrations);
   if (!rows) return <p role="status">{message || 'Loading…'}</p>;
@@ -32,7 +39,7 @@ function Summary() {
                 <td data-label="Verified">{peso(c.verified)}</td>
                 <td data-label="In review">{peso(c.inReview)}</td>
                 <td data-label="Outstanding"><strong className={c.outstanding > 0 ? 'dupe-tag' : undefined}>{peso(c.outstanding)}</strong></td>
-                <td data-label="Optional services">{c.services.map(([label, n]) => `${label}: ${n}`).join(' · ') || '—'}</td>
+                <td data-label="Optional services"><Services list={c.services} /></td>
               </tr>
             ))}
           </tbody>

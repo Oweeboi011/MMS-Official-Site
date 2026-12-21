@@ -81,9 +81,9 @@ export default function ClimbPayments({ climb, regs, uid = null }: { climb: Clim
         <h3>Balances due</h3>
         {due.length === 0 ? <p className="climb-muted">No balances due based on verified payments.</p> : (
           <div className="admin-table"><table>
-            <thead><tr><th scope="col">Registrant</th><th scope="col">Status</th><th scope="col">Verified payments</th><th scope="col">Total</th><th scope="col">Balance</th></tr></thead>
+            <thead><tr><th scope="col">Registrant</th><th scope="col">Status</th><th scope="col" className="num">Verified payments</th><th scope="col" className="num">Total</th><th scope="col" className="num">Balance</th></tr></thead>
             <tbody>{due.map(({ reg, balance }) => (
-              <tr key={reg.id}><td><Owed reg={reg} balance={balance} /></td><td><span className={`status-chip is-${reg.status}`}>{reg.status}</span></td><td>{peso(receiptTotal(reg, 'verified'))}</td><td>{peso(reg.total)}{reg.tba ? ' + TBA' : ''}</td><td><strong>{pesoLabel(String(balance))}</strong></td></tr>
+              <tr key={reg.id}><td><Owed reg={reg} balance={balance} /></td><td><span className={`status-chip is-${reg.status}`}>{reg.status}</span></td><td className="num">{peso(receiptTotal(reg, 'verified'))}</td><td className="num">{peso(reg.total)}{reg.tba ? ' + TBA' : ''}</td><td className="num"><strong>{pesoLabel(String(balance))}</strong></td></tr>
             ))}</tbody>
           </table></div>
         )}

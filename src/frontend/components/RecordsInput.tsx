@@ -141,7 +141,8 @@ export default function RecordsInput({ id, label, columns, groupBy, cards, value
   const addTo = (i: number) => { const [, b] = runOf(rows, groupBy!, i); set([...rows.slice(0, b + 1), { ...emptyRow(columns), [groupBy!]: rows[i][groupBy!] }, ...rows.slice(b + 1)]); };
   return (
     <div className="records" id={id} role="group" aria-label={label}>
-      <table>
+      {rows.length === 0 && <p className="climb-muted">None yet.</p>}
+      <table hidden={rows.length === 0 /* a header strip with no rows reads as broken */}>
         <thead><tr>{shown.map((c) => <th key={c.key} scope="col" style={c.max && c.max <= 20 ? { width: '13em' } : undefined /* short values: time ("5:00–6:00 AM"), amount */}>{c.label}{c.required ? ' *' : ''}</th>)}<th><span className="sr-only">Actions</span></th></tr></thead>
         <tbody>
           {rows.map((row, i) => (
