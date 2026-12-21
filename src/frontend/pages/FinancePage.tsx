@@ -28,7 +28,7 @@ function Refresh({ onDone }: { onDone: () => void }) {
 }
 
 const MERCH_HEAD = ['Item', 'Orders', 'Pieces', 'Expected', 'Collected', 'In review', 'Outstanding'];
-const MONTH_HEAD = ['Month', 'Collected', 'Refunds', 'Expenses', 'Net'];
+const MONTH_HEAD = ['Month', 'Collected', 'Refunds', 'Expenses', 'Net', 'Running balance'];
 
 function cell(c: ClimbFinance, key: (typeof CLIMB_COLUMNS)[number]['key']) {
   if (key === 'people') return c.people;
@@ -37,14 +37,15 @@ function cell(c: ClimbFinance, key: (typeof CLIMB_COLUMNS)[number]['key']) {
 
 function ClimbTable({ rows: all, admin, flaggedOnly, caption = 'Money per climb' }: { rows: ClimbFinance[]; admin: boolean; flaggedOnly: boolean; caption?: string }) {
   const today = manilaToday();
-  const rows = flaggedOnly ? all.filter((c) => financeFlags(c, today).length > 0) : all;
+  const listed = flaggedOnly ? all.filter((c) => financeFlags(c, today).length > 0) : all;
+  const rows = [...listed.filter((c) => !c.cancelled), ...listed.filter((c) => c.cancelled)]; // cancelled last, muted
   if (flaggedOnly && !rows.length) return <p className="climb-muted">Nothing needs a look in {caption.toLowerCase()}.</p>;
   const cols = shownColumns(rows);
   return (
     <DataTable caption={caption} className="finance-table" head={[caption === 'Money per climb' ? 'Climb' : 'Training', 'Team leader', ...cols.map((c) => c.label), 'Needs a look']} num={cols.map((c) => c.label)}>
       {rows.map((c) => (
-        <tr key={c.climbId}>
-          <th scope="row">{admin ? <Link to={`/admin/climbs/${c.climbId}`}>{c.title}</Link> : c.title}<small className="cell-note">{c.date}{c.cancelled && ' · cancelled'}</small></th>
+        <tr key={c.climbId} className={c.cancelled ? 'climb-muted' : undefined}>
+          <th scope="row">{admin ? <Link to={`/admin/climbs/${c.climbId}`}>{c.title}</Link> : c.title}<small className="cell-note">{c.date}{c.cancelled && ' · cancelled'}{admin && !c.training && !c.cancelled && c.date < today && <> · <Link to={`/admin/closeouts/${c.climbId}/print`}>Closeout</Link></>}</small></th>
           <td>{c.teamLeader || '—'}</td>
           {cols.map((col) => <td key={col.key} className="num">{cell(c, col.key)}</td>)}
           <td>{financeFlags(c, today).join(' · ') || '—'}</td>
@@ -101,7 +102,7 @@ function MonthTable({ climbs, merch }: { climbs: ClimbFinance[]; merch: MerchFin
         {months.map((m) => (
           <tr key={m.month}>
             <th scope="row">{monthName(m.month)}</th>
-            <td className="num">{peso(m.collected)}</td><td className="num">{peso(m.refunds)}</td><td className="num">{peso(m.expenses)}</td><td className="num"><strong>{peso(m.net)}</strong></td>
+            <td className="num">{peso(m.collected)}</td><td className="num">{peso(m.refunds)}</td><td className="num">{peso(m.expenses)}</td><td className="num"><strong>{peso(m.net)}</strong></td><td className="num">{peso(m.balance)}</td>
           </tr>
         ))}
       </DataTable>
@@ -165,7 +166,7 @@ function Report({ admin }: { admin: boolean }) {
       <Trainings rows={climbs.filter((c) => c.training)} admin={admin} flaggedOnly={flaggedOnly} />
       <MerchTable rows={merch} />
       <MonthTable climbs={climbs} merch={merch} />
-      <p className="climb-muted">Net = collected − refunds − expenses. Merch net is what was collected: supplier costs aren’t recorded yet. Donations are cash pledged to a climb’s outreach drive: they belong to its beneficiary, not the organization; any sent with fees are also in Expected. Columns that are zero for every climb are hidden.</p>
+      <p className="climb-muted">Net = collected − refunds − expenses − donation money paid with fees (the donation’s share of each payment, split by price as MMS income is). Merch net is what was collected: supplier costs aren’t recorded yet. Donations are cash pledged to a climb’s outreach drive: they belong to its beneficiary, not the organization; any sent with fees are also in Expected and Collected. Columns that are zero for every climb are hidden.</p>
     </>
   );
 }

@@ -142,9 +142,13 @@ service cloud.firestore {
               request.resource.data.verifiedBy == null);
     }
 
+    // What friends call them (the directory's Nickname column); admins or the person set it.
+    function nicknameIsValid(d) {
+      return !('nickname' in d) || (d.nickname is string && d.nickname.size() <= 60);
+    }
     match /users/{userId} {
       allow read: if isAdmin() || isOwner(userId);
-      allow create: if isOwner(userId) && request.resource.data.role == 'member' &&
+      allow create: if isOwner(userId) && request.resource.data.role == 'member' && nicknameIsValid(request.resource.data) &&
         !request.resource.data.keys().hasAny(['canEmailMembers', 'groups', 'accountType', 'membershipStage', 'memberSince', 'memberNo']);
       // Owners may maintain their own profile but never their own role —
       // `create` pins it to 'member', and without this an update could hand
@@ -154,7 +158,7 @@ service cloud.firestore {
       // The project owner sets it: tools/admin/grant-email-members.mjs.
       // createdAt is fixed for life: it orders the all-member email send.
       // Groups: admins and BOT set them; BOT may touch nothing else.
-      allow update: if (!affected().hasAny(['email', 'displayName', 'name']) ||
+      allow update: if nicknameIsValid(request.resource.data) && (!affected().hasAny(['email', 'displayName', 'name']) ||
           !exists(/databases/$(database)/documents/profileCorrections/$(userId))) &&
         ((isAdmin() && !affected().hasAny(['canEmailMembers', 'createdAt']) && groupsAreValid(request.resource.data) && membershipIsValid(request.resource.data) &&
           (!affected().hasAny(['role']) || roleIsValid(request.resource.data))) ||

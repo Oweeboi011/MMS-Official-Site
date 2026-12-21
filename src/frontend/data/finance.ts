@@ -63,12 +63,12 @@ export const shownColumns = (rows: ClimbFinance[]) =>
   CLIMB_COLUMNS.filter((c) => ('always' in c && c.always) || rows.some((r) => r[c.key] !== 0));
 
 // Money by the month of the climb or the merch order-by date. Merch has no recorded costs yet.
-export interface MonthMoney { month: string; collected: number; refunds: number; expenses: number; net: number }
+export interface MonthMoney { month: string; collected: number; refunds: number; expenses: number; net: number; balance: number }
 export function monthly(climbs: ClimbFinance[], merch: MerchFinance[]): MonthMoney[] {
   const by = new Map<string, MonthMoney>();
   const put = (date: string, collected: number, refunds: number, expenses: number) => {
     const month = date.slice(0, 7) || 'No date';
-    const m = by.get(month) ?? { month, collected: 0, refunds: 0, expenses: 0, net: 0 };
+    const m = by.get(month) ?? { month, collected: 0, refunds: 0, expenses: 0, net: 0, balance: 0 };
     m.collected += collected;
     m.refunds += refunds;
     m.expenses += expenses;
@@ -77,7 +77,12 @@ export function monthly(climbs: ClimbFinance[], merch: MerchFinance[]): MonthMon
   };
   for (const c of climbs) put(c.date, c.verified, c.refunds, c.expenses);
   for (const m of merch) put(m.date, m.verified, 0, 0);
-  return [...by.values()].sort((a, b) => a.month.localeCompare(b.month));
+  // Running balance: every month's net so far (the shown period only, so it starts at zero).
+  let balance = 0;
+  return [...by.values()].sort((a, b) => a.month.localeCompare(b.month)).map((m) => {
+    balance += m.net;
+    return { ...m, balance };
+  });
 }
 
 export function financeCsv(climbs: ClimbFinance[], merch: MerchFinance[]): string {

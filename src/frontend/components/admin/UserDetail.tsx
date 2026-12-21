@@ -4,7 +4,7 @@ import { Link } from 'react-router-dom';
 import type { MyClimb } from '../../data/myClimbs';
 import { leadershipSpec } from '../../data/siteSchemas';
 import { joinedLabel, missingOf, type UserRow } from '../../data/users';
-import { setGroups, setMembership, updateProfile, userClimbs } from '../../services/users';
+import { setGroups, setMembership, setNickname, updateProfile, userClimbs } from '../../services/users';
 import CollectionEditor from '../CollectionEditor';
 import MemberRecord from '../MemberRecord';
 import MemberDetailsPanel from './MemberDetailsPanel';
@@ -21,14 +21,23 @@ type Run = (a: () => Promise<void>) => Promise<boolean>;
 function EditProfile({ user, run, busy }: { user: UserRow; run: Run; busy: boolean }) {
   const [name, setName] = useState(user.name);
   const [email, setEmail] = useState(user.email);
-  const changed = name.trim() !== user.name || email.trim() !== user.email;
-  const submit = (e: FormEvent) => { e.preventDefault(); void run(() => updateProfile(user.uid, { name: name.trim(), email: email.trim() })); };
+  const [nickname, setNick] = useState(user.nickname ?? '');
+  const account = name.trim() !== user.name || email.trim() !== user.email;
+  const nick = nickname.trim() !== (user.nickname ?? '');
+  const submit = (e: FormEvent) => {
+    e.preventDefault();
+    void run(async () => {
+      if (account) await updateProfile(user.uid, { name: name.trim(), email: email.trim() });
+      if (nick) await setNickname(user.uid, nickname, user.email);
+    });
+  };
   return (
     <form className="user-edit" onSubmit={submit}>
       <h3 className="fee-group">Edit profile</h3>
       <div className="editor-field"><label htmlFor="ud-name">Name</label><input id="ud-name" value={name} onChange={(e) => setName(e.target.value)} /></div>
+      <div className="editor-field"><label htmlFor="ud-nick">Nickname</label><input id="ud-nick" maxLength={60} value={nickname} onChange={(e) => setNick(e.target.value)} /></div>
       <div className="editor-field"><label htmlFor="ud-email">Email</label><input id="ud-email" type="email" value={email} onChange={(e) => setEmail(e.target.value)} /></div>
-      <button type="submit" className="btn" disabled={busy || !changed}>Save profile</button>
+      <button type="submit" className="btn" disabled={busy || !(account || nick)}>Save profile</button>
     </form>
   );
 }
@@ -94,6 +103,7 @@ export default function UserDetail({ user, self, addedBy, run, busy, message, on
   return (
     <Modal title={user.name || user.email} onClose={onClose} busy={locked} wide>
       <DetailsWarning user={user} />
+      <p className="climb-muted"><Link to={`/admin/audit?target=${encodeURIComponent(user.uid)}`}>Audit log entries for this account</Link></p>
       <EditorSteps steps={steps} renderField={(field) => field} disabled={locked} keepMounted showProgress={false} />
       {message && <p role="status">{message}</p>}
     </Modal>

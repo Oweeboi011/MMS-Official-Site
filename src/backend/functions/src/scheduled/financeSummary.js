@@ -26,6 +26,17 @@ const sessionOf = (v) => (typeof v === "string" ? v.trim() : "");
 const mmsIncomeOf = (reg, climb, priv) =>
   getFeeItems(reg, climb, priv).filter((i) => i.isGuestFee || i.mmsIncome === true).reduce((s, i) => s + amountOf(i.amount), 0);
 
+// Donation money paid with fees belongs to the drive's beneficiary (owner 2026-12-21): the donation line's share of what
+// was actually received (verified less refunds, capped at what is owed), split across fee lines by price as MMS income is.
+function donationCollected(reg, climb, priv) {
+  const items = getFeeItems(reg, climb, priv);
+  const owed = items.reduce((s, i) => s + amountOf(i.amount), 0);
+  const pledge = items.filter((i) => i.isDonation).reduce((s, i) => s + amountOf(i.amount), 0);
+  if (!owed || !pledge) return 0;
+  const received = Math.min(Math.max(paid(reg, "verified") - getRefundedTotal(reg), 0), owed);
+  return Math.round((received * pledge / owed) * 100) / 100;
+}
+
 // Training batches (ADR 0020): fees trainees picked and expenses per session; blank session = the whole course.
 const listOf = (v) => (Array.isArray(v) ? v : []);
 const sessionFees = (climb) => new Map(listOf(climb?.fees).filter((f) => sessionOf(f?.session)).map((f) => [f.label, sessionOf(f.session)]));
@@ -50,7 +61,7 @@ export function summarizeFinance(climbs, regs, expenses, privates = new Map()) {
       const c = climbs.get(id);
       rows.set(id, { climbId: id, title: String(c?.title ?? "Unknown climb"), date: dateOf(c), cancelled: c ? isClimbCancelled(c) : false, teamLeader: teamLeaderOf(c),
         training: c?.type === "training",
-        people: 0, expected: 0, verified: 0, inReview: 0, refunds: 0, expenses: 0, donations: 0, mmsIncome: 0, outstanding: 0 });
+        people: 0, expected: 0, verified: 0, inReview: 0, refunds: 0, expenses: 0, donations: 0, donationsCollected: 0, mmsIncome: 0, outstanding: 0 });
     }
     return rows.get(id);
   };
@@ -66,6 +77,7 @@ export function summarizeFinance(climbs, regs, expenses, privates = new Map()) {
       x.mmsIncome += mmsIncomeOf(r, climbs.get(r.climbId), privates.get(r.climbId));
     }
     x.verified += paid(r, "verified");
+    x.donationsCollected += donationCollected(r, climbs.get(r.climbId), privates.get(r.climbId));
     x.inReview += paid(r, "submitted");
     x.refunds += getRefundedTotal(r);
   }
@@ -74,9 +86,9 @@ export function summarizeFinance(climbs, regs, expenses, privates = new Map()) {
     if (x.training) x.sessions = sessionsOf(climbs.get(x.climbId), regs.filter((r) => r.climbId === x.climbId && LIVE.has(r.status)), expenses.get(x.climbId), privates.get(x.climbId));
   }
   const list = [...rows.values()]
-    .map((x) => ({ ...x, net: x.verified - x.refunds - x.expenses }))
+    .map((x) => ({ ...x, net: x.verified - x.refunds - x.expenses - x.donationsCollected }))
     .sort((a, b) => b.date.localeCompare(a.date));
-  const totals = Object.fromEntries(["expected", "verified", "inReview", "refunds", "expenses", "outstanding", "net", "donations", "mmsIncome"].map((k) => [k, list.reduce((s, x) => s + x[k], 0)]));
+  const totals = Object.fromEntries(["expected", "verified", "inReview", "refunds", "expenses", "outstanding", "net", "donations", "donationsCollected", "mmsIncome"].map((k) => [k, list.reduce((s, x) => s + x[k], 0)]));
   return { climbs: list, totals };
 }
 

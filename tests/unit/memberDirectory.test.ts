@@ -1,4 +1,4 @@
-import { buildDirectory, directoryCsv, filterDirectory } from '../../src/frontend/data/memberDirectory';
+import { buildDirectory, directoryChoices, directoryCsv, filterDirectory, lastClimb } from '../../src/frontend/data/memberDirectory';
 import { toMyClimb } from '../../src/frontend/data/myClimbs';
 import type { UserRow } from '../../src/frontend/data/users';
 
@@ -29,7 +29,7 @@ describe('members directory', () => {
     expect(filterDirectory(rows, { text: '', view: 'officers' }).map((r) => r.uid)).toEqual(['ana']);
     expect(filterDirectory(rows, { text: 'BEN@', view: 'all' }).map((r) => r.uid)).toEqual(['ben']);
     expect(filterDirectory(rows, { text: '2015', view: 'committee' }).map((r) => r.uid)).toEqual(['ana']);
-    expect(directoryCsv(rows).split('\r\n')[1]).toBe('"ana","ana@x.com","Standard","ExeCom","","Full-fledged member","2015","","—","1","c1","1","Team Leader: Pulag","","","membership number"');
+    expect(directoryCsv(rows).split('\r\n')[1]).toBe('"ana","","ana@x.com","Standard","ExeCom","","Full-fledged member","2015","","—","1","c1","1","Team Leader: Pulag","","","membership number","Yes"');
   });
 
   it('flags accounts with missing details, placeholder emails included', () => {
@@ -58,5 +58,45 @@ describe('profile history order', () => {
       [climb('irid', '2026-03-01'), climb('kap', '2026-05-01'), climb('off', '2026-06-01', true), climb('later', '2027-01-01')], undefined, new Date('2026-12-01'));
     expect(mj.joined.map((c) => c.climbId)).toEqual(['kap', 'irid']);
     expect(mj.officerOn).toHaveLength(4);
+  });
+});
+
+describe('directory views and filters', () => {
+  it('finds imported never-signed-in accounts, possible duplicates, batch and stage, and the last climb', () => {
+    const rows = buildDirectory([
+      user('ghost', { email: 'no-email+94-000001@metropolitanms.invalid', name: 'Juan Dela Cruz' }),
+      user('juan', { name: 'Dela Cruz, Juan', membership: { accountType: 'member', stage: 'full', memberSince: 2015, memberNo: '' } }),
+    ], [], []);
+    expect(filterDirectory(rows, { text: '', view: 'placeholder' }).map((r) => r.uid)).toEqual(['ghost']);
+    expect(filterDirectory(rows, { text: '', view: 'dupes' })).toHaveLength(2);
+    expect(directoryChoices(rows)).toEqual({ batches: ['2015'], stages: ['Full-fledged member'] });
+    expect(filterDirectory(rows, { text: '', view: 'all', batch: '2015', stage: 'Full-fledged member' }).map((r) => r.uid)).toEqual(['juan']);
+    expect(lastClimb({ joined: [] })).toBe('');
+  });
+});
+
+describe('active members', () => {
+  it('counts a climb or activity in the last 12 months (owner 2026-12-21)', () => {
+    const now = new Date('2026-12-21T12:00:00+08:00');
+    const climbs = [
+      { id: 'recent', title: 'Recent', dateLabel: '', start: new Date('2026-06-01'), officers: [] },
+      { id: 'old', title: 'Old', dateLabel: '', start: new Date('2025-06-01'), officers: [] },
+    ];
+    const talk = (start: string) => ({ posts: [], roles: [], experience: '—', trained: [], speaker: [{ id: 'e', title: 'Talk', date: '', to: '', start }], remaining: [] });
+    const rows = buildDirectory(
+      [user('ana'), user('ben'), user('cara'), user('dan')],
+      [reg('ana', 'recent', 'confirmed'), reg('ben', 'old', 'confirmed')],
+      climbs, new Map([['cara', talk('2026-03-01')], ['dan', talk('2025-03-01')]]), now,
+    );
+    expect(filterDirectory(rows, { text: '', view: 'active' }).map((r) => r.uid)).toEqual(['ana', 'cara']);
+  });
+});
+
+describe('nicknames', () => {
+  it('shows and searches the nickname', () => {
+    const rows = buildDirectory([user('ana', { name: 'Ana Reyes', nickname: 'Bebs' })], [], []);
+    expect(rows[0].nickname).toBe('Bebs');
+    expect(filterDirectory(rows, { text: 'bebs', view: 'all' })).toHaveLength(1);
+    expect(directoryCsv(rows).split('\r\n')[0]).toContain('"Nickname"');
   });
 });

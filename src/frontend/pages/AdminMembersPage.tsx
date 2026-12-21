@@ -5,17 +5,21 @@ import AdminStats from '../components/admin/AdminStats';
 import { AdminGate } from '../components/admin/RegistrationTable';
 import ProfileModal from '../components/members/ProfileModal';
 import PageHero from '../components/PageHero';
-import { directoryCsv, filterDirectory, profilePath, roleBadge, type DirectoryView, type FullRow } from '../data/memberDirectory';
+import { directoryChoices, directoryCsv, filterDirectory, lastClimb, profilePath, roleBadge, type DirectoryView, type FullRow } from '../data/memberDirectory';
 import { leaderboards } from '../data/memberLeaderboard';
 import { downloadCsv } from '../lib/download';
+import { logAudit } from '../services/auditLog';
+import { STAGES } from '../data/membership';
 import { useMemberDirectory } from '../services/useMemberDirectory';
 
-const VIEWS: [DirectoryView, string][] = [['all', 'All accounts'], ['members', 'MMS members'], ['committee', 'Committees and organization posts'], ['officers', 'Climb officers'], ['speakers', 'Training speakers'], ['trainees', 'Attended training'], ['missing', 'Missing details']];
+const VIEWS: [DirectoryView, string][] = [['all', 'All accounts'], ['active', 'Active (last 12 months)'], ['members', 'MMS members'], ['committee', 'Committees and organization posts'], ['officers', 'Climb officers'], ['speakers', 'Training speakers'], ['trainees', 'Attended training'], ['missing', 'Missing details'], ['placeholder', 'Imported, never signed in'], ['dupes', 'Possible duplicates']];
 
 function Leaderboards({ rows }: { rows: FullRow[] }) {
   const byUid = new Map(rows.map((r) => [r.uid, r]));
   const badge = (uid: string) => { const r = byUid.get(uid); return r ? roleBadge(r) : null; };
   return (
+    <details className="register-section" open>
+    <summary><strong>Leaderboards</strong></summary>
     <div className="leaderboards">
       {leaderboards(rows).map((b) => (
         <section key={b.title} className="leaderboard" aria-label={b.title}>
@@ -26,10 +30,11 @@ function Leaderboards({ rows }: { rows: FullRow[] }) {
         </section>
       ))}
     </div>
+    </details>
   );
 }
 
-function Table({ rows }: { rows: FullRow[] }) {
+function Table({ rows, emails }: { rows: FullRow[]; emails: boolean }) {
   return (
     <div className="admin-table">
       <table>
@@ -38,11 +43,11 @@ function Table({ rows }: { rows: FullRow[] }) {
         <tbody>
           {rows.map((r) => (
             <tr key={r.uid}>
-              <th scope="row"><BadgedAvatar uid={r.uid} name={r.name} badge={roleBadge(r)} /> <Link to={profilePath(r.uid)}>{r.name}</Link><br /><small>{r.email}</small>{r.missing.length > 0 && <><br /><small className="dupe-tag">⚠ Missing: {r.missing.join(', ')}</small></>}</th>
+              <th scope="row"><BadgedAvatar uid={r.uid} name={r.name} badge={roleBadge(r)} /> <Link to={profilePath(r.uid)}>{r.name}</Link>{r.nickname && <small> “{r.nickname}”</small>}{emails && <><br /><small>{r.email}</small></>}{r.missing.length > 0 && <><br /><small className="dupe-tag">⚠ Missing: {r.missing.join(', ')}</small></>}{r.dupe && <><br /><small className="dupe-tag">⚠ Possible duplicate: {r.dupe}</small></>}</th>
               <td>{r.role}</td>
               <td>{r.committee}{r.posts.length > 0 && <><br /><small>{r.posts.join('; ')}</small></>}</td>
-              <td>{r.stage}</td><td>{r.batch}</td><td>{r.experience}</td>
-              <td>{r.joined.length}</td><td>{r.officerOn.length}</td><td>{r.trained.length}</td><td>{r.speaker.length}</td>
+              <td>{r.stage}</td><td>{r.batch}{r.memberNo && <><br /><small>No. {r.memberNo}</small></>}</td><td>{r.experience}</td>
+              <td>{r.joined.length}{lastClimb(r) && <><br /><small>Last: {lastClimb(r)}</small></>}</td><td>{r.officerOn.length}</td><td>{r.trained.length}</td><td>{r.speaker.length}</td>
             </tr>
           ))}
         </tbody>
@@ -51,29 +56,52 @@ function Table({ rows }: { rows: FullRow[] }) {
   );
 }
 
+function Choice({ id, label, value, options, onChange }: { id: string; label: string; value: string; options: string[]; onChange: (v: string) => void }) {
+  return (
+    <div className="editor-field"><label htmlFor={id}>{label}</label>
+      <select id={id} value={value} onChange={(e) => onChange(e.target.value)}><option value="">Any</option>{options.map((o) => <option key={o} value={o}>{o}</option>)}</select>
+    </div>
+  );
+}
+
+const stageTiles = (rows: FullRow[]): [string, string][] => STAGES.map(([, s]) => [s, String(rows.filter((r) => r.member && r.stage === s).length)]);
+
+// The export holds emails and membership data, so it is logged for the DPO (logAudit is best effort).
+function exportCsv(rows: FullRow[]) {
+  downloadCsv('members', directoryCsv(rows));
+  void logAudit({ action: 'members exported', targetType: 'user', targetId: 'members', targetLabel: 'Members CSV', details: `${rows.length} rows` });
+}
+
 function Directory({ uid }: { uid?: string }) {
   const { rows, capped, error } = useMemberDirectory(true);
   const navigate = useNavigate();
   const [text, setText] = useState('');
   const [view, setView] = useState<DirectoryView>('all');
+  const [emails, setEmails] = useState(false); // hidden by default, for screen sharing
+  const [batch, setBatch] = useState('');
+  const [stage, setStage] = useState('');
   if (error) return <p role="alert">Couldn’t load: {error}</p>;
   if (!rows) return <p role="status">Loading members…</p>;
-  const shown = filterDirectory(rows, { text, view });
+  const shown = filterDirectory(rows, { text, view, batch, stage });
+  const choices = directoryChoices(rows);
   return (
     <>
       {capped && <p role="note" className="climb-notice">More records than this page reads at once: some counts may be short.</p>}
-      <AdminStats items={[['Accounts', String(rows.length)], ['MMS members', String(rows.filter((r) => r.member).length)], ['Led a climb', String(rows.filter((r) => r.officerOn.length).length)], ['Gave a talk', String(rows.filter((r) => r.speaker.length).length)], ['Missing details', String(rows.filter((r) => r.missing.length).length), rows.some((r) => r.missing.length > 0)]]} />
+      <AdminStats items={[['Accounts', String(rows.length)], ['MMS members', String(rows.filter((r) => r.member).length)], ['Active members', String(rows.filter((r) => r.member && r.active).length)], ['Led a climb', String(rows.filter((r) => r.officerOn.length).length)], ['Gave a talk', String(rows.filter((r) => r.speaker.length).length)], ['Missing details', String(rows.filter((r) => r.missing.length).length), rows.some((r) => r.missing.length > 0)], ...stageTiles(rows)]} />
       <Leaderboards rows={rows} />
       <div className="admin-filterbar">
-        <div className="editor-field filter-wide"><label htmlFor="dir-search">Search name, email, batch or post</label><input id="dir-search" type="search" value={text} onChange={(e) => setText(e.target.value)} /></div>
+        <div className="editor-field filter-wide"><label htmlFor="dir-search">Search name, nickname, email, batch, membership no. or post</label><input id="dir-search" type="search" value={text} onChange={(e) => setText(e.target.value)} /></div>
         <div className="editor-field"><label htmlFor="dir-view">Show</label>
           <select id="dir-view" value={view} onChange={(e) => setView(e.target.value as DirectoryView)}>{VIEWS.map(([v, l]) => <option key={v} value={v}>{l}</option>)}</select>
         </div>
-        <div className="filter-actions"><button type="button" className="btn" disabled={!shown.length} onClick={() => downloadCsv('members', directoryCsv(shown))}>Download CSV ({shown.length})</button></div>
+        <Choice id="dir-batch" label="Batch" value={batch} options={choices.batches} onChange={setBatch} />
+        <Choice id="dir-stage" label="Stage" value={stage} options={choices.stages} onChange={setStage} />
+        <label className="consent-check"><input type="checkbox" checked={emails} onChange={(e) => setEmails(e.target.checked)} /> Show emails</label>
+        <div className="filter-actions"><button type="button" className="btn" disabled={!shown.length} onClick={() => exportCsv(shown)}>Download CSV ({shown.length})</button></div>
       </div>
-      <Table rows={shown} />
+      <Table rows={shown} emails={emails} />
       {uid && <ProfileModal row={rows.find((r) => r.uid === uid)} admin onClose={() => navigate('/admin/members')} />}
-      <p className="climb-muted">Click a name for their profile. Climbs joined = confirmed climbs that are over, no-shows left out, plus climbs they led. Climbs led = climbs listing them as an officer with their account linked. Training = BMCM sessions TCom ticked as attended. Talks = events listing them as a speaker by account. Organization posts come from MMS roles linked to the account (Admin → Users), including batch officers. Experience is what they chose on My details. Missing details = name, a real email, account type, and for members stage, batch and (full-fledged) membership number; fill them in Admin → Users.</p>
+      <p className="climb-muted">Click a name for their profile. Climbs joined = confirmed climbs that are over, no-shows left out, plus climbs they led. Climbs led = climbs listing them as an officer with their account linked. Training = BMCM sessions TCom ticked as attended. Talks = events listing them as a speaker by account. Organization posts come from MMS roles linked to the account (Admin → Users), including batch officers. Experience is what they chose on My details. Active = a climb joined or led, training attended or talk given in the last 12 months. Imported, never signed in = accounts made from the directory with a placeholder email; add their real email in Admin → Users. Missing details = name, a real email, account type, and for members stage, batch and (full-fledged) membership number; fill them in Admin → Users.</p>
     </>
   );
 }

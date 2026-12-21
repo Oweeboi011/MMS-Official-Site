@@ -11,7 +11,7 @@ import type { Membership } from './membership';
 import { yearSessions } from './traineeTracker';
 import { leadershipRoleTitle, leadershipTermStatus } from './leadershipRoles';
 
-export interface EventItem { id: string; title: string; date: string; to: string; note?: string }
+export interface EventItem { id: string; title: string; date: string; to: string; note?: string; start?: string } // start: ISO day, for 'active'
 export interface Post { name: string; role: string; body: string; term: string; current: boolean; uid?: string; batch?: string }
 export interface ContributionSources {
   events: CalendarEvent[]; // the calendar: titles, dates and speakers
@@ -47,7 +47,7 @@ function postLabel(p: Post): string {
 }
 
 function item(e: CalendarEvent, note?: string): EventItem {
-  return { id: eventId(e), title: e.title, date: dateLabel(e.start, e.end), to: eventPath(e), ...(note ? { note } : {}) };
+  return { id: eventId(e), title: e.title, date: dateLabel(e.start, e.end), to: eventPath(e), start: e.start, ...(note ? { note } : {}) };
 }
 
 // Per account: who attended which session (TCom's tick), and spoke where.
