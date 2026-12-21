@@ -105,10 +105,10 @@ function useAutoRefresh(reload: () => Promise<unknown>, paused: boolean) {
 }
 
 // The create/edit form, shown in a modal over the list.
-function Editor({ editing, owners, climbs, busy, onCancel, onSave }: {
-  editing: NonNullable<Editing>; owners: TaskOwner[]; climbs: ClimbChoice[]; busy: boolean; onCancel: () => void; onSave: (input: TaskInput, id?: string) => Promise<boolean>;
+function Editor({ editing, owners, climbs, busy, onCancel, onSave, onDelete }: {
+  editing: NonNullable<Editing>; owners: TaskOwner[]; climbs: ClimbChoice[]; busy: boolean; onCancel: () => void; onSave: (input: TaskInput, id?: string) => Promise<boolean>; onDelete: (t: Task) => void;
 }) {
-  return <TaskForm key={editing.task?.id ?? 'new'} task={editing.task} initial={editing.initial} owners={owners} climbs={climbs} busy={busy} onCancel={onCancel} onSave={onSave} />;
+  return <TaskForm key={editing.task?.id ?? 'new'} task={editing.task} initial={editing.initial} owners={owners} climbs={climbs} busy={busy} onCancel={onCancel} onSave={onSave} onDelete={onDelete} />;
 }
 
 const panelLabel = (editing: NonNullable<Editing>) => (editing.task ? `Edit ${editing.task.title}` : 'New task');
@@ -155,7 +155,8 @@ export default function TaskWorkspace({ account, scope, firstMode, ownersFrom }:
   if (!rows) return <p role="status">{message || 'Loading…'}</p>;
   const ownerList = owners ?? [];
   const projectNames = Object.fromEntries(climbs.map((c) => [c.path, c.label]));
-  const form = editing && <Editor editing={editing} owners={ownerList} climbs={climbs} busy={busy} onCancel={() => setEditing(null)} onSave={(input, id) => run(() => saveTask(account, input, id, editing.task))} />;
+  const form = editing && <Editor editing={editing} owners={ownerList} climbs={climbs} busy={busy} onCancel={() => setEditing(null)} onSave={(input, id) => run(() => saveTask(account, input, id, editing.task))}
+    onDelete={(t) => { setEditing(null); undo.request(t); }} />;
   const visible = rows.filter((t) => t.id !== undo.pending?.id);
   const { shown, hidden } = shownTasks(visible, view, q, hidesOldDone(mode, keepDone), openedAt);
   const today = manilaToday();

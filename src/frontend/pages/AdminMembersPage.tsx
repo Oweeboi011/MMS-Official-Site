@@ -2,11 +2,12 @@ import BadgedAvatar from '../components/members/BadgedAvatar';
 import { useState } from 'react';
 import { Link, useNavigate, useParams } from 'react-router-dom';
 import AdminStats from '../components/admin/AdminStats';
+import BatchSummary from '../components/admin/BatchSummary';
 import { AdminGate } from '../components/admin/RegistrationTable';
 import ProfileModal from '../components/members/ProfileModal';
 import PageHero from '../components/PageHero';
 import { directoryChoices, directoryCsv, filterDirectory, lastClimb, profilePath, roleBadge, type DirectoryView, type FullRow } from '../data/memberDirectory';
-import { leaderboards } from '../data/memberLeaderboard';
+import { leaderboards, periodStart, PERIODS, type Period } from '../data/memberLeaderboard';
 import { downloadCsv } from '../lib/download';
 import { logAudit } from '../services/auditLog';
 import { STAGES } from '../data/membership';
@@ -15,13 +16,19 @@ import { useMemberDirectory } from '../services/useMemberDirectory';
 const VIEWS: [DirectoryView, string][] = [['all', 'All accounts'], ['active', 'Active (last 12 months)'], ['members', 'MMS members'], ['committee', 'Committees and organization posts'], ['officers', 'Climb officers'], ['speakers', 'Training speakers'], ['trainees', 'Attended training'], ['missing', 'Missing details'], ['placeholder', 'Imported, never signed in'], ['dupes', 'Possible duplicates']];
 
 function Leaderboards({ rows }: { rows: FullRow[] }) {
+  const [period, setPeriod] = useState<Period>('all');
+  const [now] = useState(() => new Date());
   const byUid = new Map(rows.map((r) => [r.uid, r]));
   const badge = (uid: string) => { const r = byUid.get(uid); return r ? roleBadge(r) : null; };
   return (
     <details className="register-section" open>
     <summary><strong>Leaderboards</strong></summary>
+    <div className="admin-filterbar">
+      <label htmlFor="lb-period">Period</label>
+      <select id="lb-period" value={period} onChange={(e) => setPeriod(e.target.value as Period)}>{PERIODS.map(([v, l]) => <option key={v} value={v}>{l}</option>)}</select>
+    </div>
     <div className="leaderboards">
-      {leaderboards(rows).map((b) => (
+      {leaderboards(rows, 5, periodStart(period, now)).map((b) => (
         <section key={b.title} className="leaderboard" aria-label={b.title}>
           <h2>{b.title}</h2>
           {b.leaders.length ? (
@@ -89,6 +96,7 @@ function Directory({ uid }: { uid?: string }) {
       {capped && <p role="note" className="climb-notice">More records than this page reads at once: some counts may be short.</p>}
       <AdminStats items={[['Accounts', String(rows.length)], ['MMS members', String(rows.filter((r) => r.member).length)], ['Active members', String(rows.filter((r) => r.member && r.active).length)], ['Led a climb', String(rows.filter((r) => r.officerOn.length).length)], ['Gave a talk', String(rows.filter((r) => r.speaker.length).length)], ['Missing details', String(rows.filter((r) => r.missing.length).length), rows.some((r) => r.missing.length > 0)], ...stageTiles(rows)]} />
       <Leaderboards rows={rows} />
+      <BatchSummary rows={rows} onPick={(b) => { setBatch(b); setView('members'); }} />
       <div className="admin-filterbar">
         <div className="editor-field filter-wide"><label htmlFor="dir-search">Search name, nickname, email, batch, membership no. or post</label><input id="dir-search" type="search" value={text} onChange={(e) => setText(e.target.value)} /></div>
         <div className="editor-field"><label htmlFor="dir-view">Show</label>

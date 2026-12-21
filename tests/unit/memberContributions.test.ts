@@ -2,7 +2,8 @@ import { describe, expect, it } from 'vitest';
 import { committeeHeads, contributions, defaultPosts, groupRoles, isFounder, postsOf } from '../../src/frontend/data/memberContributions';
 import { eventId } from '../../src/frontend/data/eventRsvp';
 import { buildDirectory } from '../../src/frontend/data/memberDirectory';
-import { leaderboards } from '../../src/frontend/data/memberLeaderboard';
+import { leaderboards, periodStart } from '../../src/frontend/data/memberLeaderboard';
+import { batchSummary } from '../../src/frontend/data/memberBatches';
 import type { UserRow } from '../../src/frontend/data/users';
 import type { CalendarEvent } from '../../src/frontend/lib/monthGrid';
 
@@ -48,6 +49,14 @@ describe('member contributions and leaderboards', () => {
     expect(boards[0].leaders).toEqual([]);
     expect(boards[2].leaders).toEqual([{ uid: 'ben', name: 'Ben Santos', count: 1, label: '1 session' }]);
     expect(boards[3].leaders).toEqual([{ uid: 'ana', name: 'Ana Cruz', count: 1, label: '1 talk' }]);
+  });
+
+  it('counts only the chosen period (this year, last 12 months, all time)', () => {
+    const rows = buildDirectory(users, [], [], more);
+    const at = new Date('2028-03-01T12:00:00+08:00');
+    expect(leaderboards(rows, 5, periodStart('year', at))[3].leaders).toEqual([]); // the Jan 2027 talk is last year
+    expect(leaderboards(rows, 5, periodStart('12m', new Date('2027-06-01T12:00:00+08:00')))[3].leaders).toHaveLength(1);
+    expect(periodStart('all', at)).toBe(0);
   });
 });
 
@@ -112,5 +121,17 @@ describe('trainings left', () => {
     const got = contributions([trainee, full], { events: [held, done, next, optional, req('2025-03-01', 'Last year')], participants: [{ eventId: eventId(done), uid: 't', attended: true }], experience: new Map(), posts: [] }, new Date('2026-12-17T00:00:00Z'));
     expect(got.get('t')?.remaining.map((e) => [e.title, e.note])).toEqual([['Orientation', 'Missed'], ['Induction climb prep', 'Coming up']]);
     expect(got.get('f')?.remaining).toEqual([]);
+  });
+});
+
+describe('members by batch', () => {
+  it('counts members, active and what they did per batch, newest first, unset last', () => {
+    const member = (uid: string, memberSince?: number) => ({ ...user(uid, uid), membership: { accountType: 'member', stage: 'trainee', memberSince, memberNo: '' } as never });
+    const rows = buildDirectory([member('a', 2015), member('b', 2024), member('c', 2024), member('d'), user('e', 'Guest')], [], []);
+    expect(batchSummary(rows)).toEqual([
+      { batch: '2024', members: 2, active: 0, climbs: 0, led: 0, talks: 0 },
+      { batch: '2015', members: 1, active: 0, climbs: 0, led: 0, talks: 0 },
+      { batch: '—', members: 1, active: 0, climbs: 0, led: 0, talks: 0 },
+    ]);
   });
 });

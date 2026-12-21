@@ -1,4 +1,4 @@
-import { canSeeFinance, financeCsv, financeFlags, financeYears, isStale, monthly, shownColumns, toFinance, totalsOf } from '../../src/frontend/data/finance';
+import { canSeeFinance, financeCsv, financeFlags, financeYears, isStale, monthly, shownColumns, toFinance, totalsOf, compareYears } from '../../src/frontend/data/finance';
 
 const row = { climbId: 'c1', title: 'Pulag', date: '2026-12-05', cancelled: false, teamLeader: 'Cara', training: false, sessions: [], people: 2, expected: 2000, verified: 1500, inReview: 0, refunds: 0, expenses: 0, outstanding: 500, net: 1500, donations: 0, mmsIncome: 0 };
 
@@ -82,5 +82,22 @@ describe('running balance', () => {
   it('adds each month’s net to the months before it', () => {
     const m = monthly([{ ...row, date: '2026-11-02', net: 0, verified: 1000, refunds: 0, expenses: 400 }, { ...row, date: '2026-12-05', verified: 500, refunds: 100, expenses: 600 }], []);
     expect(m.map((x) => [x.month, x.net, x.balance])).toEqual([['2026-11', 600, 600], ['2026-12', -200, 400]]);
+  });
+});
+
+describe('year against the year before', () => {
+  const data = { updatedAt: 0, merch: [], climbs: [
+    { ...row, climbId: 'a', date: '2026-03-01', verified: 1000, net: 1000 },
+    { ...row, climbId: 'b', date: '2025-02-01', verified: 400, net: 400 },
+    { ...row, climbId: 'c', date: '2025-11-01', verified: 900, net: 900 },
+  ] };
+  it('cuts the year before at the same day for the current year', () => {
+    const c = compareYears(data, '2026', '2026-06-30');
+    expect(c?.sameDay).toBe(true);
+    expect(c?.lines.find((l) => l.label === 'Collected')).toEqual({ label: 'Collected', now: 1000, before: 400 });
+  });
+  it('uses the whole year before for a past year, and is null with nothing to compare', () => {
+    expect(compareYears(data, '2026', '2027-01-05')?.lines.find((l) => l.label === 'Collected')?.before).toBe(1300);
+    expect(compareYears(data, '2025', '2026-06-30')).toBeNull();
   });
 });

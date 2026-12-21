@@ -1,7 +1,7 @@
 // tasks: BOT, ExeCom and TCom tracker; groupMembers: who can own a task (rules: firestore.rules, ADR 0012).
 import { addDoc, collection, deleteDoc, doc, getDocs, limit, orderBy, query, serverTimestamp, updateDoc, where } from 'firebase/firestore/lite';
 import { NO_CHANGE, changeSummary, nextOccurrence } from '../data/taskExtras';
-import { taskInput, toTask, validateTask, type Task, type TaskInput } from '../data/tasks';
+import { climbLinks, openTasksFor, taskInput, toTask, validateTask, type Task, type TaskInput } from '../data/tasks';
 import { logAudit } from './auditLog';
 import type { Account } from './auth';
 import { firebase } from './firebase';
@@ -19,6 +19,12 @@ export async function loadTasks(max = TASK_LIMIT): Promise<Task[]> {
   const open = (await getDocs(query(tasks(), where('status', 'in', ['todo', 'doing', 'blocked'])))).docs.map((d) => toTask(d.id, d.data()));
   const seen = new Set(recent.map((t) => t.id));
   return [...recent, ...open.filter((t) => !seen.has(t.id))];
+}
+
+// Open tasks linked to one climb, for its admin page (equality on link: no extra index).
+export async function loadClimbTasks(climbId: string): Promise<Task[]> {
+  const snap = await getDocs(query(tasks(), where('link', 'in', climbLinks(climbId))));
+  return openTasksFor(snap.docs.map((d) => toTask(d.id, d.data())), climbId);
 }
 
 // groups: which of bot / execom / tcom the person holds, so the form can list a committee's members first.

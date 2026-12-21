@@ -3,7 +3,7 @@ import { useEffect, useMemo, useState, type FormEvent, type ReactNode } from 're
 import { Link } from 'react-router-dom';
 import type { MyClimb } from '../../data/myClimbs';
 import { leadershipSpec } from '../../data/siteSchemas';
-import { joinedLabel, missingOf, type UserRow } from '../../data/users';
+import { detailSteps, joinedLabel, missingOf, type UserRow } from '../../data/users';
 import { setGroups, setMembership, setNickname, updateProfile, userClimbs } from '../../services/users';
 import CollectionEditor from '../CollectionEditor';
 import MemberRecord from '../MemberRecord';
@@ -76,8 +76,9 @@ export default function UserDetail({ user, self, addedBy, run, busy, message, on
   const [postsBusy, setPostsBusy] = useState(false);
   const posts = useMemo(() => leadershipSpec(user.uid, user.name || user.email), [user.uid, user.name, user.email]);
   const membership = user.membership ?? NO_MEMBERSHIP;
+  const counts = detailSteps(user);
   const steps: EditorStep<ReactNode>[] = [
-    { title: 'Account', filled: 0, total: 0, missing: [], fields: [<div key="account">
+    { title: 'Account', ...counts.account, fields: [<div key="account">
       <p className="user-sub">{user.email}{self && <span className="you-tag">You</span>}</p>
       <ProfilePhoto uid={user.uid} forMember onBusyChange={setPhotoBusy} />
       <dl className="receipt-grid">
@@ -89,7 +90,7 @@ export default function UserDetail({ user, self, addedBy, run, busy, message, on
       <EditProfile key={user.uid + user.email + user.name} user={user} run={run} busy={busy} />
     </div>] },
     { title: 'Private details', filled: 0, total: 0, missing: [], fields: [<MemberDetailsPanel key="details" uid={user.uid} label={user.name || user.email} />] },
-    { title: 'Membership', filled: 0, total: 0, missing: [], fields: [<MembershipForm key={user.uid + JSON.stringify(user.membership)} value={membership} busy={busy} run={run} onSave={(m) => setMembership(user.uid, m, user.email)} />] },
+    { title: 'Membership', ...counts.membership, fields: [<MembershipForm key={user.uid + JSON.stringify(user.membership)} value={membership} busy={busy} run={run} onSave={(m) => setMembership(user.uid, m, user.email)} />] },
     { title: 'MMS roles', filled: 0, total: 0, missing: [], fields: [<div key="roles">
       <h3 className="fee-group">Committee access</h3>
       <GroupBoxes user={user} busy={busy} onChange={(groups) => void run(() => setGroups(user.uid, groups, user.email, user.name))} />
