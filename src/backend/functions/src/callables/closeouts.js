@@ -428,7 +428,7 @@ function reviewNotification(tx, input, closeout) {
   tx.set(db.collection("notifications").doc(`closeout_result_${input.climbId}_${closeout.submissionVersion || 0}_${userId}`), {
     userId,
     type: "climb_closeout_review_result",
-    title: approved ? "ExeCom approved the closeout report" : "ExeCom requested closeout changes",
+    title: approved ? "ExeCom approved the post-climb report" : "ExeCom requested post-climb report changes",
     message: approved ? "Your post-climb and financial reports were approved." : `ExeCom requested changes: ${input.note}`,
     link: `/admin/climbs/${input.climbId}`,
     read: false,

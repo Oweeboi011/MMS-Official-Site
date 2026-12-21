@@ -36,6 +36,7 @@ describe('workspace tabs', () => {
   it('finds the tab for detail pages and builds their crumbs', () => {
     expect(workspaceAt('/admin/climbs/c1')?.tab.id).toBe('climbs');
     expect(workspaceAt('/admin/members/u1')?.page.to).toBe('/admin/members');
+    expect(workspaceAt('/admin/closeouts/c1/print')?.page.label).toBe('Post-climb reports');
     expect(workspaceAt('/admin/unknown')).toBeNull();
     expect(labels(workspaceTrail('/admin/climbs/c1'))).toEqual(['Admin']);
     expect(labels(workspaceTrail('/admin/members/u1'))).toEqual(['Members']);

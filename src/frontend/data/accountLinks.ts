@@ -13,7 +13,7 @@ export function accountLinks(who: { admin: boolean; officer: boolean; execom?: b
     { to: '/chat', label: 'Chats' },
     ...(staff || who.member ? [{ to: '/admin/workflow', label: 'Site workflow' }] : []),
     ...(staff ? [{ to: '/admin/tasks', label: 'Tasksboard' }, { to: '/content', label: 'Page content' }, { to: '/finance', label: 'Finance' }, { to: '/gear', label: 'Gear' }] : []),
-    ...(who.admin || who.execom ? [{ to: '/admin/closeouts', label: 'Open Climb closeouts' }] : []),
+    ...(who.admin || who.execom ? [{ to: '/admin/closeouts', label: 'Post-climb reports' }] : []),
     ...(who.admin ? [{ to: '/admin', label: 'Admin' }, { to: '/admin/users', label: 'User accounts' }] : []),
     ...(who.climbs && !who.admin ? [{ to: '/admin', label: 'Climbs admin' }] : []), // contributors
   ];

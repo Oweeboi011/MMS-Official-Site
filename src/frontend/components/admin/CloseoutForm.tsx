@@ -183,7 +183,7 @@ export function CloseoutForm({ climbId, value, regs, plan, busy, needsHandover, 
       <h3>Trail rating</h3>
       <TemplateFields group="trail" {...details} />
       <OfficialsTable {...details} />
-      <label htmlFor={`closeout-narrative-${climbId}`}>Post-climb report</label>
+      <label htmlFor={`closeout-narrative-${climbId}`}>What happened on the climb</label>
       <textarea
         id={`closeout-narrative-${climbId}`}
         maxLength={5000}

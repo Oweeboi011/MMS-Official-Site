@@ -44,6 +44,19 @@ describe('Nav', () => {
     expect(screen.getByRole('link', { name: 'Sign in' })).toBeInTheDocument();
   });
 
+  it('groups admin tools under Workspace, after the personal pages', () => {
+    setSignedInHint(true, 'admin');
+    renderNav('/');
+    fireEvent.click(screen.getByRole('button', { name: 'My account' }));
+    const menu = screen.getByRole('list', { name: 'My account pages' });
+    const items = within(menu).getAllByRole('listitem').map((li) => li.textContent);
+    const split = items.findIndex((t) => t?.startsWith('Workspace'));
+    expect(items.slice(0, split)).toEqual(['Profile', 'My climbs', 'My orders', 'Activities', 'What’s new', 'Chats']);
+    expect(items[split]).toBe('WorkspaceSite workflow');
+    expect(items).toContain('Admin');
+    act(() => setSignedInHint(false));
+  });
+
   it('reflects sign-in and sign-out when browser storage is blocked', () => {
     const fail = () => { throw new Error('Storage unavailable'); };
     vi.spyOn(Storage.prototype, 'getItem').mockImplementation(fail);

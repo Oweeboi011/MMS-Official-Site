@@ -57,14 +57,8 @@
 
 /* Home sections (top-nav targets) and subpage cards */
 main > .section:not(.open-climbs, .journey) + .section:not(.open-climbs, .journey) { padding-top: 0; } /* same background: one gap, not two */
-.home-section-banner { position: relative; display: flex; align-items: end; min-height: 180px; padding: 22px; overflow: hidden; border-radius: var(--radius); color: #fff; background: #31454b center / cover no-repeat; isolation: isolate; }
-.home-section-banner::after { content: ""; position: absolute; inset: 0; z-index: -1; background: linear-gradient(180deg, rgba(7,14,20,.05) 20%, rgba(7,14,20,.78) 100%); }
-.home-section-banner .eyebrow { color: #f2d65d; }
-.home-section-banner h2 { margin: 8px 0 0; font-size: clamp(2rem, 7vw, 4rem); line-height: .96; letter-spacing: -.045em; }
-.home-section-intro { max-width: 640px; margin: 22px 0 26px; color: var(--muted); font-size: 1.04rem; }
 .section-grid { display: grid; gap: 14px; }
 @media (min-width: 760px) {
-  .home-section-banner { min-height: 260px; padding: 36px; }
   .section-grid { grid-template-columns: repeat(2, 1fr); }
 }
 @media (min-width: 1050px) { .section-grid { grid-template-columns: repeat(3, 1fr); } }
@@ -140,7 +134,6 @@ a.program-card:hover { transform: translateY(-3px); }
 }
 
 /* Home summaries, glossary tooltips. */
-.see-all { display: inline-flex; align-items: center; min-height: 32px; margin-top: 14px; }
 abbr[title] { text-decoration: underline dotted; text-underline-offset: 3px; cursor: help; }
 abbr[title]:focus::after { content: " (" attr(title) ")"; font-weight: 400; } /* tap/keyboard shows meaning */
 .sr-only { position: absolute; left: 0; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
@@ -163,7 +156,8 @@ abbr[title]:focus::after { content: " (" attr(title) ")"; font-weight: 400; } /*
 .search-results p { margin: 4px 0 0; color: var(--muted); }
 .search-section { color: var(--red-ink); font-size: .72rem; font-weight: 900; letter-spacing: .09em; text-transform: uppercase; }
 /* Climb finder (L7). */
-.finder-options { display: flex; flex-wrap: wrap; gap: 10px; margin: 0; padding: 0; border: 0; }
+.climb-finder { padding-top: 28px; }
+.finder-options { display: flex; flex-wrap: wrap; gap: 10px; margin: 14px 0 0; padding: 0; border: 0; }
 .finder-options legend { margin-bottom: 12px; font-weight: 800; }
 .finder-options label { padding: 10px 16px; border: 1px solid var(--line); border-radius: 999px; cursor: pointer; }
 .finder-options label.is-selected { border-color: var(--green); background: var(--green); color: #fff; }
@@ -246,7 +240,8 @@ abbr[title]:focus::after { content: " (" attr(title) ")"; font-weight: 400; } /*
 .workspace-pages a:hover, .workspace-pages a:focus-visible { border-color: var(--focus); }
 .workspace-pages a[aria-current='page'] { border-color: var(--gold); background: var(--gold); color: #171913; }
 .workspace-nav + main > .section:first-child { padding-top: 28px; }
-#open-climbs, #site-content, #people, #health { margin-top: 40px; scroll-margin-top: 90px; }
+#open-climbs, #site-content, #people, #health { scroll-margin-top: 90px; }
+#site-content, #people, #health { margin-top: 40px; } /* not #open-climbs: home's first section sits right under the hero */
 /* Climb page: a summary column beside the story, one rhythm throughout. */
 .climb-page { padding: 56px 0 80px; }
 .climb-layout { display: grid; gap: 28px; align-items: start; }

@@ -20,6 +20,17 @@ Replace metropolitanms.org (Google Sites) with a site MMS runs itself, **₱54�
 
 Single tracker. Claude reads this before every commit and updates it in the same change.
 
+**UX overhaul (owner-approved plan 2026-12-22, releases R1–R4; public + staff each release; subtle motion; CSS cut to fit 24 KB):**
+- **R1 shipped in this change.**
+  - Home leads with a next-climb card in the hero.
+  - Removed: the ticker, both vanity stat rows (siteSettings `stats`/`heroMeta`/`tickerItems` dropped from the editor), home section grids, the home merch strip, and the Open Climbs Minor/Major/Special/All tiles.
+  - The finder is now a one-line toggle.
+  - The account menu is split into personal pages and **Workspace**; Post-climb reports were added to the workspace bar.
+  - "Closeout" is renamed **Post-climb report** in all UI and notices (owner 2026-12-22).
+  - Slow hero pan (off under reduced motion) and button press feedback.
+- **Next:** R2 (climb page facts-first + register/pay flow; dashboard "Needs you" inbox), R3, R4.
+- Firestore rules still accept the dropped siteSettings keys, so old docs keep saving.
+
 **Launch readiness, January 2027 (audit 2026-12-21, read-only on production):** The code is release-ready. Batches 25–30 shipped, the stale page-file reload and the offline banner are in, and the error log noise is filtered. Gaps that only MMS can close:
 
 1. **Domain expires 2027-01-05** (#31; registry RDAP checked 2026-12-21, not renewed yet): accept the Namecheap push and turn auto-renew on, or the site goes dark in January.

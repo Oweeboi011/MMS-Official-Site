@@ -24,14 +24,14 @@ export const HOME_BLOCKS = {
 export type HomeBlock = keyof typeof HOME_BLOCKS;
 
 const HOME_DEFAULTS: Record<HomeBlock, Heading> = {
-  hero: { eyebrow: 'Metropolitan Mountaineering Society', title: 'Your first / summit starts here.', intro: 'Join our hikes. MMS open climbs welcome first-timers and seasoned hikers alike: train with us, climb safely, and find your trail family.' },
+  hero: { eyebrow: 'Metropolitan Mountaineering Society', title: 'Your first summit / starts here.', intro: 'Open climbs for first-timers and seasoned hikers. No membership needed: pick a climb, register, and meet your trail family.' },
   about: { eyebrow: 'About MMS', title: 'Climbing together since 1994.', intro: 'The Metropolitan Mountaineering Society is a Philippine mountaineering organization built on training, responsible exploration, leadership, and conservation.\n\nFrom weekend open climbs to multi-day major expeditions, our members train together, look after each other through our Search and Rescue Team, and give back to the communities and trails that host us.' },
   howToJoin: { eyebrow: 'How to join', title: 'Four steps to MMS.', intro: 'Every member starts as a guest. Here is the path from your first open climb to induction.' },
   journey: { eyebrow: 'The MMS journey', title: 'From first step to expedition leader.', intro: 'A clear pathway helps new members learn, participate, build experience, and give back to the outdoor community.' },
   faq: { eyebrow: 'FAQ', title: 'Before your first climb.', intro: 'Common questions from guests and new members.' },
   gallery: { eyebrow: 'Gallery', title: 'Moments on the trail.', intro: 'Snapshots from our climbs, trainings, and outreach.' },
   videos: { eyebrow: 'Videos', title: 'See the mountains.', intro: 'Climb highlights and event recordings from MMS will be posted here.' },
-  openClimbs: { eyebrow: 'Open climbs · Guests welcome', title: 'Next open climbs.', intro: 'Open to members and non-members alike. No membership needed: join a climb, meet the community, and experience the MMS adventure firsthand.' },
+  openClimbs: { eyebrow: 'Open climbs · Guests welcome', title: 'Next open climbs.', intro: 'Guests welcome. Each climb lists its dates, difficulty and fee; a free account holds your slot.' },
   guestPath: { eyebrow: 'Start here', title: 'Climb with us first.', intro: 'Make a free account and join an open climb as a guest. No membership needed: meet the community and see if MMS is for you.' },
   memberPath: { eyebrow: 'Ready to commit?', title: 'Become a member.', intro: 'Membership starts with the Basic Mountaineering Course (BMCM). Ask us about the next batch, fees and requirements.' },
   accountBenefits: { eyebrow: 'Free account', title: 'Register in a few taps.', intro: 'Your details are saved, so each climb takes a minute to join. See your slot, payment and receipts in My climbs, and keep a record of every climb you join.' },
@@ -39,7 +39,7 @@ const HOME_DEFAULTS: Record<HomeBlock, Heading> = {
   joinNote: { eyebrow: '', title: '', intro: 'Membership and BMC fees, schedules, and requirements will be announced each season.' },
   signIn: { eyebrow: 'Your account', title: 'Sign in to MMS.', intro: 'Members, guests and officers use one sign-in, with Google or email. See your climbs, registrations, payments and notifications in one place.' },
   related: { eyebrow: 'More in', title: 'More from this section.', intro: '' },
-  joinCta: { eyebrow: '', title: 'The summit starts here.', intro: 'Train with a community, explore responsibly, and contribute to the places that make every expedition possible.' },
+  joinCta: { eyebrow: '', title: 'Want more than one climb?', intro: 'Membership starts with the Basic Mountaineering Course: training, safety and a community that climbs together for life.' },
 };
 
 export const sectionBlock = (s: Pick<SiteSection, 'label'>) => `Section: ${s.label}`;

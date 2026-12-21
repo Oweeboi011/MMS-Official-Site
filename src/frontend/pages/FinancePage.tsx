@@ -50,7 +50,7 @@ function ClimbTable({ rows: all, admin, flaggedOnly, sort, caption = 'Money per 
     <DataTable caption={caption} className="finance-table finance-climbs" head={[caption === 'Money per climb' ? 'Climb' : 'Training', 'Team leader', ...cols.map((c) => c.label), 'Needs a look']} num={cols.map((c) => c.label)}>
       {rows.map((c) => (
         <tr key={c.climbId} className={c.cancelled ? 'climb-muted' : undefined}>
-          <th scope="row">{admin ? <Link to={`/admin/climbs/${c.climbId}`}>{c.title}</Link> : c.title}<small className="cell-note">{c.date}{c.cancelled && ' · cancelled'}{admin && !c.training && !c.cancelled && c.date < today && <> · <Link to={`/admin/closeouts/${c.climbId}/print`}>Closeout</Link></>}</small></th>
+          <th scope="row">{admin ? <Link to={`/admin/climbs/${c.climbId}`}>{c.title}</Link> : c.title}<small className="cell-note">{c.date}{c.cancelled && ' · cancelled'}{admin && !c.training && !c.cancelled && c.date < today && <> · <Link to={`/admin/closeouts/${c.climbId}/print`}>Post-climb report</Link></>}</small></th>
           <td>{c.teamLeader || '—'}{c.handover && !c.training && <small className="cell-note">{c.handover}</small>}</td>
           {cols.map((col) => <td key={col.key} className="num">{cell(c, col.key)}</td>)}
           <td>{financeFlags(c, today).join(' · ') || '—'}</td>

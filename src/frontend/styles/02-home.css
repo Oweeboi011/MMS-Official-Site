@@ -162,7 +162,6 @@ footer { padding: 44px 0 95px; color: rgba(255,255,255,.72); background: #09121b
 @media (min-width: 760px) {
   .shell { width: min(1180px, calc(100% - 64px)); }
   .hero-content { padding-bottom: 88px; }
-  .intro-grid { grid-template-columns: 1.5fr .7fr; }
   .stats { grid-template-columns: repeat(4, 1fr); }
   .journey-grid { grid-template-columns: repeat(2, 1fr); }
   .programs-grid { grid-template-columns: repeat(2, 1fr); }
@@ -185,7 +184,6 @@ footer { padding: 44px 0 95px; color: rgba(255,255,255,.72); background: #09121b
 @media (prefers-reduced-motion: reduce) {
   html { scroll-behavior: auto; }
   *, *::before, *::after { animation-duration: .01ms !important; animation-iteration-count: 1 !important; transition-duration: .01ms !important; }
-  .ticker-track { animation: none; } /* the scrolling banner stands still */
 }
 
 /* About */
@@ -201,9 +199,9 @@ footer { padding: 44px 0 95px; color: rgba(255,255,255,.72); background: #09121b
 
 /* How to join */
 .steps { display: grid; gap: 14px; margin: 0; padding: 0; list-style: none; }
-.step { padding: 26px; border-radius: 22px; background: var(--surface); border: 1px solid var(--line); }
-.step-num { color: var(--red-ink); font-size: 2.4rem; font-weight: 900; line-height: 1; letter-spacing: -.05em; }
-.step h3 { margin: 14px 0 6px; font-size: 1.25rem; }
+.step { display: grid; grid-template-columns: auto 1fr; column-gap: 16px; align-content: start; padding: 18px 20px; border-radius: 18px; background: var(--surface); border: 1px solid var(--line); } /* number beside the text: half the height on phones */
+.step-num { grid-row: span 2; color: var(--red-ink); font-size: 2rem; font-weight: 900; line-height: 1; letter-spacing: -.05em; }
+.step h3 { margin: 0 0 4px; font-size: 1.15rem; }
 .step p { margin: 0; color: var(--muted); }
 .fine-print { margin: 22px 0 0; color: var(--muted); font-size: .85rem; }
 
@@ -233,7 +231,7 @@ footer { padding: 44px 0 95px; color: rgba(255,255,255,.72); background: #09121b
 }
 
 @media (min-width: 1050px) {
-  .steps { grid-template-columns: repeat(4, 1fr); }
+  .steps { grid-template-columns: repeat(auto-fit, minmax(210px, 1fr)); } /* 4 or 5 steps, one row */
 }
 .officer .board-avatar.is-large { display: inline-grid; width: 72px; height: 72px; margin-bottom: 10px; color: #fff; font-size: 1.3rem; letter-spacing: 0; text-transform: none; }
 .join-paths-grid { display: grid; gap: 16px; grid-template-columns: repeat(auto-fit, minmax(min(100%, 320px), 1fr)); }
