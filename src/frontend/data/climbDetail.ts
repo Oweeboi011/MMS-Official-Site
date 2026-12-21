@@ -161,3 +161,10 @@ export function toClimbDetail(d: Doc, now: Date): ClimbDetail | null {
     pickupPoints: strings(d.pickupPoints),
   };
 }
+
+// The record's lifecycle status (open, closed, completed, cancelled) for admin panels; `status` alone is the public label.
+export const recordStatus = (c: ClimbDetail | null | undefined): string => {
+  if (!c) return '';
+  if (c.cancelled) return 'cancelled';
+  return c.completed ? 'completed' : c.status.toLowerCase();
+};
