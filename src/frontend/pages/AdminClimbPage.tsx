@@ -22,7 +22,7 @@ import MeetingsEditor, { type LinksStore } from '../components/admin/MeetingsEdi
 import WalkInForm from '../components/admin/WalkInForm';
 import { useAdminList } from '../components/admin/useAdminList';
 import { summary, toCsv, type AdminReg } from '../data/adminRegistrations';
-import type { ClimbDetail } from '../data/climbDetail';
+import { recordStatus, type ClimbDetail } from '../data/climbDetail';
 import { climbTrail } from '../data/breadcrumbs';
 import { isTraining } from '../data/climbs';
 import { downloadCsv } from '../lib/download';
@@ -59,8 +59,7 @@ function AdminOnly({ climbId, climb, title, run, busy, account, regs }: { climbI
 const climbRef = (id: string, c: ClimbDetail | null | undefined) => ({ id, title: c?.title ?? id, dateLabel: c?.dates ?? '', location: c?.location ?? '' });
 
 function CloseoutForClimb({ climbId, climb, regs }: { climbId: string; climb: ClimbDetail | null | undefined; regs: AdminReg[] }) {
-  const climbStatus = climb?.cancelled ? 'cancelled' : climb?.status ?? '';
-  return <CloseoutPanel climbId={climbId} climbStatus={climbStatus} training={Boolean(climb && isTraining(climb))} postponed={climb?.postponed === true} regs={regs} />;
+  return <CloseoutPanel climbId={climbId} climbStatus={recordStatus(climb)} training={Boolean(climb && isTraining(climb))} postponed={climb?.postponed === true} regs={regs} />;
 }
 
 // The climb's required documents, in the shape missingDocs reads, so rows flag what's missing.

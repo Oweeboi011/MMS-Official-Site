@@ -88,6 +88,7 @@ export function mapClimb(d: Doc, now: Date): ScheduleClimb {
     distance: str(d.roundTripDistance) || undefined,
     type: TYPES[str(d.type).toLowerCase()] ?? 'Minor',
     status: str(d.status) === 'closed' ? 'Closed' : 'Open',
+    completed: str(d.status) === 'completed' || undefined,
     slotsLeft: slotsOf(d),
     poster: str(d.poster).startsWith('https://') ? str(d.poster) : undefined,
   };
