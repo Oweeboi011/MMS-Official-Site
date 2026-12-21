@@ -1,4 +1,4 @@
-import { sessionDates, canSeeFinance, financeCsv, financeFlags, financeYears, isStale, monthly, shownColumns, toFinance, totalsOf, compareYears, refreshTooSoon, sortClimbs } from '../../src/frontend/data/finance';
+import { monthsCsv, notHandedOverCount, sessionDates, canSeeFinance, financeCsv, financeFlags, financeYears, isStale, monthly, shownColumns, toFinance, totalsOf, compareYears, refreshTooSoon, sortClimbs } from '../../src/frontend/data/finance';
 
 const row = { climbId: 'c1', title: 'Pulag', date: '2026-12-05', cancelled: false, teamLeader: 'Cara', training: false, handover: '', sessions: [], budget: 0, people: 2, expected: 2000, verified: 1500, inReview: 0, refunds: 0, expenses: 0, outstanding: 500, net: 1500, donations: 0, mmsIncome: 0 };
 
@@ -90,6 +90,13 @@ describe('finance report', () => {
     expect([...dated]).toEqual([['b1|session 3', '2026-11-08']]);
     const bmcm = { ...row, climbId: 'b1', training: true, verified: 0, expenses: 1000, sessions: [{ session: 'Session 3', fees: 0, expenses: 800 }, { session: 'Untagged', fees: 0, expenses: 0 }] };
     expect(monthly([bmcm], [], dated).map((m) => [m.month, m.expenses])).toEqual([['2026-11', 800], ['2026-12', 200]]);
+  });
+
+  it('exports months, counts climbs not handed over, and counts merch costs year on year', () => {
+    expect(monthsCsv([{ month: '2026-12', collected: 10, refunds: 0, expenses: 4, net: 6, balance: 6 }]).split('\r\n')[1]).toBe('"2026-12","10","0","4","6","6"');
+    expect(notHandedOverCount([{ ...row, handover: 'approved' }, { ...row, handover: 'handed over' }], '2026-12-31')).toBe(1);
+    const data = { updatedAt: 0, climbs: [row, { ...row, date: '2025-12-05' }], merch: [{ ...shirt, date: '2026-11-20', costs: 400 }] };
+    expect(compareYears(data, '2026', '2027-01-01')?.lines.find((l) => l.label === 'Net funds')).toEqual({ label: 'Net funds', now: 1500 + 900 - 400, before: 1500 });
   });
 
   it('shows MMS income (guest and new-member registration fees) only when there is some', () => {

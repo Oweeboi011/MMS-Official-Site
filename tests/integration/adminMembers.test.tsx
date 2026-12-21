@@ -4,6 +4,7 @@ import { toMyClimb } from '../../src/frontend/data/myClimbs';
 
 vi.mock('../../src/frontend/services/useAccount', () => ({ useAccount: () => ({ status: 'signedIn', account: { uid: 'a1', email: 'me@x.com', role: 'admin', emailVerified: true } }) }));
 vi.mock('../../src/frontend/services/users', () => ({
+  loadSignInInfo: async () => [{ uid: 'u1', lastSignIn: 0, methods: [], verified: true, disabled: true }],
   listUsers: async () => [
     { uid: 'u1', email: 'ana@x.com', name: 'Ana', role: 'admin', createdAt: 0, addedBy: 'self', canEmailMembers: false, groups: ['tcom'], membership: { accountType: 'member', stage: 'trainee', memberSince: 2024 } },
     { uid: 'u2', email: 'ben@x.com', name: 'Ben', role: 'member', createdAt: 0, addedBy: 'self', canEmailMembers: false, groups: [] },
@@ -41,6 +42,11 @@ describe('admin: members', () => {
     expect(within(ana).getByText('ana@x.com')).toBeInTheDocument();
     fireEvent.change(screen.getByLabelText('Show'), { target: { value: 'members' } });
     expect(within(table).queryByText('Ben')).not.toBeInTheDocument();
+  });
+
+  it('flags an account whose sign-in is disabled', async () => {
+    renderAt('/admin/members');
+    expect(await screen.findByText('⚠ Sign-in disabled', {}, { timeout: 5000 })).toBeInTheDocument();
   });
 
   it('shows a member profile with their climbs', async () => {
