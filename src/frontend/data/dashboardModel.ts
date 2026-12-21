@@ -38,3 +38,15 @@ export const waitlistedTotal = (rows: DashboardRow[]) => rows.reduce((t, r) => t
 
 // Dates have passed but nobody set Completed (or Cancelled): closeout reminders and the post-climb report wait on it.
 export const pastNotCompleted = (rows: DashboardRow[]) => rows.filter((r) => r.climb.over && !r.climb.postponed && !PAST_GROUPS.includes(r.status));
+
+// "Needs you": only what an admin must act on, most urgent first; empty means all clear.
+export interface NeedsItem { label: string; count: number; to: string }
+export function needsYou(totals: DashboardTotals, stale: DashboardRow[], openInquiries: number | null): NeedsItem[] {
+  const items: NeedsItem[] = [
+    { label: 'payment receipts to check', count: totals.toReview, to: '/admin/registrations?payment=submitted' },
+    { label: 'registrations to confirm', count: totals.pending, to: '/admin/registrations?status=pending' },
+    { label: 'past climbs to mark Completed', count: stale.length, to: stale.length === 1 ? `/admin/climbs/${stale[0].climb.id}` : '/admin#past-due' },
+    { label: 'membership inquiries without a follow-up', count: openInquiries ?? 0, to: '/admin/site-content?tab=inquiries' },
+  ];
+  return items.filter((i) => i.count > 0);
+}

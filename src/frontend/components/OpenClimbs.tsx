@@ -4,6 +4,7 @@ import type { ScheduleClimb } from '../data/climbs';
 import { CLIMB_FIRST } from '../data/joinLinks';
 import { manilaYear } from '../lib/manila';
 import { useClimbSchedule, useHeading } from '../services/useSiteData';
+import Skeleton from './Skeleton';
 
 const FIRST_YEAR = 1994; // MMS founded
 const DONE_SHOWN = 3; // the rest of this year's finished climbs open on request
@@ -99,7 +100,7 @@ function useArchiveYear(thisYear: number): number | null {
 function Schedule({ year, thisYear }: { year: number | null; thisYear: number }) {
   const { upcoming, completed, loading } = useClimbSchedule(year);
   const [type, setType] = useState('');
-  if (loading) return <p className="event-empty" role="status">Loading climbs…</p>;
+  if (loading) return <Skeleton label="Loading climbs…" />;
   if (year !== null) {
     return (
       <>

@@ -44,9 +44,9 @@
 #open-climbs > h2, #site-content > h2, #people > h2, #health > h2 { margin: 0 0 6px; font-size: clamp(1.5rem, 3vw, 2rem); letter-spacing: -.02em; }
 #open-climbs > .climb-muted, #site-content > .climb-muted { margin: 0 0 18px; }
 .admin-subhead { margin: 28px 0 12px; color: var(--muted); font-size: .76rem; font-weight: 850; letter-spacing: .12em; text-transform: uppercase; }
-.admin-table { border: 1px solid var(--line); border-radius: 16px; background: var(--surface); overflow-x: auto; box-shadow: 0 8px 24px rgba(16,26,36,.06); }
+.admin-table { position: relative; border: 1px solid var(--line); border-radius: 16px; background: var(--surface); overflow-x: auto; box-shadow: 0 8px 24px rgba(16,26,36,.06); }
 .admin-table table { width: 100%; border-collapse: collapse; font-size: .82rem; line-height: 1.25; }
-.admin-table th { padding: 4px 8px; white-space: nowrap; border-bottom: 0; background: var(--paper); color: var(--muted); font-size: .72rem; font-weight: 850; letter-spacing: .08em; text-align: left; text-transform: uppercase; }
+.admin-table th { text-align: left; vertical-align: top; padding: 4px 8px; white-space: nowrap; border-bottom: 0; background: var(--paper); color: var(--muted); font-size: .72rem; font-weight: 850; letter-spacing: .08em; text-align: left; text-transform: uppercase; }
 .admin-table td { padding: 4px 8px; border-top: 1px solid var(--line); border-bottom: 0; vertical-align: top; }
 .admin-table tbody tr:hover { background: var(--row-hover); }
 @media (max-width: 760px) { .admin-table th[scope="row"] { min-width: 9rem; } } /* phones: scroll the table, do not crush names */
