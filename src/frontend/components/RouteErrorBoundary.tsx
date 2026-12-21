@@ -1,5 +1,10 @@
 import { Component, type ReactNode } from 'react';
+import { isStaleChunk, reloadOnce } from '../lib/staleChunk';
 import { logClientError } from '../services/analytics';
+
+function safeReloadOnce() {
+  try { return reloadOnce(sessionStorage); } catch { return false; } // storage blocked (private mode): show the button
+}
 
 // Lazy account/admin pages: a chunk that fails to download (often a new deploy) or a page that crashes.
 export default class RouteErrorBoundary extends Component<{ children: ReactNode }, { failed: boolean }> {
@@ -12,6 +17,7 @@ export default class RouteErrorBoundary extends Component<{ children: ReactNode 
   componentDidCatch(error: Error) {
     console.error('Page failed to load', error);
     logClientError('route', error.message);
+    if (isStaleChunk(error.message) && safeReloadOnce()) window.location.reload();
   }
 
   render() {

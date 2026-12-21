@@ -12,7 +12,7 @@ export const workflowPages = [
   {
     title: 'Public information and discovery',
     pages: [
-      page('Home', 'Everyone', 'Discover MMS and find the main programs, current highlights and paths into the rest of the site. On every page, a banner says when the device is offline and reloads failed content on reconnect.', 'Published site settings, home content, events and announcements.', '/'),
+      page('Home', 'Everyone', 'Discover MMS and find the main programs, current highlights and paths into the rest of the site. On every page, a banner says when the device is offline and reloads failed content on reconnect. A page left open across a release reloads itself once instead of showing an error.', 'Published site settings, home content, events and announcements.', '/'),
       page('About MMS', 'Everyone', 'Read the story, mission, history and glossary, and understand how MMS is organized.', 'Confirmed program and site copy, leadership terms and committee records.', '/about'),
       page('Leadership and Committees', 'Everyone', 'See published positions, terms and committee heads; open a linked member card for more context.', 'User accounts supplies linked leadership and membership details. Published cards do not assign permissions.', '/about/leadership'),
       page('Explore', 'Everyone', 'Look up mountains, trail guides, destinations and the historical climb log. Use the climb schedule separately to find a climb you can join.', 'Mountain data, guide and destination content, and historical climb records.', '/explore'),
