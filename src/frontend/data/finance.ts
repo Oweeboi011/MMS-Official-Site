@@ -1,6 +1,7 @@
 // financeSummary/current (refreshFinanceSummary, daily): money per climb and its team leader, per merch item; no registrant names. Plain data: no Firebase here. Mirrors firestore.rules.
 import { csvRows } from '../lib/csv';
 import { isOfficer } from './contentRights';
+import type { CalendarEvent } from '../lib/monthGrid';
 
 export const canSeeFinance = isOfficer; // admins and every group: BOT, ExeCom, TCom
 
@@ -83,9 +84,16 @@ export const CLIMB_COLUMNS = [
 export const shownColumns = (rows: ClimbFinance[]) =>
   CLIMB_COLUMNS.filter((c) => ('always' in c && c.always) || rows.some((r) => r[c.key] !== 0));
 
-// Money by the month of the climb; merch money by the month it was verified (Finance #5), its costs in its order-by month.
+// Money by the month of the climb (session expenses by session date when known); merch money by the month it was verified (Finance #5), its costs in its order-by month.
+// Finance #4: a session's date = the calendar session linked to that training record whose title is the session tag.
+// Tags are free text, so an unmatched session keeps the training's own date.
+export type SessionDates = Map<string, string>;
+export const sessionKey = (climbId: string, session: string) => `${climbId}|${session.trim().toLowerCase()}`;
+export const sessionDates = (events: CalendarEvent[]): SessionDates =>
+  new Map(events.filter((e) => e.trainingRecordId && !e.removed && e.start).map((e) => [sessionKey(e.trainingRecordId ?? '', e.title), e.start.slice(0, 10)]));
+
 export interface MonthMoney { month: string; collected: number; refunds: number; expenses: number; net: number; balance: number }
-export function monthly(climbs: ClimbFinance[], merch: MerchFinance[]): MonthMoney[] {
+export function monthly(climbs: ClimbFinance[], merch: MerchFinance[], dated: SessionDates = new Map()): MonthMoney[] {
   const by = new Map<string, MonthMoney>();
   const put = (date: string, collected: number, refunds: number, expenses: number) => {
     const month = date.slice(0, 7) || 'No date';
@@ -96,7 +104,14 @@ export function monthly(climbs: ClimbFinance[], merch: MerchFinance[]): MonthMon
     m.net = m.collected - m.refunds - m.expenses;
     by.set(month, m);
   };
-  for (const c of climbs) put(c.date, c.verified, c.refunds, c.expenses);
+  for (const c of climbs) {
+    let moved = 0; // session expenses booked in their session's month
+    for (const s of c.sessions) {
+      const day = dated.get(sessionKey(c.climbId, s.session));
+      if (day) { put(day, 0, 0, s.expenses); moved += s.expenses; }
+    }
+    put(c.date, c.verified, c.refunds, c.expenses - moved);
+  }
   for (const m of merch) {
     const paid = Object.entries(m.paidByMonth);
     if (paid.length) {

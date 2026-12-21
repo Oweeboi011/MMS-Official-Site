@@ -45,7 +45,7 @@ function Leaderboards({ rows }: { rows: FullRow[] }) {
 
 function Table({ rows, emails, search }: { rows: FullRow[]; emails: boolean; search: string }) {
   return (
-    <div className="admin-table">
+    <div className="admin-table card-table">
       <table>
         <caption className="sr-only">Members with their committee, batch, climbs, training and talks</caption>
         <thead><tr>{['Name', 'Site role', 'Committee', 'Stage', 'Batch', 'Experience', 'Climbs joined', 'Climbs led', 'Training', 'Talks'].map((h) => <th key={h} scope="col">{h}</th>)}</tr></thead>
@@ -53,10 +53,10 @@ function Table({ rows, emails, search }: { rows: FullRow[]; emails: boolean; sea
           {rows.map((r) => (
             <tr key={r.uid}>
               <th scope="row"><BadgedAvatar uid={r.uid} name={r.name} badge={roleBadge(r)} /> <Link to={{ pathname: profilePath(r.uid), search }}>{r.name}</Link>{r.nickname && <small> “{r.nickname}”</small>}{emails && <><br /><small>{r.email}</small></>}{r.missing.length > 0 && <><br /><small className="dupe-tag">⚠ Missing: {r.missing.join(', ')}</small></>}{r.dupe && <><br /><small className="dupe-tag">⚠ Possible duplicate: {r.dupe}</small></>}</th>
-              <td>{r.role}</td>
-              <td>{r.committee}{r.posts.length > 0 && <><br /><small>{r.posts.join('; ')}</small></>}</td>
-              <td>{r.stage}</td><td>{r.batch}{r.memberNo && <><br /><small>No. {r.memberNo}</small></>}</td><td>{r.experience}</td>
-              <td>{r.joined.length}{lastClimb(r) && <><br /><small>Last: {lastClimb(r)}</small></>}</td><td>{r.officerOn.length}</td><td>{r.trained.length}</td><td>{r.speaker.length}</td>
+              <td data-label="Site role">{r.role}</td>
+              <td data-label="Committee">{r.committee}{r.posts.length > 0 && <><br /><small>{r.posts.join('; ')}</small></>}</td>
+              <td data-label="Stage">{r.stage}</td><td data-label="Batch">{r.batch}{r.memberNo && <><br /><small>No. {r.memberNo}</small></>}</td><td data-label="Experience">{r.experience}</td>
+              <td data-label="Climbs joined">{r.joined.length}{lastClimb(r) && <><br /><small>Last: {lastClimb(r)}</small></>}</td><td data-label="Climbs led">{r.officerOn.length}</td><td data-label="Training">{r.trained.length}</td><td data-label="Talks">{r.speaker.length}</td>
             </tr>
           ))}
         </tbody>

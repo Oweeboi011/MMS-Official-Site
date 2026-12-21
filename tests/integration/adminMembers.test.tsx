@@ -18,7 +18,7 @@ vi.mock('../../src/frontend/services/users', () => ({
 vi.mock('../../src/frontend/services/firebase', () => ({ firebase: () => ({ db: {}, app: {} }) }));
 vi.mock('firebase/functions', () => ({ getFunctions: () => ({}), httpsCallable: () => async () => ({ data: { levels: { u1: 'experienced' } } }) }));
 vi.mock('firebase/firestore/lite', () => ({
-  collection: () => ({}), limit: () => ({}), where: () => ({}), query: () => ({}),
+  collection: () => ({}), limit: () => ({}), where: () => ({}), query: () => ({}), orderBy: () => ({}), documentId: () => ({}), startAfter: () => ({}),
   getDocs: async () => ({ size: 0, docs: [] }),
 }));
 vi.mock('../../src/frontend/services/publicData', async (real) => ({ ...(await real<object>()), loadOfficers: async () => [{ uid: 'u1', name: 'Ana', role: 'Training Director', body: 'tcomm', current: true }] }));

@@ -29,11 +29,6 @@
 
 /* Admin home */
 #open-climbs, #site-content, #people, #health { margin-top: 40px; scroll-margin-top: 90px; }
-.admin-tiles { list-style: none; margin: 20px 0; padding: 0; display: grid; gap: 12px; grid-template-columns: repeat(auto-fill, minmax(240px, 1fr)); }
-.admin-tiles a { display: block; height: 100%; padding: 14px 16px; border: 1px solid var(--line); border-radius: 14px; background: var(--surface); text-decoration: none; color: inherit; }
-.admin-tiles a:hover, .admin-tiles a:focus-visible { border-color: var(--focus); }
-.admin-tiles strong { display: block; color: var(--navy-ink); }
-.admin-tiles span { display: block; margin-top: 4px; font-size: .88rem; color: var(--muted); }
 /* Climb page: profile facts are reference data, not hero numbers. */
 .climb-profile .stats { grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: 10px; margin-top: 18px; }
 .climb-profile .stat { min-height: 0; padding: 14px 16px; border-radius: 14px; }
@@ -143,7 +138,7 @@ label.fee-row-main { cursor: pointer; }
 .btn:disabled, .btn[aria-disabled="true"] { opacity: .5; cursor: not-allowed; transform: none; box-shadow: none; }
 .btn:focus-visible, .chip:focus-visible, .link-button:focus-visible, .admin-tabs button:focus-visible { outline: 3px solid var(--focus); outline-offset: 3px; }
 .page-hero .btn:focus-visible, .hero .btn:focus-visible, .cta .btn:focus-visible, .journey .btn:focus-visible { outline-color: #fff; }
-.my-climb .btn, .card-manage .btn, .editor-actions .btn, .aside-card .btn, .admin-tiles + .btn { min-height: 42px; padding: 0 18px; font-size: .9rem; }
+.my-climb .btn, .card-manage .btn, .editor-actions .btn, .aside-card .btn { min-height: 42px; padding: 0 18px; font-size: .9rem; }
 .chip { transition: background .16s ease, border-color .16s ease, color .16s ease; }
 .chip:hover:not(:disabled) { border-color: var(--ink); background: var(--paper); }
 .chip.is-active:hover, .chip[aria-pressed="true"]:hover:not(:disabled) { background: var(--ink-solid); color: #fff; }
@@ -321,7 +316,10 @@ label.fee-row-main { cursor: pointer; }
 @media print {
   .finance-page { padding: 0; }
   .finance-page .admin-table { overflow: visible; box-shadow: none; border: 0; }
-  .finance-page, .finance-page :is(th, td, .admin-stat) { background: #fff !important; color: #000 !important; }
+  @page { size: landscape; }
+  .finance-page, .finance-page :is(th, td, .admin-stats li) { background: #fff !important; color: #000 !important; }
+  .finance-page :is(button, select, .chip), .finance-climbs :is(th, td):last-child { display: none !important; }
+  .finance-page tr { break-inside: avoid; }
 }
 .profile-lead { margin: 0 0 8px; font-weight: 700; }
 .profile-foot { margin: 12px 28px 20px; }
