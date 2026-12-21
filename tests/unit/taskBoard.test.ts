@@ -4,7 +4,7 @@ import { parseStoredView } from '../../src/frontend/data/taskExtras';
 import { isStaleDone, searchTasks, type Task, type TaskView } from '../../src/frontend/data/tasks';
 
 const task = (patch: Partial<Task>): Task => ({
-  id: 'x', title: 'T', committee: 'execom', status: 'todo', ownerUid: '', ownerName: '', startDate: '', dueDate: '', notes: '', checklist: '', repeat: '', link: '', updatedAt: 0, updatedByName: '', ...patch,
+  id: 'x', title: 'T', committee: 'execom', status: 'todo', ownerUid: '', ownerName: '', startDate: '', dueDate: '', notes: '', checklist: '', repeat: '', link: '', priority: 'normal', updatedAt: 0, updatedByName: '', ...patch,
 });
 
 const tasks = [

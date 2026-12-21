@@ -8,7 +8,7 @@ import { db } from "../shared/admin.js";
 import { isClimbCancelled, isClimbOver } from "../shared/climbStatus.js";
 import { remindOutstandingPaperwork } from "../shared/paperworkReminders.js";
 import { isThankYouDue, officerSummary, paymentReminder, upcomingReminder } from "./reminderMessages.js";
-import { digestSubject, manilaToday, taskDigests } from "./taskReminderMessages.js";
+import { digestSubject, manilaToday, overdueNotice, taskDigests } from "./taskReminderMessages.js";
 import { remindOpenClimbCloseouts } from "./closeouts.js";
 import { withTrainingFees } from "../shared/trainingFees.js";
 import { SITE_ORIGIN } from "../shared/siteUrl.js";
@@ -213,9 +213,12 @@ async function sendThankYous(regs, climbIds, climbs, now, counts) {
 // does not wait for REMINDERS_ENABLED; sendEmail itself stays off until EMAILS_ENABLED.
 async function sendTaskDigests(now) {
   const open = await db.collection("tasks").where("status", "in", ["todo", "doing", "blocked"]).get();
-  const digests = taskDigests(open.docs.map((d) => d.data()), manilaToday(now));
+  const today = manilaToday(now);
+  const digests = taskDigests(open.docs.map((d) => d.data()), today);
   let handled = 0;
   for (const [uid, digest] of digests) {
+    const notice = overdueNotice(uid, digest, today);
+    if (notice) await createNotification(notice).catch(logFailure("Overdue task notice failed", { uid }));
     try {
       const user = (await db.doc(`users/${uid}`).get()).data();
       if (!user?.email) continue;

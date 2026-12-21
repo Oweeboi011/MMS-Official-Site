@@ -2,7 +2,7 @@
 import type { Doc } from '../lib/firestoreRest';
 import { toClimb } from './climbs';
 import type { GroupBy } from './taskBoard';
-import { COMMITTEES, REPEATS, STATUSES, isOverdue, myOpenTasks, type Task, type TaskInput, type TaskView } from './tasks';
+import { COMMITTEES, PRIORITIES, REPEATS, STATUSES, isOverdue, myOpenTasks, type Task, type TaskInput, type TaskView } from './tasks';
 import { formatChecklist, openItemsFor, parseChecklist } from './taskChecklist';
 
 export type Segment = { text: string; href?: string };
@@ -119,7 +119,7 @@ export function parseStoredView(raw: string | null, firstMode: TaskMode = 'table
   }
 }
 
-export interface ClimbChoice { path: string; label: string }
+export interface ClimbChoice { path: string; label: string; start?: string } // start: ISO day in Manila, for templates
 
 // Climbs the public site lists (isPublic: not draft, not cancelled), newest first, past ones too; docs without an id are left out.
 export function climbChoices(docs: Doc[], now: Date): ClimbChoice[] {
@@ -127,7 +127,7 @@ export function climbChoices(docs: Doc[], now: Date): ClimbChoice[] {
     .map((d) => toClimb(d, now))
     .filter((c) => c?.id)
     .sort((a, b) => (b?.start?.getTime() ?? 0) - (a?.start?.getTime() ?? 0))
-    .map((c) => ({ path: `/climbs/${c?.id}`, label: `${c?.title} (${c?.dates})` }));
+    .map((c) => ({ path: `/climbs/${c?.id}`, label: `${c?.title} (${c?.dates})`, ...(c?.start ? { start: c.start.toLocaleDateString('en-CA', { timeZone: 'Asia/Manila' }) } : {}) }));
 }
 
 const none = (v: string) => v || '(none)';
@@ -141,6 +141,7 @@ const CHANGES: Describe[] = [
   edited('Title changed', (t) => t.title),
   moved('Committee', (t) => labelOf(COMMITTEES, t.committee)),
   moved('Status', (t) => labelOf(STATUSES, t.status)),
+  moved('Priority', (t) => labelOf(PRIORITIES, t.priority)),
   (a, b) => (a.ownerUid === b.ownerUid ? '' : `Owner ${none(a.ownerName)} → ${none(b.ownerName)}`),
   moved('Start', (t) => t.startDate),
   moved('Due', (t) => t.dueDate),

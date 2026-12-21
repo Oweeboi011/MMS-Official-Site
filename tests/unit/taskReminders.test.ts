@@ -1,4 +1,4 @@
-import { digestSubject, manilaToday, taskDigests } from '../../src/backend/functions/src/scheduled/taskReminderMessages.js';
+import { digestSubject, manilaToday, taskDigests, overdueNotice } from '../../src/backend/functions/src/scheduled/taskReminderMessages.js';
 import { tplTaskDigest } from '../../src/backend/functions/src/email/templates.js';
 
 const task = (over: Record<string, string>) => ({ title: 'T', ownerUid: 'u1', dueDate: '2026-11-27', status: 'todo', ...over });
@@ -43,5 +43,13 @@ describe('digest email', () => {
     expect(html).not.toContain('<b>Ana');
     expect(html).toContain('&lt;script&gt;');
     expect(html).toContain('https://x.test/admin/tasks');
+  });
+});
+
+describe('overdue bell notice', () => {
+  it('one notice per owner per day, only when something is overdue', () => {
+    const n = overdueNotice('u1', { overdue: [{ title: 'Book venue', dueDate: '2026-12-01' }, { title: 'Print', dueDate: '2026-12-02' }] }, '2026-12-21');
+    expect(n).toEqual({ userId: 'u1', id: 'task-overdue-u1-2026-12-21', type: 'task_overdue', title: '2 overdue tasks', message: '“Book venue” and 1 more are past their due dates.', link: '/admin/tasks' });
+    expect(overdueNotice('u1', { overdue: [] }, '2026-12-21')).toBeNull();
   });
 });

@@ -222,10 +222,10 @@ export const listAccountNames = onCall(async (request) => {
   const me = (await db.doc(`users/${uid}`).get()).data() ?? {};
   const groups = Array.isArray(me.groups) ? me.groups : [];
   if (me.role !== "admin" && !groups.some((g) => EDITOR_GROUPS.includes(g))) throw new HttpsError("permission-denied", "Only calendar editors can search accounts.");
-  const snap = await db.collection("users").select("name", "displayName", "accountType", "membershipStage").get();
+  const snap = await db.collection("users").select("name", "displayName", "accountType", "membershipStage", "memberNo").get();
   const accounts = snap.docs.map((d) => {
     const v = d.data();
-    return { uid: d.id, name: String(v.name || v.displayName || "").trim().slice(0, 120), member: v.accountType === "member", stage: String(v.membershipStage || "") };
+    return { uid: d.id, name: String(v.name || v.displayName || "").trim().slice(0, 120), member: v.accountType === "member", stage: v.memberNo ? "full" : String(v.membershipStage || "") }; // a number means full-fledged (owner 2026-12-21)
   }).filter((a) => a.name);
   return { accounts: accounts.sort((a, b) => a.name.localeCompare(b.name)) };
 });

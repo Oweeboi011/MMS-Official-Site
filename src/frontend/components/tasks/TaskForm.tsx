@@ -1,8 +1,10 @@
 import { useState, type FormEvent } from 'react';
 import { repeatNote, type ClimbChoice } from '../../data/taskExtras';
-import { COMMITTEES, REPEATS, STATUSES, blankTaskInput, taskInput, validateTask, type Task, type TaskInput } from '../../data/tasks';
+import { COMMITTEES, PRIORITIES, REPEATS, STATUSES, blankTaskInput, taskInput, validateTask, type Task, type TaskInput } from '../../data/tasks';
 import type { TaskOwner } from '../../services/tasks';
 import ChecklistEditor from './ChecklistEditor';
+import TaskComments from './TaskComments';
+import type { Account } from '../../services/auth';
 import TaskHistory from './TaskHistory';
 
 
@@ -29,14 +31,20 @@ function OwnerField({ choices, committee, ownerUid, onPick }: { choices: TaskOwn
 }
 
 // New or edited task. The owner list is people who hold a group; an owner who left it stays selectable on their old tasks.
+function CommentsFor({ task, account }: { task?: Task; account?: Account }) {
+  if (!task || !account) return null;
+  return <TaskComments key={task.id} taskId={task.id} account={account} />;
+}
+
 function DeleteButton({ task, busy, onDelete }: { task?: Task; busy: boolean; onDelete?: (t: Task) => void }) {
   if (!task || !onDelete) return null;
   return <button type="button" className="chip" disabled={busy} onClick={() => onDelete(task)}>Delete task</button>;
 }
 
-export default function TaskForm({ task, initial, owners, climbs, busy, onSave, onCancel, onDelete }: {
+export default function TaskForm({ task, initial, owners, climbs, busy, onSave, onCancel, onDelete, account }: {
   task?: Task; initial?: Partial<TaskInput>; owners: TaskOwner[]; climbs: ClimbChoice[]; busy: boolean; onSave: (input: TaskInput, id?: string) => Promise<boolean>; onCancel: () => void;
   onDelete?: (t: Task) => void; // undoable on the page, so no confirm here
+  account?: Account; // shows the comments of a saved task
 }) {
   const [v, setV] = useState<TaskInput>(task ? taskInput(task) : { ...blankTaskInput(), ...initial });
   const [error, setError] = useState('');
@@ -69,6 +77,12 @@ export default function TaskForm({ task, initial, owners, climbs, busy, onSave, 
       <div className="editor-field task-full"><label htmlFor="tk-notes">Notes</label><textarea id="tk-notes" maxLength={2000} value={v.notes} onChange={(e) => set({ notes: e.target.value })} /></div>
       <ChecklistEditor value={v.checklist} people={owners} onChange={(checklist) => set({ checklist })} />
       <div className="editor-field">
+        <label htmlFor="tk-priority">Priority</label>
+        <select id="tk-priority" value={v.priority} onChange={(e) => set({ priority: e.target.value as TaskInput['priority'] })}>
+          {PRIORITIES.map(([key, label]) => <option key={key} value={key}>{label}</option>)}
+        </select>
+      </div>
+      <div className="editor-field">
         <label htmlFor="tk-repeat">Repeat</label>
         <select id="tk-repeat" value={v.repeat} onChange={(e) => set({ repeat: e.target.value as TaskInput['repeat'] })}>
           {REPEATS.map(([key, label]) => <option key={key} value={key}>{label}</option>)}
@@ -86,6 +100,7 @@ export default function TaskForm({ task, initial, owners, climbs, busy, onSave, 
       )}
       <div className="editor-field task-full"><label htmlFor="tk-link">Related link</label><input id="tk-link" maxLength={300} placeholder="https://… or /activities/open-climbs" value={v.link} onChange={(e) => set({ link: e.target.value })} /></div>
       {task?.updatedByName && <p className="climb-muted">Last changed by {task.updatedByName}.</p>}
+      <CommentsFor task={task} account={account} />
       {task && <TaskHistory key={task.id} taskId={task.id} />}
       {error && <p role="alert" className="field-error">{error}</p>}
       <div className="editor-actions">

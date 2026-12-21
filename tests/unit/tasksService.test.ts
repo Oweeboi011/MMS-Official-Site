@@ -27,7 +27,7 @@ vi.mock('../../src/frontend/services/firebaseEnv', () => ({ writesEnabled: true,
 vi.mock('../../src/frontend/services/auditLog', () => ({ logAudit: async () => undefined }));
 
 const account: Account = { uid: 'u1', email: 'a@x.com', role: 'member', emailVerified: true, name: 'Ana', groups: ['execom'] };
-const task = { title: ' Prep ', committee: 'execom', status: 'done', ownerUid: '', ownerName: '', startDate: '2026-12-01', dueDate: '2026-12-03', notes: '', checklist: '[x] a', repeat: 'weekly', link: '' } as const;
+const task = { title: ' Prep ', committee: 'execom', status: 'done', ownerUid: '', ownerName: '', startDate: '2026-12-01', dueDate: '2026-12-03', notes: '', checklist: '[x] a', repeat: 'weekly', link: '', priority: 'normal' } as const;
 const before = (status: Task['status']): Task => ({ ...task, title: 'Prep', status, id: 't1', updatedAt: 0, updatedByName: '' }); // stored titles are trimmed
 const historyOf = (taskId: string) => calls.added.filter((a) => a.path === `tasks/${taskId}/history`);
 
