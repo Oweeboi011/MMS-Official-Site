@@ -42,6 +42,20 @@ export function unseen(latest: ReleaseNote | undefined): boolean {
     return false;
   }
 }
+// When this browser last saw a note (0 = never): read before markSeen so the page can tag what is new.
+export function lastSeen(): number {
+  try {
+    return Number(localStorage.getItem(SEEN_KEY) ?? 0) || 0;
+  } catch {
+    return 0;
+  }
+}
+
+export const searchNotes = (notes: ReleaseNote[], text: string) => {
+  const q = text.trim().toLowerCase();
+  return q ? notes.filter((n) => `${n.title} ${n.body}`.toLowerCase().includes(q)) : notes;
+};
+
 export function markSeen(latest: ReleaseNote) {
   try {
     localStorage.setItem(SEEN_KEY, String(latest.publishedAt));
