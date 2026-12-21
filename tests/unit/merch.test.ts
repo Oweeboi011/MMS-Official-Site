@@ -1,4 +1,4 @@
-import { canCancel, canOrder, canPay, filterOrders, orderDoc, orderProblem, ordersCsv, orderWindow, sizeTotals, toMerch, toOrder } from '../../src/frontend/data/merch';
+import { canCancel, canOrder, canPay, filterOrders, myOrdersSummary, orderDoc, orderProblem, ordersCsv, orderWindow, sizeTotals, toMerch, toOrder } from '../../src/frontend/data/merch';
 
 const item = toMerch('m1', { title: 'Climb shirt', price: 450, sizes: ['S', 'M', 'L'], ordersOpen: true, published: true, orderDeadline: '2026-12-20', photos: ['https://x/a.jpg', '/images/local.jpg'] });
 const at = (day: string) => new Date(`${day}T12:00:00+08:00`);
@@ -77,5 +77,16 @@ describe('merch (ADR 0017)', () => {
     expect(ids('cancelled')).toEqual(['d']);
     expect(ids('', '0917')).toEqual(['b']);
     expect(ids('', 'ANA@')).toEqual(['a']);
+  });
+
+  it('sums what a buyer still owes and has paid', () => {
+    const orders = [
+      toOrder('a', { status: 'pending', paymentStatus: 'unpaid', total: 450 }),
+      toOrder('b', { status: 'pending', paymentStatus: 'rejected', total: 900 }),
+      toOrder('c', { status: 'pending', paymentStatus: 'verified', total: 450 }),
+      toOrder('d', { status: 'pending', paymentStatus: 'submitted', total: 450 }),
+      toOrder('e', { status: 'cancelled', total: 450 }),
+    ];
+    expect(myOrdersSummary(orders)).toEqual({ orders: 4, toPay: 1350, paid: 450, cancelled: 1 });
   });
 });

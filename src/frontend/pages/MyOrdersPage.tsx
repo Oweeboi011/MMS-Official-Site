@@ -6,7 +6,7 @@ import PayTo from '../components/PayTo';
 import SignInForm from '../components/SignInForm';
 import UploadProgress from '../components/UploadProgress';
 import { useUpload } from '../components/useUpload';
-import { canCancel, canPay, PAYMENT_LABEL, type MerchOrder } from '../data/merch';
+import { canCancel, canPay, myOrdersSummary, PAYMENT_LABEL, type MerchOrder } from '../data/merch';
 import { peso } from '../lib/peso';
 import { RECEIPT_TYPES, uploadProblem } from '../data/requiredDocs';
 import { uploadErrorText } from '../lib/uploadError';
@@ -48,6 +48,7 @@ function Pay({ order, uid, onDone }: { order: MerchOrder; uid: string; onDone: (
 function Order({ order, uid, onChange }: { order: MerchOrder; uid: string; onChange: () => void }) {
   const [message, setMessage] = useState('');
   const [busy, setBusy] = useState(false);
+  const [confirm, setConfirm] = useState(false);
   const cancel = async () => {
     setBusy(true);
     try { await cancelOrder(order); onChange(); } catch (err) { setMessage(`Not cancelled. ${(err as Error).message}`); setBusy(false); }
@@ -59,7 +60,9 @@ function Order({ order, uid, onChange }: { order: MerchOrder; uid: string; onCha
       <p><span className={`status-chip is-${order.status === 'cancelled' ? 'cancelled' : order.paymentStatus}`}>{order.status === 'cancelled' ? 'Cancelled' : PAYMENT_LABEL[order.paymentStatus]}</span></p>
       {order.paymentStatus === 'rejected' && order.adminNotes && <p className="climb-notice" role="note">{order.adminNotes}</p>}
       {canPay(order) && <Pay order={order} uid={uid} onDone={onChange} />}
-      {canCancel(order) && <p><button type="button" className="link-button" disabled={busy} onClick={() => void cancel()}>{busy ? 'Cancelling…' : 'Cancel this order'}</button></p>}
+      {canCancel(order) && (confirm
+        ? <p>Cancel this order? <button type="button" className="link-button" disabled={busy} onClick={() => void cancel()}>{busy ? 'Cancelling…' : 'Yes, cancel it'}</button> · <button type="button" className="link-button" disabled={busy} onClick={() => setConfirm(false)}>Keep it</button></p>
+        : <p><button type="button" className="link-button" onClick={() => setConfirm(true)}>Cancel this order</button></p>)}
       {message && <p className="field-error" role="alert">{message}</p>}
     </li>
   );
@@ -70,7 +73,16 @@ function List({ uid, onChange }: { uid: string; onChange: () => void }) {
   const orders = useLoaded(load);
   if (orders === undefined) return <p role="status">Loading your orders…</p>;
   if (!orders?.length) return <p>No orders yet. See <Link to="/activities/merch">MMS merch</Link>.</p>;
-  return <ul className="climb-cards">{orders.map((o) => <Order key={o.id} order={o} uid={uid} onChange={onChange} />)}</ul>;
+  const s = myOrdersSummary(orders);
+  const live = orders.filter((o) => o.status !== 'cancelled');
+  const cancelled = orders.filter((o) => o.status === 'cancelled');
+  return (
+    <>
+      <p role="status">{s.orders} order{s.orders === 1 ? '' : 's'} · {s.toPay > 0 ? <strong className="dupe-tag">{peso(s.toPay)} to pay</strong> : 'nothing to pay'} · {peso(s.paid)} paid</p>
+      {live.length > 0 && <ul className="climb-cards">{live.map((o) => <Order key={o.id} order={o} uid={uid} onChange={onChange} />)}</ul>}
+      {cancelled.length > 0 && <details><summary>Cancelled orders ({cancelled.length})</summary><ul className="climb-cards">{cancelled.map((o) => <Order key={o.id} order={o} uid={uid} onChange={onChange} />)}</ul></details>}
+    </>
+  );
 }
 
 // A change remounts the list, so it loads again.
