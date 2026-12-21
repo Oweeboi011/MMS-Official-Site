@@ -20,6 +20,7 @@ import TaskTimeline from './TaskTimeline';
 import { useStoredView } from './useStoredView';
 import { useTaskShortcuts } from './useTaskShortcuts';
 import { useUndoDelete } from './useUndoDelete';
+import StaleOwners from './StaleOwners';
 
 type Editing = { task?: Task; initial?: Partial<TaskInput> } | null;
 
@@ -173,6 +174,8 @@ export default function TaskWorkspace({ account, scope, firstMode, ownersFrom }:
           <ViewToggle mode={mode} groupBy={groupBy} onMode={(m) => setStored((s) => ({ ...s, mode: m }))} onGroup={(g) => setStored((s) => ({ ...s, groupBy: g }))} />
           <TaskFilters view={view} owners={ownerList} myUid={account.uid} showSort={mode === 'table'} q={q} onQ={setQ} onChange={set} />
         </div>
+        <StaleOwners tasks={visible.filter((t) => t.status !== 'done' && isStale(owners, t))} owners={ownerList} busy={busy}
+          onReassign={(list, to) => void run(async () => { for (const t of list) await saveTask(account, { ...taskInput(t), ownerUid: to.uid, ownerName: to.name }, t.id, t); })} />
         <DoneToggle show={mode === 'board' && (hidden > 0 || keepDone)} keep={keepDone} hidden={hidden} onChange={setKeepDone} />
         <Notices message={message} pending={undo.pending} onUndo={undo.undo} shown={shown.length} visible={visible.length} limited={rows.length >= max} max={max} onMore={() => setMax(max + TASK_LIMIT)} />
         <Results tasks={shown} total={visible.length} mode={mode} groupBy={groupBy} projects={projectNames} busy={busy} selectedId={selectedOf(editing)} onEdit={(t) => setEditing({ task: t })} onDelete={undo.request}

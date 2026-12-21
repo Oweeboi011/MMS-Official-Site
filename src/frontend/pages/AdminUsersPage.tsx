@@ -4,7 +4,7 @@ import PageHero from '../components/PageHero';
 import { AdminGate } from '../components/admin/RegistrationTable';
 import AdminStats from '../components/admin/AdminStats';
 import { AddAccount, DeleteAccount } from '../components/admin/AccountForms';
-import GroupBoxes from '../components/admin/GroupBoxes';
+import { GroupsText } from '../components/admin/GroupBoxes';
 import UserDetail from '../components/admin/UserDetail';
 import { useAdminList } from '../components/admin/useAdminList';
 import { addedByLabel, missingOf, searchUsers, sortUsers, userFilter, usersCsv, USER_SORTS, type UserRow, type UserSort } from '../data/users';
@@ -15,7 +15,7 @@ import Avatar from '../components/Avatar';
 import { batchLabel, NO_MEMBERSHIP, STAGES, stageLabel } from '../data/membership';
 import { GROUPS } from '../data/contentRights';
 import type { Account } from '../services/auth';
-import { listUsers, setGroups, setRole, type SiteRole } from '../services/users';
+import { listUsers, setRole, type SiteRole } from '../services/users';
 
 const SHOW_MORE: [string, string][] = [
   ...GROUPS.map(([k, n]): [string, string] => [`group:${k}`, `In ${n}`]), ['nogroup', 'No committee or group'],
@@ -61,6 +61,9 @@ function RoleCell({ user, self, busy, onSet }: { user: UserRow; self: boolean; b
   );
 }
 
+// Members only; a member with no number yet shows a dash (it is also flagged under Missing details when full-fledged).
+const memberNoLabel = (u: UserRow) => (u.membership?.accountType === 'member' && u.membership.memberNo) || '—';
+
 function Users({ admin }: { admin: Account }) {
   const { rows, message, busy, run } = useAdminList(listUsers);
   const [q, setQ] = useState('');
@@ -92,15 +95,16 @@ function Users({ admin }: { admin: Account }) {
       {message && <p role="status">{message}</p>}
       <div className="admin-table">
         <table>
-          <thead><tr><th scope="col">Account</th><th scope="col">Role</th><th scope="col">Groups and content rights</th><th scope="col">Stage</th><th scope="col">Batch</th><th scope="col"><span className="sr-only">Actions</span></th></tr></thead>
+          <thead><tr><th scope="col">Account</th><th scope="col">Role</th><th scope="col">Groups and content rights<br /><small>change in the account</small></th><th scope="col">Stage</th><th scope="col">Batch</th><th scope="col">Membership no.</th><th scope="col"><span className="sr-only">Actions</span></th></tr></thead>
           <tbody>
             {shown.map((u) => (
               <tr key={u.uid} className={dupes.has(u.uid) ? 'is-dupe' : undefined}>
                 <td><AccountCell user={u} self={u.uid === admin.uid} dupe={dupes.get(u.uid)} missing={missing.get(u.uid)} onOpen={() => setOpenUid(u.uid)} /></td>
                 <td><RoleCell user={u} self={u.uid === admin.uid} busy={busy} onSet={(r) => void run(() => setRole(u.uid, r, u.email))} /></td>
-                <td><GroupBoxes user={u} busy={busy} onChange={(groups) => void run(() => setGroups(u.uid, groups, u.email, u.name))} /></td>
+                <td><GroupsText user={u} /></td>
                 <td>{stageLabel(u.membership ?? NO_MEMBERSHIP)}</td>
                 <td>{batchLabel(u.membership ?? NO_MEMBERSHIP)}</td>
+                <td>{memberNoLabel(u)}</td>
                 <td>{u.uid !== admin.uid && <DeleteAccount user={u} run={run} busy={busy} />}</td>
               </tr>
             ))}

@@ -2,6 +2,12 @@ import { GROUPS, rightsLabel } from '../../data/contentRights';
 import type { UserRow } from '../../data/users';
 
 // A person's groups (BOT, ExeCom, TCom) and what those let them do with page data (ADR 0010).
+// Read-only on the Accounts table (Users #3: row ticks were easy to hit by accident); edited in the account detail.
+export function GroupsText({ user }: { user: UserRow }) {
+  const names = GROUPS.filter(([k]) => user.groups.includes(k)).map(([, n]) => n);
+  return <>{names.join(', ') || <span className="climb-muted">None</span>}<br /><small>{rightsLabel(user)}</small></>;
+}
+
 export default function GroupBoxes({ user, busy, onChange }: { user: UserRow; busy: boolean; onChange: (groups: string[]) => void }) {
   const toggle = (key: string, on: boolean) => onChange(on ? [...user.groups, key] : user.groups.filter((g) => g !== key));
   return (
