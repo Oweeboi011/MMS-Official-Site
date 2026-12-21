@@ -11,10 +11,10 @@ const when = (ms: number) => (ms ? new Date(ms).toLocaleString('en-PH', { dateSt
 
 function Filters({ rows, f, setF }: { rows: AuditRow[]; f: AuditFilter; setF: (f: AuditFilter) => void }) {
   const set = (k: keyof AuditFilter) => (v: string) => setF({ ...f, [k]: v });
-  const pick = (id: string, label: string, k: 'actor' | 'action', key: 'actorName' | 'action') => (
+  const pick = (id: string, label: string, k: 'actor' | 'action' | 'kind', key: 'actorName' | 'action' | 'targetType') => (
     <div className="editor-field">
       <label htmlFor={id}>{label}</label>
-      <select id={id} value={f[k]} onChange={(e) => set(k)(e.target.value)}>
+      <select id={id} value={f[k] ?? ''} onChange={(e) => set(k)(e.target.value)}>
         <option value="">All</option>
         {auditOptions(rows, key).map((o) => <option key={o}>{o}</option>)}
       </select>
@@ -24,6 +24,7 @@ function Filters({ rows, f, setF }: { rows: AuditRow[]; f: AuditFilter; setF: (f
     <>
       {pick('audit-actor', 'Who', 'actor', 'actorName')}
       {pick('audit-action', 'Action', 'action', 'action')}
+      {pick('audit-kind', 'On', 'kind', 'targetType')}
       <div className="editor-field"><label htmlFor="audit-from">From</label><input id="audit-from" type="date" value={f.from} onChange={(e) => set('from')(e.target.value)} /></div>
       <div className="editor-field"><label htmlFor="audit-to">To</label><input id="audit-to" type="date" value={f.to} onChange={(e) => set('to')(e.target.value)} /></div>
     </>

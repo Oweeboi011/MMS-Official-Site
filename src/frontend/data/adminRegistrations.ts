@@ -152,6 +152,9 @@ const netVerifiedCents = (reg: AdminReg) => {
 };
 export const refundableAmount = (reg: AdminReg) => Math.max(0, netVerifiedCents(reg)) / 100;
 export const outstandingAfterVerification = (reg: AdminReg) => Math.max(0, cents(reg.total) - netVerifiedCents(reg)) / 100;
+// Verified money less refunds above what is owed (TBA totals can't be over); a stored status that disagrees with the payments.
+export const overpaidBy = (reg: AdminReg) => (reg.tba ? 0 : Math.max(0, netVerifiedCents(reg) - cents(reg.total)) / 100);
+export const statusMismatch = (reg: AdminReg) => reg.payments.length > 0 && reg.paymentStatus !== derivePaymentStatus(reg.payments);
 
 export function refundPatch(reg: AdminReg, amount: number, note: string, recordedBy: string, stamp: unknown, now: unknown) {
   const value = cents(amount);
@@ -230,11 +233,24 @@ export function missingDocs(reg: AdminReg, climb: { requires: Record<string, boo
 
 export interface RegFilter { text: string; status: string; climb: string; payment: string; docs: string }
 export const NO_FILTER: RegFilter = { text: '', status: '', climb: '', payment: '', docs: '' };
+const FILTER_KEYS = Object.keys(NO_FILTER) as (keyof RegFilter)[];
+
+// Filters in the URL so a view can be shared; only values the page offers are read back.
+export function readRegFilter(params: URLSearchParams, allowed: Partial<Record<keyof RegFilter, readonly string[]>>): RegFilter {
+  return Object.fromEntries(FILTER_KEYS.map((k) => {
+    const v = params.get(k) ?? '';
+    const options = allowed[k];
+    return [k, !options || options.includes(v) ? v : ''];
+  })) as unknown as RegFilter;
+}
+export const writeRegFilter = (f: RegFilter) => Object.fromEntries(FILTER_KEYS.filter((k) => f[k]).map((k) => [k, f[k]]));
 
 const owes = (r: AdminReg) => r.status !== 'cancelled' && (r.total > r.paid || r.tba);
 function paymentMatches(r: AdminReg, payment: string): boolean {
   if (!payment) return true;
   if (payment === 'balance_due') return owes(r);
+  if (payment === 'overpaid') return overpaidBy(r) > 0;
+  if (payment === 'mismatch') return statusMismatch(r);
   return String(r.raw.paymentStatus ?? 'unpaid') === payment;
 }
 
