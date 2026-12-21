@@ -2,6 +2,7 @@
 // userId null, role 'guest' (rules: analyticsIdentityIsHonest). Kept 90 days (expireAt TTL; privacy notice). Off on
 // preview (read-only builds), in dev and in tests.
 import { DATABASE_ID, firebaseConfig, firebaseConfigured, useEmulators, writesEnabled } from './firebaseEnv';
+import { isInjectedCsp } from '../lib/cspNoise';
 
 const enabled = firebaseConfigured && writesEnabled && !useEmulators && !import.meta.env.DEV && import.meta.env.MODE !== 'test';
 const RETAIN_MS = 90 * 86400_000;
@@ -54,7 +55,7 @@ export function watchCsp() {
   const seen = new Set<string>();
   document.addEventListener('securitypolicyviolation', (e) => {
     const key = `${e.effectiveDirective} ${e.blockedURI}`;
-    if (seen.has(key)) return;
+    if (seen.has(key) || isInjectedCsp(e.blockedURI, e.sourceFile)) return;
     seen.add(key);
     logClientError('csp', key);
   });
