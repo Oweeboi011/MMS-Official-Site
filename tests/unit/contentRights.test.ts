@@ -49,8 +49,8 @@ describe('contributors (ADR 0021)', () => {
     const labels = (who: Parameters<typeof accountLinks>[0]) => accountLinks(who).map((l) => l.label);
     expect(labels({ admin: false, officer: false, climbs: true })).toContain('Climbs admin');
     expect(labels({ admin: true, officer: false, climbs: true })).not.toContain('Climbs admin');
-    expect(labels({ admin: false, officer: true })).not.toContain('Open Climb closeouts');
-    expect(labels({ admin: false, officer: true, execom: true })).toContain('Open Climb closeouts');
+    expect(labels({ admin: false, officer: true })).not.toContain('Post-climb reports');
+    expect(labels({ admin: false, officer: true, execom: true })).toContain('Post-climb reports');
   });
 
   it('shows Site workflow to MMS members, officers and admins, never guests', () => {

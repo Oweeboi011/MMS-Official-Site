@@ -18,7 +18,7 @@ function lineShares(reg: AdminReg) {
   return { net, items: items.map((i) => ({ ...i, share: expected ? Math.round(net * i.amount / expected) : 0 })) };
 }
 
-// Verified money less refunds splits across a person's fee lines by price, as the closeout statement does.
+// Verified money less refunds splits across a person's fee lines by price, as the post-climb report does.
 export function feeCollection(regs: AdminReg[]): FeeCollection[] {
   const lines = new Map<string, { expected: number; collected: number }>();
   for (const reg of regs) {

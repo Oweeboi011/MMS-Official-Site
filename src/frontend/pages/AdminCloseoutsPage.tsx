@@ -122,8 +122,8 @@ function Queue() {
   const { rows, message, busy, run } = useAdminList(load);
   const [stage, setStage] = useState('');
   const [text, setText] = useState('');
-  if (!rows) return <p role="status">{message || 'Loading closeouts…'}</p>;
-  if (!rows.length) return <p>No completed Open Climb closeouts yet.</p>;
+  if (!rows) return <p role="status">{message || 'Loading post-climb reports…'}</p>;
+  if (!rows.length) return <p>No post-climb reports yet.</p>;
   const priority = [...rows].sort((a, b) =>
     Number(b.officerAssignmentMissing) - Number(a.officerAssignmentMissing) ||
     Number(b.status === 'missing' || b.status === 'draft') - Number(a.status === 'missing' || a.status === 'draft') ||
@@ -136,7 +136,7 @@ function Queue() {
       <AdminStats items={[['Awaiting review', String(c.review), c.review > 0], ['Corrections requested', String(c.corrections), c.corrections > 0], ['Not filed', String(c.unfiled), c.unfiled > 0], ['Overdue', String(c.overdue), c.overdue > 0], ['No officer link', String(c.noOfficer), c.noOfficer > 0], ['Approved', String(c.approved)]]} />
       <QueueFilters stage={stage} setStage={setStage} text={text} setText={setText} />
       <div className="editor-actions">
-        <button type="button" className="btn" onClick={() => downloadCsv('Open_Climb_closeouts', closeoutsCsv(priority))}>Download closeout summary CSV</button>
+        <button type="button" className="btn" onClick={() => downloadCsv('Post-climb_reports', closeoutsCsv(priority))}>Download post-climb report summary CSV</button>
       </div>
       <p className="climb-muted">Private internal summary. Excludes participant contact details, receipt links and roster identifiers.</p>
       {message && <p role={message.startsWith('Not saved') || message.startsWith('Couldn’t load') ? 'alert' : 'status'}>{message}</p>}
@@ -149,7 +149,7 @@ function Queue() {
 export default function AdminCloseoutsPage() {
   return (
     <>
-      <PageHero compact eyebrow="Admin · ExeCom" title="Open Climb closeouts" intro="Review filed post-climb and financial reports; follow up on overdue reports and missing officer links." image="/images/page-surveys.webp" />
+      <PageHero compact eyebrow="Admin · ExeCom" title="Post-climb reports" intro="Review filed post-climb and financial reports; follow up on overdue reports and missing officer links." image="/images/page-surveys.webp" />
       <main><section className="section page-section"><div className="shell">
         <AdminGate allow={(account) => account.role === 'admin' || (account.groups ?? []).includes('execom')}>
           {() => <Queue />}

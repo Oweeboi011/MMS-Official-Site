@@ -51,13 +51,6 @@ describe('merch item page (ADR 0017)', () => {
     expect(svc.placed).toEqual([]);
   });
 
-  it('markets open merch on the home page', async () => {
-    renderAt('/');
-    expect(await screen.findByRole('heading', { name: 'Order now.' }, { timeout: 5000 })).toBeInTheDocument();
-    expect(screen.getByRole('link', { name: /Trilogy shirt/ })).toHaveAttribute('href', '/merch/m1');
-    expect(screen.queryByText('Old cap')).not.toBeInTheDocument();
-  });
-
   it('asks signed-out visitors for an account', async () => {
     svc.signedIn = false;
     renderAt('/merch/m1');

@@ -9,36 +9,33 @@ import { legacyRedirects, sectionPath, sitemap, subpagePath } from '../../src/fr
 describe('Home page', () => {
   it('renders the hero headline and official logo', () => {
     const { container } = renderAt('/');
-    expect(screen.getByRole('heading', { level: 1 })).toHaveTextContent('Your firstsummit starts here.');
+    expect(screen.getByRole('heading', { level: 1 })).toHaveTextContent('Your first summitstarts here.');
     expect(container.querySelector('.brand-mark img')).toHaveAttribute('src', '/mms-logo.png');
   });
 
-  it('summarizes each section: first 3 cards + link to the full section page', () => {
+  it('keeps section card grids on the section pages, not on home', () => {
     const { container } = renderAt('/');
+    expect(container.querySelector('.section-grid')).toBeNull();
     for (const section of sitemap) {
-      const el = container.querySelector(`#${section.slug}`);
-      expect(el).toBeInTheDocument();
-      const hrefs = [...el!.querySelectorAll('.section-grid a')].map((a) => a.getAttribute('href'));
-      expect(hrefs).toEqual(section.pages.slice(0, 3).map((p) => subpagePath(section, p)));
-      const seeAll = el!.querySelector('.see-all');
-      if (section.pages.length > 3) expect(seeAll).toHaveAttribute('href', sectionPath(section));
-      else expect(seeAll).toBeNull();
+      const page = renderAt(sectionPath(section));
+      const hrefs = [...page.container.querySelectorAll('.section-grid a')].map((a) => a.getAttribute('href'));
+      expect(hrefs).toEqual(section.pages.map((p) => subpagePath(section, p)));
+      page.unmount();
     }
   });
 
   it('previews upcoming open climbs and the latest announcements', () => {
     renderAt('/');
-    openClimbs.slice(0, 4).forEach((c) => expect(screen.getAllByRole('heading', { name: c.title }).length).toBeGreaterThan(0));
-    announcements.slice(0, 3).forEach((a) => expect(screen.getByRole('heading', { name: a.title })).toBeInTheDocument());
+    openClimbs.slice(0, 3).forEach((c) => expect(screen.getAllByRole('heading', { name: c.title }).length).toBeGreaterThan(0));
+    announcements.slice(0, 2).forEach((a) => expect(screen.getByRole('heading', { name: a.title })).toBeInTheDocument());
     expect(screen.getByRole('link', { name: /see all open climbs/i })).toHaveAttribute('href', '/activities/open-climbs');
   });
 
-  it('puts climbs and membership before general announcements', () => {
+  it('leads with climbs, then how to join, membership, news and FAQ', () => {
     const { container } = renderAt('/');
     const sections = [...container.querySelectorAll('main > section')].map((section) => section.id);
-    expect(sections.indexOf('activities')).toBeLessThan(sections.indexOf('training'));
-    expect(sections.indexOf('training')).toBeLessThan(sections.indexOf('membership'));
-    expect(sections.indexOf('membership')).toBeLessThan(sections.indexOf('announcements'));
+    expect(sections).toEqual(['open-climbs', 'climb-first', 'join', 'announcements', 'faq']);
+    expect(container.querySelector('.ticker, .hero-meta, .stats')).toBeNull(); // no slogan band or vanity numbers
   });
 
   it('does not publish unverified member or island-group counts', () => {
@@ -136,11 +133,12 @@ describe('Site structure', () => {
   });
 
   it('explains abbreviations: tooltip in text, full list on the glossary page', () => {
-    const { container } = renderAt('/about/glossary');
+    const { container, unmount } = renderAt('/about/glossary');
     expect(screen.getByText('Leave No Trace', { exact: false })).toBeInTheDocument();
     expect(container.querySelectorAll('.program-card').length).toBeGreaterThanOrEqual(5);
-    const home = renderAt('/');
-    expect(home.container.querySelector('abbr[title="Leave No Trace"]')).toBeInTheDocument();
+    unmount(); // restore the tab title before the next page sets its own
+    const about = renderAt('/about');
+    expect(about.container.querySelector('abbr[title="Leave No Trace"]')).toBeInTheDocument();
   });
 
   it.each(sitemap.flatMap((s) => s.pages.map((p) => [subpagePath(s, p), s] as const)))('renders subpage %s with breadcrumbs and content', (path, section) => {

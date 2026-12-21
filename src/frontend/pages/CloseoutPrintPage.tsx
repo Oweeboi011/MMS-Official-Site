@@ -105,7 +105,7 @@ function Report({ climbId, climb }: { climbId: string; climb: ClimbDetail | null
   return (
     <>
       <p className="no-print"><button type="button" className="btn btn-primary" onClick={() => window.print()}>Print or save as PDF</button> <Link to={`/admin/climbs/${climbId}`}>Back to the climb</Link></p>
-      {draft && <p className="climb-notice" role="note">Automatic draft from the site’s records (plan, officers, contacts, confirmed roster, verified payments, expenses). Not filed or reviewed: officers add attendance, feedback, photos and the handover in the climb’s closeout, then file it.</p>}
+      {draft && <p className="climb-notice" role="note">Automatic draft from the site’s records (plan, officers, contacts, confirmed roster, verified payments, expenses). Not filed or reviewed: officers add attendance, feedback, photos and the handover in the climb’s post-climb report, then file it.</p>}
       <Header r={r} />
       <ClimbReport r={r} />
       <Statement r={r} />

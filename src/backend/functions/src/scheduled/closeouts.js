@@ -26,7 +26,7 @@ async function notifyOverdue(tx, reportRef, now) {
   for (const notice of missing) await createNotification({
     ...notice,
     type: "climb_closeout_overdue",
-    title: "Open Climb report overdue",
+    title: "Post-climb report overdue",
     message: overdueMessage(closeout, climb, admins.includes(notice.userId)),
     link: `/admin/climbs/${closeout.climbId}`,
     transaction: tx,

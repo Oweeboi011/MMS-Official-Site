@@ -3,7 +3,7 @@ import type { Doc } from '../lib/firestoreRest';
 import { surveyState } from '../lib/survey';
 import {
   contactName, contactPhone, membershipEmail, motto, photoAlbumsUrl, previewNotice, socials,
-  guestSteps, heroMeta, joinSteps, journey, stats, tickerItems,
+  guestSteps, joinSteps, journey,
   type Announcement, type Faq, type JourneyStep, type NavLink, type Officer, type Photo, type Stat, type Survey, type Video,
 } from './content';
 import { defaultHeadings, headingsOf, type Headings } from './headings';
@@ -111,9 +111,6 @@ export interface SiteSettings {
   photoAlbumsUrl: string;
   socials: NavLink[];
   // Home page lists: empty in the document means the sample list (nothing real entered yet).
-  stats: Stat[];
-  heroMeta: Stat[];
-  tickerItems: string[];
   joinSteps: JourneyStep[];
   guestSteps: JourneyStep[];
   journey: JourneyStep[];
@@ -124,8 +121,8 @@ export interface SiteSettings {
 // While Firestore answers: show nothing rather than sample contacts someone might use.
 // The sample address is a placeholder: never show or mail it.
 const realEmail = (e: string): string => (e === membershipEmail ? '' : e);
-export const pendingSettings: SiteSettings = { previewNotice: '', motto: '', membershipEmail: '', contactName: '', contactPhone: '', photoAlbumsUrl: '', socials: [], stats: [], heroMeta: [], tickerItems: [], joinSteps: [], guestSteps: [], journey: [], headings: defaultHeadings, payTo: null };
-export const sampleSettings: SiteSettings = { previewNotice, motto, membershipEmail: '', contactName, contactPhone, photoAlbumsUrl, socials, stats, heroMeta, tickerItems, joinSteps, guestSteps, journey, headings: defaultHeadings, payTo: null };
+export const pendingSettings: SiteSettings = { previewNotice: '', motto: '', membershipEmail: '', contactName: '', contactPhone: '', photoAlbumsUrl: '', socials: [], joinSteps: [], guestSteps: [], journey: [], headings: defaultHeadings, payTo: null };
+export const sampleSettings: SiteSettings = { previewNotice, motto, membershipEmail: '', contactName, contactPhone, photoAlbumsUrl, socials, joinSteps, guestSteps, journey, headings: defaultHeadings, payTo: null };
 
 const socialLabels: Record<string, string> = { facebook: 'Facebook', instagram: 'Instagram', youtube: 'YouTube', tiktok: 'TikTok' };
 
@@ -139,10 +136,6 @@ const stepsOf = (v: unknown, fallback: JourneyStep[]): JourneyStep[] => {
   const live = rows(v).filter((r) => str(r.title)).map((r) => ({ tag: str(r.tag), title: str(r.title), description: str(r.description) }));
   return live.length ? live : fallback;
 };
-const phrasesOf = (v: unknown, fallback: string[]): string[] => {
-  const live = Array.isArray(v) ? v.filter((x): x is string => typeof x === 'string' && x.trim() !== '') : [];
-  return live.length ? live : fallback;
-};
 
 export function toSettings(d: Doc): SiteSettings {
   const links = (d.socials && typeof d.socials === 'object' ? d.socials : {}) as Doc;
@@ -154,9 +147,6 @@ export function toSettings(d: Doc): SiteSettings {
     contactPhone: str(d.contactPhone),
     photoAlbumsUrl: str(d.photoAlbumsUrl),
     socials: Object.entries(socialLabels).filter(([k]) => str(links[k])).map(([k, label]) => ({ label, href: str(links[k]) })),
-    stats: statsOf(d.stats, stats),
-    heroMeta: statsOf(d.heroMeta, heroMeta),
-    tickerItems: phrasesOf(d.tickerItems, tickerItems),
     joinSteps: stepsOf(d.joinSteps, joinSteps),
     guestSteps: stepsOf(d.guestSteps, guestSteps),
     journey: stepsOf(d.journey, journey),

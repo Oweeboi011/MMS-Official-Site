@@ -110,7 +110,7 @@ const diagrams = {
     id: 'open-climbs', title: 'Open Climb lifecycle',
     intro: 'Plan and publish the climb so people can register. Their registrations and payments inform the final field plan. After the climb, prepare two reports in parallel and bring both to ExeCom. Use Climb preparation for the detailed planning checklist, or Training for the separate TCom path.',
     audience: 'Guests, members, climb officers and ExeCom',
-    startHere: 'Participants begin at the public climb page; officers begin with a confirmed plan. Follow registration, seat status and payment as separate paths, then bring actual field records into both closeout reports.',
+    startHere: 'Participants begin at the public climb page; officers begin with a confirmed plan. Follow registration, seat status and payment as separate paths, then bring actual field records into both parts of the post-climb report.',
     steps: {
       plan: step([1, 0], 'Plan the climb', 'Climb officers', 'Set the route, dates, target headcount and team roles before asking people to register.', {
         kind: 'manual',
@@ -143,7 +143,7 @@ const diagrams = {
         substeps: [
           ['record', 'Update the climb status and any confirmed rescheduled date in the climb editor. The site does not send participant cancellation messages.'],
           ['manual', 'Contact affected participants and providers. Reconcile only the actual expenses and refunds; the displayed refund policy is still a draft.'],
-          ['manual', 'Use the closeout detail to confirm with ExeCom what reports and funds handover apply to a postponed or cancelled climb.'],
+          ['manual', 'Use the post-climb report to confirm with ExeCom what reports and funds handover apply to a postponed or cancelled climb.'],
         ],
       }),
       payment: step([2, 3], 'Verify payments', 'Payment reviewer', 'A submitted receipt is not verified cash. Payment verification and registration status are separate.', {
@@ -164,12 +164,12 @@ const diagrams = {
       }),
       complete: step([1, 5], 'Run the climb and record actuals', 'Climb officers', 'Keep the original plan separate from what happened in the field.', {
         substeps: [
-          ['manual', 'Check attendance at assembly. Note itinerary changes, actual headcount, feedback and costs for closeout.'],
+          ['manual', 'Check attendance at assembly. Note itinerary changes, actual headcount, feedback and costs for the post-climb report.'],
           ['record', 'Set the climb to Completed. Mark confirmed registration-level no-shows in Registrations and record actual costs in Expenses and net funds; the no-show flag is not a full attendance record and does not track each guest. Changing status does not file reports.'],
           ['manual', 'Reconcile the confidential field log for actual attendance, including guests. The site does not store each person’s climb-day attendance yet.'],
         ],
       }),
-      report: step([0, 6], 'Prepare the post-climb report', 'Climb officers', 'Document actual attendance, planned versus actual itinerary, feedback and supporting records. This report is required after every completed Open Climb. It starts once the climb is Completed: the site does that at 9 a.m. the day after its last day (unless cancelled, postponed or a draft), or an officer sets it sooner. The site drafts it automatically (plan, officers, contacts, confirmed roster, verified payments, expenses) and pre-fills the closeout form; officers add attendance ticks, feedback, photos and the handover, then file.', { kind: 'manual', detailWorkflow: 'open-climb-closeout' }),
+      report: step([0, 6], 'Prepare the post-climb report', 'Climb officers', 'Document actual attendance, planned versus actual itinerary, feedback and supporting records. This report is required after every completed Open Climb. It starts once the climb is Completed: the site does that at 9 a.m. the day after its last day (unless cancelled, postponed or a draft), or an officer sets it sooner. The site drafts it automatically (plan, officers, contacts, confirmed roster, verified payments, expenses) and pre-fills the post-climb report form; officers add attendance ticks, feedback, photos and the handover, then file.', { kind: 'manual', detailWorkflow: 'open-climb-closeout' }),
       finance: step([2, 6], 'Prepare the financial report', 'Climb officers · finance reviewer', 'Reconcile verified collections, refunds, actual expenses and collected MMS income. Report any shortfall or remaining funds. Expected fees, unverified receipts and unpaid balances are not cash available for handover.', {
         kind: 'manual',
         link: { to: '/finance', label: 'Financial report' },
@@ -180,7 +180,7 @@ const diagrams = {
         ],
       }),
       handoff: step([1, 7], 'Send both reports and hand over funds', 'Climb officers · ExeCom', 'Send both reports through the agreed off-site process. Hand over the remaining funds after excluding collected MMS income, and record the amount and handover. Report any shortfall explicitly. Filing is not approval.', { kind: 'manual', detailWorkflow: 'open-climb-closeout' }),
-      review: step([1, 8], 'ExeCom reviews the closeout', 'ExeCom', 'Review the activity, financial reconciliation and any remaining-funds handover together.', {
+      review: step([1, 8], 'ExeCom reviews the post-climb report', 'ExeCom', 'Review the activity, financial reconciliation and any remaining-funds handover together.', {
         kind: 'manual',
         substeps: [
           ['manual', 'Check that both reports were received and follow up outside the site if either is missing.'],
@@ -283,15 +283,15 @@ const diagrams = {
   }),
   reports: workflow({
     id: 'reports', title: 'Reports and audits',
-    intro: 'Every completed Open Climb requires a post-climb report and a financial report. Remaining funds are handed over to ExeCom. ExeCom oversees all programs, overall training, finances and events; TCom does the detailed training audit. In-site closeout is implemented locally but not released; use the agreed off-site process.',
+    intro: 'Every completed Open Climb requires a post-climb report and a financial report. Remaining funds are handed over to ExeCom. ExeCom oversees all programs, overall training, finances and events; TCom does the detailed training audit. The in-site post-climb report is implemented locally but not released; use the agreed off-site process.',
     audience: 'Climb officers, TCom and ExeCom reviewers',
-    startHere: 'After a completed Open Climb, follow the two-report closeout. For training, follow TCom’s detailed audit and ExeCom’s separate program-level oversight.',
+    startHere: 'After a completed Open Climb, follow the post-climb report (two parts). For training, follow TCom’s detailed audit and ExeCom’s separate program-level oversight.',
     steps: {
       end: step([1, 0], 'Gather activity records', 'Activity officers', 'Reconcile money against verified receipts before preparing a report.', {
         substeps: [
           ['manual', 'Check the actual field roster, collect feedback and reconcile what was received, spent and returned. Keep the actual itinerary and handover evidence with the reports.'],
           ['record', 'For a climb, set Completed, flag registration no-shows and record actual expenses and refunds. For a training session, update its trainee attendance and record costs on the linked Training record.'],
-          ['planned', 'The unreleased closeout files both reports and records the handover; until release, send them through the agreed off-site process.'],
+          ['planned', 'The unreleased post-climb report form files both parts and records the handover; until release, send them through the agreed off-site process.'],
         ],
       }),
       warn: step([0, 1], 'Flag missing reports', 'Open Climb officers', 'A saved draft is still unfiled. In-site warnings and reminders are not released.', {

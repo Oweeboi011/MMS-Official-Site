@@ -10,7 +10,7 @@ export default function SectionPage({ section }: { section: SiteSection }) {
     <>
       <PageHero eyebrow={h.eyebrow} title={h.title} intro={h.intro} image={section.image} />
       <main>
-        <HomeSection section={section} banner={false} />
+        <HomeSection section={section} />
       </main>
     </>
   );
