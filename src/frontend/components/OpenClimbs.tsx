@@ -14,9 +14,29 @@ interface Props {
   limit?: number;
 }
 
+const FEW_SLOTS = 3;
+
 function slotsText(n: number): string {
   if (n <= 0) return 'Full · waitlist';
-  return n === 1 ? '1 slot left' : `${n} slots left`;
+  if (n === 1) return 'Only 1 slot left';
+  return n <= FEW_SLOTS ? `Only ${n} slots left` : `${n} slots left`;
+}
+
+// Climb types present, in first-seen order: the filter chips (only worth showing for two or more).
+const climbTypes = (climbs: ScheduleClimb[]) => [...new Set(climbs.map((c) => c.type).filter(Boolean))];
+
+function TypeFilter({ climbs, type, onType }: { climbs: ScheduleClimb[]; type: string; onType: (t: string) => void }) {
+  const types = climbTypes(climbs);
+  if (types.length < 2) return null;
+  return (
+    <nav className="admin-tabs" aria-label="Filter climbs by type">
+      {['', ...types].map((t) => (
+        <button key={t || 'all'} type="button" className={`chip${t === type ? ' is-active' : ''}`} aria-pressed={t === type} onClick={() => onType(t)}>
+          {t || 'All'} ({t ? climbs.filter((c) => c.type === t).length : climbs.length})
+        </button>
+      ))}
+    </nav>
+  );
 }
 
 function ClimbRow({ climb }: { climb: ScheduleClimb }) {
@@ -76,10 +96,12 @@ function useArchiveYear(thisYear: number): number | null {
 
 function Schedule({ year, thisYear }: { year: number | null; thisYear: number }) {
   const { upcoming, completed, loading } = useClimbSchedule(year);
+  const [type, setType] = useState('');
   if (loading) return <p className="event-empty" role="status">Loading climbs…</p>;
   if (year !== null) {
     return (
       <>
+        {completed.length > 0 && <p className="event-guide">{completed.length} climb{completed.length === 1 ? '' : 's'} recorded in {year}.</p>}
         <ClimbList climbs={completed} empty={`No climbs recorded for ${year} yet.`} />
         <div className="event-cta"><Link className="btn btn-primary" to={`${SCHEDULE_PATH}#open-climbs`}>This year&apos;s climbs</Link></div>
         <YearPicker key={year} year={year} thisYear={thisYear} />
@@ -90,7 +112,8 @@ function Schedule({ year, thisYear }: { year: number | null; thisYear: number })
     <>
       <p className="event-guide">New to mountaineering? <Link to="/activities/open-climbs/guide">Read the beginner guide</Link>: ratings, what to bring, what to expect.</p>
       <SampleNote climbs={upcoming} />
-      <ClimbList climbs={upcoming} empty="No upcoming climbs posted yet. Check back soon." />
+      <TypeFilter climbs={upcoming} type={type} onType={setType} />
+      <ClimbList climbs={type ? upcoming.filter((c) => c.type === type) : upcoming} empty="No upcoming climbs posted yet. Check back soon." />
       <div className="event-cta"><Link className="btn btn-primary" to={CLIMB_FIRST}>How to join a climb <span aria-hidden="true">→</span></Link></div>
       {completed.length > 0 && (
         <>
