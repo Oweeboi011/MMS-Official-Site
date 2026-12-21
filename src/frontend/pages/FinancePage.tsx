@@ -4,7 +4,7 @@ import AccountGate from '../components/AccountGate';
 import AdminStats from '../components/admin/AdminStats';
 import DataTable from '../components/DataTable';
 import PageHero from '../components/PageHero';
-import { ALL_YEARS, CLIMB_COLUMNS, CLIMB_SORTS, canSeeFinance, compareYears, refreshTooSoon, sortClimbs, type ClimbSort, financeCsv, financeFlags, financeYears, isStale, monthly, shownColumns, totalsOf, type ClimbFinance, type Finance, type MerchFinance, sessionDates, sessionKey, type SessionDates } from '../data/finance';
+import { ALL_YEARS, CLIMB_COLUMNS, CLIMB_SORTS, canSeeFinance, compareYears, monthsCsv, notHandedOverCount, refreshTooSoon, sortClimbs, type ClimbSort, financeCsv, financeFlags, financeYears, isStale, monthly, shownColumns, totalsOf, type ClimbFinance, type Finance, type MerchFinance, sessionDates, sessionKey, type SessionDates } from '../data/finance';
 import { subpageContent } from '../data/subpages';
 import { useCalendarEvents, useLiveBlocks } from '../services/useSiteData';
 import { peso } from '../lib/peso';
@@ -103,6 +103,7 @@ function MonthTable({ climbs, merch, dated }: { climbs: ClimbFinance[]; merch: M
   return (
     <>
       <h2 className="finance-heading">Per month</h2>
+      <div className="editor-actions"><button type="button" className="btn" onClick={() => downloadCsv('finance per month', monthsCsv(months))}>Download months CSV</button></div>
       <DataTable caption="Money per month" className="finance-table" head={MONTH_HEAD} num={MONTH_HEAD.slice(1)}>
         {months.map((m) => (
           <tr key={m.month}>
@@ -117,15 +118,17 @@ function MonthTable({ climbs, merch, dated }: { climbs: ClimbFinance[]; merch: M
 
 function Totals({ climbs, merch }: { climbs: ClimbFinance[]; merch: MerchFinance[] }) {
   const t = totalsOf(climbs);
-  const m = merch.reduce((s, x) => ({ verified: s.verified + x.verified, inReview: s.inReview + x.inReview, outstanding: s.outstanding + x.outstanding }), { verified: 0, inReview: 0, outstanding: 0 });
+  const m = merch.reduce((s, x) => ({ verified: s.verified + x.verified, inReview: s.inReview + x.inReview, outstanding: s.outstanding + x.outstanding, costs: s.costs + x.costs }), { verified: 0, inReview: 0, outstanding: 0, costs: 0 });
+  const handover = notHandedOverCount(climbs, manilaToday());
   const review = t.inReview + m.inReview;
   const owed = t.outstanding + m.outstanding;
-  const net = t.net + m.verified;
+  const net = t.net + m.verified - m.costs; // merch net: collected less supplier costs
   return (
     <AdminStats items={[
       ['Collected (verified)', peso(t.verified + m.verified)], ['Waiting for review', peso(review), review > 0], ['Outstanding', peso(owed), owed > 0],
-      ['Refunds', peso(t.refunds)], ['Expenses', peso(t.expenses)], ['Net funds', peso(net), net < 0], ['Donations pledged', peso(t.donations)],
+      ['Refunds', peso(t.refunds)], ['Expenses', peso(t.expenses + m.costs)], ['Net funds', peso(net), net < 0], ['Donations pledged', peso(t.donations)],
       ...(t.mmsIncome ? [['MMS income', peso(t.mmsIncome)] as [string, string]] : []),
+      ...(handover ? [['Not handed over', String(handover), true] as [string, string, boolean]] : []),
     ]} />
   );
 }

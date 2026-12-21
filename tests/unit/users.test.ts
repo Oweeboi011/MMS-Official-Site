@@ -1,4 +1,4 @@
-import { detailSteps, existingMatch, searchUsers, sortUsers, usersCsv, type UserRow } from '../../src/frontend/data/users';
+import { detailSteps, existingMatch, searchUsers, sortUsers, userFilter, usersCsv, type UserRow } from '../../src/frontend/data/users';
 
 const u = (uid: string, email: string, name: string, extra: Partial<UserRow> = {}): UserRow => ({ uid, email, name, role: 'member', createdAt: 0, addedBy: '', canEmailMembers: false, groups: [], ...extra });
 const rows = [
@@ -22,8 +22,20 @@ describe('accounts page data', () => {
 
   it('exports accounts as CSV', () => {
     const lines = usersCsv(rows).split('\r\n');
-    expect(lines[0]).toBe('"Name","Nickname","Email","Role","Groups","Account type","Stage","Batch","Membership no.","Joined","Missing details"');
+    expect(lines[0]).toBe('"Name","Nickname","Email","Role","Groups","Account type","Stage","Batch","Membership no.","Joined","Missing details","Last sign-in","Sign-in method","Email verified","Sign-in disabled"');
     expect(lines[1]).toContain('"15-000123"');
+    const uid = rows[0].uid;
+    const withSignIn = usersCsv(rows, new Map([[uid, { uid, lastSignIn: 0, methods: ['Google'], verified: true, disabled: true }]])).split('\r\n')[1];
+    expect(withSignIn).toMatch(/"never","Google","yes","yes"$/);
+  });
+
+  it('filters by sign-in state; accounts without sign-in details match none (Users #10)', () => {
+    const [a, b] = rows;
+    const signIns = new Map([[a.uid, { uid: a.uid, lastSignIn: 0, methods: [], verified: false, disabled: true }]]);
+    for (const key of ['disabled', 'neversigned', 'unverified']) {
+      expect(rows.filter(userFilter(key, new Map(), new Map(), signIns)).map((u) => u.uid)).toEqual([a.uid]);
+    }
+    expect(b).toBeDefined();
   });
 });
 
