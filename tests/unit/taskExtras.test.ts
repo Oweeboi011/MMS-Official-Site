@@ -1,5 +1,5 @@
 import type { Task, TaskInput } from '../../src/frontend/data/tasks';
-import { reminderText, myWork, changeSummary, climbChoices, parseStoredView, dragDays, todayMarker, linkify, nextOccurrence, shiftDates, summaryOf } from '../../src/frontend/data/taskExtras';
+import { reminderText, myWork, changeSummary, climbChoices, parseStoredView, dragDays, todayMarker, linkify, nextOccurrence, shiftDates, summaryOf, repeatNote } from '../../src/frontend/data/taskExtras';
 import { checklistProgress, formatChecklist, parseChecklist } from '../../src/frontend/data/taskChecklist';
 
 const input = (extra: Partial<TaskInput> = {}): TaskInput => ({
@@ -193,5 +193,13 @@ describe('myWork', () => {
     const w = myWork(rows, 'u1', today);
     expect(w.tasks.map((t) => t.id)).toEqual(['own', 'help']);
     expect([w.overdue, w.dueSoon, w.blocked, w.items]).toEqual([1, 1, 1, 2]);
+  });
+});
+
+describe('repeatNote', () => {
+  it('says what marking a repeating task done does, with the next due date', () => {
+    expect(repeatNote(input({ repeat: '' }))).toBe('');
+    expect(repeatNote(input({ repeat: 'weekly', dueDate: '2026-12-22' }))).toContain('due 2026-12-29');
+    expect(repeatNote(input({ repeat: 'monthly', dueDate: '' }))).toContain('next period');
   });
 });

@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { Link } from 'react-router-dom';
+import { Link, useSearchParams } from 'react-router-dom';
 import PageHero from '../components/PageHero';
 import { AdminGate } from '../components/admin/RegistrationTable';
 import { useAdminList } from '../components/admin/useAdminList';
@@ -32,7 +32,10 @@ function Filters({ rows, f, setF }: { rows: AuditRow[]; f: AuditFilter; setF: (f
 
 function Log() {
   const { rows, message } = useAdminList(recentAudit);
-  const [f, setF] = useState(NO_AUDIT_FILTER);
+  const [params] = useSearchParams();
+  const target = params.get('target') ?? '';
+  // ?target=<id> (from an account's detail) shows only entries about that account.
+  const [f, setF] = useState<AuditFilter>(target ? { ...NO_AUDIT_FILTER, target } : NO_AUDIT_FILTER);
   if (!rows) return <p role="status">{message || 'Loading…'}</p>;
   if (!rows.length) return <p>Nothing logged yet.</p>;
   const shown = filterAudit(rows, f);
@@ -45,7 +48,7 @@ function Log() {
           <button type="button" className="btn" disabled={!shown.length} onClick={() => downloadCsv('audit-log', auditCsv(shown))}>Download CSV ({shown.length})</button>
         </div>
       </div>
-      <p className="climb-muted">Showing {shown.length} of the newest {rows.length} entries.</p>
+      <p className="climb-muted">Showing {shown.length} of the newest {rows.length} entries{f.target ? ' about one account' : ''}.</p>
       <div className="admin-table">
         <table>
           <caption className="sr-only">Admin actions, newest first</caption>

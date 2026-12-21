@@ -53,6 +53,13 @@ export function nextOccurrence(t: TaskInput): TaskInput | null {
   return { ...t, status: 'todo', startDate: move(t.startDate), dueDate: move(t.dueDate), checklist: formatChecklist(parseChecklist(t.checklist).map((i) => ({ ...i, done: false }))) };
 }
 
+// Shown under Repeat: what marking the task done will do.
+export function repeatNote(t: TaskInput): string {
+  if (!t.repeat) return '';
+  const next = nextOccurrence({ ...t, status: 'done' });
+  return next?.dueDate ? `When marked done, a new copy is made, due ${next.dueDate}; this one stays done.` : 'When marked done, a new copy is made for the next period.';
+}
+
 export interface CommitteeSummary {
   committee: string; label: string; total: number; overdue: number; dueSoon: number; counts: Record<string, number>;
 }
