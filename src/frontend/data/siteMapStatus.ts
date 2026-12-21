@@ -128,3 +128,9 @@ export function stateCounts(pages: MapPage[]): Record<PageState, number> {
   for (const p of pages) counts[p.state] += 1;
   return counts;
 }
+
+// Site map list search: page name, path, area or what is missing.
+export const searchPages = (pages: MapPage[], text: string) => {
+  const q = text.trim().toLowerCase();
+  return q ? pages.filter((p) => [p.label, p.path, p.area, p.note].some((v) => v.toLowerCase().includes(q))) : pages;
+};

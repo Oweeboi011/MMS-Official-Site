@@ -1,4 +1,4 @@
-import { screen } from '@testing-library/react';
+import { fireEvent, screen } from '@testing-library/react';
 import { renderAt } from '../helpers';
 
 const who = vi.hoisted(() => ({ state: { status: 'signedIn', account: { uid: 'u1', email: 'o@x.com', role: 'member', emailVerified: true, groups: ['tcom'] as string[] } } as Record<string, unknown> }));
@@ -19,6 +19,10 @@ describe('help page', () => {
     renderAt('/admin/help');
     expect(await screen.findByRole('heading', { level: 1, name: 'Officer guide' }, { timeout: 5000 })).toBeInTheDocument();
     expect(screen.getByRole('heading', { name: 'Running registrations' })).toBeInTheDocument();
+    expect(screen.getByRole('link', { name: 'Checks and follow-ups' })).toHaveAttribute('href', '#checks');
+    fireEvent.change(screen.getByLabelText('Search the guide'), { target: { value: 'who has gear' } });
+    expect(screen.getByRole('heading', { name: 'Checks and follow-ups' })).toBeInTheDocument();
+    expect(screen.queryByRole('heading', { name: 'Running registrations' })).not.toBeInTheDocument();
   });
 
   it('hides the officer guide from guest accounts and visitors', async () => {

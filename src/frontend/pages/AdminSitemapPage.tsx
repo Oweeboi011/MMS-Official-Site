@@ -3,7 +3,7 @@ import { Link } from 'react-router-dom';
 import PageHero from '../components/PageHero';
 import AdminStats from '../components/admin/AdminStats';
 import { AdminGate } from '../components/admin/RegistrationTable';
-import { STATE_LABEL, siteMapPages, stateCounts, type MapPage, type PageFacts, type PageState } from '../data/siteMapStatus';
+import { STATE_LABEL, searchPages, siteMapPages, stateCounts, type MapPage, type PageFacts, type PageState } from '../data/siteMapStatus';
 import { loadSiteFacts } from '../services/siteFacts';
 
 const SiteFlow = lazy(() => import('../components/admin/SiteFlow'));
@@ -37,6 +37,7 @@ function SiteMap() {
   const [facts, setFacts] = useState<PageFacts | null>(null);
   const [view, setView] = useState<'diagram' | 'table'>('diagram');
   const [filter, setFilter] = useState<PageState | 'all'>('all');
+  const [text, setText] = useState('');
   useEffect(() => {
     let current = true;
     loadSiteFacts().then((f) => { if (current) { setFacts(f); setPages(siteMapPages(f)); setUnreadable(f.unreadable ?? []); } }, (e: Error) => { if (current) setError(e.message); });
@@ -45,7 +46,7 @@ function SiteMap() {
   if (error) return <p role="alert">Couldn’t read the site content: {error}</p>;
   if (!pages || !facts) return <p role="status">Checking every page…</p>;
   const counts = stateCounts(pages);
-  const shown = pages.filter((p) => filter === 'all' || p.state === filter);
+  const shown = searchPages(pages.filter((p) => filter === 'all' || p.state === filter), text);
   const areas = [...new Set(shown.map((p) => p.area))];
   return (
     <>
@@ -61,6 +62,8 @@ function SiteMap() {
           <nav className="admin-tabs" aria-label="Filter by status">
             {FILTERS.map((s) => <button key={s} type="button" className={`chip${s === filter ? ' is-active' : ''}`} onClick={() => setFilter(s)}>{s === 'all' ? 'All' : STATE_LABEL[s]}</button>)}
           </nav>
+          <div className="editor-field"><label htmlFor="map-search">Search pages</label><input id="map-search" type="search" value={text} onChange={(e) => setText(e.target.value)} /></div>
+          {areas.length === 0 && <p>No pages match.</p>}
           {areas.map((a) => <section key={a}><h3 className="admin-subhead">{a}</h3><Rows pages={shown.filter((p) => p.area === a)} /></section>)}
         </>
       )}
