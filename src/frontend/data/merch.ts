@@ -135,3 +135,15 @@ export function myOrdersSummary(orders: MerchOrder[]) {
   const sum = (list: MerchOrder[]) => list.reduce((t, o) => t + Math.round(o.total * 100), 0) / 100;
   return { orders: live.length, toPay: sum(live.filter(canPay)), paid: sum(live.filter((o) => o.paymentStatus === 'verified')), cancelled: orders.length - live.length };
 }
+
+// Days left to order, counting the deadline day (Manila); null when there is no deadline or orders are closed.
+export function daysToOrder(m: MerchItem, now = new Date()): number | null {
+  if (!m.deadline || !canOrder(m, now)) return null;
+  const today = Date.parse(`${manilaDay(now)}T00:00:00Z`);
+  return Math.round((Date.parse(`${m.deadline}T00:00:00Z`) - today) / 86_400_000) + 1;
+}
+
+export const pieces = (items: OrderLine[]) => items.reduce((n, l) => n + l.qty, 0);
+
+// This buyer's live orders for one item, to avoid ordering twice by mistake.
+export const ordersForItem = (orders: MerchOrder[], merchId: string) => orders.filter((o) => o.merchId === merchId && o.status === 'pending');

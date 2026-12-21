@@ -3,7 +3,17 @@ import { renderAt } from '../helpers';
 
 const svc = vi.hoisted(() => ({ placed: [] as unknown[][], signedIn: true }));
 vi.mock('../../src/frontend/services/useAccount', () => ({ useAccount: () => (svc.signedIn ? { status: 'signedIn', account: { uid: 'u1', email: 'ana@x.com', role: 'member', emailVerified: true, name: 'Ana Cruz' } } : { status: 'signedOut' }) }));
-vi.mock('../../src/frontend/services/merch', () => ({ placeOrder: async (...args: unknown[]) => { svc.placed.push(args); return 'o1'; } }));
+vi.mock('../../src/frontend/services/merch', async () => {
+  const { toOrder } = await import('../../src/frontend/data/merch');
+  return {
+    placeOrder: async (...args: unknown[]) => { svc.placed.push(args); return 'o1'; },
+    myOrders: async () => [toOrder('o0', { merchId: 'm1', status: 'pending', paymentStatus: 'unpaid', items: [{ size: 'S', qty: 1 }] })],
+  };
+});
+vi.mock('../../src/frontend/services/memberDetails', async () => {
+  const { toDetails } = await import('../../src/frontend/data/memberDetails');
+  return { myDetails: async () => toDetails({ mobile: '0917 000 0000' }) };
+});
 vi.mock('../../src/frontend/services/publicData', async (original) => ({
   ...(await original<object>()),
   publicReadsEnabled: true,
@@ -17,10 +27,12 @@ describe('merch item page (ADR 0017)', () => {
   it('orders sizes for the signed-in buyer and points to My orders', async () => {
     renderAt('/merch/m1');
     fireEvent.change(await screen.findByLabelText('M', {}, { timeout: 5000 }), { target: { value: '2' } });
-    expect(document.querySelector('.fee-total')).toHaveTextContent('Total₱900');
+    expect(document.querySelector('.fee-total')).toHaveTextContent('Total · 2 pieces₱900');
+    expect(screen.getByText(/You already ordered this: S × 1 \(Not paid yet\)/)).toBeInTheDocument();
+    expect(screen.getByLabelText('Mobile (for claiming)')).toHaveValue('0917 000 0000');
     fireEvent.click(screen.getByRole('button', { name: 'Place order' }));
     expect(await screen.findByText('Order placed.')).toBeInTheDocument();
-    expect(svc.placed[0][1]).toMatchObject({ uid: 'u1', email: 'ana@x.com', name: 'Ana Cruz' });
+    expect(svc.placed[0][1]).toMatchObject({ uid: 'u1', email: 'ana@x.com', name: 'Ana Cruz', mobile: '0917 000 0000' });
     expect(svc.placed[0][2]).toEqual([{ size: 'S', qty: 0 }, { size: 'M', qty: 2 }]);
     expect(screen.getByRole('link', { name: 'My orders' })).toHaveAttribute('href', '/account/orders');
   });
