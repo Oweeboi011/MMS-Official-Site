@@ -128,3 +128,10 @@ export function filterOrders(orders: MerchOrder[], view: string, text: string): 
   const test = VIEW_TEST[view];
   return orders.filter((o) => (!test || test(o)) && (!q || [o.name, o.email, o.mobile].some((v) => v.toLowerCase().includes(q))));
 }
+
+// Top of My orders: live orders, what is still to pay, and what is paid.
+export function myOrdersSummary(orders: MerchOrder[]) {
+  const live = orders.filter((o) => o.status === 'pending');
+  const sum = (list: MerchOrder[]) => list.reduce((t, o) => t + Math.round(o.total * 100), 0) / 100;
+  return { orders: live.length, toPay: sum(live.filter(canPay)), paid: sum(live.filter((o) => o.paymentStatus === 'verified')), cancelled: orders.length - live.length };
+}

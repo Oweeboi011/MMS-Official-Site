@@ -154,3 +154,13 @@ export function nextSteps(row: MyClimb, requiredUploads: string[]): string[] {
   if (steps.length) return steps;
   return [row.status === 'confirmed' ? 'You’re confirmed. See you at the pre-climb meeting.' : 'All set on your side: officers will confirm your slot.'];
 }
+
+// Top of My climbs: active registrations and what is still to send across them (TBA fees flagged, not counted).
+export function myClimbsSummary(rows: MyClimb[]) {
+  const active = rows.filter((r) => ['pending', 'confirmed', 'waitlisted'].includes(r.status));
+  return {
+    active: active.length,
+    toPay: active.reduce((t, r) => t + Math.round(memberBalance(r) * 100), 0) / 100,
+    tba: active.some((r) => r.tba),
+  };
+}
