@@ -1,4 +1,4 @@
-import { canSeeFinance, financeCsv, financeFlags, financeYears, isStale, monthly, shownColumns, toFinance, totalsOf, compareYears } from '../../src/frontend/data/finance';
+import { canSeeFinance, financeCsv, financeFlags, financeYears, isStale, monthly, shownColumns, toFinance, totalsOf, compareYears, refreshTooSoon, sortClimbs } from '../../src/frontend/data/finance';
 
 const row = { climbId: 'c1', title: 'Pulag', date: '2026-12-05', cancelled: false, teamLeader: 'Cara', training: false, sessions: [], people: 2, expected: 2000, verified: 1500, inReview: 0, refunds: 0, expenses: 0, outstanding: 500, net: 1500, donations: 0, mmsIncome: 0 };
 
@@ -99,5 +99,24 @@ describe('year against the year before', () => {
   it('uses the whole year before for a past year, and is null with nothing to compare', () => {
     expect(compareYears(data, '2026', '2027-01-05')?.lines.find((l) => l.label === 'Collected')?.before).toBe(1300);
     expect(compareYears(data, '2025', '2026-06-30')).toBeNull();
+  });
+});
+
+describe('climb order and refresh gap', () => {
+  const rows = [
+    { ...row, climbId: 'a', net: 500, outstanding: 0, verified: 500 },
+    { ...row, climbId: 'b', net: -100, outstanding: 900, verified: 100, cancelled: true },
+    { ...row, climbId: 'c', net: 50, outstanding: 300, verified: 800 },
+  ];
+  it('sorts by a money column, cancelled still last', () => {
+    expect(sortClimbs(rows, 'date').map((c) => c.climbId)).toEqual(['a', 'c', 'b']);
+    expect(sortClimbs(rows, 'net').map((c) => c.climbId)).toEqual(['c', 'a', 'b']);
+    expect(sortClimbs(rows, 'outstanding').map((c) => c.climbId)).toEqual(['c', 'a', 'b']);
+    expect(sortClimbs(rows, 'verified').map((c) => c.climbId)).toEqual(['c', 'a', 'b']);
+  });
+  it('blocks a refresh within 5 minutes of the last update', () => {
+    expect(refreshTooSoon(1_000_000, 1_000_000 + 4 * 60_000)).toBe(true);
+    expect(refreshTooSoon(1_000_000, 1_000_000 + 6 * 60_000)).toBe(false);
+    expect(refreshTooSoon(0, 5)).toBe(false);
   });
 });

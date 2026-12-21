@@ -298,6 +298,16 @@ describe('task tracker table', () => {
     });
   });
 
+  it('reassigns open tasks of people who left every group in one go', async () => {
+    calls.saved = [];
+    renderAt('/admin/tasks');
+    await screen.findByText('Print forms', {}, { timeout: 5000 });
+    expect(screen.getByText(/1 open task belongs to someone no longer in a group \(Gone Guy\)/)).toBeInTheDocument();
+    fireEvent.change(screen.getByLabelText('Reassign to'), { target: { value: 'u2' } });
+    fireEvent.click(screen.getByRole('button', { name: 'Reassign 1' }));
+    await vi.waitFor(() => expect(calls.saved).toEqual([{ id: 't5', input: expect.objectContaining({ title: 'Print forms', ownerUid: 'u2', ownerName: 'Ben' }) }]));
+  });
+
   describe('delete with undo', () => {
     it('brings the task back on Undo and deletes nothing', async () => {
       calls.removed = [];

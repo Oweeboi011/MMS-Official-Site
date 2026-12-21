@@ -51,6 +51,17 @@ export function financeFlags(c: ClimbFinance, today: string): string[] {
 // The nightly summary normally lands every 24 h; older than 26 h means a run failed.
 export const isStale = (updatedAt: number, now: number) => updatedAt > 0 && now - updatedAt > 26 * 3_600_000;
 export const ALL_YEARS = 'all';
+// A refresh re-reads every registration; one within 5 minutes of the last update is blocked to save reads.
+const REFRESH_GAP_MS = 5 * 60_000;
+export const refreshTooSoon = (updatedAt: number, now: number) => updatedAt > 0 && now - updatedAt < REFRESH_GAP_MS;
+
+// Climb table order (Finance #9): newest date (the summary's order), or a money column; cancelled stay last.
+export const CLIMB_SORTS = [['date', 'Date'], ['net', 'Net, lowest first'], ['outstanding', 'Outstanding, highest first'], ['verified', 'Collected, highest first']] as const;
+export type ClimbSort = (typeof CLIMB_SORTS)[number][0];
+export function sortClimbs(rows: ClimbFinance[], by: ClimbSort): ClimbFinance[] {
+  const order = by === 'date' ? [...rows] : [...rows].sort((a, b) => (by === 'net' ? a.net - b.net : b[by] - a[by]));
+  return [...order.filter((c) => !c.cancelled), ...order.filter((c) => c.cancelled)];
+}
 
 // Climb table columns; all-zero ones hide (except the core money) so the table fits.
 export const CLIMB_COLUMNS = [

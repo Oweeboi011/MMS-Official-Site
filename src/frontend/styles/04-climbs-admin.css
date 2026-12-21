@@ -168,6 +168,7 @@ label.fee-row-main { cursor: pointer; }
 .admin-stats strong { display: block; color: var(--navy-ink); font-size: 1.35rem; line-height: 1.1; }
 .admin-stats span { color: var(--muted); font-size: .72rem; font-weight: 850; letter-spacing: .08em; text-transform: uppercase; }
 .admin-stats li.is-alert { border-color: var(--gold); background: rgba(225, 184, 39, .14); }
+.admin-stats li.is-alert strong { color: var(--warn-text); }
 .admin-stats li.is-alert span { color: var(--ink); }
 .admin-pager { display: flex; align-items: center; justify-content: center; gap: 14px; margin: 18px 0; color: var(--muted); font-weight: 700; }
 .admin-notes textarea { min-height: 34px; }
@@ -354,8 +355,8 @@ label.fee-row-main { cursor: pointer; }
 .li-section .link-button { margin-top: 10px; }
 @media (max-width: 700px) { .profile-cols, .li-section .li-two { grid-template-columns: 1fr; } }
 .is-dupe td { background: color-mix(in srgb, var(--warn, #c98a00) 10%, transparent); }
-.dupe-tag { color: var(--warn, #c98a00); font-weight: 700; }
-.dupe-note { border-left: 4px solid var(--warn, #c98a00); padding: 8px 12px; }
+.dupe-tag { color: var(--warn-text); font-weight: 700; }
+.dupe-note { border-left: 4px solid var(--gold); color: var(--warn-text); padding: 8px 12px; }
 .profile-org { margin: 8px 0 0; font-size: .86rem; color: var(--muted); }
 .officer .profile-name-link { padding: 0; font: inherit; }
 .profile-button { display: inline-flex; flex-direction: column; align-items: flex-start; min-width: 0; max-width: 100%; vertical-align: top; }

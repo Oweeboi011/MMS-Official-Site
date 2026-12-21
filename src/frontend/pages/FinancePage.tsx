@@ -4,7 +4,7 @@ import AccountGate from '../components/AccountGate';
 import AdminStats from '../components/admin/AdminStats';
 import DataTable from '../components/DataTable';
 import PageHero from '../components/PageHero';
-import { ALL_YEARS, CLIMB_COLUMNS, canSeeFinance, compareYears, financeCsv, financeFlags, financeYears, isStale, monthly, shownColumns, totalsOf, type ClimbFinance, type Finance, type MerchFinance } from '../data/finance';
+import { ALL_YEARS, CLIMB_COLUMNS, CLIMB_SORTS, canSeeFinance, compareYears, refreshTooSoon, sortClimbs, type ClimbSort, financeCsv, financeFlags, financeYears, isStale, monthly, shownColumns, totalsOf, type ClimbFinance, type Finance, type MerchFinance } from '../data/finance';
 import { peso } from '../lib/peso';
 import { manilaToday } from '../data/tasks';
 import { downloadCsv } from '../lib/download';
@@ -13,8 +13,10 @@ import { loadFinance, refreshFinance } from '../services/finance';
 const when = (ms: number) => (ms ? new Date(ms).toLocaleString('en-PH', { dateStyle: 'medium', timeStyle: 'short', timeZone: 'Asia/Manila' }) : 'not yet');
 const monthName = (m: string) => (m.length === 7 ? new Date(`${m}-01T12:00:00+08:00`).toLocaleString('en-PH', { month: 'long', timeZone: 'Asia/Manila' }) : m);
 
-function Refresh({ onDone }: { onDone: () => void }) {
+function Refresh({ updatedAt, onDone }: { updatedAt: number; onDone: () => void }) {
   const [state, setState] = useState({ busy: false, message: '' });
+  const [now] = useState(() => Date.now()); // remounted after each refresh (key), so this is fresh
+  if (refreshTooSoon(updatedAt, now)) return <span className="climb-muted">Updated in the last 5 minutes; refresh again later.</span>;
   const run = () => {
     setState({ busy: true, message: '' });
     refreshFinance().then(() => { setState({ busy: false, message: '' }); onDone(); }, (e: Error) => setState({ busy: false, message: `Not refreshed: ${e.message}` }));
@@ -35,10 +37,10 @@ function cell(c: ClimbFinance, key: (typeof CLIMB_COLUMNS)[number]['key']) {
   return key === 'net' ? <strong>{peso(c.net)}</strong> : peso(c[key]);
 }
 
-function ClimbTable({ rows: all, admin, flaggedOnly, caption = 'Money per climb' }: { rows: ClimbFinance[]; admin: boolean; flaggedOnly: boolean; caption?: string }) {
+function ClimbTable({ rows: all, admin, flaggedOnly, sort, caption = 'Money per climb' }: { rows: ClimbFinance[]; admin: boolean; flaggedOnly: boolean; sort: ClimbSort; caption?: string }) {
   const today = manilaToday();
   const listed = flaggedOnly ? all.filter((c) => financeFlags(c, today).length > 0) : all;
-  const rows = [...listed.filter((c) => !c.cancelled), ...listed.filter((c) => c.cancelled)]; // cancelled last, muted
+  const rows = sortClimbs(listed, sort); // cancelled last, muted
   if (flaggedOnly && !rows.length) return <p className="climb-muted">Nothing needs a look in {caption.toLowerCase()}.</p>;
   const cols = shownColumns(rows);
   return (
@@ -56,13 +58,13 @@ function ClimbTable({ rows: all, admin, flaggedOnly, caption = 'Money per climb'
 }
 
 // Training batches (ADR 0020): fees trainees picked per session and that session's expenses; payments aren't split.
-function Trainings({ rows, admin, flaggedOnly }: { rows: ClimbFinance[]; admin: boolean; flaggedOnly: boolean }) {
+function Trainings({ rows, admin, flaggedOnly, sort }: { rows: ClimbFinance[]; admin: boolean; flaggedOnly: boolean; sort: ClimbSort }) {
   if (!rows.length) return null;
   const lines = rows.flatMap((t) => t.sessions.map((s) => ({ ...s, title: t.title, key: `${t.climbId}|${s.session}` })));
   return (
     <>
       <h2 className="finance-heading">Trainings</h2>
-      <ClimbTable rows={rows} admin={admin} flaggedOnly={flaggedOnly} caption="Money per training" />
+      <ClimbTable rows={rows} admin={admin} flaggedOnly={flaggedOnly} sort={sort} caption="Money per training" />
       {lines.length > 0 && (
         <DataTable caption="Money per training session" className="finance-table" head={['Session', 'Session fees picked', 'Expenses']} num={['Session fees picked', 'Expenses']}>
           {lines.map((l) => (
@@ -157,11 +159,12 @@ function Report({ admin }: { admin: boolean }) {
   const [error, setError] = useState('');
   const [year, setYear] = useState('');
   const [flaggedOnly, setFlaggedOnly] = useState(false);
+  const [sort, setSort] = useState<ClimbSort>('date');
   const [round, setRound] = useState(0);
   useEffect(() => { loadFinance().then(setData, (e: Error) => setError(e.message)); }, [round]);
-  const refresh = admin && <Refresh onDone={() => setRound((n) => n + 1)} />;
   if (error) return <p role="alert">Couldn’t load the report: {error}</p>;
   if (!data) return <p role="status">Loading…</p>;
+  const refresh = admin && <Refresh key={round} updatedAt={data.updatedAt} onDone={() => setRound((n) => n + 1)} />;
   if (!data.climbs.length && !data.merch.length) return <><p>No money recorded yet. The report updates every night.</p>{refresh}</>;
   const years = financeYears(data);
   const shown = year === ALL_YEARS ? '' : year || years[0] || '';
@@ -176,6 +179,7 @@ function Report({ admin }: { admin: boolean }) {
         {years.length > 1 && (
           <label className="finance-year">Year <select value={shown || ALL_YEARS} onChange={(e) => setYear(e.target.value)}>{years.map((y) => <option key={y} value={y}>{y}</option>)}<option value={ALL_YEARS}>All years</option></select></label>
         )}
+        <label className="finance-year">Sort <select value={sort} onChange={(e) => setSort(e.target.value as ClimbSort)}>{CLIMB_SORTS.map(([v, l]) => <option key={v} value={v}>{l}</option>)}</select></label>
         <label className="consent-check"><input type="checkbox" checked={flaggedOnly} onChange={(e) => setFlaggedOnly(e.target.checked)} /> Only what needs a look</label>
         <button type="button" className="chip" onClick={() => downloadCsv(`MMS finance ${shown}`.trim(), financeCsv(climbs, merch))}>Download CSV</button>
         <button type="button" className="chip" onClick={() => window.print()}>Print</button>
@@ -184,8 +188,8 @@ function Report({ admin }: { admin: boolean }) {
       <Totals climbs={climbs} merch={merch} />
       <YearCompare data={data} year={shown} />
       <h2 className="finance-heading">Climbs</h2>
-      <ClimbTable rows={climbs.filter((c) => !c.training)} admin={admin} flaggedOnly={flaggedOnly} />
-      <Trainings rows={climbs.filter((c) => c.training)} admin={admin} flaggedOnly={flaggedOnly} />
+      <ClimbTable rows={climbs.filter((c) => !c.training)} admin={admin} flaggedOnly={flaggedOnly} sort={sort} />
+      <Trainings rows={climbs.filter((c) => c.training)} admin={admin} flaggedOnly={flaggedOnly} sort={sort} />
       <MerchTable rows={merch} />
       <MonthTable climbs={climbs} merch={merch} />
       <p className="climb-muted">Net = collected − refunds − expenses − donation money paid with fees (the donation’s share of each payment, split by price as MMS income is). Merch net is what was collected: supplier costs aren’t recorded yet. Donations are cash pledged to a climb’s outreach drive: they belong to its beneficiary, not the organization; any sent with fees are also in Expected and Collected. Columns that are zero for every climb are hidden.</p>

@@ -1,6 +1,6 @@
 import BadgedAvatar from '../components/members/BadgedAvatar';
 import { useState } from 'react';
-import { Link, useNavigate, useParams } from 'react-router-dom';
+import { Link, useLocation, useNavigate, useParams, useSearchParams } from 'react-router-dom';
 import AdminStats from '../components/admin/AdminStats';
 import BatchSummary from '../components/admin/BatchSummary';
 import { AdminGate } from '../components/admin/RegistrationTable';
@@ -12,8 +12,10 @@ import { downloadCsv } from '../lib/download';
 import { logAudit } from '../services/auditLog';
 import { STAGES } from '../data/membership';
 import { useMemberDirectory } from '../services/useMemberDirectory';
+import { DIRECTORY_SORTS, readDirectoryState, sortDirectory, writeDirectoryState, type DirectoryState, type DirectorySort } from '../data/memberDirectoryView';
 
 const VIEWS: [DirectoryView, string][] = [['all', 'All accounts'], ['active', 'Active (last 12 months)'], ['members', 'MMS members'], ['committee', 'Committees and organization posts'], ['officers', 'Climb officers'], ['speakers', 'Training speakers'], ['trainees', 'Attended training'], ['missing', 'Missing details'], ['placeholder', 'Imported, never signed in'], ['dupes', 'Possible duplicates']];
+const VIEW_KEYS = VIEWS.map(([v]) => v);
 
 function Leaderboards({ rows }: { rows: FullRow[] }) {
   const [period, setPeriod] = useState<Period>('all');
@@ -41,7 +43,7 @@ function Leaderboards({ rows }: { rows: FullRow[] }) {
   );
 }
 
-function Table({ rows, emails }: { rows: FullRow[]; emails: boolean }) {
+function Table({ rows, emails, search }: { rows: FullRow[]; emails: boolean; search: string }) {
   return (
     <div className="admin-table">
       <table>
@@ -50,7 +52,7 @@ function Table({ rows, emails }: { rows: FullRow[]; emails: boolean }) {
         <tbody>
           {rows.map((r) => (
             <tr key={r.uid}>
-              <th scope="row"><BadgedAvatar uid={r.uid} name={r.name} badge={roleBadge(r)} /> <Link to={profilePath(r.uid)}>{r.name}</Link>{r.nickname && <small> “{r.nickname}”</small>}{emails && <><br /><small>{r.email}</small></>}{r.missing.length > 0 && <><br /><small className="dupe-tag">⚠ Missing: {r.missing.join(', ')}</small></>}{r.dupe && <><br /><small className="dupe-tag">⚠ Possible duplicate: {r.dupe}</small></>}</th>
+              <th scope="row"><BadgedAvatar uid={r.uid} name={r.name} badge={roleBadge(r)} /> <Link to={{ pathname: profilePath(r.uid), search }}>{r.name}</Link>{r.nickname && <small> “{r.nickname}”</small>}{emails && <><br /><small>{r.email}</small></>}{r.missing.length > 0 && <><br /><small className="dupe-tag">⚠ Missing: {r.missing.join(', ')}</small></>}{r.dupe && <><br /><small className="dupe-tag">⚠ Possible duplicate: {r.dupe}</small></>}</th>
               <td>{r.role}</td>
               <td>{r.committee}{r.posts.length > 0 && <><br /><small>{r.posts.join('; ')}</small></>}</td>
               <td>{r.stage}</td><td>{r.batch}{r.memberNo && <><br /><small>No. {r.memberNo}</small></>}</td><td>{r.experience}</td>
@@ -82,33 +84,36 @@ function exportCsv(rows: FullRow[]) {
 function Directory({ uid }: { uid?: string }) {
   const { rows, capped, error } = useMemberDirectory(true);
   const navigate = useNavigate();
-  const [text, setText] = useState('');
-  const [view, setView] = useState<DirectoryView>('all');
+  const { search } = useLocation();
+  const [params, setParams] = useSearchParams();
+  const { text, view, batch, stage, sort } = readDirectoryState(params, VIEW_KEYS);
+  const set = (patch: Partial<DirectoryState>) => setParams(writeDirectoryState({ text, view, batch, stage, sort, ...patch }), { replace: true });
   const [emails, setEmails] = useState(false); // hidden by default, for screen sharing
-  const [batch, setBatch] = useState('');
-  const [stage, setStage] = useState('');
   if (error) return <p role="alert">Couldn’t load: {error}</p>;
   if (!rows) return <p role="status">Loading members…</p>;
-  const shown = filterDirectory(rows, { text, view, batch, stage });
+  const shown = sortDirectory(filterDirectory(rows, { text, view, batch, stage }), sort);
   const choices = directoryChoices(rows);
   return (
     <>
       {capped && <p role="note" className="climb-notice">More records than this page reads at once: some counts may be short.</p>}
       <AdminStats items={[['Accounts', String(rows.length)], ['MMS members', String(rows.filter((r) => r.member).length)], ['Active members', String(rows.filter((r) => r.member && r.active).length)], ['Led a climb', String(rows.filter((r) => r.officerOn.length).length)], ['Gave a talk', String(rows.filter((r) => r.speaker.length).length)], ['Missing details', String(rows.filter((r) => r.missing.length).length), rows.some((r) => r.missing.length > 0)], ...stageTiles(rows)]} />
       <Leaderboards rows={rows} />
-      <BatchSummary rows={rows} onPick={(b) => { setBatch(b); setView('members'); }} />
+      <BatchSummary rows={rows} onPick={(b) => set({ batch: b, view: 'members' })} />
       <div className="admin-filterbar">
-        <div className="editor-field filter-wide"><label htmlFor="dir-search">Search name, nickname, email, batch, membership no. or post</label><input id="dir-search" type="search" value={text} onChange={(e) => setText(e.target.value)} /></div>
+        <div className="editor-field filter-wide"><label htmlFor="dir-search">Search name, nickname, email, batch, membership no. or post</label><input id="dir-search" type="search" value={text} onChange={(e) => set({ text: e.target.value })} /></div>
         <div className="editor-field"><label htmlFor="dir-view">Show</label>
-          <select id="dir-view" value={view} onChange={(e) => setView(e.target.value as DirectoryView)}>{VIEWS.map(([v, l]) => <option key={v} value={v}>{l}</option>)}</select>
+          <select id="dir-view" value={view} onChange={(e) => set({ view: e.target.value as DirectoryView })}>{VIEWS.map(([v, l]) => <option key={v} value={v}>{l}</option>)}</select>
         </div>
-        <Choice id="dir-batch" label="Batch" value={batch} options={choices.batches} onChange={setBatch} />
-        <Choice id="dir-stage" label="Stage" value={stage} options={choices.stages} onChange={setStage} />
+        <Choice id="dir-batch" label="Batch" value={batch} options={choices.batches} onChange={(v) => set({ batch: v })} />
+        <Choice id="dir-stage" label="Stage" value={stage} options={choices.stages} onChange={(v) => set({ stage: v })} />
+        <div className="editor-field"><label htmlFor="dir-sort">Sort by</label>
+          <select id="dir-sort" value={sort} onChange={(e) => set({ sort: e.target.value as DirectorySort })}>{DIRECTORY_SORTS.map(([v, l]) => <option key={v} value={v}>{l}</option>)}</select>
+        </div>
         <label className="consent-check"><input type="checkbox" checked={emails} onChange={(e) => setEmails(e.target.checked)} /> Show emails</label>
         <div className="filter-actions"><button type="button" className="btn" disabled={!shown.length} onClick={() => exportCsv(shown)}>Download CSV ({shown.length})</button></div>
       </div>
-      <Table rows={shown} emails={emails} />
-      {uid && <ProfileModal row={rows.find((r) => r.uid === uid)} admin onClose={() => navigate('/admin/members')} />}
+      <Table rows={shown} emails={emails} search={search} />
+      {uid && <ProfileModal row={rows.find((r) => r.uid === uid)} admin onClose={() => navigate({ pathname: '/admin/members', search })} />}
       <p className="climb-muted">Click a name for their profile. Climbs joined = confirmed climbs that are over, no-shows left out, plus climbs they led. Climbs led = climbs listing them as an officer with their account linked. Training = BMCM sessions TCom ticked as attended. Talks = events listing them as a speaker by account. Organization posts come from MMS roles linked to the account (Admin → Users), including batch officers. Experience is what they chose on My details. Active = a climb joined or led, training attended or talk given in the last 12 months. Imported, never signed in = accounts made from the directory with a placeholder email; add their real email in Admin → Users. Missing details = name, a real email, account type, and for members stage, batch and (full-fledged) membership number; fill them in Admin → Users.</p>
     </>
   );
