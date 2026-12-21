@@ -10,6 +10,7 @@ import { remindOutstandingPaperwork } from "../shared/paperworkReminders.js";
 import { isThankYouDue, officerSummary, paymentReminder, upcomingReminder } from "./reminderMessages.js";
 import { digestSubject, manilaToday, overdueNotice, taskDigests } from "./taskReminderMessages.js";
 import { remindOpenClimbCloseouts } from "./closeouts.js";
+import { autoCompletePastClimbs } from "./autoComplete.js";
 import { withTrainingFees } from "../shared/trainingFees.js";
 import { SITE_ORIGIN } from "../shared/siteUrl.js";
 
@@ -242,6 +243,7 @@ export const sendReminderNotifications = onSchedule(
   },
   async () => {
     await sendTaskDigests(Date.now()).catch(logFailure("Task digests failed", {}));
+    await autoCompletePastClimbs().catch(logFailure("Auto-complete failed", {}));
     // Off until the switch (like EMAILS_ENABLED): until then the old site runs reminders, and this copy of the data
     // would only produce stale in-app notices.
     if (process.env.REMINDERS_ENABLED !== "true") {
