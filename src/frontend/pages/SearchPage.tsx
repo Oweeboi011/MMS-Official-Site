@@ -1,4 +1,4 @@
-import { useMemo } from 'react';
+import { useMemo, useState } from 'react';
 import { Link, useSearchParams } from 'react-router-dom';
 import PageHero from '../components/PageHero';
 import { buildSearchIndex } from '../data/searchIndex';
@@ -12,6 +12,17 @@ const countLabel = (shown: number, total: number) => {
   return total === 1 ? '1 result' : `${total} results`;
 };
 
+const SUGGESTED = ['Open climbs', 'BMC', 'Membership', 'Pulag', 'SART'];
+const SHOWN = 20;
+
+function Suggestions({ lead }: { lead: string }) {
+  return (
+    <p className="search-count">{lead}{' '}
+      {SUGGESTED.map((q, i) => <span key={q}>{i > 0 && ' · '}<Link to={`/search?q=${encodeURIComponent(q)}`} replace state={{ keepScroll: true }}>{q}</Link></span>)}
+    </p>
+  );
+}
+
 // L9: search every page in the browser; the query lives in ?q= so results can be shared.
 export default function SearchPage() {
   const [params, setParams] = useSearchParams();
@@ -21,7 +32,8 @@ export default function SearchPage() {
   const blocksOf = useEntryBlocks();
   const pages = useMemo(() => buildSearchIndex(blocksOf), [blocksOf]);
   const index = useMemo(() => prepare([...pages, ...liveSearchDocs(announcements, [...upcoming, ...completed], pages)]), [pages, announcements, upcoming, completed]);
-  const { hits, total } = useMemo(() => searchDocs(index, query), [index, query]);
+  const [all, setAll] = useState('');
+  const { hits, total } = useMemo(() => searchDocs(index, query, all === query ? Infinity : SHOWN), [index, query, all]);
 
   return (
     <>
@@ -41,6 +53,8 @@ export default function SearchPage() {
               />
             </form>
             {query && <p className="search-count" aria-live="polite">{countLabel(hits.length, total)}</p>}
+            {!query && <Suggestions lead="Try:" />}
+            {query && !total && <Suggestions lead="Or try:" />}
             <ul className="search-results">
               {hits.map(({ doc, snippet }) => (
                 <li key={doc.path}>
@@ -50,6 +64,7 @@ export default function SearchPage() {
                 </li>
               ))}
             </ul>
+            {hits.length < total && <button type="button" className="btn" onClick={() => setAll(query)}>Show all {total} results</button>}
           </div>
         </section>
       </main>

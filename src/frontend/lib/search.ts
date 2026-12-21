@@ -17,7 +17,9 @@ export interface SearchResult {
   total: number;
 }
 
-const words = (s: string) => s.toLowerCase().split(/[^\p{L}\p{N}]+/u).filter(Boolean);
+// Accents folded (Peña → pena), so visitors without a Filipino or Spanish keyboard still match.
+const fold = (s: string) => s.normalize('NFD').replace(/\p{M}/gu, '').toLowerCase();
+const words = (s: string) => fold(s).split(/[^\p{L}\p{N}]+/u).filter(Boolean);
 
 // Lowercase + tokenize once, not per keystroke.
 export const prepare = (docs: SearchDoc[]): Prepared[] =>
@@ -25,10 +27,12 @@ export const prepare = (docs: SearchDoc[]): Prepared[] =>
 
 const hitsIn = (list: string[], term: string) => list.filter((w) => w.startsWith(term)).length;
 
-// Snippet from the original text around the first term found there (regex on the original keeps indexes right).
+// Snippet from the original text around the first term found there (matched on the folded copy).
 function snippet(text: string, terms: string[], width = 140): string {
+  const folded = fold(text); // same length for Latin text, so indexes line up with the original
+  const plain = folded.length === text.length ? folded : text;
   for (const t of terms) {
-    const m = new RegExp(`(?<![\\p{L}\\p{N}])${t}`, 'iu').exec(text);
+    const m = new RegExp(`(?<![\\p{L}\\p{N}])${t}`, 'iu').exec(plain);
     if (!m) continue;
     const start = Math.max(0, m.index - 40);
     return (start ? '…' : '') + text.slice(start, start + width).trim() + (start + width < text.length ? '…' : '');
