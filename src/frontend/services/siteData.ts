@@ -1,5 +1,5 @@
 import { Timestamp, addDoc, collection, deleteDoc, deleteField, doc, getDocs, limit, orderBy, query, serverTimestamp, setDoc, where } from 'firebase/firestore/lite';
-import { fromForm, toForm, type CollectionSpec, type FormValues } from '../data/siteSchemas';
+import { fixedFields, fromForm, toForm, type CollectionSpec, type FormValues } from '../data/siteSchemas';
 import { firebase } from './firebase';
 import { readOnlyMessage, writesEnabled } from './firebaseEnv';
 import { forgetPublicData } from './publicData';
@@ -55,7 +55,7 @@ export async function saveRow(spec: CollectionSpec, id: string | null, values: F
   const { db } = firebase();
   const docId = spec.singleton ?? id;
   const fields = fromForm(spec, values, Timestamp.fromDate, docId ? deleteField() : undefined);
-  omitLocked(fields, locked);
+  omitLocked(fields, [...locked, ...fixedFields(spec)]);
   const data: Record<string, unknown> = { ...fields, updatedAt: serverTimestamp() };
   if (spec.id === 'climbs') {
     if (values.type === 'training' && !locked.includes('fees')) {
