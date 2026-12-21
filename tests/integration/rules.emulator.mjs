@@ -932,6 +932,12 @@ await no("officer cannot write a task template", () => as("exec1").collection("t
 await no("template needs a name", () => admin().collection("taskTemplates").add(tpl("admin", { name: "" })));
 await no("template rejects unknown fields", () => admin().collection("taskTemplates").add(tpl("admin", { extra: 1 })));
 await no("plain member cannot read templates", () => m2().collection("taskTemplates").get());
+const costs = (extra = {}) => ({ items: [{ label: "Supplier", amount: 600 }], updatedAt: FV.serverTimestamp(), ...extra });
+await ok("admin saves merch costs (Finance #13)", () => admin().doc("merchCosts/m1").set(costs()));
+await ok("admin reads merch costs", () => admin().doc("merchCosts/m1").get());
+await no("officer cannot read merch costs", () => as("exec1").doc("merchCosts/m1").get());
+await no("officer cannot write merch costs", () => as("exec1").doc("merchCosts/m2").set(costs()));
+await no("merch costs reject unknown fields", () => admin().doc("merchCosts/m3").set(costs({ extra: 1 })));
 await ok("admin adds a task", () => admin().collection("tasks").add(task("admin")));
 await ok("admin adds a BOT task (ADR 0024)", () => admin().collection("tasks").add(task("admin", { committee: "bot" })));
 await no("plain member cannot read tasks", () => m2().doc("tasks/t1").get());

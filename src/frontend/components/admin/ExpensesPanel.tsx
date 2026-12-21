@@ -1,18 +1,19 @@
 import { useEffect, useState } from 'react';
-import { expensesBySession, expensesTotal, receiptTotal, refundedTotal, type AdminReg, type Expense } from '../../data/adminRegistrations';
+import { budgetTotal, expensesBySession, expensesTotal, receiptTotal, refundedTotal, type AdminReg, type Expense } from '../../data/adminRegistrations';
 import { rowsFromForm, rowsProblem, rowsToForm, type Column } from '../../data/records';
-import { parseAmount } from '../../data/requiredDocs';
+import { expenseItems } from '../../data/expenseRows';
 import { loadExpenses, saveExpenses } from '../../services/adminRegistrations';
 import RecordsInput from '../RecordsInput';
 import { peso } from '../../lib/peso';
 
 const columns: Column[] = [
-  { key: 'label', label: 'Cost (permit, guide, van…)', required: true, max: 120 }, { key: 'amount', label: 'Amount (₱)', required: true, max: 12 },
+  { key: 'label', label: 'Cost (permit, guide, van…)', required: true, max: 120 }, { key: 'amount', label: 'Spent (₱)', max: 12 },
+  { key: 'budget', label: 'Budget (₱, planned)', max: 12 },
   { key: 'session', label: 'Training session (trainings only)', max: 80 },
 ];
 
 type ExpenseLoad = { status: 'loading' } | { status: 'failed'; message: string } | { status: 'ready'; value: string; saved: Expense[] };
-const expenseForm = (items: Expense[]) => rowsToForm(items.map((i) => ({ label: i.label, amount: String(i.amount), session: i.session ?? '' })));
+const expenseForm = (items: Expense[]) => rowsToForm(items.map((i) => ({ label: i.label, amount: i.amount ? String(i.amount) : '', budget: i.budget ? String(i.budget) : '', session: i.session ?? '' })));
 
 // #80 / #153: post-climb expenses and net funds = verified payments − refunds − expenses (admin-only climbExpenses).
 export default function ExpensesPanel({ climbId, regs, run, busy }: { climbId: string; regs: AdminReg[]; run: (a: () => Promise<void>) => Promise<boolean>; busy: boolean }) {
@@ -43,24 +44,14 @@ export default function ExpensesPanel({ climbId, regs, run, busy }: { climbId: s
   const collected = regs.reduce((t, r) => t + receiptTotal(r, 'verified'), 0);
   const refunds = regs.reduce((t, r) => t + refundedTotal(r), 0);
   const costs = expensesTotal(saved);
+  const budget = budgetTotal(saved);
   const perSession = expensesBySession(saved);
   const save = () => {
     const rows = rowsFromForm(value);
     const issue = rowsProblem('Expenses', columns, rows);
     if (issue) { setProblem(issue); return; }
-    const items: Expense[] = [];
-    for (const [index, r] of rows.entries()) {
-      const label = String(r.label ?? '').trim();
-      if (!label) continue;
-      const text = String(r.amount ?? '').trim();
-      const amount = parseAmount(text);
-      if (!/^₱?\s*(?:\d+|\d{1,3}(?:,\d{3})+)(?:\.\d{1,2})?$/.test(text) || amount <= 0) {
-        setProblem(`Expenses, row ${index + 1}: enter a positive amount in pesos, with at most two decimal places.`);
-        return;
-      }
-      const session = String(r.session ?? '').trim();
-      items.push({ label, amount, ...(session && { session }) });
-    }
+    const { items, problem: bad } = expenseItems(rows);
+    if (bad) { setProblem(bad); return; }
     setProblem('');
     void run(async () => { await saveExpenses(climbId, items); setLoad({ status: 'ready', value: expenseForm(items), saved: items }); });
   };
@@ -68,6 +59,7 @@ export default function ExpensesPanel({ climbId, regs, run, busy }: { climbId: s
     <details className="register-section">
       <summary><strong>Expenses and net funds</strong> · net {peso(collected - refunds - costs)}</summary>
       <p>Verified payments {peso(collected)} − refunds {peso(refunds)} − expenses {peso(costs)} = <strong>{peso(collected - refunds - costs)}</strong></p>
+      {budget > 0 && <p className="climb-muted">Budget {peso(budget)} · spent {peso(costs)} · {costs > budget ? `over by ${peso(costs - budget)}` : `${peso(budget - costs)} left`}</p>}
       {perSession.length > 0 && <ul className="climb-muted">{perSession.map((s) => <li key={s.session}>{s.session}: {peso(s.total)}</li>)}</ul>}
       <RecordsInput id="expenses" label="Expenses" columns={columns} value={value} disabled={busy} onChange={(next) => { setProblem(''); setLoad({ ...load, value: next }); }} />
       {problem && <p role="alert">{problem}</p>}

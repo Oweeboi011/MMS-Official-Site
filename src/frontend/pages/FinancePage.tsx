@@ -29,7 +29,7 @@ function Refresh({ updatedAt, onDone }: { updatedAt: number; onDone: () => void 
   );
 }
 
-const MERCH_HEAD = ['Item', 'Orders', 'Pieces', 'Expected', 'Collected', 'In review', 'Outstanding'];
+const MERCH_HEAD = ['Item', 'Orders', 'Pieces', 'Expected', 'Collected', 'In review', 'Outstanding', 'Costs', 'Net'];
 const MONTH_HEAD = ['Month', 'Collected', 'Refunds', 'Expenses', 'Net', 'Running balance'];
 
 function cell(c: ClimbFinance, key: (typeof CLIMB_COLUMNS)[number]['key']) {
@@ -48,7 +48,7 @@ function ClimbTable({ rows: all, admin, flaggedOnly, sort, caption = 'Money per 
       {rows.map((c) => (
         <tr key={c.climbId} className={c.cancelled ? 'climb-muted' : undefined}>
           <th scope="row">{admin ? <Link to={`/admin/climbs/${c.climbId}`}>{c.title}</Link> : c.title}<small className="cell-note">{c.date}{c.cancelled && ' · cancelled'}{admin && !c.training && !c.cancelled && c.date < today && <> · <Link to={`/admin/closeouts/${c.climbId}/print`}>Closeout</Link></>}</small></th>
-          <td>{c.teamLeader || '—'}</td>
+          <td>{c.teamLeader || '—'}{c.handover && !c.training && <small className="cell-note">{c.handover}</small>}</td>
           {cols.map((col) => <td key={col.key} className="num">{cell(c, col.key)}</td>)}
           <td>{financeFlags(c, today).join(' · ') || '—'}</td>
         </tr>
@@ -87,6 +87,7 @@ function MerchTable({ rows }: { rows: MerchFinance[] }) {
             <th scope="row">{m.title}<small className="cell-note">{m.date ? `Order by ${m.date}` : 'No deadline'}</small></th>
             <td className="num">{m.orders}</td><td className="num">{m.pieces}</td><td className="num">{peso(m.expected)}</td>
             <td className="num"><strong>{peso(m.verified)}</strong></td><td className="num">{peso(m.inReview)}</td><td className="num">{peso(m.outstanding)}</td>
+            <td className="num">{peso(m.costs)}</td><td className="num"><strong>{peso(m.net)}</strong></td>
           </tr>
         ))}
       </DataTable>

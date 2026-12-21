@@ -15,6 +15,8 @@ vi.mock('../../src/frontend/services/users', () => ({
   createAccount: async (email: string) => { svc.roles.push(['create', email]); return { uid: 'n1', emailSent: false }; },
   deleteAccount: async (uid: string) => { svc.roles.push(['delete', uid]); },
   setGroups: async (uid: string, groups: string[]) => { svc.roles.push(['groups', uid, groups.join('+')]); },
+  loadSignInInfo: async () => [{ uid: 'u2', lastSignIn: Date.UTC(2026, 11, 20), methods: ['Google'], verified: false, disabled: false }],
+  setDisabled: async (uid: string, disabled: boolean) => { svc.roles.push(['disabled', uid, String(disabled)]); },
 }));
 vi.mock('../../src/frontend/services/siteData', () => ({
   MAX_ROWS: 200,
@@ -72,6 +74,17 @@ describe('admin: accounts and roles', () => {
     renderAt('/admin/users');
     expect(await screen.findByRole('columnheader', { name: 'Membership no.' }, { timeout: 5000 })).toBeInTheDocument();
     expect(screen.getByRole('cell', { name: '2016-042' })).toBeInTheDocument();
+  });
+
+  it('shows sign-in details and disables sign-in after a second click', async () => {
+    svc.roles = [];
+    renderAt('/admin/users');
+    expect(await screen.findByText(/Last sign-in Dec 20, 2026 · Google · email not verified/, {}, { timeout: 5000 })).toBeInTheDocument();
+    fireEvent.click(screen.getByRole('button', { name: 'Ben' }));
+    const dialog = await screen.findByRole('dialog', { name: 'Ben' });
+    fireEvent.click(within(dialog).getByRole('button', { name: 'Disable sign-in' }));
+    fireEvent.click(within(dialog).getByRole('button', { name: 'Yes, disable' }));
+    await vi.waitFor(() => expect(svc.roles).toContainEqual(['disabled', 'u2', 'true']));
   });
 
   it('updates committee access from the selected account modal', async () => {

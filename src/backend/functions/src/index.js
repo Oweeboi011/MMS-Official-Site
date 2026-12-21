@@ -51,6 +51,7 @@ export { recordRegistrationRefund } from './callables/refunds.js';
 export { recordClimbCloseout, reviewClimbCloseout } from './callables/closeouts.js';
 export { onClimbCompletedForCloseout } from './triggers/closeouts.js';
 export { ensureAdminClaim, createUser, updateUserProfile, deleteUserAccount, listAccountNames, listExperienceLevels, getProfileFacts } from './callables/users.js';
+export { listSignInInfo, setAccountDisabled } from './callables/accountStatus.js';
 export { getProfileClimbs } from './callables/profileClimbs.js';
 export { sendReleaseNoteEmail, previewReleaseNoteEmail, getReleaseNoteCommitOptions, generateReleaseNoteDraft } from './callables/releaseNotes.js';
 export { onReleaseNoteEmailJobCreated } from './triggers/releaseNoteEmailJobs.js';

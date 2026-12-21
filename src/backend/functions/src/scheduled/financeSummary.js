@@ -18,7 +18,7 @@ function teamLeaderOf(c) {
   const tl = leadersAs(c, "Team Leader");
   return (tl.length ? tl : leadersAs(c, "Senior Team Leader")).join(", ");
 }
-const costOf = (items) => (Array.isArray(items) ? items : []).reduce((s, i) => s + (Number(i?.amount) || 0), 0);
+const costOf = (items, key = "amount") => (Array.isArray(items) ? items : []).reduce((s, i) => s + (Number(i?.[key]) || 0), 0);
 const amountOf = (v) => Number.parseFloat(String(v ?? "").replace(/[^0-9.]/g, "")) || 0;
 const sessionOf = (v) => (typeof v === "string" ? v.trim() : "");
 
@@ -54,14 +54,23 @@ function sessionsOf(climb, liveRegs, items, priv) {
   return [...by.values()];
 }
 
-export function summarizeFinance(climbs, regs, expenses, privates = new Map()) {
+// Finance #11: where the team leader's remittance stands, from the Open Climb report (climbCloseouts).
+export function handoverOf(closeout) {
+  if (!closeout || closeout.status !== "submitted") return closeout?.status === "changes_requested" ? "report sent back" : "no report";
+  if (closeout.review?.handoverConfirmedAt) return "handed over";
+  if (closeout.review?.status === "approved") return "approved";
+  return "report in review";
+}
+
+export function summarizeFinance(climbs, regs, expenses, privates = new Map(), closeouts = new Map()) {
   const rows = new Map();
   const row = (id) => {
     if (!rows.has(id)) {
       const c = climbs.get(id);
       rows.set(id, { climbId: id, title: String(c?.title ?? "Unknown climb"), date: dateOf(c), cancelled: c ? isClimbCancelled(c) : false, teamLeader: teamLeaderOf(c),
         training: c?.type === "training",
-        people: 0, expected: 0, verified: 0, inReview: 0, refunds: 0, expenses: 0, donations: 0, donationsCollected: 0, mmsIncome: 0, outstanding: 0 });
+        people: 0, expected: 0, verified: 0, inReview: 0, refunds: 0, expenses: 0, budget: 0, donations: 0, donationsCollected: 0, mmsIncome: 0, outstanding: 0,
+        handover: handoverOf(closeouts.get(id)) });
     }
     return rows.get(id);
   };
@@ -81,7 +90,7 @@ export function summarizeFinance(climbs, regs, expenses, privates = new Map()) {
     x.inReview += paid(r, "submitted");
     x.refunds += getRefundedTotal(r);
   }
-  for (const [id, items] of expenses) row(id).expenses = costOf(items);
+  for (const [id, items] of expenses) Object.assign(row(id), { expenses: costOf(items), budget: costOf(items, "budget") });
   for (const x of rows.values()) {
     if (x.training) x.sessions = sessionsOf(climbs.get(x.climbId), regs.filter((r) => r.climbId === x.climbId && LIVE.has(r.status)), expenses.get(x.climbId), privates.get(x.climbId));
   }
@@ -94,12 +103,19 @@ export function summarizeFinance(climbs, regs, expenses, privates = new Map()) {
 
 // Merch per item (ADR 0017): live orders only; cancelled ones hold no money unless a receipt was verified.
 const dayOf = (v) => (v?.toDate ? v.toDate().toISOString().slice(0, 10) : "");
-export function summarizeMerch(items, orders) {
+function addPaid(x, o, total) {
+  x.verified += total;
+  const month = (dayOf(o.verifiedAt) || dayOf(o.createdAt)).slice(0, 7) || "No date";
+  x.paidByMonth[month] = (x.paidByMonth[month] ?? 0) + total;
+}
+
+// costs (Finance #13): merchCosts lines per item. paidByMonth (Finance #5): verified money by the month it was verified.
+export function summarizeMerch(items, orders, costs = new Map()) {
   const rows = new Map();
   const row = (id) => {
     if (!rows.has(id)) {
       const m = items.get(id);
-      rows.set(id, { merchId: id, title: String(m?.title ?? "Unknown item"), date: dayOf(m?.orderDeadline), orders: 0, pieces: 0, expected: 0, verified: 0, inReview: 0 });
+      rows.set(id, { merchId: id, title: String(m?.title ?? "Unknown item"), date: dayOf(m?.orderDeadline), orders: 0, pieces: 0, expected: 0, verified: 0, inReview: 0, costs: costOf(costs.get(id)), paidByMonth: {} });
     }
     return rows.get(id);
   };
@@ -107,7 +123,7 @@ export function summarizeMerch(items, orders) {
     if (!o.merchId) continue;
     const x = row(o.merchId);
     const total = Number(o.total) || 0;
-    if (o.paymentStatus === "verified") x.verified += total;
+    if (o.paymentStatus === "verified") addPaid(x, o, total);
     if (o.status === "cancelled") continue;
     x.orders += 1;
     x.pieces += (Array.isArray(o.items) ? o.items : []).reduce((s, l) => s + (Number(l?.qty) || 0), 0);
@@ -115,17 +131,19 @@ export function summarizeMerch(items, orders) {
     if (o.paymentStatus === "submitted") x.inReview += total;
     if (!x.date) x.date = dayOf(o.createdAt);
   }
-  return [...rows.values()].map((x) => ({ ...x, outstanding: Math.max(x.expected - x.verified, 0) })).sort((a, b) => b.date.localeCompare(a.date));
+  return [...rows.values()].map((x) => ({ ...x, outstanding: Math.max(x.expected - x.verified, 0), net: x.verified - x.costs })).sort((a, b) => b.date.localeCompare(a.date));
 }
 
 // ponytail: reads every registration once a day; filter by climb year if reads near the free quota.
 export async function computeFinance(firestore) {
-  const [climbsSnap, regsSnap, costsSnap, merchSnap, ordersSnap] = await Promise.all([
+  const [climbsSnap, regsSnap, costsSnap, merchSnap, ordersSnap, merchCostsSnap, closeoutsSnap] = await Promise.all([
     firestore.collection("climbs").get(),
     firestore.collection("registrations").get(),
     firestore.collection("climbExpenses").get(),
     firestore.collection("merch").get(),
     firestore.collection("merchOrders").get(),
+    firestore.collection("merchCosts").get(),
+    firestore.collection("climbCloseouts").get(),
   ]);
   const liveClimbIds = new Set(regsSnap.docs.map((d) => d.data()).filter((r) => LIVE.has(r.status)).map((r) => r.climbId));
   const priced = await Promise.all(climbsSnap.docs.map(async (d) => {
@@ -139,8 +157,9 @@ export async function computeFinance(firestore) {
     regsSnap.docs.map((d) => ({ ...d.data(), id: d.id })),
     new Map(costsSnap.docs.map((d) => [d.id, d.data().items])),
     new Map(privateSnaps.filter((d) => d.exists).map((d) => [d.id, d.data()])),
+    new Map(closeoutsSnap.docs.map((d) => [d.id, d.data()])),
   );
-  return { ...climbs, merch: summarizeMerch(new Map(merchSnap.docs.map((d) => [d.id, d.data()])), ordersSnap.docs.map((d) => d.data())) };
+  return { ...climbs, merch: summarizeMerch(new Map(merchSnap.docs.map((d) => [d.id, d.data()])), ordersSnap.docs.map((d) => d.data()), new Map(merchCostsSnap.docs.map((d) => [d.id, d.data().items]))) };
 }
 
 async function refresh() {
