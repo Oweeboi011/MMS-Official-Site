@@ -4,7 +4,7 @@ import { siteWorkflowCatalog } from '../../src/frontend/data/siteWorkflows';
 import { workflowPages } from '../../src/frontend/data/siteWorkflowPages';
 import type { SiteWorkflow } from '../../src/frontend/data/workflowModel';
 
-const account = vi.hoisted(() => ({ uid: 'a1', email: 'officer@example.test', role: 'admin', groups: ['tcom'] }));
+const account = vi.hoisted(() => ({ uid: 'a1', email: 'officer@example.test', role: 'admin', groups: ['tcom'] as string[], membership: undefined as { accountType: string } | undefined }));
 vi.mock('../../src/frontend/services/useAccount', () => ({ useAccount: () => ({ status: 'signedIn', account }) }));
 vi.mock('../../src/frontend/components/admin/WorkflowDiagram', () => ({ default: () => null }));
 
@@ -27,7 +27,7 @@ function expectEveryStepReachable(diagram: SiteWorkflow) {
 }
 
 describe('admin: site workflow', () => {
-  beforeEach(() => { account.role = 'admin'; });
+  beforeEach(() => { account.role = 'admin'; account.groups = ['tcom']; account.membership = undefined; });
 
   it('gives every process a starting point and resolves each nested workflow and branch', () => {
     expect(siteWorkflowCatalog.size).toBeGreaterThan(15);
@@ -65,10 +65,16 @@ describe('admin: site workflow', () => {
     expect(trainingAssignments?.data).toMatch(/do not create.*enrolment or a payment/i);
   });
 
-  it('does not expose the workflow to non-admin officers opening the URL directly', async () => {
+  it('opens the workflow to officers and MMS members, not guests (owner 2026-12-21)', async () => {
     account.role = 'member';
+    account.membership = { accountType: 'member' };
+    account.groups = [];
+    const member = renderAt('/admin/workflow');
+    expect(await screen.findByRole('navigation', { name: 'Workflow topics' }, wait)).toBeInTheDocument();
+    member.unmount();
+    account.membership = { accountType: 'guest' };
     renderAt('/admin/workflow');
-    expect(await screen.findByText(/but not an admin/, {}, wait)).toBeInTheDocument();
+    expect(await screen.findByText(/this page is for MMS members/, {}, wait)).toBeInTheDocument();
     expect(screen.queryByRole('navigation', { name: 'Workflow topics' })).not.toBeInTheDocument();
   });
 

@@ -308,6 +308,7 @@ export const supportingDiagrams = {
         kind: 'decision',
         substeps: [
           ['manual', 'Confirm both reports reached ExeCom; follow up with the responsible officer if either is missing. No deadline or reminder cadence is defined here.'],
+          ['record', 'Open Climb closeouts counts reports awaiting review, with corrections requested, not filed, overdue or without an officer link; filter by stage or climb.'],
           ['planned', 'The unreleased closeout adds a private warning, officer reminders, Save draft and Submit both reports to ExeCom under the completed climb. Saving a draft is not filing.'],
         ],
       }),
@@ -575,7 +576,7 @@ export const supportingDiagrams = {
           ['record', 'Upload the private proof in My orders.'],
         ],
       }),
-      review: step([1, 3], 'Check payment proof', 'Admin', 'Verify the proof against the order amount. A cancelled order is not an unpaid active order.', { kind: 'decision' }),
+      review: step([1, 3], 'Check payment proof', 'Admin', 'Verify the proof against the order amount. A cancelled order is not an unpaid active order. On the item’s orders page, Show → Receipt to check lists what waits for review.', { kind: 'decision' }),
       correct: step([0, 4], 'Correct rejected proof', 'Buyer · admin', 'Check My orders for the reviewer’s reason and submit the corrected receipt. Do not assume that submitting proof means the item is paid.'),
       cancel: step([0, 2], 'Cancel before receipt submission', 'Buyer', 'If you do not want the order, cancel it before uploading payment proof. Do not assume that cancellation after proof submission is available.', {
         link: { to: '/account/orders', label: 'My orders' },

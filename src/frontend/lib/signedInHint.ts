@@ -20,6 +20,7 @@ export const readAdminHint = (): boolean => stored() === 'admin'; // shows Admin
 export const readClimbsHint = (): boolean => stored() === 'admin' || stored() === 'contributor'; // climb admin pages
 export const readOfficerHint = (): boolean => stored() === 'admin' || stored() === 'officer' || stored() === 'execom'; // Tasks and Page content
 export const readExecomHint = (): boolean => stored() === 'admin' || stored() === 'execom';
+export const readMemberHint = (): boolean => ['admin', 'officer', 'execom', 'member'].includes(stored() ?? ''); // Site workflow link
 
 export function signedInHintStorageUnavailable(): boolean {
   try {
@@ -34,15 +35,16 @@ export function signedInHintStorageUnavailable(): boolean {
   }
 }
 
-function hintValue(role?: string, officer = false, execom = false): string {
+function hintValue(role?: string, officer = false, execom = false, member = false): string {
   if (role === 'admin') return 'admin';
   if (role === 'contributor' && !officer) return 'contributor';
   if (execom) return 'execom';
-  return officer ? 'officer' : '1';
+  if (officer) return 'officer';
+  return member ? 'member' : '1';
 }
 
-export function setSignedInHint(signedIn: boolean, role?: string, officer = false, execom = false): void {
-  memoryValue = signedIn ? hintValue(role, officer, execom) : null;
+export function setSignedInHint(signedIn: boolean, role?: string, officer = false, execom = false, member = false): void {
+  memoryValue = signedIn ? hintValue(role, officer, execom, member) : null;
   useMemory = true;
   try {
     if (memoryValue) localStorage.setItem(KEY, memoryValue);

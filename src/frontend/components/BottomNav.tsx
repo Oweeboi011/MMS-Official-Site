@@ -3,7 +3,7 @@ import { Link, useLocation } from 'react-router-dom';
 import { sectionPath, sitemap, subpagePath } from '../data/sitemap';
 import { openNotifications } from '../lib/notificationsModal';
 import { accountLinks } from '../data/accountLinks';
-import { readAdminHint, readClimbsHint, readExecomHint, readOfficerHint, readSignedInHint, subscribeSignedInHint } from '../lib/signedInHint';
+import { readAdminHint, readClimbsHint, readExecomHint, readMemberHint, readOfficerHint, readSignedInHint, subscribeSignedInHint } from '../lib/signedInHint';
 import SignOutButton from './SignOutButton';
 
 export default function BottomNav() {
@@ -13,6 +13,7 @@ export default function BottomNav() {
   const climbs = useSyncExternalStore(subscribeSignedInHint, readClimbsHint, () => false);
   const isOfficer = useSyncExternalStore(subscribeSignedInHint, readOfficerHint, () => false);
   const isExecom = useSyncExternalStore(subscribeSignedInHint, readExecomHint, () => false);
+  const isMember = useSyncExternalStore(subscribeSignedInHint, readMemberHint, () => false);
   const { pathname, hash } = useLocation();
   const [route, setRoute] = useState(pathname + hash);
   const current = (match: boolean) => (match && !open ? 'page' : undefined);
@@ -42,7 +43,7 @@ export default function BottomNav() {
               <>
                 <p className="menu-heading">My account</p>
                 <div className="menu-links">
-                  {accountLinks({ admin: isAdmin, officer: isOfficer, execom: isExecom, climbs }).map((l) => <Link key={l.to} to={l.to} aria-current={pathname === l.to ? 'page' : undefined} onClick={() => setOpen(false)}>{l.label}</Link>)}
+                  {accountLinks({ admin: isAdmin, officer: isOfficer, execom: isExecom, climbs, member: isMember }).map((l) => <Link key={l.to} to={l.to} aria-current={pathname === l.to ? 'page' : undefined} onClick={() => setOpen(false)}>{l.label}</Link>)}
                   <SignOutButton className="menu-signout" />
                 </div>
               </>

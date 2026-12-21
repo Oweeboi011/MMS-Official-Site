@@ -18,6 +18,10 @@ interface Person { role: string; groups: readonly string[] }
 // Officer = admin or a member of BOT, ExeCom or TCom (firestore.rules isOfficer). Guests are neither.
 export const isOfficer = (p: Person) => p.role === 'admin' || p.groups.length > 0;
 
+// Site workflow (/admin/workflow): every MMS member, plus officers and admins (owner 2026-12-21). Guests are not.
+export const seesWorkflow = (a: { role: string; groups?: readonly string[]; membership?: { accountType: string } }) =>
+  isOfficer({ role: a.role, groups: a.groups ?? [] }) || a.membership?.accountType === 'member';
+
 // Every climb, its registrations, payments and contacts: admins and contributors (ADR 0021, firestore.rules isClimbManager).
 export const runsClimbs = (p: { role: string }) => p.role === 'admin' || p.role === 'contributor';
 // Plus TCom on Training records (ADR 0020).
