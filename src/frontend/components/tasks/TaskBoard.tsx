@@ -29,6 +29,7 @@ function Card({ task, today, busy, stale, dragging, selected, onEdit, onStatus, 
       </span>
       <span className="board-chips">
         <span className="board-chip">{committeeLabel(task.committee)}</span>
+        {task.priority === 'high' && <span className="board-chip dupe-tag">High priority</span>}
         {progress && <span className="board-chip">Checklist {progress}</span>}
         <span className={`board-chip${late ? ' is-late' : ''}`}>{task.dueDate ? `Due ${task.dueDate}` : 'No due date'}{late ? ' · Overdue' : ''}</span>
       </span>

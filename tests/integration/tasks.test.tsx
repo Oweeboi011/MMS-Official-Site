@@ -2,7 +2,7 @@ import { act, fireEvent, screen, within } from '@testing-library/react';
 import axe from 'axe-core';
 import { renderAt } from '../helpers';
 
-const calls = vi.hoisted(() => ({ saved: [] as unknown[], removed: [] as string[], csv: [] as string[][], previous: [] as (string | undefined)[], limits: [] as number[] }));
+const calls = vi.hoisted(() => ({ saved: [] as unknown[], removed: [] as string[], csv: [] as string[][], previous: [] as (string | undefined)[], limits: [] as number[], comments: [] as string[] }));
 vi.mock('../../src/frontend/lib/download', () => ({ downloadCsv: (name: string, text: string) => { calls.csv.push([name, text]); } }));
 vi.mock('../../src/frontend/services/publicData', async (orig) => ({
   ...(await orig<typeof import('../../src/frontend/services/publicData')>()),
@@ -13,10 +13,10 @@ const who = vi.hoisted(() => ({ account: { uid: 'u1', email: 'exec@x.com', role:
 vi.mock('../../src/frontend/services/useAccount', () => ({ useAccount: () => ({ status: 'signedIn', account: who.account }) }));
 vi.mock('../../src/frontend/services/tasks', () => ({
   loadTasks: async (max: number) => { calls.limits.push(max); return [
-    { id: 't1', title: 'Book venue', committee: 'execom', status: 'doing', ownerUid: 'u1', ownerName: 'Ana', startDate: '2020-01-01', dueDate: '2020-02-01', notes: '', checklist: '', repeat: '', link: '', updatedByName: '', updatedAt: 2 },
-    { id: 't2', title: 'Plan training', committee: 'tcom', status: 'todo', ownerUid: 'u2', ownerName: 'Ben', startDate: '', dueDate: '2039-01-01', notes: '', checklist: '', repeat: '', link: '', updatedByName: '', updatedAt: 1 },
-    { id: 't3', title: 'Old chore', committee: 'tcom', status: 'done', ownerUid: '', ownerName: '', startDate: '', dueDate: '2020-03-01', notes: '', checklist: '', repeat: '', link: '', updatedByName: '', updatedAt: 0 },
-    { id: 't4', title: 'Sort gear', committee: 'execom', status: 'todo', ownerUid: '', ownerName: '', startDate: '', dueDate: '', notes: '', checklist: '', repeat: '', link: '', updatedByName: '', updatedAt: -1 },
+    { id: 't1', title: 'Book venue', committee: 'execom', status: 'doing', ownerUid: 'u1', ownerName: 'Ana', startDate: '2020-01-01', dueDate: '2020-02-01', notes: '', checklist: '', repeat: '', link: '', priority: 'normal', updatedByName: '', updatedAt: 2 },
+    { id: 't2', title: 'Plan training', committee: 'tcom', status: 'todo', ownerUid: 'u2', ownerName: 'Ben', startDate: '', dueDate: '2039-01-01', notes: '', checklist: '', repeat: '', link: '', priority: 'normal', updatedByName: '', updatedAt: 1 },
+    { id: 't3', title: 'Old chore', committee: 'tcom', status: 'done', ownerUid: '', ownerName: '', startDate: '', dueDate: '2020-03-01', notes: '', checklist: '', repeat: '', link: '', priority: 'normal', updatedByName: '', updatedAt: 0 },
+    { id: 't4', title: 'Sort gear', committee: 'execom', status: 'todo', ownerUid: '', ownerName: '', startDate: '', dueDate: '', notes: '', checklist: '', repeat: '', link: '', priority: 'normal', updatedByName: '', updatedAt: -1 },
     { id: 't5', title: 'Print forms', committee: 'execom', status: 'doing', ownerUid: 'u9', ownerName: 'Gone Guy', startDate: '2030-01-01', dueDate: '2030-01-02', notes: 'Venue https://example.com/venue and javascript:alert(1)', checklist: '[x] Book hall\n[ ] Print', repeat: 'weekly', link: '/activities/open-climbs', updatedByName: 'Cara', updatedAt: -2 },
   ]; },
   loadHistory: async (id: string) => (id === 't2' ? [{ id: 'h1', byName: 'Cara', summary: 'Status To do → Doing', at: Date.parse('2026-11-23T04:00:00Z') }] : []),
@@ -28,6 +28,12 @@ vi.mock('../../src/frontend/services/tasks', () => ({
     calls.previous.push(previous?.status);
   },
   TASK_LIMIT: 5,
+  loadComments: async () => calls.comments.map((text, i) => ({ id: `c${i}`, byUid: 'u1', byName: 'Ana', text, at: 0 })),
+  addComment: async (_a: unknown, _id: string, text: string) => { calls.comments.push(text); },
+  removeComment: async () => undefined,
+  loadTemplates: async () => [{ id: 'tp1', name: 'Climb prep', rows: [{ title: 'Book van', committee: 'tcom', daysBefore: 7, notes: '' }] }],
+  saveTemplate: async () => undefined,
+  removeTemplate: async () => undefined,
   removeTask: async (t: { id: string }) => { calls.removed.push(t.id); },
 }));
 
@@ -138,7 +144,7 @@ describe('task tracker table', () => {
     fireEvent.click(screen.getByRole('button', { name: 'Save task' }));
     await vi.waitFor(() => expect(calls.saved).toEqual([{
       id: undefined,
-      input: { title: 'Order patches', committee: 'tcom', status: 'todo', ownerUid: 'u2', ownerName: 'Ben', startDate: '', dueDate: '', notes: '', checklist: '', repeat: '', link: '' },
+      input: { title: 'Order patches', committee: 'tcom', status: 'todo', ownerUid: 'u2', ownerName: 'Ben', startDate: '', dueDate: '', notes: '', checklist: '', repeat: '', link: '', priority: 'normal' },
     }]));
   });
 
@@ -197,7 +203,7 @@ describe('task tracker table', () => {
     // Exactly the stored fields: id and updatedAt in the payload would be rejected by the rules.
     expect(calls.saved[0]).toEqual({
       id: 't2',
-      input: { title: 'Plan training', committee: 'tcom', status: 'blocked', ownerUid: 'u2', ownerName: 'Ben', startDate: '', dueDate: '2039-01-01', notes: '', checklist: '', repeat: '', link: '' },
+      input: { title: 'Plan training', committee: 'tcom', status: 'blocked', ownerUid: 'u2', ownerName: 'Ben', startDate: '', dueDate: '2039-01-01', notes: '', checklist: '', repeat: '', link: '', priority: 'normal' },
     });
   });
 
@@ -306,6 +312,42 @@ describe('task tracker table', () => {
     fireEvent.change(screen.getByLabelText('Reassign to'), { target: { value: 'u2' } });
     fireEvent.click(screen.getByRole('button', { name: 'Reassign 1' }));
     await vi.waitFor(() => expect(calls.saved).toEqual([{ id: 't5', input: expect.objectContaining({ title: 'Print forms', ownerUid: 'u2', ownerName: 'Ben' }) }]));
+  });
+
+  it('changes status of ticked tasks at once', async () => {
+    calls.saved = [];
+    renderAt('/admin/tasks');
+    await screen.findByText('Sort gear', {}, { timeout: 5000 });
+    fireEvent.click(screen.getByLabelText('Tick Sort gear'));
+    fireEvent.click(screen.getByLabelText('Tick Plan training'));
+    fireEvent.change(screen.getByLabelText('Set status'), { target: { value: 'done' } });
+    fireEvent.click(screen.getByRole('button', { name: 'Apply to 2' }));
+    await vi.waitFor(() => expect(calls.saved.map((x) => (x as { id: string; input: { status: string } }))).toEqual([
+      expect.objectContaining({ id: 't2', input: expect.objectContaining({ status: 'done' }) }), expect.objectContaining({ id: 't4', input: expect.objectContaining({ status: 'done' }) }),
+    ]));
+  });
+
+  it('posts a comment on a task', async () => {
+    calls.comments = [];
+    renderAt('/admin/tasks');
+    await screen.findByText('Plan training', {}, { timeout: 5000 });
+    fireEvent.click(within(rowFor('Plan training')).getByRole('button', { name: 'Edit' }));
+    const dialog = screen.getByRole('dialog', { name: 'Edit Plan training' });
+    expect(await within(dialog).findByText('No comments yet.')).toBeInTheDocument();
+    fireEvent.change(within(dialog).getByLabelText('Add a comment'), { target: { value: 'Venue confirmed' } });
+    fireEvent.click(within(dialog).getByRole('button', { name: 'Post comment' }));
+    expect(await within(dialog).findByText(/Venue confirmed/)).toBeInTheDocument();
+  });
+
+  it('adds a template’s tasks due before a date', async () => {
+    calls.saved = [];
+    renderAt('/admin/tasks');
+    await screen.findByText('Plan training', {}, { timeout: 5000 });
+    fireEvent.click(screen.getByRole('button', { name: 'Templates' }));
+    const dialog = await screen.findByRole('dialog', { name: 'Task templates' });
+    fireEvent.change(await within(dialog).findByLabelText('Or due before'), { target: { value: '2027-01-16' } });
+    fireEvent.click(within(dialog).getByRole('button', { name: 'Add 1 tasks' }));
+    await vi.waitFor(() => expect(calls.saved).toEqual([{ id: undefined, input: expect.objectContaining({ title: 'Book van', committee: 'tcom', dueDate: '2027-01-09' }) }]));
   });
 
   describe('delete with undo', () => {

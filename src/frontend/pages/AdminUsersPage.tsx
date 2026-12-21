@@ -65,7 +65,10 @@ function RoleCell({ user, self, busy, onSet }: { user: UserRow; self: boolean; b
 const memberNoLabel = (u: UserRow) => (u.membership?.accountType === 'member' && u.membership.memberNo) || '—';
 
 function Users({ admin }: { admin: Account }) {
-  const { rows, message, busy, run } = useAdminList(listUsers);
+  const { rows, message, busy, run: runAll } = useAdminList(listUsers);
+  const [rowUid, setRowUid] = useState(''); // Users #16: a row's result shows on that row
+  const runOn = (uid: string) => (work: () => Promise<void>) => { setRowUid(uid); return runAll(work); };
+  const run = runOn('');
   const [q, setQ] = useState('');
   const [role, setRoleFilter] = useState('');
   const [sort, setSort] = useState<UserSort>('name');
@@ -92,7 +95,7 @@ function Users({ admin }: { admin: Account }) {
         <div className="filter-actions"><button type="button" className="btn" disabled={!shown.length} onClick={() => { downloadCsv('accounts', usersCsv(shown)); void logAudit({ action: 'accounts exported', targetType: 'user', targetId: 'accounts', targetLabel: 'Accounts CSV', details: `${shown.length} rows` }); }}>Download CSV ({shown.length})</button></div>
       </div>
       <AddAccount run={run} busy={busy} rows={rows} />
-      {message && <p role="status">{message}</p>}
+      {message && !shown.some((u) => u.uid === rowUid) && <p role="status">{message}</p>}
       <div className="admin-table">
         <table>
           <thead><tr><th scope="col">Account</th><th scope="col">Role</th><th scope="col">Groups and content rights<br /><small>change in the account</small></th><th scope="col">Stage</th><th scope="col">Batch</th><th scope="col">Membership no.</th><th scope="col"><span className="sr-only">Actions</span></th></tr></thead>
@@ -100,12 +103,12 @@ function Users({ admin }: { admin: Account }) {
             {shown.map((u) => (
               <tr key={u.uid} className={dupes.has(u.uid) ? 'is-dupe' : undefined}>
                 <td><AccountCell user={u} self={u.uid === admin.uid} dupe={dupes.get(u.uid)} missing={missing.get(u.uid)} onOpen={() => setOpenUid(u.uid)} /></td>
-                <td><RoleCell user={u} self={u.uid === admin.uid} busy={busy} onSet={(r) => void run(() => setRole(u.uid, r, u.email))} /></td>
+                <td><RoleCell user={u} self={u.uid === admin.uid} busy={busy} onSet={(r) => void runOn(u.uid)(() => setRole(u.uid, r, u.email))} />{message && rowUid === u.uid && <><br /><small role="status">{message}</small></>}</td>
                 <td><GroupsText user={u} /></td>
                 <td>{stageLabel(u.membership ?? NO_MEMBERSHIP)}</td>
                 <td>{batchLabel(u.membership ?? NO_MEMBERSHIP)}</td>
                 <td>{memberNoLabel(u)}</td>
-                <td>{u.uid !== admin.uid && <DeleteAccount user={u} run={run} busy={busy} />}</td>
+                <td>{u.uid !== admin.uid && <DeleteAccount user={u} run={runOn(u.uid)} busy={busy} />}</td>
               </tr>
             ))}
           </tbody>

@@ -1,6 +1,6 @@
 import { UNASSIGNED, canUseTasks, dueNote, isOverdue, manilaToday, myOpenTasks, tasksToCsv, timelineOf, toTask, validateTask, viewTasks, type Task, type TaskInput, dayLabel, openTasksFor } from '../../src/frontend/data/tasks';
 
-const mk = (id: string, extra: Partial<Task> = {}): Task => ({ id, title: id, committee: 'execom', status: 'todo', ownerUid: '', ownerName: '', startDate: '', dueDate: '', notes: '', checklist: '', repeat: '', link: '', updatedAt: 0, updatedByName: '', ...extra });
+const mk = (id: string, extra: Partial<Task> = {}): Task => ({ id, title: id, committee: 'execom', status: 'todo', ownerUid: '', ownerName: '', startDate: '', dueDate: '', notes: '', checklist: '', repeat: '', link: '', priority: 'normal', updatedAt: 0, updatedByName: '', ...extra });
 const none = { committee: '', status: '', ownerUid: '', sort: 'due' } as const;
 
 describe('isOverdue', () => {
@@ -67,17 +67,17 @@ describe('toTask', () => {
   it('reads a stored task with its id and update time', () => {
     const stamp = { toMillis: () => 5000 };
     expect(toTask('t1', { title: 'Book venue', committee: 'tcom', status: 'doing', ownerUid: 'u1', ownerName: 'Ana', startDate: '2026-12-01', dueDate: '2026-12-10', notes: 'n', checklist: '[ ] a', repeat: 'weekly', link: '/x', updatedAt: stamp, updatedByName: 'Ben' }))
-      .toEqual({ id: 't1', title: 'Book venue', committee: 'tcom', status: 'doing', ownerUid: 'u1', ownerName: 'Ana', startDate: '2026-12-01', dueDate: '2026-12-10', notes: 'n', checklist: '[ ] a', repeat: 'weekly', link: '/x', updatedAt: 5000, updatedByName: 'Ben' });
+      .toEqual({ id: 't1', title: 'Book venue', committee: 'tcom', status: 'doing', ownerUid: 'u1', ownerName: 'Ana', startDate: '2026-12-01', dueDate: '2026-12-10', notes: 'n', checklist: '[ ] a', repeat: 'weekly', link: '/x', priority: 'normal', updatedAt: 5000, updatedByName: 'Ben' });
   });
   it('survives missing or wrong-typed fields', () => {
-    expect(toTask('t2', { title: 7, status: 'later' })).toEqual({ id: 't2', title: '', committee: 'execom', status: 'todo', ownerUid: '', ownerName: '', startDate: '', dueDate: '', notes: '', checklist: '', repeat: '', link: '', updatedAt: 0, updatedByName: '' });
+    expect(toTask('t2', { title: 7, status: 'later' })).toEqual({ id: 't2', title: '', committee: 'execom', status: 'todo', ownerUid: '', ownerName: '', startDate: '', dueDate: '', notes: '', checklist: '', repeat: '', link: '', priority: 'normal', updatedAt: 0, updatedByName: '' });
   });
 });
 
-const ok: TaskInput = { title: 'Book venue', committee: 'execom', status: 'todo', ownerUid: 'u1', ownerName: 'Ana', startDate: '2026-12-01', dueDate: '2026-12-10', notes: '', checklist: '', repeat: '', link: '' };
+const ok: TaskInput = { title: 'Book venue', committee: 'execom', status: 'todo', ownerUid: 'u1', ownerName: 'Ana', startDate: '2026-12-01', dueDate: '2026-12-10', notes: '', checklist: '', repeat: '', link: '', priority: 'normal' };
 
 describe('validateTask extras', () => {
-  const base: TaskInput = { title: 'Book venue', committee: 'execom', status: 'todo', ownerUid: '', ownerName: '', startDate: '', dueDate: '', notes: '', checklist: '', repeat: '', link: '' };
+  const base: TaskInput = { title: 'Book venue', committee: 'execom', status: 'todo', ownerUid: '', ownerName: '', startDate: '', dueDate: '', notes: '', checklist: '', repeat: '', link: '', priority: 'normal' };
   it('accepts https and site-path links, a checklist and a repeat', () => {
     expect(validateTask({ ...base, link: 'https://example.com/x', checklist: '[ ] a', repeat: 'weekly' })).toBe('');
     expect(validateTask({ ...base, link: '/activities/open-climbs' })).toBe('');
@@ -178,9 +178,9 @@ describe('tasksToCsv', () => {
       mk('a', { title: 'Book "venue"', committee: 'tcom', status: 'doing', ownerName: 'Ana', startDate: '2026-12-01', dueDate: '2026-12-05', notes: 'one, two', checklist: '[x] a\tok\n[ ] b', repeat: 'weekly', link: '/x', updatedByName: 'Cara' }),
       mk('b', { title: '=SUM(A1)' }),
     ]).split('\r\n');
-    expect(csv[0]).toBe('"Task","Committee","Status","Owner","Start","Due","Notes","Checklist","Repeat","Link","Last changed by"');
-    expect(csv[1]).toBe('"Book ""venue""","TCom","Doing","Ana","2026-12-01","2026-12-05","one, two","[x] a — ok; [ ] b","Every week","/x","Cara"');
-    expect(csv[2]).toBe(`"'=SUM(A1)","ExeCom","To do","","","","","","","",""`);
+    expect(csv[0]).toBe('"Task","Priority","Committee","Status","Owner","Start","Due","Notes","Checklist","Repeat","Link","Last changed by"');
+    expect(csv[1]).toBe('"Book ""venue""","Normal","TCom","Doing","Ana","2026-12-01","2026-12-05","one, two","[x] a — ok; [ ] b","Every week","/x","Cara"');
+    expect(csv[2]).toBe(`"'=SUM(A1)","Normal","ExeCom","To do","","","","","","","",""`);
   });
   it('names a checklist item assignee instead of their account id', () => {
     const csv = tasksToCsv([mk('a', { checklist: '[ ] Book\t\tu1 Ana Cruz\n[x] Print\tok\tu2 Ben' })]).split('\r\n');

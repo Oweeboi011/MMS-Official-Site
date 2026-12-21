@@ -1,7 +1,7 @@
 import { COMMITTEES, STATUSES, UNASSIGNED, type TaskView } from '../../data/tasks';
 import type { TaskOwner } from '../../services/tasks';
 
-const SORTS: [TaskView['sort'], string][] = [['due', 'Due date'], ['title', 'Title'], ['status', 'Status'], ['committee', 'Committee']];
+const SORTS: [TaskView['sort'], string][] = [['due', 'Due date'], ['title', 'Title'], ['status', 'Status'], ['committee', 'Committee'], ['priority', 'Priority']];
 
 function Filter({ id, label, value, onChange, options }: { id: string; label: string; value: string; onChange: (v: string) => void; options: readonly (readonly [string, string])[] }) {
   return (

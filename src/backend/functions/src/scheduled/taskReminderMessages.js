@@ -24,6 +24,14 @@ export function taskDigests(tasks, today) {
   return byOwner;
 }
 
+// Tasks #19: a bell notice when someone has overdue tasks (email waits on Brevo). One per owner per day (id).
+export function overdueNotice(uid, { overdue }, today) {
+  if (!overdue.length) return null;
+  const first = overdue[0].title;
+  const message = overdue.length === 1 ? `“${first}” is past its due date.` : `“${first}” and ${overdue.length - 1} more are past their due dates.`;
+  return { userId: uid, id: `task-overdue-${uid}-${today}`, type: "task_overdue", title: `${overdue.length} overdue task${overdue.length === 1 ? "" : "s"}`, message, link: "/admin/tasks" };
+}
+
 const plural = (n, word) => `${n} ${word}${n === 1 ? "" : "s"}`;
 
 export function digestSubject({ overdue, soon }) {

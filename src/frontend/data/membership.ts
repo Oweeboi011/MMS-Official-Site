@@ -31,14 +31,18 @@ const pick = <T extends string>(v: unknown, options: readonly (readonly [T, stri
 const validYear = (y: unknown, now: Date): y is number =>
   typeof y === 'number' && Number.isInteger(y) && y >= FIRST_YEAR && y <= manilaYear(now);
 
+// Owner 2026-12-21: everyone with a membership number is a full-fledged member, whatever stage was saved.
+export const withNumberRule = (m: Membership): Membership =>
+  (m.accountType !== 'guest' && m.memberNo.trim() ? { ...m, accountType: 'member', stage: 'full' } : m);
+
 export function toMembership(d: Record<string, unknown>, now: Date): Membership {
   const accountType = pick(d.accountType, ACCOUNT_TYPES);
-  return {
+  return withNumberRule({
     accountType,
     stage: accountType === 'guest' ? '' : pick(d.membershipStage, STAGES), // guests have no stage
     memberSince: accountType === 'guest' || !validYear(d.memberSince, now) ? null : d.memberSince,
     memberNo: accountType !== 'guest' && typeof d.memberNo === 'string' && MEMBER_NO.test(d.memberNo) ? d.memberNo : '',
-  };
+  });
 }
 
 const nameOf = (key: string, options: readonly (readonly [string, string])[]) => options.find(([k]) => k === key)?.[1] ?? '';
