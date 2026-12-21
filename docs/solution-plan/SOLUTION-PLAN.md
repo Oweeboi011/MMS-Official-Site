@@ -28,6 +28,7 @@ Single tracker. Claude reads this before every commit and updates it in the same
   - The account menu is split into personal pages and **Workspace**; Post-climb reports were added to the workspace bar.
   - "Closeout" is renamed **Post-climb report** in all UI and notices (owner 2026-12-22).
   - Slow hero pan (off under reduced motion) and button press feedback.
+- Profile cards: 2027 TCom posts (3 accounts) showed only “Member · TCom”, since future terms were hidden; now “Incoming TCC · TCom · 2027”. The Leadership page is unchanged (owner question 2026-12-22).
 - **Next:** R2 (climb page facts-first + register/pay flow; dashboard "Needs you" inbox), R3, R4.
 - Firestore rules still accept the dropped siteSettings keys, so old docs keep saving.
 

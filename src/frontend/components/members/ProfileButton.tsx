@@ -15,7 +15,7 @@ function summarize(uid: string, name: string, officerResult: PromiseSettledResul
   const committees = committeeResult.status === 'fulfilled' ? committeeResult.value : undefined;
   const account = accountResult.status === 'fulfilled' ? accountResult.value : null;
   const roles = [
-    ...(officers === undefined ? [] : postsOf(leadershipPosts(officers), uid, name).filter((role) => role.current)),
+    ...(officers === undefined ? [] : postsOf(leadershipPosts(officers, { incoming: true }), uid, name).filter((role) => role.current)),
     ...(committees === undefined ? [] : committeeHeads(committees, uid, name).map((head) => head.role)),
   ];
   return {

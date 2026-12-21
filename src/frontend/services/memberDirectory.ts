@@ -29,7 +29,7 @@ async function sources() {
     participants: parts.docs.map((d) => ({ eventId: text(d.data().eventId), uid: text(d.data().uid), attended: true })),
     experience: new Map(Object.entries(levels)),
     posts: [
-      ...leadershipPosts(officers),
+      ...leadershipPosts(officers, { incoming: true }),
       ...(committees ?? []).filter((c) => text(c.headName) || text(c.headUid))
         .map((c): Post => ({ name: text(c.headName), role: text(c.headTitle), body: text(c.title), term: '', current: true, uid: text(c.headUid) })),
     ],

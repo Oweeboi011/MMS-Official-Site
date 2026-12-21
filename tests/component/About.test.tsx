@@ -59,7 +59,7 @@ describe('About member cards', () => {
     expect(within(profile).getByText('Chairperson')).toBeInTheDocument();
   });
 
-  it('shows only current MMS roles on the card and current plus past roles in the profile modal', async () => {
+  it('shows current and incoming MMS roles on the card and current, incoming and past roles in the profile modal', async () => {
     setSignedInHint(true);
     profileFacts.officers.mockResolvedValue([
       { id: 'president', uid: 'ana', name: 'Ana Cruz', role: 'President', body: 'execom', term: '2025–2027', current: true },
@@ -73,7 +73,7 @@ describe('About member cards', () => {
     expect(await within(card).findByText(/President.*ExeCom/)).toBeInTheDocument();
     expect(within(card).queryByText(/Vice President.*ExeCom/)).toBeNull();
     expect(within(card).queryByText(/Training Committee Chairman.*TCom/)).toBeNull();
-    expect(within(card).queryByText(/Public Relations Officer.*ExeCom/)).toBeNull();
+    expect(within(card).getByText(/^Incoming Public Relations Officer.*ExeCom/)).toBeInTheDocument(); // elected, term not started
 
     fireEvent.click(within(card).getByRole('button', { name: 'Ana Cruz' }));
     const profile = await screen.findByRole('dialog', { name: "Ana Cruz's profile" });
@@ -82,7 +82,7 @@ describe('About member cards', () => {
     expect(within(profile).getByText('Training Committee Chairman (TCC)')).toBeInTheDocument();
     expect(within(profile).getByText('2021–2023 · Past')).toBeInTheDocument();
     expect(within(profile).getByText('2022 · Past')).toBeInTheDocument();
-    expect(within(profile).queryByText('Public Relations Officer (PRO)')).toBeNull();
+    expect(within(profile).getByText('Incoming Public Relations Officer (PRO)')).toBeInTheDocument();
   });
 
   it('removes account batch and roles from cards after sign-out', async () => {
