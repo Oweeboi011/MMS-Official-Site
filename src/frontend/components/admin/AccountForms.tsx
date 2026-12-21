@@ -43,14 +43,19 @@ export function AddAccount({ run, busy, rows }: { run: Run; busy: boolean; rows:
   );
 }
 
-// Two clicks; never your own account (the callable refuses it too).
+// Says what goes (as functions/shared/accountDeletion.js does) and asks for the email typed; never your own account.
 export function DeleteAccount({ user, run, busy }: { user: UserRow; run: Run; busy: boolean }) {
   const [confirm, setConfirm] = useState(false);
+  const [typed, setTyped] = useState('');
   if (!confirm) return <button type="button" className="link-button" disabled={busy} onClick={() => setConfirm(true)}>Delete</button>;
+  const id = `del-${user.uid}`;
   return (
-    <>
-      <button type="button" className="chip" disabled={busy} onClick={() => void run(() => deleteAccount(user.uid))}>Confirm delete {user.email}</button>
-      {' '}<button type="button" className="link-button" onClick={() => setConfirm(false)}>Keep</button>
-    </>
+    <span className="admin-refund" role="group" aria-label={`Delete ${user.email}`}>
+      <span>Deleting removes their sign-in and profile, saved details and photos, health and contact details on their registrations, uploaded climb files and notifications. Their tasks become unassigned. Registrations and payments stay for the records. This can&apos;t be undone.</span>
+      <label htmlFor={id}>Type {user.email} to confirm</label>
+      <input id={id} value={typed} autoComplete="off" onChange={(e) => setTyped(e.target.value)} />
+      <button type="button" className="chip" disabled={busy || typed.trim().toLowerCase() !== user.email.toLowerCase()} onClick={() => void run(() => deleteAccount(user.uid))}>Delete account</button>
+      <button type="button" className="link-button" onClick={() => { setConfirm(false); setTyped(''); }}>Keep</button>
+    </span>
   );
 }

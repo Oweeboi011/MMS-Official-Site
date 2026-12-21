@@ -40,3 +40,15 @@ export function existingMatch(rows: UserRow[], email: string, name: string): Use
   const n = nameKey(name);
   return rows.find((u) => (e && u.email.includes('@') && emailKey(u.email) === e) || (n.includes(' ') && nameKey(u.name) === n));
 }
+
+// The Show filter: role, flags, committee or no committee, and stage.
+export function userFilter(key: string, dupes: Map<string, string>, missing: Map<string, string[]>): (u: UserRow) => boolean {
+  if (!key) return () => true;
+  if (key.startsWith('group:')) return (u) => u.groups.includes(key.slice(6));
+  if (key.startsWith('stage:')) return (u) => stageLabel(u.membership ?? NO_MEMBERSHIP) === key.slice(6);
+  const flags: Record<string, (u: UserRow) => boolean> = {
+    dupes: (u) => dupes.has(u.uid), missing: (u) => missing.has(u.uid), nogroup: (u) => !u.groups.length,
+    member: (u) => u.role !== 'admin' && u.role !== 'contributor', // Standard, as the tile counts
+  };
+  return flags[key] ?? ((u) => u.role === key);
+}

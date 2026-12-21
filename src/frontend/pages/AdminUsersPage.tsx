@@ -7,14 +7,20 @@ import { AddAccount, DeleteAccount } from '../components/admin/AccountForms';
 import GroupBoxes from '../components/admin/GroupBoxes';
 import UserDetail from '../components/admin/UserDetail';
 import { useAdminList } from '../components/admin/useAdminList';
-import { addedByLabel, missingOf, searchUsers, usersCsv, type UserRow } from '../data/users';
+import { addedByLabel, missingOf, searchUsers, userFilter, usersCsv, type UserRow } from '../data/users';
 import { downloadCsv } from '../lib/download';
 import { logAudit } from '../services/auditLog';
 import { duplicateReasons } from '../data/duplicateAccounts';
 import Avatar from '../components/Avatar';
-import { batchLabel, NO_MEMBERSHIP, stageLabel } from '../data/membership';
+import { batchLabel, NO_MEMBERSHIP, STAGES, stageLabel } from '../data/membership';
+import { GROUPS } from '../data/contentRights';
 import type { Account } from '../services/auth';
 import { listUsers, setGroups, setRole, type SiteRole } from '../services/users';
+
+const SHOW_MORE: [string, string][] = [
+  ...GROUPS.map(([k, n]): [string, string] => [`group:${k}`, `In ${n}`]), ['nogroup', 'No committee or group'],
+  ...STAGES.map(([, s]): [string, string] => [`stage:${s}`, s]), ['stage:Guest', 'Guests'], ['stage:Not set', 'Account type not set'],
+];
 
 // Name (opens the detail), email and what needs a look: possible duplicate, missing details.
 function AccountCell({ user, self, dupe, missing, onOpen }: { user: UserRow; self: boolean; dupe?: string; missing?: string[]; onOpen: () => void }) {
@@ -65,9 +71,7 @@ function Users({ admin }: { admin: Account }) {
   if (!rows) return <p role="status">{message || 'Loading accounts…'}</p>;
   const dupes = duplicateReasons(rows);
   const missing = new Map(rows.map((u) => [u.uid, missingOf(u)] as const).filter(([, m]) => m.length > 0));
-  const flags: Record<string, (u: UserRow) => boolean> = { dupes: (u) => dupes.has(u.uid), missing: (u) => missing.has(u.uid), member: (u) => u.role !== 'admin' && u.role !== 'contributor' }; // member = Standard, as the tile counts
-  const flagged = flags[role] ?? ((u: UserRow) => u.role === role);
-  const shown = searchUsers(rows, q).filter((u) => !role || flagged(u));
+  const shown = searchUsers(rows, q).filter(userFilter(role, dupes, missing));
   const open: UserRow | undefined = rows.find((u) => u.uid === openUid);
   return (
     <>
@@ -76,7 +80,7 @@ function Users({ admin }: { admin: Account }) {
       <div className="admin-filterbar">
         <div className="editor-field filter-wide"><label htmlFor="user-search">Search email, name, membership no. or batch</label><input id="user-search" type="search" value={q} onChange={(e) => setQ(e.target.value)} /></div>
         <div className="editor-field"><label htmlFor="user-role">Show</label>
-          <select id="user-role" value={role} onChange={(e) => setRoleFilter(e.target.value)}><option value="">All roles</option><option value="admin">Admins</option><option value="contributor">Contributors</option><option value="member">Standard</option><option value="dupes">Possible duplicates</option><option value="missing">Missing details</option></select>
+          <select id="user-role" value={role} onChange={(e) => setRoleFilter(e.target.value)}><option value="">All roles</option><option value="admin">Admins</option><option value="contributor">Contributors</option><option value="member">Standard</option><option value="dupes">Possible duplicates</option><option value="missing">Missing details</option>{SHOW_MORE.map(([v, l]) => <option key={v} value={v}>{l}</option>)}</select>
         </div>
         <div className="filter-actions"><button type="button" className="btn" disabled={!shown.length} onClick={() => { downloadCsv('accounts', usersCsv(shown)); void logAudit({ action: 'accounts exported', targetType: 'user', targetId: 'accounts', targetLabel: 'Accounts CSV', details: `${shown.length} rows` }); }}>Download CSV ({shown.length})</button></div>
       </div>

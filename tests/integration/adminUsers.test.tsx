@@ -116,7 +116,10 @@ describe('admin: accounts and roles', () => {
     expect(svc.roles).toContainEqual(['create', 'carlo@x.com']);
     expect(screen.getAllByRole('button', { name: 'Delete' })).toHaveLength(1); // only Ben, not me
     fireEvent.click(screen.getByRole('button', { name: 'Delete' }));
-    fireEvent.click(screen.getByRole('button', { name: 'Confirm delete ben@x.com' }));
+    expect(screen.getByRole('button', { name: 'Delete account' })).toBeDisabled();
+    expect(screen.getByText(/Their tasks become unassigned/)).toBeInTheDocument();
+    fireEvent.change(screen.getByLabelText('Type ben@x.com to confirm'), { target: { value: 'BEN@x.com' } });
+    fireEvent.click(screen.getByRole('button', { name: 'Delete account' }));
     await vi.waitFor(() => expect(svc.roles).toContainEqual(['delete', 'u2']));
   });
 
@@ -151,5 +154,11 @@ describe('admin: accounts and roles', () => {
     expect(screen.getByText('me@x.com')).toBeInTheDocument();
     expect(screen.queryByText('ben@x.com')).not.toBeInTheDocument();
     expect(screen.getByRole('button', { name: 'Download CSV (1)' })).toBeEnabled();
+    fireEvent.change(screen.getByLabelText('Search email, name, membership no. or batch'), { target: { value: '' } });
+    fireEvent.change(screen.getByLabelText('Show'), { target: { value: 'nogroup' } });
+    expect(screen.queryByText('me@x.com')).not.toBeInTheDocument(); // in BOT
+    fireEvent.change(screen.getByLabelText('Show'), { target: { value: 'group:bot' } });
+    expect(screen.getByText('me@x.com')).toBeInTheDocument();
+    expect(screen.queryByText('ben@x.com')).not.toBeInTheDocument();
   });
 });

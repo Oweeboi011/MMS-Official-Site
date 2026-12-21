@@ -166,7 +166,7 @@ export default function TaskWorkspace({ account, scope, firstMode, ownersFrom }:
     <div className="task-main">
         <Hints />
         <MyWork tasks={visible} uid={account.uid} today={today} onOpen={(t) => setEditing({ task: t })} onShowAll={() => set({ ownerUid: account.uid, committee: '', status: '' })} />
-        <details className="task-summary"><summary>Summary by committee</summary><TaskSummary tasks={visible} today={today} /></details>
+        <details className="task-summary" open><summary>Summary by committee</summary><TaskSummary tasks={visible} today={today} /></details>
         <div className="task-toolbar">
           <Actions shown={shown} onNew={() => setEditing({})} onRefresh={() => void reload()} />
           <ViewToggle mode={mode} groupBy={groupBy} onMode={(m) => setStored((s) => ({ ...s, mode: m }))} onGroup={(g) => setStored((s) => ({ ...s, groupBy: g }))} />
