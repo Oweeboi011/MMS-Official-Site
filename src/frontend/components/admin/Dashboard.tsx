@@ -90,7 +90,7 @@ export default function Dashboard() {
       ]} />
       {stale.length > 0 && (
         <p className="dupe-tag" role="note">
-          Past their dates but not marked Completed: {stale.map((r, i) => <span key={r.climb.id}>{i > 0 && ', '}<Link to={`/admin/climbs/${r.climb.id}`}>{r.climb.title}</Link></span>)}. Set each to Completed (or Cancelled) so the closeout and post-climb report start.
+          Past their dates but not marked Completed: {stale.map((r, i) => <span key={r.climb.id}>{i > 0 && ', '}<Link to={`/admin/climbs/${r.climb.id}`}>{r.climb.title}</Link></span>)}. The site marks them Completed at 9 a.m. the day after; set them now (or Cancelled) to start the closeout sooner.
         </p>
       )}
       {all.length > 0 && <div className="editor-field filter-wide"><label htmlFor="dash-search">Find a climb (title, place or type)</label><input id="dash-search" type="search" value={text} onChange={(e) => setText(e.target.value)} /></div>}
