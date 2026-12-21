@@ -53,4 +53,13 @@ describe('ChatWorkspace', () => {
     fireEvent.click(await screen.findByRole('button', { name: '👍 1, yours: remove' }));
     expect(chat.react).toHaveBeenCalledWith('g1', '1', 'me', null);
   });
+
+  it('shows a length counter when a message nears the limit', async () => {
+    renderAt('/chat?room=g1');
+    const box = await screen.findByLabelText('Message Pulag team');
+    fireEvent.change(box, { target: { value: 'x'.repeat(1850) } });
+    expect(screen.getByText('1850 / 2000')).toBeInTheDocument();
+    fireEvent.change(box, { target: { value: 'short' } });
+    expect(screen.queryByText(/\/ 2000/)).toBeNull();
+  });
 });

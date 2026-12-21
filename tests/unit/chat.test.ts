@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import {
-  arrange, committeeRooms, expiresAt, lastChange, mergeMessages, nextReaction, pollDelay, previewText, reactionCounts, validateGroup, validateText, type Message,
+  NEAR_LIMIT, arrange, committeeRooms, orderRooms, expiresAt, lastChange, mergeMessages, nextReaction, pollDelay, previewText, reactionCounts, validateGroup, validateText, type Message,
 } from '../../src/frontend/data/chat';
 
 const msg = (id: string, uid: string, at: number, extra: Partial<Message> = {}): Message =>
@@ -51,5 +51,15 @@ describe('chat messages', () => {
   it('polls fast while busy and slower when quiet', () => {
     expect(pollDelay(10_000)).toBe(4_000);
     expect(pollDelay(300_000)).toBe(15_000);
+  });
+
+  it('orders chats unread first, then newest message, and finds by name', () => {
+    const room = (id: string, name: string) => ({ id, name, kind: 'group' as const, memberUids: [] });
+    const rooms = [room('a', 'BOT'), room('b', 'TCom'), room('c', 'Climb crew'), room('d', 'ExeCom')];
+    const at: Record<string, number> = { a: 5, b: 9, c: 1 };
+    const ids = (text = '') => orderRooms([...rooms], (id) => at[id] ?? 0, (id) => id === 'c', text).map((r) => r.id);
+    expect(ids()).toEqual(['c', 'b', 'a', 'd']);
+    expect(ids('com')).toEqual(['b', 'd']);
+    expect(NEAR_LIMIT).toBeLessThan(2000);
   });
 });
