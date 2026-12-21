@@ -10,22 +10,36 @@ const netCents = (reg: AdminReg) => cents(receiptTotal(reg, 'verified')) - cents
 
 export interface FeeCollection { label: string; expected: number; collected: number }
 
+// One person's fee lines with their share of verified money less refunds, split by price (cents).
+function lineShares(reg: AdminReg) {
+  const items = reg.fees.map((l) => ({ label: l.label || 'Fee', amount: lineCents(l.amount) }));
+  const expected = items.reduce((t, i) => t + i.amount, 0);
+  const net = Math.min(Math.max(netCents(reg), 0), expected);
+  return { net, items: items.map((i) => ({ ...i, share: expected ? Math.round(net * i.amount / expected) : 0 })) };
+}
+
 // Verified money less refunds splits across a person's fee lines by price, as the closeout statement does.
 export function feeCollection(regs: AdminReg[]): FeeCollection[] {
   const lines = new Map<string, { expected: number; collected: number }>();
   for (const reg of regs) {
-    const items = reg.fees.map((l) => ({ label: l.label || 'Fee', amount: lineCents(l.amount) }));
-    const expected = items.reduce((t, i) => t + i.amount, 0);
-    const net = Math.min(Math.max(netCents(reg), 0), expected);
+    const { net, items } = lineShares(reg);
     if (!isActiveRegistration(reg) && !net) continue;
     for (const item of items) {
       const line = lines.get(item.label) ?? { expected: 0, collected: 0 };
       line.expected += item.amount;
-      line.collected += expected ? Math.round(net * item.amount / expected) : 0;
+      line.collected += item.share;
       lines.set(item.label, line);
     }
   }
   return [...lines].map(([label, l]) => ({ label, expected: l.expected / 100, collected: l.collected / 100 }));
+}
+
+// Each person's collected share per fee line, in the order of `labels` (the statement grid).
+export function participantShares(regs: AdminReg[], labels: string[]): { name: string; amounts: number[] }[] {
+  return regs.map((reg) => {
+    const { items } = lineShares(reg);
+    return { name: reg.name, amounts: labels.map((label) => items.filter((i) => i.label === label).reduce((t, i) => t + i.share, 0) / 100) };
+  });
 }
 
 export interface MoneyCheck {
