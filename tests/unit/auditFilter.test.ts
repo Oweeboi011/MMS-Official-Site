@@ -8,4 +8,9 @@ describe('audit filter', () => {
     expect(filterAudit(rows, { ...NO_AUDIT_FILTER, target: 'u2' }).map((r) => r.targetId)).toEqual(['u2']);
     expect(filterAudit(rows, NO_AUDIT_FILTER)).toHaveLength(2);
   });
+
+  it('narrows by what the entry is about', () => {
+    const rows = [row('u1'), { ...row('c1'), targetType: 'climb' }];
+    expect(filterAudit(rows, { ...NO_AUDIT_FILTER, kind: 'climb' }).map((r) => r.targetId)).toEqual(['c1']);
+  });
 });
