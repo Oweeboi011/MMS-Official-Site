@@ -40,3 +40,11 @@ export function createPatch(row, taken, year) {
     accountType: 'member', memberNo: row.memberNo, ...(batch ? { memberSince: batch } : {}),
   };
 }
+
+// Directory nickname onto the account with that membership number; fills only an empty nickname.
+export function nicknamePatch(user, nickname) {
+  const nick = String(nickname ?? '').trim().slice(0, 60);
+  if (!user || !nick) return null;
+  if (user.nickname?.trim()) return user.nickname.trim() === nick ? null : { keep: user.nickname.trim() };
+  return { nickname: nick };
+}
