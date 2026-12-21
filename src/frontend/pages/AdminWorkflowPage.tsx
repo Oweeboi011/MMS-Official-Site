@@ -165,7 +165,7 @@ function Workflows() {
 
 export default function AdminWorkflowPage() {
   return (
-    <AdminOnly allow={seesWorkflow} title="Anatomy of the MMS Site" intro="Site workflow: how each page, role and record connects, from the calendar to training, climbs, payments and review.">
+    <AdminOnly allow={seesWorkflow} denied="this page is for MMS members. If you are one, ask an admin to set your account type to Member." title="Anatomy of the MMS Site" intro="Site workflow: how each page, role and record connects, from the calendar to training, climbs, payments and review.">
       <Workflows />
     </AdminOnly>
   );

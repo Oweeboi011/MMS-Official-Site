@@ -118,3 +118,11 @@ export const SCORING_TABLE: { label: string; gameClass: GameClass; maxPoints: Ma
   { label: 'Class C, 40 points', gameClass: 'C', maxPoints: 40 },
   { label: 'Class D, 60 points', gameClass: 'D', maxPoints: 60 },
 ];
+
+// A finished game nobody has placed yet: the standings are missing its points.
+export const needsResults = (game: Game, placed: number) => game.status === 'completed' && placed === 0;
+
+export function yearCounts(rows: { game: Game; placed: number }[]) {
+  const by = (s: GameStatus) => rows.filter((r) => r.game.status === s).length;
+  return { games: rows.length, upcoming: by('upcoming'), ongoing: by('ongoing'), completed: by('completed'), noResults: rows.filter((r) => needsResults(r.game, r.placed)).length };
+}

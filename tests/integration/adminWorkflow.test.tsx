@@ -74,7 +74,7 @@ describe('admin: site workflow', () => {
     member.unmount();
     account.membership = { accountType: 'guest' };
     renderAt('/admin/workflow');
-    expect(await screen.findByText(/but not an admin/, {}, wait)).toBeInTheDocument();
+    expect(await screen.findByText(/this page is for MMS members/, {}, wait)).toBeInTheDocument();
     expect(screen.queryByRole('navigation', { name: 'Workflow topics' })).not.toBeInTheDocument();
   });
 
