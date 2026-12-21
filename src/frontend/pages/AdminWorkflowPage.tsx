@@ -1,3 +1,4 @@
+import { seesWorkflow } from '../data/contentRights';
 import { lazy, Suspense, useState } from 'react';
 import { Link } from 'react-router-dom';
 import AdminOnly from '../components/admin/AdminOnly';
@@ -164,7 +165,7 @@ function Workflows() {
 
 export default function AdminWorkflowPage() {
   return (
-    <AdminOnly title="Anatomy of the MMS Site" intro="Site workflow: how each page, role and record connects, from the calendar to training, climbs, payments and review.">
+    <AdminOnly allow={seesWorkflow} title="Anatomy of the MMS Site" intro="Site workflow: how each page, role and record connects, from the calendar to training, climbs, payments and review.">
       <Workflows />
     </AdminOnly>
   );

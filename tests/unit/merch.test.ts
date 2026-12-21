@@ -1,4 +1,4 @@
-import { canCancel, canOrder, canPay, orderDoc, orderProblem, ordersCsv, orderWindow, sizeTotals, toMerch, toOrder } from '../../src/frontend/data/merch';
+import { canCancel, canOrder, canPay, filterOrders, orderDoc, orderProblem, ordersCsv, orderWindow, sizeTotals, toMerch, toOrder } from '../../src/frontend/data/merch';
 
 const item = toMerch('m1', { title: 'Climb shirt', price: 450, sizes: ['S', 'M', 'L'], ordersOpen: true, published: true, orderDeadline: '2026-12-20', photos: ['https://x/a.jpg', '/images/local.jpg'] });
 const at = (day: string) => new Date(`${day}T12:00:00+08:00`);
@@ -60,5 +60,22 @@ describe('merch (ADR 0017)', () => {
     expect(canCancel(o)).toBe(true);
     expect(canCancel({ ...o, paymentStatus: 'submitted' })).toBe(false);
     expect(canCancel({ ...o, paymentStatus: 'verified' })).toBe(false);
+  });
+
+  it('filters admin orders by what needs doing and by buyer', () => {
+    const orders = [
+      toOrder('a', { name: 'Ana', email: 'ana@x.com', paymentStatus: 'submitted', status: 'pending' }),
+      toOrder('b', { name: 'Ben', mobile: '0917', paymentStatus: 'rejected', status: 'pending' }),
+      toOrder('c', { name: 'Cy', paymentStatus: 'verified', status: 'pending' }),
+      toOrder('d', { name: 'Di', status: 'cancelled' }),
+    ];
+    const ids = (view: string, text = '') => filterOrders(orders, view, text).map((o) => o.id);
+    expect(ids('')).toEqual(['a', 'b', 'c', 'd']);
+    expect(ids('check')).toEqual(['a']);
+    expect(ids('unpaid')).toEqual(['b']);
+    expect(ids('paid')).toEqual(['c']);
+    expect(ids('cancelled')).toEqual(['d']);
+    expect(ids('', '0917')).toEqual(['b']);
+    expect(ids('', 'ANA@')).toEqual(['a']);
   });
 });

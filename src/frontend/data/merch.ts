@@ -114,3 +114,17 @@ export function ordersCsv(orders: MerchOrder[]): string {
   const rows = orders.map((o) => [o.name, o.email, o.mobile, o.items.map((l) => `${l.size} × ${l.qty}`).join('; '), String(o.total), PAYMENT_LABEL[o.paymentStatus], o.status]);
   return csvRows([head, ...rows]);
 }
+
+// Admin order list filter: what to act on (receipt to check, still unpaid) and a buyer search.
+export const ORDER_VIEWS = [['', 'All orders'], ['check', 'Receipt to check'], ['unpaid', 'Not paid yet'], ['paid', 'Paid'], ['cancelled', 'Cancelled']] as const;
+const VIEW_TEST: Record<string, (o: MerchOrder) => boolean> = {
+  check: (o) => o.status === 'pending' && o.paymentStatus === 'submitted',
+  unpaid: (o) => canPay(o),
+  paid: (o) => o.status === 'pending' && o.paymentStatus === 'verified',
+  cancelled: (o) => o.status === 'cancelled',
+};
+export function filterOrders(orders: MerchOrder[], view: string, text: string): MerchOrder[] {
+  const q = text.trim().toLowerCase();
+  const test = VIEW_TEST[view];
+  return orders.filter((o) => (!test || test(o)) && (!q || [o.name, o.email, o.mobile].some((v) => v.toLowerCase().includes(q))));
+}
