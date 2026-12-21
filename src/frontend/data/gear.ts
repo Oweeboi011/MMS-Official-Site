@@ -1,4 +1,5 @@
 // MMS gear: how many MMS owns and who holds them now. Officers read and edit (firestore.rules gear).
+import { csvRows } from '../lib/csv';
 import { isOfficer } from './contentRights';
 import { flatCodec, rowsFromForm, type Column } from './records';
 import { column, type CollectionSpec, type Doc, type FormValues } from './siteSchemas';
@@ -46,3 +47,35 @@ export const gearSpec: CollectionSpec = {
     { key: 'notes', label: 'Notes (condition, where stored)', kind: 'longText', max: 1000 },
   ],
 };
+
+export function gearSummary(docs: Doc[]) {
+  const owned = docs.reduce((t, d) => t + total(d), 0);
+  const out = docs.reduce((t, d) => t + heldCount(d), 0);
+  return { items: docs.length, owned, out, inStorage: docs.reduce((t, d) => t + Math.max(total(d) - heldCount(d), 0), 0) };
+}
+
+export interface Holder { name: string; pieces: number; items: { gear: string; qty: number; note: string }[] }
+
+// Who holds what, person by person, most pieces first: the list to chase returns from.
+export function holdersByPerson(docs: Doc[]): Holder[] {
+  const by = new Map<string, Holder>();
+  for (const d of docs) {
+    for (const h of holderRows(d.holders)) {
+      const name = String(h.name ?? '').trim();
+      const qty = qtyOf(h.qty) || 0;
+      if (!name || !qty) continue;
+      const key = String(h.uid ?? '') || name.toLowerCase();
+      const holder = by.get(key) ?? { name, pieces: 0, items: [] };
+      holder.pieces += qty;
+      holder.items.push({ gear: String(d.name ?? ''), qty, note: String(h.note ?? '') });
+      by.set(key, holder);
+    }
+  }
+  return [...by.values()].sort((a, b) => b.pieces - a.pieces || a.name.localeCompare(b.name));
+}
+
+export const gearCsv = (docs: Doc[]) => csvRows([
+  ['Gear', 'Owned', 'Out', 'In storage', 'Held by', 'Notes'],
+  ...docs.map((d) => [String(d.name ?? ''), String(total(d)), String(heldCount(d)), String(Math.max(total(d) - heldCount(d), 0)),
+    holderRows(d.holders).map((h) => `${String(h.name ?? '')} (${String(h.qty ?? '')})`).join('; '), String(d.notes ?? '')]),
+]);
