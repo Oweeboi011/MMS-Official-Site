@@ -87,13 +87,15 @@ describe('Nav', () => {
     expect(screen.getByRole('link', { name: 'Finance' })).toHaveAttribute('href', '/finance');
     expect(screen.getByRole('link', { name: 'Gear' })).toHaveAttribute('href', '/gear');
     expect(screen.queryByRole('link', { name: 'Admin' })).toBeNull();
-    expect(screen.queryByRole('link', { name: 'Site workflow' })).not.toBeInTheDocument();
+    expect(screen.getByRole('link', { name: 'Site workflow' })).toHaveAttribute('href', '/admin/workflow');
+    act(() => setSignedInHint(true, 'member'));
+    expect(screen.queryByRole('link', { name: 'Site workflow' })).not.toBeInTheDocument(); // a guest
+    act(() => setSignedInHint(true, 'member', false, false, true));
+    expect(screen.getByRole('link', { name: 'Site workflow' })).toBeInTheDocument(); // an MMS member
     act(() => setSignedInHint(true, 'admin'));
     expect(screen.getByRole('link', { name: 'Admin' })).toHaveAttribute('href', '/admin');
     const accounts = screen.getByRole('link', { name: 'User accounts' });
     expect(accounts).toHaveAttribute('href', '/admin/users');
-    const links = screen.getAllByRole('link');
-    expect(links[links.indexOf(accounts) + 1]).toHaveTextContent('Site workflow');
     expect(screen.getByRole('link', { name: 'Site workflow' })).toHaveAttribute('href', '/admin/workflow');
     expect(screen.getByRole('link', { name: 'Page content' })).toBeInTheDocument();
     act(() => setSignedInHint(false));

@@ -28,7 +28,7 @@ describe('breadcrumb trails', () => {
 describe('workspace tabs', () => {
   it('shows officers only their tools and admins everything', () => {
     expect(visibleTabs({ admin: false, officer: true }).map((t) => [t.id, t.pages.map((p) => p.to)])).toEqual([
-      ['tasks', ['/admin/tasks']], ['content', ['/content']], ['finance', ['/finance', '/gear']],
+      ['tasks', ['/admin/tasks']], ['content', ['/content']], ['finance', ['/finance', '/gear']], ['system', ['/admin/workflow']],
     ]);
     expect(visibleTabs({ admin: true, officer: false }).map((t) => t.id)).toEqual(['climbs', 'tasks', 'content', 'finance', 'people', 'system']);
     expect(visibleTabs({ admin: false, officer: false })).toEqual([]);

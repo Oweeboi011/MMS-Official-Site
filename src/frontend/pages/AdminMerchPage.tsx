@@ -7,7 +7,7 @@ import { AdminGate } from '../components/admin/RegistrationTable';
 import { useAdminList } from '../components/admin/useAdminList';
 import DataTable from '../components/DataTable';
 import PageHero from '../components/PageHero';
-import { ordersCsv, PAYMENT_LABEL, sizeTotals, type MerchOrder } from '../data/merch';
+import { canPay, filterOrders, ORDER_VIEWS, ordersCsv, PAYMENT_LABEL, sizeTotals, type MerchOrder } from '../data/merch';
 import { peso } from '../lib/peso';
 import { downloadCsv } from '../lib/download';
 import type { Account } from '../services/auth';
@@ -42,25 +42,38 @@ function Row({ o, admin, run, busy }: { o: MerchOrder; admin: Account; run: Run;
 function Orders({ id, title, admin }: { id: string; title: string; admin: Account }) {
   const load = useCallback(() => itemOrders(id), [id]);
   const { rows, message, busy, run } = useAdminList(load);
+  const [view, setView] = useState('');
+  const [text, setText] = useState('');
   if (!rows) return <p role="status">{message || 'Loading orders…'}</p>;
   const live = rows.filter((o) => o.status === 'pending');
   const sizes = sizeTotals(rows);
   const paid = live.filter((o) => o.paymentStatus === 'verified').reduce((n, o) => n + o.total, 0);
   const toCheck = live.filter((o) => o.paymentStatus === 'submitted').length;
+  const unpaid = rows.filter(canPay).length;
+  const shown = filterOrders(rows, view, text);
   return (
     <>
-      <AdminStats items={[['Orders', String(live.length)], ['Pieces', String(sizes.reduce((n, s) => n + s.all, 0))], ['Paid', peso(paid)], ['To check', String(toCheck), toCheck > 0]]} />
+      <AdminStats items={[['Orders', String(live.length)], ['Pieces', String(sizes.reduce((n, s) => n + s.all, 0))], ['Paid', peso(paid)], ['To check', String(toCheck), toCheck > 0], ['Not paid yet', String(unpaid), unpaid > 0]]} />
       <MerchCostsPanel id={id} paid={paid} run={run} busy={busy} />
-      <div className="editor-actions"><button type="button" className="btn" disabled={!rows.length} onClick={() => downloadCsv(`${title} orders`, ordersCsv(rows))}>Download CSV</button></div>
+      <div className="editor-actions"><button type="button" className="btn" disabled={!shown.length} onClick={() => downloadCsv(`${title} orders`, ordersCsv(shown))}>Download CSV ({shown.length})</button></div>
       {sizes.length > 0 && (
         <DataTable caption="Pieces per size (for the supplier)" head={['Size', 'Ordered', 'Paid']}>
           {sizes.map((s) => <tr key={s.size}><th scope="row">{s.size}</th><td>{s.all}</td><td>{s.paid}</td></tr>)}
         </DataTable>
       )}
       {message && <p role="status">{message}</p>}
+      {rows.length > 0 && (
+        <div className="admin-filterbar">
+          <div className="editor-field filter-wide"><label htmlFor="merch-search">Search buyer, email or mobile</label><input id="merch-search" type="search" value={text} onChange={(e) => setText(e.target.value)} /></div>
+          <div className="editor-field">
+            <label htmlFor="merch-view">Show</label>
+            <select id="merch-view" value={view} onChange={(e) => setView(e.target.value)}>{ORDER_VIEWS.map(([v, l]) => <option key={v} value={v}>{l}</option>)}</select>
+          </div>
+        </div>
+      )}
       {rows.length ? (
-        <DataTable caption="Orders" head={['Buyer', 'Items', 'Total', 'Payment', 'Action']}>
-          {rows.map((o) => <Row key={o.id} o={o} admin={admin} run={run} busy={busy} />)}
+        <DataTable caption={`Orders (${shown.length} of ${rows.length})`} head={['Buyer', 'Items', 'Total', 'Payment', 'Action']}>
+          {shown.map((o) => <Row key={o.id} o={o} admin={admin} run={run} busy={busy} />)}
         </DataTable>
       ) : <p>No orders yet.</p>}
     </>

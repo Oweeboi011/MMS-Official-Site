@@ -1,4 +1,4 @@
-import { canManageClimb, cleanGroups, groupLabel, rightsFor, rightsLabel, runsClimbs } from '../../src/frontend/data/contentRights';
+import { canManageClimb, cleanGroups, groupLabel, rightsFor, rightsLabel, runsClimbs, seesWorkflow } from '../../src/frontend/data/contentRights';
 import { accountLinks } from '../../src/frontend/data/accountLinks';
 
 const person = (role: string, ...groups: string[]) => ({ role, groups });
@@ -51,5 +51,14 @@ describe('contributors (ADR 0021)', () => {
     expect(labels({ admin: true, officer: false, climbs: true })).not.toContain('Climbs admin');
     expect(labels({ admin: false, officer: true })).not.toContain('Open Climb closeouts');
     expect(labels({ admin: false, officer: true, execom: true })).toContain('Open Climb closeouts');
+  });
+
+  it('shows Site workflow to MMS members, officers and admins, never guests', () => {
+    expect(seesWorkflow({ role: 'member', membership: { accountType: 'member' } })).toBe(true);
+    expect(seesWorkflow({ role: 'member', groups: ['tcom'] })).toBe(true);
+    expect(seesWorkflow({ role: 'admin' })).toBe(true);
+    expect(seesWorkflow({ role: 'member', membership: { accountType: 'guest' } })).toBe(false);
+    expect(accountLinks({ admin: false, officer: false, member: true }).map((l) => l.to)).toContain('/admin/workflow');
+    expect(accountLinks({ admin: false, officer: false }).map((l) => l.to)).not.toContain('/admin/workflow');
   });
 });

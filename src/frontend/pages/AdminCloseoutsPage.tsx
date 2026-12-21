@@ -3,6 +3,8 @@ import { Link } from 'react-router-dom';
 import { AdminGate } from '../components/admin/RegistrationTable';
 import PageHero from '../components/PageHero';
 import { closeoutsCsv, type CloseoutReport } from '../data/climbCloseout';
+import { STAGE_LABEL, closeoutStage, filterQueue, queueCounts } from '../data/closeoutQueue';
+import AdminStats from '../components/admin/AdminStats';
 import { downloadCsv } from '../lib/download';
 import { peso } from '../lib/peso';
 import { loadCloseouts, reviewCloseout } from '../services/climbCloseouts';
@@ -56,18 +58,20 @@ function ReviewCard({ report, run, busy }: {
     setNote('');
     setConfirmHandover(false);
   });
-  return (
-    <article className="panel">
-      <h2>{report.title}</h2>
-      <p>Status: {report.status}{report.reviewStatus ? ` · review ${report.reviewStatus}` : ''}</p>
+  const body = (
+    <>
+      <p>Status: {STAGE_LABEL[closeoutStage(report)]} ({report.status}{report.reviewStatus ? ` · review ${report.reviewStatus}` : ''})</p>
       {report.historical && <p role="status">Historical completed climb: this follow-up is manual; no historical alert is sent automatically.</p>}
       {report.officerAssignmentMissing && <p role="alert">Admin follow-up required: check officer account links and filing access.</p>}
       <p><Link to={`/admin/climbs/${report.climbId}`}>Open climb detail</Link> · <Link to={`/admin/closeouts/${report.climbId}/print`}>Printable report</Link></p>
       <ReportDetails report={report} />
       <FinancialDetails report={report} />
       {awaitingReview && <ReviewActions report={report} note={note} setNote={setNote} busy={busy} needsHandover={needsHandover} confirmHandover={confirmHandover} setConfirmHandover={setConfirmHandover} onDecision={decision} />}
-    </article>
+    </>
   );
+  // Approved reports fold away so the ones needing action stay on top.
+  if (closeoutStage(report) === 'approved') return <details className="panel"><summary><strong>{report.title}</strong> · Approved</summary>{body}</details>;
+  return <article className="panel"><h2>{report.title}</h2>{body}</article>;
 }
 
 function ReviewActions({ report, note, setNote, busy, needsHandover, confirmHandover, setConfirmHandover, onDecision }: {
@@ -98,9 +102,26 @@ function ReviewActions({ report, note, setNote, busy, needsHandover, confirmHand
   );
 }
 
+function QueueFilters({ stage, setStage, text, setText }: { stage: string; setStage: (v: string) => void; text: string; setText: (v: string) => void }) {
+  return (
+    <div className="admin-filterbar">
+      <div className="editor-field filter-wide"><label htmlFor="closeout-search">Search climb</label><input id="closeout-search" type="search" value={text} onChange={(e) => setText(e.target.value)} /></div>
+      <div className="editor-field">
+        <label htmlFor="closeout-stage">Show</label>
+        <select id="closeout-stage" value={stage} onChange={(e) => setStage(e.target.value)}>
+          <option value="">All reports</option>
+          {Object.entries(STAGE_LABEL).map(([v, l]) => <option key={v} value={v}>{l}</option>)}
+        </select>
+      </div>
+    </div>
+  );
+}
+
 function Queue() {
   const load = useCallback(() => loadCloseouts(), []);
   const { rows, message, busy, run } = useAdminList(load);
+  const [stage, setStage] = useState('');
+  const [text, setText] = useState('');
   if (!rows) return <p role="status">{message || 'Loading closeouts…'}</p>;
   if (!rows.length) return <p>No completed Open Climb closeouts yet.</p>;
   const priority = [...rows].sort((a, b) =>
@@ -108,14 +129,19 @@ function Queue() {
     Number(b.status === 'missing' || b.status === 'draft') - Number(a.status === 'missing' || a.status === 'draft') ||
     b.completedAt - a.completedAt,
   );
+  const c = queueCounts(rows);
+  const shown = filterQueue(priority, stage, text);
   return (
     <>
+      <AdminStats items={[['Awaiting review', String(c.review), c.review > 0], ['Corrections requested', String(c.corrections), c.corrections > 0], ['Not filed', String(c.unfiled), c.unfiled > 0], ['Overdue', String(c.overdue), c.overdue > 0], ['No officer link', String(c.noOfficer), c.noOfficer > 0], ['Approved', String(c.approved)]]} />
+      <QueueFilters stage={stage} setStage={setStage} text={text} setText={setText} />
       <div className="editor-actions">
         <button type="button" className="btn" onClick={() => downloadCsv('Open_Climb_closeouts', closeoutsCsv(priority))}>Download closeout summary CSV</button>
       </div>
       <p className="climb-muted">Private internal summary. Excludes participant contact details, receipt links and roster identifiers.</p>
       {message && <p role={message.startsWith('Not saved') || message.startsWith('Couldn’t load') ? 'alert' : 'status'}>{message}</p>}
-      {priority.map((report) => <ReviewCard key={`${report.climbId}:${report.submissionVersion}`} report={report} run={run} busy={busy} />)}
+      <p className="climb-muted">Showing {shown.length} of {rows.length} reports.</p>
+      {shown.map((report) => <ReviewCard key={`${report.climbId}:${report.submissionVersion}`} report={report} run={run} busy={busy} />)}
     </>
   );
 }
