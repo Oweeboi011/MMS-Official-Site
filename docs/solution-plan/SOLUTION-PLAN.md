@@ -29,7 +29,15 @@ Single tracker. Claude reads this before every commit and updates it in the same
   - "Closeout" is renamed **Post-climb report** in all UI and notices (owner 2026-12-22).
   - Slow hero pan (off under reduced motion) and button press feedback.
 - Profile cards: 2027 TCom posts (3 accounts) showed only “Member · TCom”, since future terms were hidden; now “Incoming TCC · TCom · 2027”. The Leadership page is unchanged (owner question 2026-12-22).
-- **Next:** R2 (climb page facts-first + register/pay flow; dashboard "Needs you" inbox), R3, R4.
+- **R2 shipped.**
+  - Climb page: pinned reminders stay, other updates fold under Updates (N); phone action bar (fee · slots · Register / How to join).
+  - Admin dashboard opens with **Needs you**: receipts, confirmations, past climbs, inquiries without follow-up.
+  - Skeleton rows replace "Loading climbs…".
+  - Every modal is a bottom sheet on phones.
+  - Duplicate CSS removed to fit (23.9/24 KB).
+  - Sign-in already returns to the climb.
+  - Register → pay on one screen moves to R4 with My climbs.
+- **Next:** R3 (compact PageHero, list-style section pages, footer, tables, climb admin section nav), R4.
 - Firestore rules still accept the dropped siteSettings keys, so old docs keep saving.
 
 **Launch readiness, January 2027 (audit 2026-12-21, read-only on production):** The code is release-ready. Batches 25–30 shipped, the stale page-file reload and the offline banner are in, and the error log noise is filtered. Gaps that only MMS can close:

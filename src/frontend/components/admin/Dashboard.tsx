@@ -1,14 +1,26 @@
 import { useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
 import type { AdminReg } from '../../data/adminRegistrations';
-import { PAST_GROUPS, groupByStatus, searchRows, pastNotCompleted, waitlistedTotal, type DashboardData, type DashboardRow } from '../../data/dashboardModel';
+import { PAST_GROUPS, groupByStatus, needsYou, searchRows, pastNotCompleted, waitlistedTotal, type DashboardData, type DashboardRow, type NeedsItem } from '../../data/dashboardModel';
 import { loadDashboard } from '../../services/dashboard';
 import AdminStats from './AdminStats';
 import { recentInquiries } from '../../services/inquiry';
+import Skeleton from '../Skeleton';
 
 function slotsLabel(left: number | undefined) {
   if (left === undefined) return '—';
   return left <= 0 ? <span className="dupe-tag">Full</span> : `${left} left`;
+}
+
+// The first thing an admin sees: what to act on, each one tap from its filtered list.
+function NeedsYou({ items }: { items: NeedsItem[] }) {
+  if (!items.length) return <p className="climb-muted" role="status">All clear: nothing needs you right now.</p>;
+  return (
+    <section aria-labelledby="needs-you">
+      <h3 className="admin-subhead" id="needs-you">Needs you</h3>
+      <ul className="climb-notices">{items.map((i) => <li key={i.label}><Link to={i.to}><strong>{i.count}</strong> {i.label} <span aria-hidden="true">→</span></Link></li>)}</ul>
+    </section>
+  );
 }
 
 function ClimbTable({ rows }: { rows: DashboardRow[] }) {
@@ -64,7 +76,7 @@ export default function Dashboard() {
   const [data, setData] = useState<DashboardData | null>(null);
   const [error, setError] = useState('');
   const [text, setText] = useState('');
-  const [inquiries, setInquiries] = useState<number | null>(null);
+  const [inquiries, setInquiries] = useState<{ recent: number; open: number } | null>(null);
   useEffect(() => { recentInquiries().then(setInquiries, () => setInquiries(null)); }, []); // a hint; the tile hides on failure
   useEffect(() => {
     let live = true;
@@ -72,13 +84,14 @@ export default function Dashboard() {
     return () => { live = false; };
   }, []);
   if (error) return <p role="alert">Couldn’t load the dashboard: {error}</p>;
-  if (!data) return <p role="status">Loading climbs…</p>;
+  if (!data) return <Skeleton label="Loading climbs…" rows={4} />;
   const { totals, rows: all, recent } = data;
   const rows = searchRows(all, text);
   const waitlisted = waitlistedTotal(all);
   const stale = pastNotCompleted(all);
   return (
     <>
+      <NeedsYou items={needsYou(totals, stale, inquiries?.open ?? null)} />
       <AdminStats items={[
         ['Climbs', String(totals.climbs)],
         ['Registrations', String(totals.registrations), false, '/admin/registrations'],
@@ -86,11 +99,11 @@ export default function Dashboard() {
         ['Unpaid registrations', String(totals.unpaid), false, '/admin/registrations?payment=unpaid'],
         ['Pending confirmation', String(totals.pending), false, '/admin/registrations?status=pending'],
         ['Waitlisted', String(waitlisted), false, '/admin/registrations?status=waitlisted'],
-        ...(inquiries === null ? [] : [['Membership inquiries (30 days)', String(inquiries), inquiries > 0, '/admin/site-content?tab=inquiries'] as [string, string, boolean, string]]),
+        ...(inquiries === null ? [] : [['Membership inquiries (30 days)', String(inquiries.recent), inquiries.open > 0, '/admin/site-content?tab=inquiries'] as [string, string, boolean, string]]),
       ]} />
       {stale.length > 0 && (
-        <p className="dupe-tag" role="note">
-          Past their dates but not marked Completed: {stale.map((r, i) => <span key={r.climb.id}>{i > 0 && ', '}<Link to={`/admin/climbs/${r.climb.id}`}>{r.climb.title}</Link></span>)}. The site marks them Completed at 9 a.m. the day after; set them now (or Cancelled) to start the closeout sooner.
+        <p className="dupe-tag" role="note" id="past-due">
+          Past their dates but not marked Completed: {stale.map((r, i) => <span key={r.climb.id}>{i > 0 && ', '}<Link to={`/admin/climbs/${r.climb.id}`}>{r.climb.title}</Link></span>)}. The site marks them Completed at 9 a.m. the day after; set them now (or Cancelled) to start the post-climb report sooner.
         </p>
       )}
       {all.length > 0 && <div className="editor-field filter-wide"><label htmlFor="dash-search">Find a climb (title, place or type)</label><input id="dash-search" type="search" value={text} onChange={(e) => setText(e.target.value)} /></div>}

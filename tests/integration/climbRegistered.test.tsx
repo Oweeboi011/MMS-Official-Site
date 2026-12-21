@@ -24,13 +24,13 @@ describe('climb page for a registered member', () => {
     renderAt('/climbs/c1');
     expect(await screen.findByText('You’re registered', {}, { timeout: 5000 })).toBeInTheDocument();
     expect(screen.getByRole('link', { name: 'View in My Climbs' })).toHaveAttribute('href', '/account/climbs');
-    expect(screen.queryByRole('link', { name: /^Register/ })).not.toBeInTheDocument();
+    expect(screen.queryByRole('link', { name: /^Register/ })).not.toBeInTheDocument(); // the phone bar goes too
   });
 
   it('keeps Register when you are not registered, or only cancelled', async () => {
     mine.rows = [toMyClimb('r2', { climbId: 'c1', climbTitle: 'Mt. Pulag', status: 'cancelled' })];
     renderAt('/climbs/c1');
-    expect(await screen.findByRole('link', { name: /^Register/ }, { timeout: 5000 })).toBeInTheDocument();
+    expect(await screen.findAllByRole('link', { name: /^Register/ }, { timeout: 5000 })).toHaveLength(2); // the aside, and the phone bar
     expect(screen.queryByText('You’re registered')).not.toBeInTheDocument();
   });
 });
