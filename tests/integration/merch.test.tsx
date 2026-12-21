@@ -1,4 +1,4 @@
-import { fireEvent, screen } from '@testing-library/react';
+import { fireEvent, screen, waitFor } from '@testing-library/react';
 import { renderAt } from '../helpers';
 
 const svc = vi.hoisted(() => ({ placed: [] as unknown[][], signedIn: true }));
@@ -28,8 +28,8 @@ describe('merch item page (ADR 0017)', () => {
     renderAt('/merch/m1');
     fireEvent.change(await screen.findByLabelText('M', {}, { timeout: 5000 }), { target: { value: '2' } });
     expect(document.querySelector('.fee-total')).toHaveTextContent('Total · 2 pieces₱900');
-    expect(screen.getByText(/You already ordered this: S × 1 \(Not paid yet\)/)).toBeInTheDocument();
-    expect(screen.getByLabelText('Mobile (for claiming)')).toHaveValue('0917 000 0000');
+    expect(await screen.findByText(/You already ordered this: S × 1 \(Not paid yet\)/)).toBeInTheDocument();
+    await waitFor(() => expect(screen.getByLabelText('Mobile (for claiming)')).toHaveValue('0917 000 0000'));
     fireEvent.click(screen.getByRole('button', { name: 'Place order' }));
     expect(await screen.findByText('Order placed.')).toBeInTheDocument();
     expect(svc.placed[0][1]).toMatchObject({ uid: 'u1', email: 'ana@x.com', name: 'Ana Cruz', mobile: '0917 000 0000' });
