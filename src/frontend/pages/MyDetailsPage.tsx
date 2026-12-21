@@ -6,7 +6,7 @@ import MemberRecord from '../components/MemberRecord';
 import ProfilePhoto from '../components/ProfilePhoto';
 import PublicPhotoToggle from '../components/PublicPhotoToggle';
 import SignInForm from '../components/SignInForm';
-import { EMPTY, LEVELS, MAX, TRIBES, missingRegistrationDetails, validate, type Details } from '../data/memberDetails';
+import { EMPTY, LEVELS, MAX, REGISTRATION_FIELDS, TRIBES, detailsChanged, missingRegistrationDetails, neededBlank, validate, type Details } from '../data/memberDetails';
 import { missingAccountDetails, NO_MEMBERSHIP } from '../data/membership';
 import type { MyClimb } from '../data/myClimbs';
 import type { Account } from '../services/auth';
@@ -40,9 +40,11 @@ function Record({ account }: { account: Account }) {
 
 function DetailsWarning({ account, details }: { account: Account; details: Details }) {
   const missingRegistration = missingRegistrationDetails(details);
+  const filled = REGISTRATION_FIELDS.length - missingRegistration.length;
   const missingAccount = missingAccountDetails(account.profileName ?? '', account.email, account.membership ?? NO_MEMBERSHIP);
   return (
     <>
+      <p className="climb-muted">{missingRegistration.length ? `${filled} of ${REGISTRATION_FIELDS.length} details a climb registration needs are filled.` : 'Ready to register: every detail a climb registration needs is filled.'}</p>
       {missingRegistration.length > 0 && (
         <p className="climb-notice" role="note">
           <strong>Profile incomplete for climb registration:</strong> {missingRegistration.join(', ')}.
@@ -63,12 +65,14 @@ function DetailsWarning({ account, details }: { account: Account; details: Detai
 function Form({ account }: { account: Account }) {
   const { uid, email } = account;
   const [d, setD] = useState<Details | null>(null);
+  const [saved, setSaved] = useState<Details>(EMPTY);
   const [state, setState] = useState({ busy: false, message: '', ok: false });
   useEffect(() => {
-    myDetails(uid).then(setD, (e: Error) => { setD(EMPTY); setState({ busy: false, ok: false, message: `Couldn’t load your saved details: ${e.message}` }); });
+    myDetails(uid).then((v) => { setD(v); setSaved(v); }, (e: Error) => { setD(EMPTY); setState({ busy: false, ok: false, message: `Couldn’t load your saved details: ${e.message}` }); });
   }, [uid]);
   if (!d) return <p role="status">Loading…</p>;
-  const set = (k: keyof Details) => (v: string) => setD({ ...d, [k]: v });
+  const set = (k: keyof Details) => (v: string) => { setD({ ...d, [k]: v }); if (state.ok) setState({ busy: false, ok: false, message: '' }); };
+  const dirty = detailsChanged(d, saved);
   const save = async (e: FormEvent) => {
     e.preventDefault();
     const problem = validate(d);
@@ -76,6 +80,7 @@ function Form({ account }: { account: Account }) {
     setState({ busy: true, ok: false, message: '' });
     try {
       await saveMyDetails(uid, d);
+      setSaved(d);
       setState({ busy: false, ok: true, message: 'Saved.' });
     } catch (err) {
       setState({ busy: false, ok: false, message: `Not saved: ${(err as Error).message}` });
@@ -86,6 +91,7 @@ function Form({ account }: { account: Account }) {
     return (
       <div className="editor-field">
         <label htmlFor={`d-${k}`}>{label}</label>
+        {neededBlank(d, k) && <span className="dupe-tag">Needed to register</span>}
         <input id={`d-${k}`} maxLength={MAX[k]} value={d[k]} onChange={(e) => set(k)(e.target.value)} />
       </div>
     );
@@ -117,7 +123,10 @@ function Form({ account }: { account: Account }) {
         <Choice id="d-tribe" label="Sportsfest tribe" value={d.tribe} options={TRIBES} onChange={set('tribe')} />
       </fieldset>
       {state.message && <p role={state.ok ? 'status' : 'alert'} className={state.ok ? 'form-saved' : 'field-error'}>{state.message}</p>}
-      <div className="editor-actions"><button type="submit" className="btn btn-primary" disabled={state.busy}>Save details</button></div>
+      <div className="editor-actions">
+        <button type="submit" className="btn btn-primary" disabled={state.busy || !dirty}>Save details</button>
+        {dirty && <span className="dupe-tag" role="status">Unsaved changes</span>}
+      </div>
     </form>
   );
 }
