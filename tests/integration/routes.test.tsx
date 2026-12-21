@@ -94,6 +94,16 @@ describe('Program pages', () => {
     expect(screen.getByRole('link', { name: 'Search the site' })).toHaveAttribute('aria-current', 'page');
   });
 
+  it('suggests searches when nothing matches and can show every result', () => {
+    renderAt('/search?q=zzqx');
+    expect(screen.getByText('No results. Try another word.')).toBeInTheDocument();
+    expect(screen.getByRole('link', { name: 'Open climbs' })).toHaveAttribute('href', '/search?q=Open%20climbs');
+    fireEvent.change(screen.getByRole('searchbox', { name: 'Search the site' }), { target: { value: 'the' } });
+    fireEvent.click(screen.getByRole('button', { name: /^Show all \d+ results$/ }));
+    expect(screen.queryByRole('button', { name: /^Show all/ })).not.toBeInTheDocument();
+    expect(screen.getByText(/^\d+ results$/)).toBeInTheDocument();
+  });
+
   it('credits every local photo on /credits', () => {
     const { container } = renderAt('/credits');
     expect(container.querySelectorAll('.credits li')).toHaveLength(photoCredits.length);

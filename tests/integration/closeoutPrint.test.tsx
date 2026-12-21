@@ -3,8 +3,26 @@ import { toCloseoutReport } from '../../src/frontend/data/climbCloseout';
 import { renderAt } from '../helpers';
 
 vi.mock('../../src/frontend/services/useAccount', () => ({ useAccount: () => ({ status: 'signedIn', account: { uid: 'e1', email: 'e@x.com', role: 'member', groups: ['execom'], emailVerified: true } }) }));
+const state = vi.hoisted(() => ({ filed: true }));
+vi.mock('../../src/frontend/services/useClimb', async () => {
+  const { toClimbDetail } = await import('../../src/frontend/data/climbDetail');
+  const climb = toClimbDetail({ id: 'c1', title: 'Mt. Apo', type: 'special', location: 'Davao', status: 'completed', dateLabel: 'Sep 17-20, 2026',
+    officers: [{ role: 'Team Leader', name: 'Jo Lead' }], itinerary: [{ day: 'Day 1', entries: [{ time: '04:00', activity: 'Start trek' }] }] }, new Date('2026-12-21'));
+  return { useClimb: () => climb };
+});
+vi.mock('../../src/frontend/services/adminRegistrations', async () => {
+  const { toAdminReg } = await import('../../src/frontend/data/adminRegistrations');
+  return {
+    climbRegistrations: async () => [
+      toAdminReg('r1', { name: 'Ana Cruz', status: 'confirmed', memberType: 'member', guests: [{ name: 'Ben' }], feeBreakdown: [{ label: 'Guide', amount: '1000', selected: true }], payments: [{ amount: 1000, status: 'verified' }] }),
+      toAdminReg('r2', { name: 'Cy Lim', status: 'cancelled' }),
+    ],
+    loadExpenses: async () => [{ label: 'Guide fee', amount: 800 }],
+  };
+});
+vi.mock('../../src/frontend/services/climbContacts', () => ({ loadContacts: async () => ({ climbId: 'c1', title: 'Mt. Apo', rows: [{ role: 'Guide', name: 'Haidy', mobile: '0956', notes: '' }] }) }));
 vi.mock('../../src/frontend/services/climbCloseouts', () => ({
-  loadCloseout: async () => toCloseoutReport('c1', {
+  loadCloseout: async () => (!state.filed ? null : toCloseoutReport('c1', {
     title: 'KXC',
     submittedAt: { toMillis: () => Date.UTC(2026, 9, 28) },
     postClimb: {
@@ -16,10 +34,27 @@ vi.mock('../../src/frontend/services/climbCloseouts', () => ({
     },
     financial: { verifiedCollections: 6000, actualExpenses: 6500, shortfall: 500, feeLines: [{ label: 'Van', expected: 6000, collected: 6000 }],
       expenseLines: [{ label: 'Van rental', amount: 6000 }, { label: 'Medal', amount: 500 }], participants: [{ name: 'Baby Arcega', amounts: [3000] }, { name: 'Bryan Javier', amounts: [3000] }] },
-  }),
+  })),
 }));
 
 describe('printable post climb report', () => {
+  afterEach(() => { state.filed = true; });
+
+  it('builds an automatic draft from the climb records when nothing is filed', async () => {
+    state.filed = false;
+    renderAt('/admin/closeouts/c1/print');
+    expect(await screen.findByRole('heading', { name: 'Post Climb Report: Mt. Apo' }, { timeout: 5000 })).toBeInTheDocument();
+    expect(screen.getByRole('note')).toHaveTextContent(/Automatic draft from the site’s records/);
+    expect(within(screen.getByRole('table', { name: 'Climb officials' })).getByText('Jo Lead')).toBeInTheDocument();
+    expect(within(screen.getByRole('table', { name: 'Pertinent contacts' })).getByText('Haidy')).toBeInTheDocument();
+    const sheet = within(screen.getByRole('table', { name: 'Attendance sheet' })).getAllByRole('row').map((r) => r.textContent);
+    expect(sheet.slice(1)).toEqual(['1Ana Cruz', '2Ben']); // confirmed party only, nothing ticked
+    expect(within(screen.getByRole('table', { name: 'Actual itinerary' })).getByText('Start trek')).toBeInTheDocument();
+    expect(within(screen.getByRole('table', { name: 'Financial statement' })).getAllByRole('row').at(-1)).toHaveTextContent('Total₱1,000');
+    expect(within(screen.getByRole('table', { name: 'Actual expenses' })).getAllByRole('row').at(-1)).toHaveTextContent('Total₱800');
+    expect(screen.queryByText(/the filer attests/)).not.toBeInTheDocument();
+  });
+
   it('lays out the report like the MMS template', async () => {
     renderAt('/admin/closeouts/c1/print');
     expect(await screen.findByRole('heading', { name: 'Post Climb Report: KXC' }, { timeout: 5000 })).toBeInTheDocument();

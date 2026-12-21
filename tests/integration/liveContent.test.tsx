@@ -307,6 +307,14 @@ describe('pages read site content from Firestore', () => {
       expect(screen.queryByRole('link', { name: /How to join/ })).not.toBeInTheDocument();
     });
 
+    it('drops the payment deadline and requirements once a climb is over', async () => {
+      live.climb = { id: 'p', title: 'Mt. Past', status: 'open', startDate: new Date('2026-01-10T00:00:00Z'), requiredDocs: [{ key: 'waiver', label: 'Signed waiver' }] };
+      renderAt('/climbs/p');
+      expect(await screen.findByRole('heading', { name: 'Fees' })).toBeInTheDocument();
+      expect(screen.queryByText('Payment due by:')).not.toBeInTheDocument();
+      expect(screen.queryByRole('heading', { name: 'Requirements' })).not.toBeInTheDocument();
+    });
+
     it('says when a climb does not exist', async () => {
       renderAt('/climbs/nope');
       expect(await screen.findByRole('heading', { name: 'Climb not found' })).toBeInTheDocument();

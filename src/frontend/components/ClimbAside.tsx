@@ -117,8 +117,8 @@ function Fees({ climb }: { climb: ClimbDetail }) {
     <section className="aside-card" aria-labelledby="fees-title">
       <h2 id="fees-title">Fees</h2>
       {climb.feeItems.length ? <FeeSchedule items={climb.feeItems} /> : <p className="climb-muted">Fees will be posted soon.</p>}
-      <p className="fee-due"><strong>Payment due by:</strong> {climb.paymentDue ? dueLabel(climb.paymentDue) : 'to be announced'}</p>
-      {climb.feeItems.length > 0 && !isTraining(climb) && <p className="fee-help">Not sure if you’re a member or a guest? <Link to="/activities/open-climbs/guide">Read the guide</Link>.</p>}
+      {!climb.over && <p className="fee-due"><strong>Payment due by:</strong> {climb.paymentDue ? dueLabel(climb.paymentDue) : 'to be announced'}</p>}
+      {climb.feeItems.length > 0 && !climb.over && !isTraining(climb) && <p className="fee-help">Not sure if you’re a member or a guest? <Link to="/activities/open-climbs/guide">Read the guide</Link>.</p>}
     </section>
   );
 }
@@ -164,7 +164,7 @@ export default function ClimbAside({ climb, id, registered }: { climb: ClimbDeta
       </div>
       <Facts climb={climb} />
       {isTraining(climb) ? <TrainingFees climb={climb} id={id} /> : <Fees climb={climb} />}
-      <Requirements climb={climb} />
+      {!climb.over && <Requirements climb={climb} />}
       <ClimbOfficers officers={climb.officers} title={climb.title} dates={climb.dates} />
       <MemberContacts id={id} />
       {!climb.cancelled && <div className="aside-card"><ShareClimb climb={climb} /></div>}

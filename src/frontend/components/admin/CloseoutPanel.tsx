@@ -6,6 +6,9 @@ import { loadCloseout, saveCloseout } from '../../services/climbCloseouts';
 import { EMPTY_DETAILS, detailsDraft, detailsInput } from '../../data/closeoutTemplate';
 import { useAdminList } from './useAdminList';
 import { CloseoutForm, CloseoutTotals, type CloseoutDraft } from './CloseoutForm';
+import { autoCloseout } from '../../data/closeoutAuto';
+import type { ClimbDetail } from '../../data/climbDetail';
+import { useClimb } from '../../services/useClimb';
 
 function CloseoutAlerts({ report, warning }: { report: CloseoutReport | null; warning: string | null }) {
   return (
@@ -76,22 +79,24 @@ function ReportBody({ climbId, report, value, regs, plan, busy, message, onChang
   );
 }
 
-export default function CloseoutPanel({ climbId, climbStatus, training, postponed, regs }: {
-  climbId: string;
-  climbStatus: string;
-  training: boolean;
-  postponed: boolean;
-  regs: AdminReg[];
-}) {
+interface PanelProps { climbId: string; climbStatus: string; training: boolean; postponed: boolean; regs: AdminReg[] }
+
+export default function CloseoutPanel(props: PanelProps) {
+  const climb = useClimb(props.climbId);
+  if (awaitingCompletion(props.climbStatus, props.training, props.postponed, climb)) return <p className="dupe-tag" role="note">This climb’s dates have passed. Set its status to Completed (or Cancelled) to start the closeout and the post-climb report.</p>;
+  if (!shouldShowCloseout(props.climbStatus, props.training, props.postponed)) return null;
+  return <OpenClimbCloseout {...props} climb={climb} />;
+}
+
+function OpenClimbCloseout({ climbId, climbStatus, training, postponed, regs, climb }: PanelProps & { climb: ClimbDetail | null | undefined }) {
   const load = useCallback(() => loadCloseoutRows(climbId, climbStatus, training, postponed), [climbId, climbStatus, training, postponed]);
   const { rows, message, busy, run } = useAdminList(load);
   const report = rows?.[0] ?? null;
   const [edited, setEdited] = useState<{ draft: CloseoutDraft; revision: number } | null>(null);
   const pending = useRef<{ id: string; payload: string } | null>(null);
-  if (!shouldShowCloseout(climbStatus, training, postponed)) return null;
 
   const revision = report?.revision ?? 0;
-  const value = draftValue(edited?.draft ?? null, report);
+  const value = draftValue(edited?.draft ?? null, report ?? autoStart(climbId, rows !== null, climb, regs));
   const save = (status: 'draft' | 'submitted') => void run(async () => {
     const payload = { climbId, status, expectedRevision: edited?.revision ?? revision, ...value, details: detailsInput(value.details) };
     const serialized = JSON.stringify(payload);
@@ -102,8 +107,19 @@ export default function CloseoutPanel({ climbId, climbStatus, training, postpone
     setEdited(null);
   });
   const change = (draft: CloseoutDraft) => setEdited((previous) => ({ draft, revision: previous?.revision ?? revision }));
-  const discard = edited && edited.revision !== revision ? () => { pending.current = null; setEdited(null); } : undefined;
+  const discard = staleEdit(edited, revision) ? () => { pending.current = null; setEdited(null); } : undefined;
   return <CloseoutPanelContent climbId={climbId} regs={regs} rows={rows} message={message} busy={busy} report={report} value={value} plan={report?.planSnapshot ?? null} onChange={change} onSave={save} onDiscard={discard} />;
+}
+
+const staleEdit = (edited: { revision: number } | null, revision: number) => Boolean(edited && edited.revision !== revision);
+
+// Nothing saved yet: start from what the site already knows (plan, officers, confirmed roster).
+function autoStart(climbId: string, loaded: boolean, climb: ClimbDetail | null | undefined, regs: AdminReg[]) {
+  return loaded && climb !== undefined ? autoCloseout({ climbId, climb, regs, contacts: [], expenses: [] }) : null;
+}
+
+function awaitingCompletion(climbStatus: string, training: boolean, postponed: boolean, climb: ClimbDetail | null | undefined) {
+  return Boolean(climb?.over) && !training && !postponed && !['completed', 'cancelled'].includes(climbStatus);
 }
 
 function shouldShowCloseout(climbStatus: string, training: boolean, postponed: boolean) {
@@ -166,7 +182,7 @@ function CloseoutPanelContent({ climbId, regs, rows, message, busy, report, valu
         ? <p role="status">{message || 'Loading closeout…'}</p>
         : <ReportBody climbId={climbId} report={report} value={value} regs={regs} plan={plan} busy={busy} message={message} onChange={onChange} onSave={onSave} />}
       {onDiscard && <button type="button" className="btn" disabled={busy} onClick={onDiscard}>Discard my edits and load saved report</button>}
-      <p><Link to="/admin/closeouts">Open closeout follow-up and reviews</Link>{report && <> · <Link to={`/admin/closeouts/${climbId}/print`}>Printable report</Link></>}</p>
+      <p><Link to="/admin/closeouts">Open closeout follow-up and reviews</Link> · <Link to={`/admin/closeouts/${climbId}/print`}>{report ? 'Printable report' : 'Post-climb report (automatic draft)'}</Link></p>
       {regs.length === 0 && <p className="climb-muted">No registrations were loaded for this climb.</p>}
     </section>
   );

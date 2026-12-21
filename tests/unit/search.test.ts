@@ -13,6 +13,12 @@ const index = prepare(docs);
 const paths = (q: string) => searchDocs(index, q).hits.map((h) => h.doc.path);
 
 describe('searchDocs', () => {
+  it('ignores accents both ways and keeps the snippet on the original text', () => {
+    const acc = prepare([{ path: '/p', title: 'Peñafrancia trail', section: 'Explore', text: 'Long intro words here. Meet at the Peñafrancia jump-off.' }]);
+    expect(searchDocs(acc, 'penafrancia').hits[0].snippet).toContain('Peñafrancia jump-off');
+    expect(searchDocs(prepare([{ path: '/q', title: 'Pena', section: 'x', text: '' }]), 'peña').total).toBe(1);
+  });
+
   it('needs every word, ignoring case and punctuation', () => {
     expect(paths('ROPE navigation!')).toEqual(['/a']);
     expect(paths('rope zzz')).toEqual([]);

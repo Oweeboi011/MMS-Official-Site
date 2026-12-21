@@ -4,8 +4,13 @@ import { AdminGate } from '../components/admin/RegistrationTable';
 import { CloseoutTotals } from '../components/admin/CloseoutForm';
 import { useAdminList } from '../components/admin/useAdminList';
 import type { CloseoutReport } from '../data/climbCloseout';
+import type { ClimbDetail } from '../data/climbDetail';
 import { attendanceSheet, feedbackTables, statementTotals, trailLine } from '../data/closeoutPrint';
+import { autoCloseout } from '../data/closeoutAuto';
+import { climbRegistrations, loadExpenses } from '../services/adminRegistrations';
 import { loadCloseout } from '../services/climbCloseouts';
+import { loadContacts } from '../services/climbContacts';
+import { useClimb } from '../services/useClimb';
 import { peso } from '../lib/peso';
 
 type Row = (string | number)[];
@@ -83,29 +88,44 @@ function Statement({ r }: { r: CloseoutReport }) {
   );
 }
 
-function Report({ climbId }: { climbId: string }) {
-  const load = useCallback(async () => { const r = await loadCloseout(climbId); return r ? [r] : []; }, [climbId]);
+// No filed report yet: build one from the climb, roster, contacts, payments and expenses already on the site.
+async function reportOrDraft(climbId: string, climb: ClimbDetail | null) {
+  const saved = await loadCloseout(climbId);
+  if (saved) return saved;
+  const [regs, contacts, expenses] = await Promise.all([climbRegistrations(climbId), loadContacts(climbId), loadExpenses(climbId)]);
+  return autoCloseout({ climbId, climb, regs, contacts: contacts.rows, expenses });
+}
+
+function Report({ climbId, climb }: { climbId: string; climb: ClimbDetail | null }) {
+  const load = useCallback(async () => [await reportOrDraft(climbId, climb)], [climbId, climb]);
   const { rows, message } = useAdminList(load);
   if (!rows) return <p role="status">{message || 'Loading…'}</p>;
   const r = rows[0];
-  if (!r) return <p>No report saved for this climb yet.</p>;
+  const draft = r.status === 'auto';
   return (
     <>
       <p className="no-print"><button type="button" className="btn btn-primary" onClick={() => window.print()}>Print or save as PDF</button> <Link to={`/admin/climbs/${climbId}`}>Back to the climb</Link></p>
+      {draft && <p className="climb-notice" role="note">Automatic draft from the site’s records (plan, officers, contacts, confirmed roster, verified payments, expenses). Not filed or reviewed: officers add attendance, feedback, photos and the handover in the climb’s closeout, then file it.</p>}
       <Header r={r} />
       <ClimbReport r={r} />
       <Statement r={r} />
-      <p className="climb-muted">Filed online by a signed-in officer: no signature needed; the filer attests the report is accurate.</p>
+      {!draft && <p className="climb-muted">Filed online by a signed-in officer: no signature needed; the filer attests the report is accurate.</p>}
     </>
   );
 }
 
-// The filed report in the layout of the MMS Post Climb Report spreadsheet, for printing or the archive.
+function ClimbReportLoader({ climbId }: { climbId: string }) {
+  const climb = useClimb(climbId);
+  if (climb === undefined) return <p role="status">Loading…</p>;
+  return <Report climbId={climbId} climb={climb} />;
+}
+
+// The filed report (or an automatic draft) in the layout of the MMS Post Climb Report spreadsheet, for printing or the archive.
 export default function CloseoutPrintPage() {
   const { climbId = '' } = useParams();
   return (
     <main className="section page-section finance-page"><div className="shell">
-      <AdminGate allow={(a) => a.role === 'admin' || a.role === 'contributor' || (a.groups ?? []).includes('execom')}>{() => <Report climbId={climbId} />}</AdminGate>
+      <AdminGate allow={(a) => a.role === 'admin' || a.role === 'contributor' || (a.groups ?? []).includes('execom')}>{() => <ClimbReportLoader climbId={climbId} />}</AdminGate>
     </div></main>
   );
 }

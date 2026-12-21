@@ -7,11 +7,11 @@ import { AdminGate } from '../components/admin/RegistrationTable';
 import { useAdminList } from '../components/admin/useAdminList';
 import DataTable from '../components/DataTable';
 import PageHero from '../components/PageHero';
-import { canPay, filterOrders, ORDER_VIEWS, ordersCsv, PAYMENT_LABEL, sizeTotals, type MerchOrder } from '../data/merch';
+import { canPay, filterOrders, ORDER_VIEWS, ordersCsv, PAYMENT_LABEL, sizeTotals, toClaim, type MerchOrder } from '../data/merch';
 import { peso } from '../lib/peso';
 import { downloadCsv } from '../lib/download';
 import type { Account } from '../services/auth';
-import { itemOrders, merchItem, reviewOrder, setOrderNotes } from '../services/merch';
+import { itemOrders, merchItem, reviewOrder, setClaimed, setOrderNotes } from '../services/merch';
 import { useLoaded } from '../services/useSiteData';
 
 type Run = (a: () => Promise<void>) => Promise<boolean>;
@@ -24,7 +24,7 @@ function Row({ o, admin, run, busy }: { o: MerchOrder; admin: Account; run: Run;
       <th scope="row">{o.name}<br /><small>{o.email}{o.mobile && ` · ${o.mobile}`}</small></th>
       <td>{o.items.map((l) => `${l.size} × ${l.qty}`).join(', ')}</td>
       <td>{peso(o.total)}</td>
-      <td>{live ? PAYMENT_LABEL[o.paymentStatus] : 'Cancelled'}{o.receipt && <> · <PrivateFileLink url={o.receipt.url}>Receipt</PrivateFileLink></>}</td>
+      <td>{live ? PAYMENT_LABEL[o.paymentStatus] : 'Cancelled'}{o.claimedAt > 0 && ' · Claimed'}{o.receipt && <> · <PrivateFileLink url={o.receipt.url}>Receipt</PrivateFileLink></>}</td>
       <td>
         {live && o.paymentStatus === 'submitted' && (
           <>
@@ -32,6 +32,7 @@ function Row({ o, admin, run, busy }: { o: MerchOrder; admin: Account; run: Run;
             <button type="button" className="chip" disabled={busy} onClick={() => void run(() => reviewOrder(o, 'rejected', admin.email))}>Reject</button>
           </>
         )}
+        {live && o.paymentStatus === 'verified' && <button type="button" className="chip" disabled={busy} onClick={() => void run(() => setClaimed(o, !o.claimedAt))}>{o.claimedAt ? 'Undo claimed' : 'Mark claimed'}</button>}
         <input aria-label={`Note for ${o.name}`} value={notes} maxLength={1000} disabled={busy} placeholder="Note (buyer sees it if rejected)"
           onChange={(e) => setNotes(e.target.value)} onBlur={() => notes !== o.adminNotes && void run(() => setOrderNotes(o, notes))} />
       </td>
@@ -50,10 +51,11 @@ function Orders({ id, title, admin }: { id: string; title: string; admin: Accoun
   const paid = live.filter((o) => o.paymentStatus === 'verified').reduce((n, o) => n + o.total, 0);
   const toCheck = live.filter((o) => o.paymentStatus === 'submitted').length;
   const unpaid = rows.filter(canPay).length;
+  const unclaimed = toClaim(rows).length;
   const shown = filterOrders(rows, view, text);
   return (
     <>
-      <AdminStats items={[['Orders', String(live.length)], ['Pieces', String(sizes.reduce((n, s) => n + s.all, 0))], ['Paid', peso(paid)], ['To check', String(toCheck), toCheck > 0], ['Not paid yet', String(unpaid), unpaid > 0]]} />
+      <AdminStats items={[['Orders', String(live.length)], ['Pieces', String(sizes.reduce((n, s) => n + s.all, 0))], ['Paid', peso(paid)], ['To check', String(toCheck), toCheck > 0], ['Not paid yet', String(unpaid), unpaid > 0], ['Paid, not claimed', String(unclaimed)]]} />
       <MerchCostsPanel id={id} paid={paid} run={run} busy={busy} />
       <div className="editor-actions"><button type="button" className="btn" disabled={!shown.length} onClick={() => downloadCsv(`${title} orders`, ordersCsv(shown))}>Download CSV ({shown.length})</button></div>
       {sizes.length > 0 && (

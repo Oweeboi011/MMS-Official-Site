@@ -1,4 +1,4 @@
-import { useState, type FormEvent } from 'react';
+import { useState, type FormEvent, type ReactNode } from 'react';
 import { Link, useNavigate, useSearchParams } from 'react-router-dom';
 import type { ScheduleClimb } from '../data/climbs';
 import { CLIMB_FIRST } from '../data/joinLinks';
@@ -15,6 +15,8 @@ interface Props {
 }
 
 const FEW_SLOTS = 3;
+// No open climb posted: point to the calendar (trainings, events) instead of a dead end.
+const NO_UPCOMING = <>No upcoming climbs posted yet. <Link to="/activities/calendar">See the calendar</Link> for trainings and events.</>;
 
 function slotsText(n: number): string {
   if (n <= 0) return 'Full · waitlist';
@@ -66,7 +68,7 @@ function SampleNote({ climbs }: { climbs: ScheduleClimb[] }) {
   return <p className="event-empty">These are sample entries. Real climbs appear here, with their own pages, once officers post them.</p>;
 }
 
-export function ClimbList({ climbs, empty }: { climbs: ScheduleClimb[]; empty: string }) {
+export function ClimbList({ climbs, empty }: { climbs: ScheduleClimb[]; empty: ReactNode }) {
   if (!climbs.length) return <p className="event-empty">{empty}</p>;
   return <div className="event-list">{climbs.map((c) => <ClimbRow key={c.id ?? c.title + c.dates} climb={c} />)}</div>;
 }
@@ -113,7 +115,7 @@ function Schedule({ year, thisYear }: { year: number | null; thisYear: number })
       <p className="event-guide">New to mountaineering? <Link to="/activities/open-climbs/guide">Read the beginner guide</Link>: ratings, what to bring, what to expect.</p>
       <SampleNote climbs={upcoming} />
       <TypeFilter climbs={upcoming} type={type} onType={setType} />
-      <ClimbList climbs={type ? upcoming.filter((c) => c.type === type) : upcoming} empty="No upcoming climbs posted yet. Check back soon." />
+      <ClimbList climbs={type ? upcoming.filter((c) => c.type === type) : upcoming} empty={NO_UPCOMING} />
       <div className="event-cta"><Link className="btn btn-primary" to={CLIMB_FIRST}>How to join a climb <span aria-hidden="true">→</span></Link></div>
       {completed.length > 0 && (
         <>
@@ -137,7 +139,7 @@ function Preview({ limit }: { limit: number }) {
   return (
     <>
       {!loading && <SampleNote climbs={upcoming} />}
-      {!loading && <ClimbList climbs={upcoming.slice(0, limit)} empty="No upcoming climbs posted yet." />}
+      {!loading && <ClimbList climbs={upcoming.slice(0, limit)} empty={NO_UPCOMING} />}
       <div className="event-cta"><Link className="btn btn-primary" to={SCHEDULE_PATH}>See all open climbs <span aria-hidden="true">→</span></Link></div>
     </>
   );
