@@ -20,7 +20,7 @@ export const workflowPages = [
       page('Media', 'Everyone', 'Browse news, testimonials, photos, videos, publications and archives.', 'Published media, announcements and approved stories or reviews.', '/media'),
       page('Join MMS', 'Everyone', 'Read membership pathways, benefits and how to contact the team. Signing up for the site is separate from joining MMS.', 'Membership guidance, inquiries and later membership verification by admins.', '/membership/join'),
       page('Member benefits', 'Everyone', 'Review the benefits available to MMS members.', 'Published membership benefits and related guidance.', '/membership/benefits'),
-      page('Search', 'Everyone', 'Find public site pages and published content using the site search.', 'The public search index.', '/search'),
+      page('Search', 'Everyone', 'Find public site pages and published content using the site search. Accents are ignored (pena finds Peña); suggested searches show when the box is empty or nothing matches; Show all lists every result past the top 20.', 'The public search index.', '/search'),
       page('Help', 'Everyone', 'Follow account, climb and member help topics. Read the beginner guide and privacy notice for related questions.', 'Help content and links to the beginner guide and privacy notice.', '/help'),
       page('Beginner climb guide', 'Everyone · first-time climbers', 'Learn what to prepare and what to expect on a first Open Climb.', 'The published beginner guide and Leave No Trace information.', '/activities/open-climbs/guide'),
       page('Surveys', 'Members and guests', 'See current surveys and open a form when one is accepting responses.', 'Published survey links and their open/closed state.', '/surveys'),
