@@ -80,6 +80,7 @@ input[type="file"]::file-selector-button:hover { background: var(--ink-solid); }
 @media screen and (prefers-color-scheme: dark) { /* screen only: a printed waiver or day sheet stays dark text on white */
   :root {
     --ink: #e8ecf0;
+    --warn-text: #ffd84d;
     --paper: #0e131a;
     --surface: #171e28;
     --muted: #a4aeb9;
