@@ -20,23 +20,26 @@ import TaskTimeline from './TaskTimeline';
 import { useStoredView } from './useStoredView';
 import { useTaskShortcuts } from './useTaskShortcuts';
 import { useUndoDelete } from './useUndoDelete';
+import StaleOwners from './StaleOwners';
+import TaskTemplates from './TaskTemplates';
+import { linkedView, viewLink } from '../../data/taskLink';
 
 type Editing = { task?: Task; initial?: Partial<TaskInput> } | null;
 
 interface ResultsProps {
   tasks: Task[]; total: number; mode: TaskMode; groupBy: GroupBy; projects: Record<string, string>; busy: boolean; selectedId?: string; staleOwner: (t: Task) => boolean;
-  onEdit: (t: Task) => void; onDelete: (t: Task) => void; onStatus: (t: Task, s: Task['status']) => void; onMove: (t: Task, days: number) => void;
+  onEdit: (t: Task) => void; onDelete: (t: Task) => void; onStatus: (t: Task, s: Task['status']) => void; onMove: (t: Task, days: number) => void; onBulk: (tasks: Task[], patch: Partial<TaskInput>) => void;
   onResize: (t: Task, edge: 'start' | 'due', days: number) => void;
   onAdd: (initial: Partial<TaskInput>) => void; onQuickAdd: (input: Partial<TaskInput>) => void; onClear: () => void;
 }
 
-function Results({ tasks, total, mode, groupBy, projects, busy, selectedId, staleOwner, onEdit, onDelete, onStatus, onMove, onResize, onAdd, onQuickAdd, onClear }: ResultsProps) {
+function Results({ tasks, total, mode, groupBy, projects, busy, selectedId, staleOwner, onEdit, onDelete, onStatus, onMove, onResize, onAdd, onQuickAdd, onClear, onBulk }: ResultsProps) {
   if (total === 0 && mode !== 'board') return <p>No tasks yet. Add the first with New task.</p>;
   if (tasks.length === 0 && total > 0) return <p>No tasks match these filters. <button type="button" className="chip" onClick={onClear}>Clear filters</button></p>;
   const today = manilaToday();
   if (mode === 'board') return <TaskBoard tasks={tasks} groupBy={groupBy} projects={projects} today={today} busy={busy} staleOwner={staleOwner} selectedId={selectedId} onEdit={onEdit} onStatus={onStatus} onAdd={onAdd} onQuickAdd={onQuickAdd} />;
   if (mode === 'timeline') return <TaskTimeline tasks={tasks} today={today} busy={busy} groupBy={groupBy} projects={projects} onEdit={onEdit} onMove={onMove} onResize={onResize} />;
-  return <TaskTable tasks={tasks} today={today} busy={busy} staleOwner={staleOwner} onEdit={onEdit} onDelete={onDelete} onStatus={onStatus} />;
+  return <TaskTable tasks={tasks} today={today} busy={busy} staleOwner={staleOwner} onEdit={onEdit} onDelete={onDelete} onStatus={onStatus} onBulk={onBulk} />;
 }
 
 const MODE_LABELS: [TaskMode, string][] = [['table', 'Table'], ['board', 'Board'], ['timeline', 'Timeline']];
@@ -58,12 +61,14 @@ function ViewToggle({ mode, groupBy, onMode, onGroup }: { mode: TaskMode; groupB
   );
 }
 
-function Actions({ shown, onNew, onRefresh }: { shown: Task[]; onNew: () => void; onRefresh: () => void }) {
+function Actions({ shown, onNew, onRefresh, onTemplates, onCopyLink }: { shown: Task[]; onNew: () => void; onRefresh: () => void; onTemplates: () => void; onCopyLink: () => void }) {
   return (
     <div className="task-actions">
       <button type="button" className="btn btn-primary" onClick={onNew}>New task</button>
+      <button type="button" className="btn" onClick={onTemplates}>Templates</button>
       <button type="button" className="btn" disabled={!shown.length} onClick={() => downloadCsv('committee-tasks', tasksToCsv(shown))}>Download CSV ({shown.length})</button>
       <button type="button" className="chip" onClick={onRefresh}>Refresh</button>
+      <button type="button" className="chip" onClick={onCopyLink}>Copy link to this view</button>
     </div>
   );
 }
@@ -105,10 +110,10 @@ function useAutoRefresh(reload: () => Promise<unknown>, paused: boolean) {
 }
 
 // The create/edit form, shown in a modal over the list.
-function Editor({ editing, owners, climbs, busy, onCancel, onSave, onDelete }: {
-  editing: NonNullable<Editing>; owners: TaskOwner[]; climbs: ClimbChoice[]; busy: boolean; onCancel: () => void; onSave: (input: TaskInput, id?: string) => Promise<boolean>; onDelete: (t: Task) => void;
+function Editor({ editing, owners, climbs, busy, account, onCancel, onSave, onDelete }: {
+  editing: NonNullable<Editing>; owners: TaskOwner[]; climbs: ClimbChoice[]; busy: boolean; account: Account; onCancel: () => void; onSave: (input: TaskInput, id?: string) => Promise<boolean>; onDelete: (t: Task) => void;
 }) {
-  return <TaskForm key={editing.task?.id ?? 'new'} task={editing.task} initial={editing.initial} owners={owners} climbs={climbs} busy={busy} onCancel={onCancel} onSave={onSave} onDelete={onDelete} />;
+  return <TaskForm key={editing.task?.id ?? 'new'} task={editing.task} initial={editing.initial} owners={owners} climbs={climbs} busy={busy} account={account} onCancel={onCancel} onSave={onSave} onDelete={onDelete} />;
 }
 
 const panelLabel = (editing: NonNullable<Editing>) => (editing.task ? `Edit ${editing.task.title}` : 'New task');
@@ -130,6 +135,27 @@ function useOpenFromLink(rows: Task[] | null, open: (t: Task) => void) {
   }, [id, rows, open, setParams]);
 }
 
+// One after another, so each save writes its own history entry in order.
+async function saveEach<T>(items: T[], save: (item: T) => Promise<void>): Promise<void> {
+  for (const item of items) {
+    await save(item);
+  }
+}
+
+// A shared link (?committee=…&owner=me…) sets the filters once, then the URL is left clean (the view is remembered per person).
+function useLinkedFilters(myUid: string, apply: (view: Partial<TaskView>, q: string) => void) {
+  const [params, setParams] = useSearchParams();
+  useEffect(() => {
+    const linked = linkedView(params, myUid);
+    if (!linked) return;
+    apply(linked.view, linked.q);
+    setParams((p) => {
+      ['committee', 'status', 'owner', 'sort', 'q'].forEach((k) => p.delete(k));
+      return p;
+    }, { replace: true });
+  }, [params, myUid, apply, setParams]);
+}
+
 // The tracker itself (ADR 0012), on /admin/tasks: officers get the table and group members as owners, admins the
 // board and any account. A task opens in a modal.
 export default function TaskWorkspace({ account, scope, firstMode, ownersFrom }: { account: Account; scope: string; firstMode: TaskMode; ownersFrom: 'groups' | 'accounts' }) {
@@ -142,6 +168,7 @@ export default function TaskWorkspace({ account, scope, firstMode, ownersFrom }:
   const [owners, setOwners] = useState<TaskOwner[] | null>(null);
   const [climbs, setClimbs] = useState<ClimbChoice[]>([]);
   const [editing, setEditing] = useState<Editing>(null);
+  const [templatesOpen, setTemplatesOpen] = useState(false);
   const [{ mode, view, groupBy }, setStored] = useStoredView(account.uid, scope, firstMode);
   const undo = useUndoDelete((t) => run(() => removeTask(t)));
   useEffect(() => { void (ownersFrom === 'accounts' ? loadAccountOwners : loadOwners)().then(setOwners, () => setOwners(null)); }, [ownersFrom]);
@@ -151,11 +178,13 @@ export default function TaskWorkspace({ account, scope, firstMode, ownersFrom }:
   }), [setStored]);
   useTaskShortcuts(!editing, shortcuts);
   useOpenFromLink(rows, useCallback((t: Task) => setEditing({ task: t }), []));
+  useLinkedFilters(account.uid, useCallback((v: Partial<TaskView>, text: string) => { setStored((s) => ({ ...s, view: { ...s.view, ...v } })); setQ(text); }, [setStored]));
+  const [copied, setCopied] = useState('');
   useAutoRefresh(refresh, Boolean(editing));
   if (!rows) return <p role="status">{message || 'Loading…'}</p>;
   const ownerList = owners ?? [];
   const projectNames = Object.fromEntries(climbs.map((c) => [c.path, c.label]));
-  const form = editing && <Editor editing={editing} owners={ownerList} climbs={climbs} busy={busy} onCancel={() => setEditing(null)} onSave={(input, id) => run(() => saveTask(account, input, id, editing.task))}
+  const form = editing && <Editor editing={editing} owners={ownerList} climbs={climbs} busy={busy} account={account} onCancel={() => setEditing(null)} onSave={(input, id) => run(() => saveTask(account, input, id, editing.task))}
     onDelete={(t) => { setEditing(null); undo.request(t); }} />;
   const visible = rows.filter((t) => t.id !== undo.pending?.id);
   const { shown, hidden } = shownTasks(visible, view, q, hidesOldDone(mode, keepDone), openedAt);
@@ -169,17 +198,26 @@ export default function TaskWorkspace({ account, scope, firstMode, ownersFrom }:
         <MyWork tasks={visible} uid={account.uid} today={today} onOpen={(t) => setEditing({ task: t })} onShowAll={() => set({ ownerUid: account.uid, committee: '', status: '' })} />
         <details className="task-summary" open><summary>Summary by committee</summary><TaskSummary tasks={visible} today={today} /></details>
         <div className="task-toolbar">
-          <Actions shown={shown} onNew={() => setEditing({})} onRefresh={() => void reload()} />
+          <Actions shown={shown} onNew={() => setEditing({})} onRefresh={() => void reload()} onTemplates={() => setTemplatesOpen(true)}
+            onCopyLink={() => void navigator.clipboard.writeText(viewLink(window.location.origin, view, q, account.uid)).then(() => setCopied('Link copied.'), () => setCopied(viewLink(window.location.origin, view, q, account.uid)))} />
+          {copied && <span role="status" className="climb-muted">{copied}</span>}
           <ViewToggle mode={mode} groupBy={groupBy} onMode={(m) => setStored((s) => ({ ...s, mode: m }))} onGroup={(g) => setStored((s) => ({ ...s, groupBy: g }))} />
           <TaskFilters view={view} owners={ownerList} myUid={account.uid} showSort={mode === 'table'} q={q} onQ={setQ} onChange={set} />
         </div>
+        <StaleOwners tasks={visible.filter((t) => t.status !== 'done' && isStale(owners, t))} owners={ownerList} busy={busy}
+          onReassign={(list, to) => void run(() => saveEach(list, (t) => saveTask(account, { ...taskInput(t), ownerUid: to.uid, ownerName: to.name }, t.id, t)))} />
         <DoneToggle show={mode === 'board' && (hidden > 0 || keepDone)} keep={keepDone} hidden={hidden} onChange={setKeepDone} />
         <Notices message={message} pending={undo.pending} onUndo={undo.undo} shown={shown.length} visible={visible.length} limited={rows.length >= max} max={max} onMore={() => setMax(max + TASK_LIMIT)} />
         <Results tasks={shown} total={visible.length} mode={mode} groupBy={groupBy} projects={projectNames} busy={busy} selectedId={selectedOf(editing)} onEdit={(t) => setEditing({ task: t })} onDelete={undo.request}
           onAdd={(initial) => setEditing({ initial })} onQuickAdd={(input) => void run(() => saveTask(account, { ...blankTaskInput(), ...input }))} onClear={() => set({ committee: '', status: '', ownerUid: '' })}
           staleOwner={(t) => isStale(owners, t)}
+          onBulk={(list, patch) => void run(() => saveEach(list, (t) => saveTask(account, { ...taskInput(t), ...patch }, t.id, t)))}
           onStatus={(t, status) => change(t, { status })} onMove={(t, days) => change(t, shiftDates(t, days))} onResize={(t, edge, days) => change(t, resizeDates(t, edge, days))} />
       {editing && <Modal title={panelLabel(editing)} onClose={() => setEditing(null)} wide>{form}</Modal>}
+      {templatesOpen && <Modal title="Task templates" onClose={() => setTemplatesOpen(false)} wide>
+        <TaskTemplates account={account} climbs={climbs} busy={busy} run={run}
+          onAdd={(inputs) => { setTemplatesOpen(false); void run(() => saveEach(inputs, (input) => saveTask(account, input))); }} />
+      </Modal>}
     </div>
   );
 }

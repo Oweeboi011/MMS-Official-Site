@@ -80,6 +80,7 @@ input[type="file"]::file-selector-button:hover { background: var(--ink-solid); }
 @media screen and (prefers-color-scheme: dark) { /* screen only: a printed waiver or day sheet stays dark text on white */
   :root {
     --ink: #e8ecf0;
+    --warn-text: #ffd84d;
     --paper: #0e131a;
     --surface: #171e28;
     --muted: #a4aeb9;
@@ -122,11 +123,11 @@ input[type="file"]::file-selector-button:hover { background: var(--ink-solid); }
 .task-details { margin-top: 4px; font-weight: 400; }
 .task-checklist { margin: 4px 0; padding-left: 0; list-style: none; }
 @media (max-width: 640px) {
-  .task-table thead { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); }
-  .task-table table, .task-table tbody, .task-table tr, .task-table th, .task-table td { display: block; }
-  .task-table tr { margin-bottom: 12px; padding: 8px; border: 1px solid var(--line); border-radius: 12px; }
-  .task-table td, .task-table th { border-bottom: 0; padding: 4px 0; }
-  .task-table td[data-label]::before { content: attr(data-label) ': '; font-weight: 700; }
+  .card-table thead { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); }
+  .card-table :is(table, tbody, tr, th, td) { display: block; }
+  .card-table tr { margin-bottom: 12px; padding: 8px; border: 1px solid var(--line); border-radius: 12px; }
+  .card-table :is(td, th) { border-bottom: 0; padding: 4px 0; }
+  .card-table td[data-label]::before { content: attr(data-label) ': '; font-weight: 700; }
 }
 
 /* Activity calendar: month grid, picked-day list and timeline. Colour only decorates; every kind is also written out. */

@@ -7,6 +7,7 @@ vi.mock('../../src/frontend/services/users', () => ({
   listUsers: async () => [
     { uid: 'a1', email: 'me@x.com', name: 'Me', role: 'admin', createdAt: Date.UTC(2026, 0, 5), addedBy: 'self', canEmailMembers: true, groups: ['bot'], membership: { accountType: 'member', stage: 'full', memberSince: 2015, memberNo: '' } },
     { uid: 'u2', email: 'ben@x.com', name: 'Ben', role: 'member', createdAt: 0, addedBy: 'a1', canEmailMembers: false, groups: [] },
+    { uid: 'u3', email: 'cara@x.com', name: 'Cara', role: 'contributor', createdAt: 0, addedBy: 'a1', canEmailMembers: false, groups: ['tcom'], membership: { accountType: 'member', stage: 'full', memberSince: 2016, memberNo: '2016-042' } },
   ],
   updateProfile: async (uid: string, c: { name: string; email: string }) => { svc.roles.push(['profile', uid, c.name, c.email]); },
   userClimbs: async () => [{ id: 'r1', climbId: 'c1', title: 'Mt. Pulag', date: 'Nov 20-22', statusLabel: 'Confirmed' }],
@@ -14,6 +15,8 @@ vi.mock('../../src/frontend/services/users', () => ({
   createAccount: async (email: string) => { svc.roles.push(['create', email]); return { uid: 'n1', emailSent: false }; },
   deleteAccount: async (uid: string) => { svc.roles.push(['delete', uid]); },
   setGroups: async (uid: string, groups: string[]) => { svc.roles.push(['groups', uid, groups.join('+')]); },
+  loadSignInInfo: async () => [{ uid: 'u2', lastSignIn: Date.UTC(2026, 11, 20), methods: ['Google'], verified: false, disabled: false }],
+  setDisabled: async (uid: string, disabled: boolean) => { svc.roles.push(['disabled', uid, String(disabled)]); },
 }));
 vi.mock('../../src/frontend/services/siteData', () => ({
   MAX_ROWS: 200,
@@ -59,14 +62,29 @@ describe('admin: accounts and roles', () => {
     expect(screen.queryByText('ben@x.com')).not.toBeInTheDocument();
   });
 
-  it('shows each person’s groups and content rights, and changes groups', async () => {
-    svc.roles = [];
+  it('shows each person’s groups and content rights, read-only on the table', async () => {
     renderAt('/admin/users');
     expect(await screen.findByText('ben@x.com', {}, { timeout: 5000 })).toBeInTheDocument();
     expect(screen.getByText('All pages')).toBeInTheDocument();
     expect(screen.getByText('No content rights')).toBeInTheDocument();
-    fireEvent.click(within(screen.getByRole('group', { name: 'Groups for ben@x.com' })).getByLabelText('TCom'));
-    await vi.waitFor(() => expect(svc.roles).toEqual([['groups', 'u2', 'tcom']]));
+    expect(screen.queryByRole('group', { name: 'Groups for ben@x.com' })).not.toBeInTheDocument(); // edited in the account detail
+  });
+
+  it('shows the membership number in its own column', async () => {
+    renderAt('/admin/users');
+    expect(await screen.findByRole('columnheader', { name: 'Membership no.' }, { timeout: 5000 })).toBeInTheDocument();
+    expect(screen.getByRole('cell', { name: '2016-042' })).toBeInTheDocument();
+  });
+
+  it('shows sign-in details and disables sign-in after a second click', async () => {
+    svc.roles = [];
+    renderAt('/admin/users');
+    expect(await screen.findByText(/Last sign-in Dec 20, 2026 · Google · email not verified/, {}, { timeout: 5000 })).toBeInTheDocument();
+    fireEvent.click(screen.getByRole('button', { name: 'Ben' }));
+    const dialog = await screen.findByRole('dialog', { name: 'Ben' });
+    fireEvent.click(within(dialog).getByRole('button', { name: 'Disable sign-in' }));
+    fireEvent.click(within(dialog).getByRole('button', { name: 'Yes, disable' }));
+    await vi.waitFor(() => expect(svc.roles).toContainEqual(['disabled', 'u2', 'true']));
   });
 
   it('updates committee access from the selected account modal', async () => {
@@ -114,8 +132,8 @@ describe('admin: accounts and roles', () => {
     fireEvent.click(screen.getByRole('button', { name: 'Add account' }));
     expect(await screen.findByText(/Forgot password/)).toBeInTheDocument();
     expect(svc.roles).toContainEqual(['create', 'carlo@x.com']);
-    expect(screen.getAllByRole('button', { name: 'Delete' })).toHaveLength(1); // only Ben, not me
-    fireEvent.click(screen.getByRole('button', { name: 'Delete' }));
+    expect(screen.getAllByRole('button', { name: 'Delete' })).toHaveLength(2); // Ben and Cara, not me
+    fireEvent.click(screen.getAllByRole('button', { name: 'Delete' })[0]); // Ben (name order)
     expect(screen.getByRole('button', { name: 'Delete account' })).toBeDisabled();
     expect(screen.getByText(/Their tasks become unassigned/)).toBeInTheDocument();
     fireEvent.change(screen.getByLabelText('Type ben@x.com to confirm'), { target: { value: 'BEN@x.com' } });

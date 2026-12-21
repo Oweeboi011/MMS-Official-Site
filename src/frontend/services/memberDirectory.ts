@@ -1,13 +1,13 @@
 // Members directory and profiles (admins): accounts, climbs, and the sources memberContributions joins.
-import { collection, getDocs, limit, query, where } from 'firebase/firestore/lite';
+import { collection, query, where } from 'firebase/firestore/lite';
 import { buildDirectory, type FullRow } from '../data/memberDirectory';
 import { contributions, leadershipPosts, type Post } from '../data/memberContributions';
 import type { CalendarEvent } from '../lib/monthGrid';
 import { firebase } from './firebase';
 import { loadCommittees, loadOfficers } from './publicData';
 import { listUsers, memberActivity } from './users';
+import { readAll } from './pagedRead';
 
-const CAP = 5000;
 const text = (v: unknown) => (typeof v === 'string' ? v.trim() : '');
 
 // Levels only (listExperienceLevels function): the rest of memberDetails is health and contact data.
@@ -20,7 +20,7 @@ async function experienceLevels(): Promise<Record<string, string>> {
 async function sources() {
   const db = firebase().db;
   const [parts, levels, officers, committees] = await Promise.all([
-    getDocs(query(collection(db, 'eventParticipants'), where('attended', '==', true), limit(CAP))),
+    readAll(query(collection(db, 'eventParticipants'), where('attended', '==', true))),
     experienceLevels(),
     loadOfficers(),
     loadCommittees(),
@@ -33,7 +33,7 @@ async function sources() {
       ...(committees ?? []).filter((c) => text(c.headName) || text(c.headUid))
         .map((c): Post => ({ name: text(c.headName), role: text(c.headTitle), body: text(c.title), term: '', current: true, uid: text(c.headUid) })),
     ],
-    capped: parts.size >= CAP,
+    capped: parts.capped,
   };
 }
 

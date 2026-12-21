@@ -1,6 +1,6 @@
 import { useState, type FormEvent } from 'react';
-import { existingMatch, type UserRow } from '../../data/users';
-import { createAccount, deleteAccount } from '../../services/users';
+import { existingMatch, signInLabel, type SignInInfo, type UserRow } from '../../data/users';
+import { createAccount, deleteAccount, setDisabled } from '../../services/users';
 
 type Run = (a: () => Promise<void>) => Promise<boolean>;
 
@@ -57,5 +57,24 @@ export function DeleteAccount({ user, run, busy }: { user: UserRow; run: Run; bu
       <button type="button" className="chip" disabled={busy || typed.trim().toLowerCase() !== user.email.toLowerCase()} onClick={() => void run(() => deleteAccount(user.uid))}>Delete account</button>
       <button type="button" className="link-button" onClick={() => { setConfirm(false); setTyped(''); }}>Keep</button>
     </span>
+  );
+}
+
+// Users #14 (owner 2026-12-21): stop someone signing in without deleting anything; a second click confirms.
+export function SignInAccess({ user, signIn, self, run, busy }: { user: UserRow; signIn?: SignInInfo; self: boolean; run: Run; busy: boolean }) {
+  const [confirm, setConfirm] = useState(false);
+  if (!signIn) return null;
+  const next = !signIn.disabled;
+  return (
+    <div className="register-section">
+      <p className="climb-muted">{signInLabel(signIn)}{signIn.disabled ? ' · sign-in disabled' : ''}</p>
+      {!self && !confirm && <button type="button" className="chip" disabled={busy} onClick={() => setConfirm(true)}>{next ? 'Disable sign-in' : 'Allow sign-in again'}</button>}
+      {confirm && (
+        <p role="alert">{next ? `${user.name || user.email} will be signed out and can't sign in until allowed again. Their records stay.` : 'They can sign in again.'}{' '}
+          <button type="button" className="chip" disabled={busy} onClick={() => { setConfirm(false); void run(() => setDisabled(user.uid, next)); }}>{next ? 'Yes, disable' : 'Yes, allow'}</button>{' '}
+          <button type="button" className="link-button" onClick={() => setConfirm(false)}>Cancel</button>
+        </p>
+      )}
+    </div>
   );
 }

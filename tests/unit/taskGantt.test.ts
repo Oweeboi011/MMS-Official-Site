@@ -2,7 +2,7 @@ import { dayCells, dayNum, daysFromPx, ganttRange, isoOf, laneSummary, mondayInd
 import type { Task } from '../../src/frontend/data/tasks';
 
 const task = (patch: Partial<Task>): Task => ({
-  id: 'x', title: 'T', committee: 'execom', status: 'todo', ownerUid: '', ownerName: '', startDate: '', dueDate: '', notes: '', checklist: '', repeat: '', link: '', updatedAt: 0, updatedByName: '', ...patch,
+  id: 'x', title: 'T', committee: 'execom', status: 'todo', ownerUid: '', ownerName: '', startDate: '', dueDate: '', notes: '', checklist: '', repeat: '', link: '', priority: 'normal', updatedAt: 0, updatedByName: '', ...patch,
 });
 
 describe('gantt spans', () => {

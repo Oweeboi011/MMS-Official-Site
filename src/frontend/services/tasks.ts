@@ -2,6 +2,7 @@
 import { addDoc, collection, deleteDoc, doc, getDocs, limit, orderBy, query, serverTimestamp, updateDoc, where } from 'firebase/firestore/lite';
 import { NO_CHANGE, changeSummary, nextOccurrence } from '../data/taskExtras';
 import { climbLinks, openTasksFor, taskInput, toTask, validateTask, type Task, type TaskInput } from '../data/tasks';
+import { toTemplate, type TaskTemplate, type TemplateRow } from '../data/taskTemplates';
 import { logAudit } from './auditLog';
 import type { Account } from './auth';
 import { firebase } from './firebase';
@@ -57,6 +58,44 @@ async function logHistory(account: Account, taskId: string, summary: string): Pr
   } catch { /* history is a convenience; the audit log keeps the record */ }
 }
 
+const templates = () => collection(firebase().db, 'taskTemplates');
+export async function loadTemplates(): Promise<TaskTemplate[]> {
+  const snap = await getDocs(query(templates(), limit(50)));
+  return snap.docs.map((d) => toTemplate(d.id, d.data())).sort((a, b) => a.name.localeCompare(b.name));
+}
+export async function saveTemplate(account: Account, name: string, rows: TemplateRow[], id?: string): Promise<void> {
+  if (!writesEnabled) throw new Error(readOnlyMessage);
+  const data = { name: name.trim().slice(0, 100), rows: rows.slice(0, 50), updatedBy: account.uid, updatedAt: serverTimestamp() };
+  if (id) await updateDoc(doc(templates(), id), data);
+  else await addDoc(templates(), data);
+  await logAudit({ action: 'task template saved', targetType: 'task', targetId: id ?? 'new', targetLabel: data.name, details: `${rows.length} tasks` });
+}
+export async function removeTemplate(t: TaskTemplate): Promise<void> {
+  if (!writesEnabled) throw new Error(readOnlyMessage);
+  await deleteDoc(doc(templates(), t.id));
+  await logAudit({ action: 'task template removed', targetType: 'task', targetId: t.id, targetLabel: t.name });
+}
+
+export interface TaskComment { id: string; byUid: string; byName: string; text: string; at: number }
+
+// tasks/{id}/comments (Tasks #11): a discussion per task. Officers read and post; you remove your own (admins any).
+export async function loadComments(taskId: string): Promise<TaskComment[]> {
+  const snap = await getDocs(query(collection(firebase().db, 'tasks', taskId, 'comments'), orderBy('at', 'asc'), limit(100)));
+  return snap.docs.map((d) => {
+    const at = d.data().at as { toMillis?: () => number } | undefined;
+    return { id: d.id, byUid: String(d.data().byUid ?? ''), byName: String(d.data().byName ?? ''), text: String(d.data().text ?? ''), at: at?.toMillis?.() ?? 0 };
+  });
+}
+
+export async function addComment(account: Account, taskId: string, text: string): Promise<void> {
+  if (!writesEnabled) throw new Error(readOnlyMessage);
+  const body = text.trim().slice(0, 1000);
+  if (!body) return;
+  await addDoc(collection(firebase().db, 'tasks', taskId, 'comments'), { at: serverTimestamp(), byUid: account.uid, byName: account.name || 'An officer', text: body });
+}
+
+export const removeComment = (taskId: string, id: string) => deleteDoc(doc(firebase().db, 'tasks', taskId, 'comments', id));
+
 export async function loadHistory(taskId: string): Promise<TaskEvent[]> {
   const snap = await getDocs(query(collection(firebase().db, 'tasks', taskId, 'history'), orderBy('at', 'desc'), limit(20)));
   return snap.docs.map((d) => {
@@ -88,14 +127,15 @@ export async function removeTask(task: Task): Promise<void> {
   if (!writesEnabled) throw new Error(readOnlyMessage);
   await deleteDoc(doc(firebase().db, 'tasks', task.id));
   await clearHistory(task.id);
+  await clearHistory(task.id, 'comments');
   await logAudit({ action: 'task deleted', targetType: 'task', targetId: task.id, targetLabel: task.title, details: task.committee });
 }
 
 // The rules let history go only after its task is gone, so this runs after the task delete.
-async function clearHistory(taskId: string): Promise<void> {
+async function clearHistory(taskId: string, sub: 'history' | 'comments' = 'history'): Promise<void> {
   try {
     for (let round = 0; round < 20; round += 1) { // 100 at a time, until none are left
-      const snap = await getDocs(query(collection(firebase().db, 'tasks', taskId, 'history'), limit(100)));
+      const snap = await getDocs(query(collection(firebase().db, 'tasks', taskId, sub), limit(100)));
       if (snap.empty) return;
       await Promise.all(snap.docs.map((d) => deleteDoc(d.ref)));
     }

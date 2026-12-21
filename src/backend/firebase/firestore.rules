@@ -384,14 +384,22 @@ service cloud.firestore {
       return d.get(k, '') == '' || (d[k] is string && d[k].matches('^20[23][0-9]-(0[1-9]|1[0-2])-(0[1-9]|[12][0-9]|3[01])$'));
     }
     function taskIsValid(d) {
-      return d.keys().hasOnly(['title', 'committee', 'status', 'ownerUid', 'ownerName', 'startDate', 'dueDate', 'notes', 'checklist', 'repeat', 'link', 'updatedByName', 'updatedBy', 'createdBy', 'createdAt', 'updatedAt']) &&
-        d.committee in ['execom', 'tcom', 'bot'] && d.get('repeat', '') in ['', 'weekly', 'monthly'] && d.status in ['todo', 'doing', 'blocked', 'done'] &&
+      return d.keys().hasOnly(['title', 'committee', 'status', 'ownerUid', 'ownerName', 'startDate', 'dueDate', 'notes', 'checklist', 'repeat', 'link', 'priority', 'updatedByName', 'updatedBy', 'createdBy', 'createdAt', 'updatedAt']) &&
+        d.committee in ['execom', 'tcom', 'bot'] && d.get('repeat', '') in ['', 'weekly', 'monthly'] && d.get('priority', 'normal') in ['normal', 'high', 'low'] && d.status in ['todo', 'doing', 'blocked', 'done'] &&
         text(d, 'title', 1, 200) && shortText(d, 'ownerUid', 128) && shortText(d, 'ownerName', 200) && shortText(d, 'notes', 2000) &&
         shortText(d, 'checklist', 2000) && shortText(d, 'updatedByName', 200) && shortText(d, 'link', 300) &&
         (!('updatedBy' in d) || d.updatedBy == request.auth.uid) &&
         (d.get('link', '') == '' || d.link.matches('^(https://[^ ]+|/[^/ ][^ ]*|/)$')) &&
         isoDate(d, 'startDate') && isoDate(d, 'dueDate') &&
         (d.get('startDate', '') == '' || d.get('dueDate', '') == '' || d.startDate <= d.dueDate);
+    }
+    // Task templates (Tasks #16): officers read and use them; admins write them.
+    match /taskTemplates/{templateId} {
+      allow read: if isOfficer();
+      allow create, update: if isAdmin() && request.resource.data.keys().hasOnly(['name', 'rows', 'updatedBy', 'updatedAt']) &&
+        text(request.resource.data, 'name', 1, 100) && request.resource.data.rows is list && request.resource.data.rows.size() <= 50 &&
+        request.resource.data.updatedBy == request.auth.uid && request.resource.data.updatedAt == request.time;
+      allow delete: if isAdmin();
     }
     match /tasks/{taskId} {
       allow read, delete: if isOfficer();
@@ -406,6 +414,14 @@ service cloud.firestore {
           request.resource.data.at == request.time && request.resource.data.byUid == request.auth.uid &&
           shortText(request.resource.data, 'byName', 200) && text(request.resource.data, 'summary', 1, 500);
         allow delete: if isOfficer() && !exists(/databases/$(database)/documents/tasks/$(taskId));
+      }
+      // Discussion (Tasks #11): officers read and post as themselves; the author or an admin removes, and leftovers go with the task.
+      match /comments/{commentId} {
+        allow read: if isOfficer();
+        allow create: if isOfficer() && request.resource.data.keys().hasOnly(['at', 'byUid', 'byName', 'text']) &&
+          request.resource.data.at == request.time && request.resource.data.byUid == request.auth.uid &&
+          shortText(request.resource.data, 'byName', 200) && text(request.resource.data, 'text', 1, 1000);
+        allow delete: if isOfficer() && (resource.data.byUid == request.auth.uid || isAdmin() || !exists(/databases/$(database)/documents/tasks/$(taskId)));
       }
     }
     function activeCalendarRoster(eventId, owner) {
@@ -1139,6 +1155,13 @@ service cloud.firestore {
         resource.data.status == 'pending' && resource.data.paymentStatus in ['unpaid', 'rejected'] &&
         request.resource.data.status == 'cancelled';
     }
+    // Supplier and other costs per merch item (Finance #13): admins only; the finance summary reads them server-side.
+    match /merchCosts/{id} {
+      allow read, delete: if isAdmin();
+      allow create, update: if isAdmin() && request.resource.data.keys().hasOnly(['items', 'updatedAt']) &&
+        request.resource.data.items is list && request.resource.data.items.size() <= 50 && request.resource.data.updatedAt == request.time;
+    }
+
     match /merchOrders/{id} {
       allow read: if isSignedIn() && (isOwner(resource.data.userId) || isAdmin());
       allow create: if isSignedIn() && merchOrderIsHonest();

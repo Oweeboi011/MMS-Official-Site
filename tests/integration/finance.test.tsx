@@ -5,10 +5,10 @@ const who = vi.hoisted(() => ({ groups: ['execom'] as string[], role: 'member', 
 vi.mock('../../src/frontend/services/useAccount', () => ({ useAccount: () => ({ status: 'signedIn', account: { uid: 'u1', email: 'e@x.com', role: who.role, emailVerified: true, groups: who.groups } }) }));
 vi.mock('../../src/frontend/services/finance', () => ({
   loadFinance: async () => ({ updatedAt: Date.parse('2026-12-07T19:15:00Z'), climbs: [
-    { climbId: 'c1', title: 'Mt. Pulag', date: '2026-12-05', cancelled: false, teamLeader: 'Cara Reyes', people: 2, expected: 2000, verified: 1500, inReview: 400, refunds: 0, expenses: 300, outstanding: 500, net: 1200, donations: 250 },
-    { climbId: 'c2', title: 'Mt. Batulao', date: '2026-11-08', cancelled: false, people: 1, expected: 900, verified: 900, inReview: 0, refunds: 0, expenses: 0, outstanding: 0, net: 900, donations: 0 },
+    { climbId: 'c1', title: 'Mt. Pulag', date: '2026-12-05', cancelled: false, teamLeader: 'Cara Reyes', sessions: [], people: 2, expected: 2000, verified: 1500, inReview: 400, refunds: 0, expenses: 300, outstanding: 500, net: 1200, donations: 250 },
+    { climbId: 'c2', title: 'Mt. Batulao', date: '2026-11-08', cancelled: false, sessions: [], people: 1, expected: 900, verified: 900, inReview: 0, refunds: 0, expenses: 0, outstanding: 0, net: 900, donations: 0 },
     { climbId: 'b1', title: 'BMCM 2027', date: '2026-10-12', cancelled: false, teamLeader: '', training: true, sessions: [{ session: 'Session 3: Rope work', fees: 600, expenses: 800 }], people: 3, expected: 9000, verified: 6000, inReview: 0, refunds: 0, expenses: 2300, outstanding: 3000, net: 3700, donations: 0 },
-  ], merch: [{ merchId: 'm1', title: 'Climb shirt', date: '2026-12-20', orders: 2, pieces: 3, expected: 1350, verified: 900, inReview: 450, outstanding: 450 }] }),
+  ], merch: [{ merchId: 'm1', title: 'Climb shirt', date: '2026-12-20', orders: 2, pieces: 3, expected: 1350, verified: 900, inReview: 450, outstanding: 450, costs: 300, net: 600, paidByMonth: { '2026-12': 900 } }] }),
   refreshFinance: async () => { who.refreshed += 1; },
 }));
 

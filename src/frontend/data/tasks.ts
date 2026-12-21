@@ -11,8 +11,12 @@ type TaskStatus = (typeof STATUSES)[number][0];
 
 export interface TaskInput {
   title: string; committee: Committee; status: TaskStatus; ownerUid: string; ownerName: string;
-  startDate: string; dueDate: string; notes: string; checklist: string; repeat: Repeat; link: string;
+  startDate: string; dueDate: string; notes: string; checklist: string; repeat: Repeat; link: string; priority: Priority;
 }
+
+// Tasks #8: normal unless marked; high sorts first and is flagged on the table and board.
+export const PRIORITIES = [['normal', 'Normal'], ['high', 'High'], ['low', 'Low']] as const;
+type Priority = (typeof PRIORITIES)[number][0];
 
 export const REPEATS = [['', 'Does not repeat'], ['weekly', 'Every week'], ['monthly', 'Every month']] as const;
 type Repeat = (typeof REPEATS)[number][0];
@@ -22,7 +26,7 @@ export interface Task extends TaskInput { id: string; updatedAt: number; updated
 // Only the stored fields: the rules reject any other key, such as id or updatedAt.
 export const taskInput = (t: Task): TaskInput => ({
   title: t.title, committee: t.committee, status: t.status, ownerUid: t.ownerUid, ownerName: t.ownerName,
-  startDate: t.startDate, dueDate: t.dueDate, notes: t.notes, checklist: t.checklist, repeat: t.repeat, link: t.link,
+  startDate: t.startDate, dueDate: t.dueDate, notes: t.notes, checklist: t.checklist, repeat: t.repeat, link: t.link, priority: t.priority,
 });
 
 const str = (v: unknown) => (typeof v === 'string' ? v : '');
@@ -32,12 +36,12 @@ const pick = <T extends string>(options: readonly (readonly [T, string])[], v: u
 export const toTask = (id: string, d: Record<string, unknown>): Task => ({
   id, title: str(d.title), committee: pick(COMMITTEES, d.committee, 'execom'), status: pick(STATUSES, d.status, 'todo'),
   ownerUid: str(d.ownerUid), ownerName: str(d.ownerName), startDate: str(d.startDate), dueDate: str(d.dueDate),
-  notes: str(d.notes), checklist: str(d.checklist), repeat: pick(REPEATS, d.repeat, ''), link: str(d.link),
+  notes: str(d.notes), checklist: str(d.checklist), repeat: pick(REPEATS, d.repeat, ''), link: str(d.link), priority: pick(PRIORITIES, d.priority, 'normal'),
   updatedAt: millis(d.updatedAt), updatedByName: str(d.updatedByName),
 });
 
 export const blankTaskInput = (): TaskInput => ({
-  title: '', committee: 'execom', status: 'todo', ownerUid: '', ownerName: '', startDate: '', dueDate: '', notes: '', checklist: '', repeat: '', link: '',
+  title: '', committee: 'execom', status: 'todo', ownerUid: '', ownerName: '', startDate: '', dueDate: '', notes: '', checklist: '', repeat: '', link: '', priority: 'normal',
 });
 
 // Case-insensitive match on the title, notes, owner and checklist; blank matches everything.
@@ -89,14 +93,16 @@ export function dayLabel(iso: string, today: string): string {
 
 export const UNASSIGNED = '__unassigned';
 
-export interface TaskView { committee: string; status: string; ownerUid: string; sort: 'due' | 'title' | 'status' | 'committee' }
+export interface TaskView { committee: string; status: string; ownerUid: string; sort: 'due' | 'title' | 'status' | 'committee' | 'priority' }
 
+const PRIORITY_RANK = { high: 0, normal: 1, low: 2 };
 const rank = (options: readonly (readonly [string, string])[], key: string) => options.findIndex(([k]) => k === key);
 const SORTS: Record<TaskView['sort'], (a: Task, b: Task) => number> = {
   due: (a, b) => (a.dueDate || '9999').localeCompare(b.dueDate || '9999'),
   title: (a, b) => a.title.localeCompare(b.title),
   status: (a, b) => rank(STATUSES, a.status) - rank(STATUSES, b.status),
   committee: (a, b) => rank(COMMITTEES, a.committee) - rank(COMMITTEES, b.committee),
+  priority: (a, b) => PRIORITY_RANK[a.priority] - PRIORITY_RANK[b.priority] || (a.dueDate || '9999').localeCompare(b.dueDate || '9999'),
 };
 
 const isFor = (t: Task, uid: string) => (uid === UNASSIGNED ? !t.ownerUid : t.ownerUid === uid || openItemsFor(t.checklist, uid).length > 0);
@@ -188,9 +194,9 @@ export const label = (options: readonly (readonly [string, string])[], key: stri
 
 export const tasksToCsv = (tasks: Task[]): string =>
   csvRows([
-    ['Task', 'Committee', 'Status', 'Owner', 'Start', 'Due', 'Notes', 'Checklist', 'Repeat', 'Link', 'Last changed by'],
+    ['Task', 'Priority', 'Committee', 'Status', 'Owner', 'Start', 'Due', 'Notes', 'Checklist', 'Repeat', 'Link', 'Last changed by'],
     ...tasks.map((t) => [
-      t.title, label(COMMITTEES, t.committee), label(STATUSES, t.status), t.ownerName, t.startDate, t.dueDate, t.notes,
+      t.title, label(PRIORITIES, t.priority), label(COMMITTEES, t.committee), label(STATUSES, t.status), t.ownerName, t.startDate, t.dueDate, t.notes,
       checklistText(t.checklist), t.repeat && label(REPEATS, t.repeat), t.link, t.updatedByName,
     ]),
   ]);

@@ -30,3 +30,13 @@ describe('membership', () => {
     expect(missingAccountDetails('Ana', 'ana@gmail.com', full)).toEqual([]);
   });
 });
+
+describe('a membership number means full-fledged (owner 2026-12-21)', () => {
+  const now = new Date('2026-12-21T12:00:00+08:00');
+  it('reads a numbered account as a full-fledged member, whatever stage was saved', () => {
+    expect(toMembership({ accountType: 'member', membershipStage: '', memberSince: 2019, memberNo: '19-000301' }, now)).toMatchObject({ accountType: 'member', stage: 'full' });
+    expect(toMembership({ accountType: '', membershipStage: 'trainee', memberNo: '24-000370' }, now)).toMatchObject({ accountType: 'member', stage: 'full' });
+    expect(toMembership({ accountType: 'member', membershipStage: 'trainee', memberNo: '' }, now).stage).toBe('trainee');
+    expect(toMembership({ accountType: 'guest', memberNo: '24-000370' }, now)).toMatchObject({ accountType: 'guest', stage: '', memberNo: '' });
+  });
+});

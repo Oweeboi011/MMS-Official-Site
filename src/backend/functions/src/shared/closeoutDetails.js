@@ -112,7 +112,7 @@ export function feeStatement(registrations, climb, privateData, counts) {
 export function expenseLines(expenses) {
   return (Array.isArray(expenses) ? expenses : [])
     .map((item) => ({ label: String(item?.label ?? "").trim().slice(0, 120), amount: paid(item?.amount) / 100 }))
-    .filter((item) => item.label);
+    .filter((item) => item.label && item.amount > 0); // budget-only lines (nothing spent yet) aren't expenses
 }
 
 // Names behind the attendance keys at filing time (registrant, then each guest), for the printed report.

@@ -1,13 +1,13 @@
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { useSearchParams } from 'react-router-dom';
 import PageHero from '../components/PageHero';
 import { AdminGate } from '../components/admin/RegistrationTable';
 import AdminStats from '../components/admin/AdminStats';
 import { AddAccount, DeleteAccount } from '../components/admin/AccountForms';
-import GroupBoxes from '../components/admin/GroupBoxes';
+import { GroupsText } from '../components/admin/GroupBoxes';
 import UserDetail from '../components/admin/UserDetail';
 import { useAdminList } from '../components/admin/useAdminList';
-import { addedByLabel, missingOf, searchUsers, sortUsers, userFilter, usersCsv, USER_SORTS, type UserRow, type UserSort } from '../data/users';
+import { addedByLabel, missingOf, searchUsers, signInLabel, sortUsers, userFilter, usersCsv, USER_SORTS, type SignInInfo, type UserRow, type UserSort } from '../data/users';
 import { downloadCsv } from '../lib/download';
 import { logAudit } from '../services/auditLog';
 import { duplicateReasons } from '../data/duplicateAccounts';
@@ -15,7 +15,7 @@ import Avatar from '../components/Avatar';
 import { batchLabel, NO_MEMBERSHIP, STAGES, stageLabel } from '../data/membership';
 import { GROUPS } from '../data/contentRights';
 import type { Account } from '../services/auth';
-import { listUsers, setGroups, setRole, type SiteRole } from '../services/users';
+import { listUsers, loadSignInInfo, setRole, type SiteRole } from '../services/users';
 
 const SHOW_MORE: [string, string][] = [
   ...GROUPS.map(([k, n]): [string, string] => [`group:${k}`, `In ${n}`]), ['nogroup', 'No committee or group'],
@@ -23,13 +23,15 @@ const SHOW_MORE: [string, string][] = [
 ];
 
 // Name (opens the detail), email and what needs a look: possible duplicate, missing details.
-function AccountCell({ user, self, dupe, missing, onOpen }: { user: UserRow; self: boolean; dupe?: string; missing?: string[]; onOpen: () => void }) {
+function AccountCell({ user, self, dupe, missing, signIn, onOpen }: { user: UserRow; self: boolean; dupe?: string; missing?: string[]; signIn?: SignInInfo; onOpen: () => void }) {
   return (
     <>
       <span className="user-photo"><Avatar uid={user.uid} name={user.name || user.email} /></span>
       <span className="user-cell">
         <button type="button" className="link-button" onClick={onOpen}><strong>{user.name || user.email || user.uid}</strong></button>{user.nickname && <small> “{user.nickname}”</small>}{self && <span className="you-tag">You</span>}
         <small>{user.email}</small>
+        {signIn && <small className="climb-muted">{signInLabel(signIn)}</small>}
+        {signIn?.disabled && <small className="dupe-tag">⚠ Sign-in disabled</small>}
         {dupe && <small className="dupe-tag">⚠ Possible duplicate: {dupe}</small>}
         {missing && <small className="dupe-tag">⚠ Missing: {missing.join(', ')}</small>}
       </span>
@@ -61,8 +63,27 @@ function RoleCell({ user, self, busy, onSet }: { user: UserRow; self: boolean; b
   );
 }
 
+// Members only; a member with no number yet shows a dash (it is also flagged under Missing details when full-fledged).
+const memberNoLabel = (u: UserRow) => (u.membership?.accountType === 'member' && u.membership.memberNo) || '—';
+
+// Loaded once the list is in, and again after any change (rows is a new array), so Disable shows at once.
+function useSignIns(rows: UserRow[] | null): Map<string, SignInInfo> {
+  const [map, setMap] = useState<Map<string, SignInInfo>>(new Map());
+  useEffect(() => {
+    if (!rows) return undefined;
+    let live = true;
+    loadSignInInfo().then((list) => { if (live) setMap(new Map(list.map((i) => [i.uid, i]))); }, () => undefined); // optional detail
+    return () => { live = false; };
+  }, [rows]);
+  return map;
+}
+
 function Users({ admin }: { admin: Account }) {
-  const { rows, message, busy, run } = useAdminList(listUsers);
+  const { rows, message, busy, run: runAll } = useAdminList(listUsers);
+  const [rowUid, setRowUid] = useState(''); // Users #16: a row's result shows on that row
+  const signIns = useSignIns(rows);
+  const runOn = (uid: string) => (work: () => Promise<void>) => { setRowUid(uid); return runAll(work); };
+  const run = runOn('');
   const [q, setQ] = useState('');
   const [role, setRoleFilter] = useState('');
   const [sort, setSort] = useState<UserSort>('name');
@@ -89,26 +110,27 @@ function Users({ admin }: { admin: Account }) {
         <div className="filter-actions"><button type="button" className="btn" disabled={!shown.length} onClick={() => { downloadCsv('accounts', usersCsv(shown)); void logAudit({ action: 'accounts exported', targetType: 'user', targetId: 'accounts', targetLabel: 'Accounts CSV', details: `${shown.length} rows` }); }}>Download CSV ({shown.length})</button></div>
       </div>
       <AddAccount run={run} busy={busy} rows={rows} />
-      {message && <p role="status">{message}</p>}
+      {message && !shown.some((u) => u.uid === rowUid) && <p role="status">{message}</p>}
       <div className="admin-table">
         <table>
-          <thead><tr><th scope="col">Account</th><th scope="col">Role</th><th scope="col">Groups and content rights</th><th scope="col">Stage</th><th scope="col">Batch</th><th scope="col"><span className="sr-only">Actions</span></th></tr></thead>
+          <thead><tr><th scope="col">Account</th><th scope="col">Role</th><th scope="col">Groups and content rights<br /><small>change in the account</small></th><th scope="col">Stage</th><th scope="col">Batch</th><th scope="col">Membership no.</th><th scope="col"><span className="sr-only">Actions</span></th></tr></thead>
           <tbody>
             {shown.map((u) => (
               <tr key={u.uid} className={dupes.has(u.uid) ? 'is-dupe' : undefined}>
-                <td><AccountCell user={u} self={u.uid === admin.uid} dupe={dupes.get(u.uid)} missing={missing.get(u.uid)} onOpen={() => setOpenUid(u.uid)} /></td>
-                <td><RoleCell user={u} self={u.uid === admin.uid} busy={busy} onSet={(r) => void run(() => setRole(u.uid, r, u.email))} /></td>
-                <td><GroupBoxes user={u} busy={busy} onChange={(groups) => void run(() => setGroups(u.uid, groups, u.email, u.name))} /></td>
+                <td><AccountCell user={u} self={u.uid === admin.uid} dupe={dupes.get(u.uid)} missing={missing.get(u.uid)} signIn={signIns.get(u.uid)} onOpen={() => setOpenUid(u.uid)} /></td>
+                <td><RoleCell user={u} self={u.uid === admin.uid} busy={busy} onSet={(r) => void runOn(u.uid)(() => setRole(u.uid, r, u.email))} />{message && rowUid === u.uid && <><br /><small role="status">{message}</small></>}</td>
+                <td><GroupsText user={u} /></td>
                 <td>{stageLabel(u.membership ?? NO_MEMBERSHIP)}</td>
                 <td>{batchLabel(u.membership ?? NO_MEMBERSHIP)}</td>
-                <td>{u.uid !== admin.uid && <DeleteAccount user={u} run={run} busy={busy} />}</td>
+                <td>{memberNoLabel(u)}</td>
+                <td>{u.uid !== admin.uid && <DeleteAccount user={u} run={runOn(u.uid)} busy={busy} />}</td>
               </tr>
             ))}
           </tbody>
         </table>
       </div>
       <p className="climb-muted">Admins can edit content, climbs and every registration, including health details. Give it only to officers who need it. You can&apos;t change your own role or delete your own account.</p>
-      {open && <UserDetail user={open} self={open.uid === admin.uid} addedBy={addedByLabel(open, rows)} run={run} busy={busy} message={message} onClose={() => setOpenUid('')} />}
+      {open && <UserDetail user={open} signIn={signIns.get(open.uid)} self={open.uid === admin.uid} addedBy={addedByLabel(open, rows)} run={run} busy={busy} message={message} onClose={() => setOpenUid('')} />}
     </>
   );
 }

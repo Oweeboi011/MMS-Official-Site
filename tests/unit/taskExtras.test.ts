@@ -3,7 +3,7 @@ import { reminderText, myWork, changeSummary, climbChoices, parseStoredView, dra
 import { checklistProgress, formatChecklist, parseChecklist } from '../../src/frontend/data/taskChecklist';
 
 const input = (extra: Partial<TaskInput> = {}): TaskInput => ({
-  title: 'Prep meeting', committee: 'execom', status: 'done', ownerUid: '', ownerName: '', startDate: '', dueDate: '', notes: '', checklist: '', repeat: '', link: '', ...extra,
+  title: 'Prep meeting', committee: 'execom', status: 'done', ownerUid: '', ownerName: '', startDate: '', dueDate: '', notes: '', checklist: '', repeat: '', link: '', priority: 'normal', ...extra,
 });
 const mk = (id: string, extra: Partial<Task> = {}): Task => ({ ...input(), id, updatedAt: 0, updatedByName: '', ...extra });
 
@@ -137,8 +137,8 @@ describe('climbChoices', () => {
       { title: 'No id', startDate: '2026-12-26', status: 'open' },
     ];
     expect(climbChoices(docs, now)).toEqual([
-      { path: '/climbs/b', label: 'Mt. Ulap (Dec 20)' },
-      { path: '/climbs/a', label: 'Mt. Pulag (Dec 5–6)' },
+      { path: '/climbs/b', label: 'Mt. Ulap (Dec 20)', start: '2026-12-20' },
+      { path: '/climbs/a', label: 'Mt. Pulag (Dec 5–6)', start: '2026-12-05' },
     ]);
   });
 });
