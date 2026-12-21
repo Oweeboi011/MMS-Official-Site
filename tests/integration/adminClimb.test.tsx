@@ -104,7 +104,7 @@ describe('admin: registrations', () => {
 
   it('lists member ratings and publishes one with comments as a review', async () => {
     svc.notes = [];
-    renderAt('/admin/climbs/c1');
+    renderAt('/admin/climbs/c1?tab=report');
     expect(await screen.findByText(/average 4 of 5/, {}, { timeout: 5000 })).toBeInTheDocument();
     expect(screen.getAllByRole('button', { name: 'Publish as review' })).toHaveLength(1); // Ben left no comment
     fireEvent.click(screen.getByRole('button', { name: 'Publish as review' }));
@@ -165,6 +165,7 @@ describe('admin: registrations', () => {
     expect(screen.getByRole('button', { name: 'Save refund' })).toBeEnabled();
     fireEvent.click(screen.getByRole('button', { name: 'Save refund' }));
     await vi.waitFor(() => expect(recordRefund).toHaveBeenNthCalledWith(2, expect.objectContaining({ id: 'r1' }), 800, 'GCash 123', requestId));
+    fireEvent.click(screen.getByRole('link', { name: 'Money' })); // net funds live on the Money tab
     expect(await screen.findByText(/− expenses ₱300 =/, {}, wait)).toBeInTheDocument();
   });
 
@@ -182,14 +183,14 @@ describe('admin: registrations', () => {
   it('includes verified legacy receipts in climb net funds', async () => {
     svc.legacyPayment = true;
     svc.paymentStatus = 'verified';
-    renderAt('/admin/climbs/c1');
+    renderAt('/admin/climbs/c1?tab=money');
     const heading = await screen.findByText('Expenses and net funds', { selector: 'strong' }, wait);
     await vi.waitFor(() => expect(heading.closest('summary')).toHaveTextContent('net ₱500'));
   });
 
   it('blocks expense saves after a failed load and restores saved costs on retry', async () => {
     loadExpenses.mockRejectedValueOnce(new Error('Connection lost'));
-    renderAt('/admin/climbs/c1');
+    renderAt('/admin/climbs/c1?tab=money');
     const summary = await screen.findByText('Expenses and net funds', {}, { timeout: 2000 });
     fireEvent.click(summary);
     expect(await screen.findByText(/expenses: Connection lost/)).toHaveAttribute('role', 'alert');
@@ -200,13 +201,21 @@ describe('admin: registrations', () => {
   });
 
   it('rejects a negative cost instead of saving it as positive', async () => {
-    renderAt('/admin/climbs/c1');
+    renderAt('/admin/climbs/c1?tab=money');
     fireEvent.click(await screen.findByText('Expenses and net funds', {}, wait));
     fireEvent.change(await screen.findByLabelText('Spent (₱), row 1'), { target: { value: '-300' } });
     fireEvent.click(screen.getByRole('button', { name: 'Save expenses' }));
     expect(screen.getByRole('alert')).toHaveTextContent(/row 1.*positive/i);
     expect(svc.notes).toEqual([]);
   });
+
+  it('splits the page into Registrations, Money, Logistics and Post-climb report, opening on Registrations', async () => {
+    renderAt('/admin/climbs/c1');
+    const tabs = await screen.findByRole('navigation', { name: 'Climb sections' }, wait);
+    expect(within(tabs).getAllByRole('link').map((l) => l.textContent)).toEqual(['Registrations', 'Money', 'Logistics', 'Post-climb report']);
+    expect(within(tabs).getByRole('link', { name: 'Registrations' })).toHaveAttribute('aria-current', 'page');
+    expect(screen.queryByText('Expenses and net funds')).not.toBeInTheDocument();
+  }, 15000);
 
   it('splits a payment onto another registrant', async () => {
     renderAt('/admin/climbs/c1');
@@ -234,7 +243,9 @@ describe('admin: registrations', () => {
     Object.assign(svc, { role: 'member', groups: ['tcom'], type: 'training' });
     renderAt('/admin/climbs/c1');
     expect((await screen.findAllByText('Ana Cruz', {}, wait)).length).toBeGreaterThan(0);
+    fireEvent.click(screen.getByRole('link', { name: 'Money' }));
     expect(await screen.findByText('Expenses and net funds', {}, wait)).toBeInTheDocument();
+    fireEvent.click(screen.getByRole('link', { name: 'Logistics' }));
     expect(screen.queryByText(/Contacts \(/)).not.toBeInTheDocument(); // admin-only panels hidden
   }, 15000);
 

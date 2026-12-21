@@ -93,21 +93,12 @@ main > .section:not(.open-climbs, .journey) + .section:not(.open-climbs, .journe
 .card-meta { color: var(--navy-ink); font-size: .8rem; font-weight: 800; }
 .card-link { color: var(--green-ink); font-weight: 800; margin-top: auto; }
 .people .officer small { display: block; margin-top: 4px; color: var(--muted); font-size: .8rem; }
-.table-wrap {
-  position: relative; overflow-x: auto; border-radius: 14px; border: 1px solid var(--line);
-  /* Edge shadows appear only on the side that has more to scroll to. */
-  background:
-    linear-gradient(to right, var(--surface) 30%, transparent) 0 0 / 40px 100% no-repeat local,
-    linear-gradient(to left, var(--surface) 30%, transparent) 100% 0 / 40px 100% no-repeat local,
-    radial-gradient(farthest-side at 0 50%, rgba(16, 26, 36, .22), transparent) 0 0 / 14px 100% no-repeat scroll,
-    radial-gradient(farthest-side at 100% 50%, rgba(16, 26, 36, .22), transparent) 100% 0 / 14px 100% no-repeat scroll,
-    var(--surface);
-}
+.table-wrap { border-radius: 14px; border: 1px solid var(--line); background: var(--surface); }
 .data-table { width: 100%; border-collapse: collapse; font-size: .82rem; line-height: 1.25; }
-.data-table th, .data-table td { padding: 4px 8px; text-align: left; border-bottom: 1px solid var(--line); white-space: nowrap; }
+.data-table th, .data-table td { padding: 4px 8px; text-align: left; border-bottom: 1px solid var(--line); }
 .data-table thead th { color: var(--muted); background: var(--paper); font-size: .7rem; font-weight: 850; letter-spacing: .1em; text-transform: uppercase; }
 .data-table td:first-child { font-weight: 800; }
-.data-table td { white-space: pre; }
+.data-table td { white-space: pre-line; }
 .data-table .cell-long { white-space: pre-line; min-width: 24ch; font-size: .9em; }
 .data-table tbody tr:last-child td { border-bottom: 0; }
 .data-table tbody tr:nth-child(even) { background: var(--paper); }
@@ -184,14 +175,14 @@ abbr[title]:focus::after { content: " (" attr(title) ")"; font-weight: 400; } /*
 .chip.is-active { background: var(--ink-solid); color: #fff; }
 .editor { display: grid; gap: 24px; grid-template-columns: 1fr; align-items: start; }
 .editor-list { display: grid; gap: 12px; justify-items: start; }
-.editor-list .admin-table { width: 100%; max-height: 420px; overflow-y: auto; }
+.editor-list .admin-table { width: 100%; }
 .editor-list tr.is-active { background: rgba(37, 43, 115, .08); }
 .editor-list th[scope="row"] { text-align: left; }
 .editor-form { display: grid; gap: 14px; max-width: 640px; }
 .editor-field { display: grid; gap: 6px; }
 .reuse-row { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin-top: 8px; }
 .reuse-row small { flex-basis: 100%; }
-.records { display: grid; gap: 8px; overflow-x: auto; }
+.records { display: grid; gap: 8px; }
 .records table { border-collapse: collapse; min-width: 100%; }
 .records th { text-align: left; font-size: .78rem; padding: 0 6px 4px 0; }
 .records td { padding: 0 6px 6px 0; vertical-align: top; }
@@ -229,7 +220,7 @@ abbr[title]:focus::after { content: " (" attr(title) ")"; font-weight: 400; } /*
   .waiver-print { max-width: none; font-size: 11pt; }
   .day-sheet-page { max-width: none; }
   .day-sheet { font-size: 9pt; }
-  .table-wrap { overflow: visible; border: 0; }
+  .table-wrap { border: 0; }
 }
 .waiver-print h1 { font-size: 1.6rem; margin: 0 0 6px; }
 .waiver-print h4 { margin: 14px 0 4px; }
@@ -238,7 +229,7 @@ abbr[title]:focus::after { content: " (" attr(title) ")"; font-weight: 400; } /*
 /* Admin home */
 .workspace-nav { padding-top: 18px; }
 .workspace-nav .workspace-tabs { margin: 0; }
-.workspace-pages { display: flex; gap: 8px; overflow-x: auto; scrollbar-width: none; padding: 12px 0 2px; }
+.workspace-pages { display: flex; flex-wrap: wrap; gap: 8px; padding: 12px 0 2px; }
 .workspace-pages a { flex: none; padding: 7px 14px; border: 1px solid var(--line); border-radius: 999px; background: var(--surface); color: var(--navy-ink); font-size: .88rem; font-weight: 800; text-decoration: none; }
 .workspace-pages a:hover, .workspace-pages a:focus-visible { border-color: var(--focus); }
 .workspace-pages a[aria-current='page'] { border-color: var(--gold); background: var(--gold); color: #171913; }
@@ -260,3 +251,4 @@ abbr[title]:focus::after { content: " (" attr(title) ")"; font-weight: 400; } /*
   .climb-layout { grid-template-columns: minmax(0, 1fr) 340px; gap: 40px; }
   .climb-aside { position: sticky; top: 96px; order: 2; }
 }
+.climb-cards { display: grid; gap: 12px; margin: 0; padding: 0; list-style: none; }

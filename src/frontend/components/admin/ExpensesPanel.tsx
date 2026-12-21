@@ -16,7 +16,7 @@ type ExpenseLoad = { status: 'loading' } | { status: 'failed'; message: string }
 const expenseForm = (items: Expense[]) => rowsToForm(items.map((i) => ({ label: i.label, amount: i.amount ? String(i.amount) : '', budget: i.budget ? String(i.budget) : '', session: i.session ?? '' })));
 
 // #80 / #153: post-climb expenses and net funds = verified payments − refunds − expenses (admin-only climbExpenses).
-export default function ExpensesPanel({ climbId, regs, run, busy }: { climbId: string; regs: AdminReg[]; run: (a: () => Promise<void>) => Promise<boolean>; busy: boolean }) {
+export default function ExpensesPanel({ climbId, regs, run, busy, training = true }: { climbId: string; regs: AdminReg[]; run: (a: () => Promise<void>) => Promise<boolean>; busy: boolean; training?: boolean }) {
   const [load, setLoad] = useState<ExpenseLoad>({ status: 'loading' });
   const [attempt, setAttempt] = useState(0);
   const [problem, setProblem] = useState('');
@@ -61,7 +61,7 @@ export default function ExpensesPanel({ climbId, regs, run, busy }: { climbId: s
       <p>Verified payments {peso(collected)} − refunds {peso(refunds)} − expenses {peso(costs)} = <strong>{peso(collected - refunds - costs)}</strong></p>
       {budget > 0 && <p className="climb-muted">Budget {peso(budget)} · spent {peso(costs)} · {costs > budget ? `over by ${peso(costs - budget)}` : `${peso(budget - costs)} left`}</p>}
       {perSession.length > 0 && <ul className="climb-muted">{perSession.map((s) => <li key={s.session}>{s.session}: {peso(s.total)}</li>)}</ul>}
-      <RecordsInput id="expenses" label="Expenses" columns={columns} value={value} disabled={busy} onChange={(next) => { setProblem(''); setLoad({ ...load, value: next }); }} />
+      <RecordsInput id="expenses" label="Expenses" columns={training ? columns : columns.filter((c) => c.key !== 'session') /* the session column only means something on a Training */} value={value} disabled={busy} onChange={(next) => { setProblem(''); setLoad({ ...load, value: next }); }} />
       {problem && <p role="alert">{problem}</p>}
       <button type="button" className="btn btn-primary" disabled={busy} onClick={save}>Save expenses</button>
     </details>

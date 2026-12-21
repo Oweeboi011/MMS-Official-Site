@@ -148,8 +148,8 @@ function YearCompare({ data, year }: { data: Finance; year: string }) {
   return (
     <details className="register-section">
       <summary><strong>Compared with {c.before}</strong>{c.sameDay ? ' (to the same day)' : ''}</summary>
-      <DataTable caption={`${year} against ${c.before}`} head={['', year, c.before, 'Change']}>
-        {c.lines.map((l) => <tr key={l.label}><th scope="row">{l.label}</th><td>{amount(l.label, l.now)}</td><td>{amount(l.label, l.before)}</td><td>{change(l.label, l.now - l.before)}</td></tr>)}
+      <DataTable caption={`${year} against ${c.before}`} head={['', year, c.before, 'Change']} num={[year, c.before, 'Change']}>
+        {c.lines.map((l) => <tr key={l.label}><th scope="row">{l.label}</th><td className="num">{amount(l.label, l.now)}</td><td className="num">{amount(l.label, l.before)}</td><td className="num">{change(l.label, l.now - l.before)}</td></tr>)}
       </DataTable>
     </details>
   );

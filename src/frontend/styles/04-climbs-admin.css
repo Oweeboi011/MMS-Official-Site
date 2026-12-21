@@ -44,12 +44,11 @@
 #open-climbs > h2, #site-content > h2, #people > h2, #health > h2 { margin: 0 0 6px; font-size: clamp(1.5rem, 3vw, 2rem); letter-spacing: -.02em; }
 #open-climbs > .climb-muted, #site-content > .climb-muted { margin: 0 0 18px; }
 .admin-subhead { margin: 28px 0 12px; color: var(--muted); font-size: .76rem; font-weight: 850; letter-spacing: .12em; text-transform: uppercase; }
-.admin-table { position: relative; border: 1px solid var(--line); border-radius: 16px; background: var(--surface); overflow-x: auto; box-shadow: 0 8px 24px rgba(16,26,36,.06); }
+.admin-table { position: relative; border: 1px solid var(--line); border-radius: 16px; background: var(--surface); box-shadow: 0 8px 24px rgba(16,26,36,.06); }
 .admin-table table { width: 100%; border-collapse: collapse; font-size: .82rem; line-height: 1.25; }
-.admin-table th { text-align: left; vertical-align: top; padding: 4px 8px; white-space: nowrap; border-bottom: 0; background: var(--paper); color: var(--muted); font-size: .72rem; font-weight: 850; letter-spacing: .08em; text-align: left; text-transform: uppercase; }
+.admin-table th { text-align: left; vertical-align: top; padding: 4px 8px; border-bottom: 0; background: var(--paper); color: var(--muted); font-size: .72rem; font-weight: 850; letter-spacing: .08em; text-align: left; text-transform: uppercase; }
 .admin-table td { padding: 4px 8px; border-top: 1px solid var(--line); border-bottom: 0; vertical-align: top; }
 .admin-table tbody tr:hover { background: var(--row-hover); }
-@media (max-width: 760px) { .admin-table th[scope="row"] { min-width: 9rem; } } /* phones: scroll the table, do not crush names */
 .status-chip { display: inline-block; padding: 3px 10px; border-radius: 999px; background: var(--paper); border: 1px solid var(--line); color: var(--muted); font-size: .72rem; font-weight: 850; letter-spacing: .06em; text-transform: uppercase; }
 .status-chip.is-open { background: rgba(47, 125, 79, .12); border-color: rgba(47, 125, 79, .3); color: #1f6a3e; }
 .status-chip.is-closed { background: rgba(169, 46, 42, .1); border-color: rgba(169, 46, 42, .25); color: var(--red-ink); }
@@ -66,6 +65,10 @@
 .page-hero--compact h1 { margin: 6px 0 0; font-size: clamp(1.7rem, 4vw, 2.5rem); line-height: 1.05; }
 .page-hero--compact .hero-copy { margin-top: 6px; font-size: .95rem; }
 .page-hero--compact .eyebrow { display: none; } /* the workspace tabs already say where you are */
+/* Workspace tools: a plain dark title bar, no photo; the work starts sooner (owner 2026-12-22). */
+body:has(.workspace-nav) .page-hero--compact { background: #09121b; }
+body:has(.workspace-nav) .page-hero--compact::before, body:has(.workspace-nav) .page-hero--compact::after { display: none; }
+body:has(.workspace-nav) .page-hero--compact .hero-content { padding: 92px 0 18px; }
 
 /* Schedule rows: the whole row opens the climb. */
 .event { position: relative; margin: 0 -14px; padding-left: 14px; padding-right: 14px; border-radius: 14px; transition: background .16s ease; }
@@ -148,7 +151,7 @@ label.fee-row-main { cursor: pointer; }
 .account-form input:hover, .editor-field input:hover, .editor-field select:hover, .editor-field textarea:hover { border-color: var(--line-hover); }
 .account-form input:focus-visible, .editor-field input:focus-visible, .editor-field select:focus-visible, .editor-field textarea:focus-visible { outline: 0; border-color: var(--focus); box-shadow: 0 0 0 3px rgba(37, 43, 115, .18); }
 .editor-actions { flex-wrap: wrap; align-items: center; }
-.admin-table .editor-actions { flex-wrap: nowrap; gap: 6px; }
+.admin-table .editor-actions { gap: 6px; }
 @media (prefers-reduced-motion: reduce) { .btn, .chip { transition: none; } .btn:hover { transform: none; } }
 
 .aside-registered { display: grid; gap: 2px; padding: 12px 14px; border-radius: 12px; background: rgba(47, 125, 79, .12); border: 1px solid rgba(47, 125, 79, .3); }
@@ -236,9 +239,10 @@ label.fee-row-main { cursor: pointer; }
 .status-chip.is-cancelled, .status-chip.is-rejected { background: rgba(169, 46, 42, .1); border-color: rgba(169, 46, 42, .25); color: var(--red-ink); }
 
 /* Accounts */
-.user-photo { display: inline-block; margin-right: 10px; vertical-align: middle; }
-.user-cell { display: inline-grid; vertical-align: middle; }
-.user-cell small { color: var(--muted); }
+.person-cell { display: flex; gap: 10px; align-items: flex-start; } /* photo beside the name on every row */
+.user-cell { display: grid; min-width: 0; }
+.user-cell small:not(.dupe-tag) { color: var(--muted); } /* warnings stay yellow */
+.show-more { display: flex; align-items: center; gap: 12px; margin: 12px 0; color: var(--muted); }
 .you-tag { display: inline-block; margin-left: 6px; padding: 1px 8px; border-radius: 999px; background: var(--gold); color: #171913; font-size: .66rem; font-weight: 850; letter-spacing: .08em; text-transform: uppercase; }
 .user-sub { margin: 0 0 12px; color: var(--muted); }
 .user-edit { display: grid; gap: 10px; margin: 14px 0; }
@@ -290,13 +294,12 @@ label.fee-row-main { cursor: pointer; }
 .editor-pane-fields { display: grid; gap: 20px; min-width: 0; }
 .editor-pane-fields > * { min-width: 0; max-width: 100%; }
 .editor-pane-fields :is(input:not([type='checkbox']), select, textarea) { width: 100%; box-sizing: border-box; }
-.editor-pane-fields .records { overflow-x: auto; }
 .editor-pane-nav { display: flex; gap: 12px; margin-top: 24px; padding-top: 16px; border-top: 1px solid var(--line); }
 .editor-pane-nav .btn-dark { margin-left: auto; }
 @media (max-width: 760px) {
   .editor-steps { grid-template-columns: 1fr; }
   .editor-rail { position: static; }
-  .editor-rail ol { display: flex; overflow-x: auto; gap: 6px; }
+  .editor-rail ol { display: flex; flex-wrap: wrap; gap: 6px; }
   .editor-rail li { flex: none; }
 }
 .climbers-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(200px, 1fr)); gap: 12px 20px; }
@@ -307,7 +310,7 @@ label.fee-row-main { cursor: pointer; }
 .guests-editor legend { font-weight: 600; margin-bottom: 6px; }
 .guest-row { display: grid; grid-template-columns: repeat(auto-fill, minmax(160px, 1fr)); gap: 8px; padding: 10px 0; border-bottom: 1px solid var(--line); }
 .guest-row > :is(.guest-skips, button) { grid-column: 1 / -1; justify-self: start; }
-.balance-breakdown { margin: 6px 0 0; font-size: .85rem; } .balance-breakdown td { padding: 2px 12px 2px 0; }
+.balance-breakdown { margin: 6px 0 0; font-size: .85rem; } .balance-breakdown td { padding: 2px 12px 2px 0; } .balance-breakdown td + td { text-align: right; font-variant-numeric: tabular-nums; }
 .finance-actions { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; margin: 12px 0 18px; }
 .finance-year { display: inline-flex; align-items: center; gap: 8px; font-weight: 700; }
 .finance-heading { margin: 30px 0 10px; font-size: 1.3rem; }
@@ -363,9 +366,8 @@ label.fee-row-main { cursor: pointer; }
 .officer .profile-button { color: var(--ink); font-size: 1rem; font-weight: 400; letter-spacing: normal; text-transform: none; }
 .officer .profile-button-summary { color: var(--muted); font-size: .8rem; font-weight: 400; letter-spacing: normal; text-transform: none; }
 .card-person { display: flex; align-items: center; gap: 8px; }
-.section-nav { position: sticky; top: 64px; z-index: 5; display: flex; gap: 6px; overflow-x: auto; margin: 0 0 16px; padding: 8px 0; background: var(--paper); }
-.section-nav .chip { flex: none; }
-.has-section-nav [id] { scroll-margin-top: 130px; }
+.climb-tabs { z-index: 5; flex-wrap: wrap; margin: 18px 0 14px; padding: 8px 0; background: var(--paper); }
+.climb-tabs .chip { flex: none; text-decoration: none; }
 /* Workspace pages: one compact rhythm for controls, panels and the footer, so the work fits on screen. */
 .workspace-nav ~ main .btn { min-height: 38px; padding: 0 16px; font-size: .86rem; }
 .workspace-nav ~ main .chip { padding: 6px 12px; font-size: .84rem; }
@@ -379,3 +381,9 @@ code { padding: 1px 5px; border-radius: 5px; background: var(--tint-faint); font
 .closeout-form > label { margin-top: 8px; font-weight: 800; }
 .closeout-form > :is(input, textarea) { width: 100%; }
 .closeout-form > h3 { margin: 12px 0 0; }
+/* Tables audit (owner 2026-12-22): tags stay tag-sized, buttons one line, editor lists fit a phone. */
+.you-tag { justify-self: start; width: max-content; }
+.admin-table .btn { white-space: nowrap; }
+.editor-list .admin-table th[scope="row"] { min-width: 0; font-size: .86rem; }
+.workspace-nav ~ main .register-shell { max-width: 1180px; } /* tools use the full width, aligned with the tabs */
+@media (min-width: 760px) { .climb-tabs { position: sticky; top: 64px; } } /* phones: tabs wrap, so they scroll away */

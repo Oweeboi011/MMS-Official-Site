@@ -62,6 +62,10 @@ Upload to the MMS Google Drive `Albums/YYYY-MM climb` folder, remove photos of a
 
 **Pages and climb admin (R3):** section pages list their pages as simple rows; tap a row to open it. On a phone the footer shows only the section names (the **Menu** button has every page). On a climb’s admin page, the **On this page** row at the top jumps to any panel and opens it.
 
+**Admin look and climb tabs (R4):** admin pages use a plain dark title bar, without the photo. A climb’s admin page is split into four tabs: **Registrations**, **Money**, **Logistics** and **Post-climb report**. A finished climb opens on its report.
+
+**No sideways scrolling:** on a phone, every table row shows as a card with each value labelled; on a computer, tables fit the page. Long lists show 50 rows at a time; tap **Show more** for the next 50.
+
 **Admin pages (compact layout):** every admin and officer tool now has a short header, smaller buttons and fields, and filters on one line, so more of the work fits on screen. The post-climb report form lists each field with its label above it.
 
 **Workflow completeness notes:** The BMCM diagram distinguishes the member-only Training Climb self-registration gate from TCom’s batch-enrolment decision; applicants should confirm the current route with TCom. Postponed or cancelled closeout is an ExeCom-confirmed handoff. Training sessions distinguish fee estimates and expected attendee expenses from payment records and actual expenses.

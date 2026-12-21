@@ -1,4 +1,5 @@
 import { useState } from 'react';
+import ShowMore, { useShowMore } from '../components/ShowMore';
 import { useSearchParams } from 'react-router-dom';
 import PageHero from '../components/PageHero';
 import { AdminGate } from '../components/admin/RegistrationTable';
@@ -27,8 +28,8 @@ const SHOW_MORE: [string, string][] = [
 // Name (opens the detail), email and what needs a look: possible duplicate, missing details.
 function AccountCell({ user, self, dupe, missing, signIn, onOpen }: { user: UserRow; self: boolean; dupe?: string; missing?: string[]; signIn?: SignInInfo; onOpen: () => void }) {
   return (
-    <>
-      <span className="user-photo"><Avatar uid={user.uid} name={user.name || user.email} /></span>
+    <div className="person-cell">
+      <Avatar uid={user.uid} name={user.name || user.email} />
       <span className="user-cell">
         <button type="button" className="link-button" onClick={onOpen}><strong>{user.name || user.email || user.uid}</strong></button>{user.nickname && <small> “{user.nickname}”</small>}{self && <span className="you-tag">You</span>}
         <small>{user.email}</small>
@@ -37,7 +38,7 @@ function AccountCell({ user, self, dupe, missing, signIn, onOpen }: { user: User
         {dupe && <small className="dupe-tag">⚠ Possible duplicate: {dupe}</small>}
         {missing && <small className="dupe-tag">⚠ Missing: {missing.join(', ')}</small>}
       </span>
-    </>
+    </div>
   );
 }
 
@@ -84,6 +85,7 @@ function Users({ admin }: { admin: Account }) {
   const [q, setQ] = useState('');
   const [role, setRoleFilter] = useState('');
   const [sort, setSort] = useState<UserSort>('name');
+  const page = useShowMore();
   const [params, setParams] = useSearchParams();
   const openUid = params.get('open') ?? ''; // ?open=<uid>: the Members profile's "Edit account" lands on this detail
   const setOpenUid = (uid: string) => setParams(uid ? { open: uid } : {}, { replace: true });
@@ -112,7 +114,7 @@ function Users({ admin }: { admin: Account }) {
         <table>
           <thead><tr><th scope="col">Account</th><th scope="col">Role</th><th scope="col">Groups and content rights<br /><small>change in the account</small></th><th scope="col">Stage</th><th scope="col">Batch</th><th scope="col">Membership no.</th><th scope="col"><span className="sr-only">Actions</span></th></tr></thead>
           <tbody>
-            {shown.map((u) => (
+            {shown.slice(0, page.limit).map((u) => (
               <tr key={u.uid} className={dupes.has(u.uid) ? 'is-dupe' : undefined}>
                 <td><AccountCell user={u} self={u.uid === admin.uid} dupe={dupes.get(u.uid)} missing={missing.get(u.uid)} signIn={signIns.get(u.uid)} onOpen={() => setOpenUid(u.uid)} /></td>
                 <td><RoleCell user={u} self={u.uid === admin.uid} busy={busy} onSet={(r) => void runOn(u.uid)(() => setRole(u.uid, r, u.email))} />{message && rowUid === u.uid && <><br /><small role="status">{message}</small></>}</td>
@@ -126,6 +128,7 @@ function Users({ admin }: { admin: Account }) {
           </tbody>
         </table>
       </div>
+      <ShowMore shown={Math.min(page.limit, shown.length)} total={shown.length} onMore={page.more} />
       <p className="climb-muted">Admins can edit content, climbs and every registration, including health details. Give it only to officers who need it. You can&apos;t change your own role or delete your own account.</p>
       {open && <UserDetail user={open} signIn={signIns.get(open.uid)} self={open.uid === admin.uid} addedBy={addedByLabel(open, rows)} run={run} busy={busy} message={message} onClose={() => setOpenUid('')} />}
     </>

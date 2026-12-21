@@ -1,4 +1,5 @@
 import { Suspense, lazy, useEffect, type ReactNode } from 'react';
+import { watchTableLabels } from './lib/tableLabels';
 import { Navigate, Route, Routes } from 'react-router-dom';
 import Footer from './components/Footer';
 import BottomNav from './components/BottomNav';
@@ -125,6 +126,7 @@ function usePrefetchPages() {
 
 export default function App() {
   usePrefetchPages();
+  useEffect(() => watchTableLabels(), []);
   return (
     <>
       <SkipLink />

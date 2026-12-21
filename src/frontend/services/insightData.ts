@@ -7,7 +7,7 @@ import { toClimbFacts, type ClimbFacts, type Failure } from '../data/insightStat
 import { allGroups } from './feeContext';
 import { firebase } from './firebase';
 import { listUsers } from './users';
-import { withTrainingClimbFees } from './trainingClimbFees';
+import { withTrainingClimbFeesOrNone } from './trainingClimbFees';
 
 const millis = (v: unknown) => (v && typeof v === 'object' && 'toMillis' in v ? (v as { toMillis: () => number }).toMillis() : 0);
 const settled = <T>(p: Promise<T>, fallback: T) => p.catch(() => fallback);
@@ -25,7 +25,7 @@ export async function loadInsightData(): Promise<InsightData> {
   ]);
   const priv = await allGroups();
   const ctxOf = new Map(await Promise.all(climbSnap.docs.map(async (c) => [
-    c.id, contextOf(await withTrainingClimbFees(c.id, c.data()), priv.get(c.id)),
+    c.id, contextOf(await withTrainingClimbFeesOrNone(c.id, c.data()), priv.get(c.id)),
   ] as const)));
   return {
     regs: regSnap.docs.map((d) => toAdminReg(d.id, d.data(), ctxOf.get(String(d.data().climbId ?? '')))),

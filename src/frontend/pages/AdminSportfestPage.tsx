@@ -45,14 +45,16 @@ function resultsLabel(game: Game, placed: number) {
 function GameRow({ game, placed, dupe, busy, onResults, onEdit, onDelete }: { game: Game; placed: number; dupe: boolean; busy: boolean; onResults: () => void; onEdit: () => void; onDelete: () => void }) {
   return (
     <tr>
-      <td data-label="Game"><strong>{game.name}</strong><small>{game.category}{game.date && ` · ${game.date}`}</small></td>
+      <td data-label="Game"><strong>{game.name}</strong><small className="cell-note">{game.category}{game.date && ` · ${game.date}`}</small></td>
       <td data-label="Class">{`${game.gameClass} · ${game.maxPoints}`}</td>
       <td data-label="Status">{game.status}{dupe && <small className="cell-note">Repeats a played game: safe to delete</small>}</td>
       <td data-label="Results">{resultsLabel(game, placed)}</td>
       <td>
-        <button type="button" className="chip" disabled={busy} onClick={onResults}>Results</button>{' '}
-        <button type="button" className="chip" disabled={busy} onClick={onEdit}>Edit</button>{' '}
-        <DeleteGame game={game} busy={busy} onDelete={onDelete} />
+        <div className="editor-actions">
+          <button type="button" className="chip" disabled={busy} onClick={onResults}>Results</button>
+          <button type="button" className="chip" disabled={busy} onClick={onEdit}>Edit</button>
+          <DeleteGame game={game} busy={busy} onDelete={onDelete} />
+        </div>
       </td>
     </tr>
   );

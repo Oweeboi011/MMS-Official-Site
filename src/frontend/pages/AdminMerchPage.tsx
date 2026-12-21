@@ -23,7 +23,7 @@ function Row({ o, admin, run, busy }: { o: MerchOrder; admin: Account; run: Run;
     <tr>
       <th scope="row">{o.name}<br /><small>{o.email}{o.mobile && ` · ${o.mobile}`}</small></th>
       <td>{o.items.map((l) => `${l.size} × ${l.qty}`).join(', ')}</td>
-      <td>{peso(o.total)}</td>
+      <td className="num">{peso(o.total)}</td>
       <td>{live ? PAYMENT_LABEL[o.paymentStatus] : 'Cancelled'}{o.claimedAt > 0 && ' · Claimed'}{o.receipt && <> · <PrivateFileLink url={o.receipt.url}>Receipt</PrivateFileLink></>}</td>
       <td>
         {live && o.paymentStatus === 'submitted' && (
@@ -59,8 +59,8 @@ function Orders({ id, title, admin }: { id: string; title: string; admin: Accoun
       <MerchCostsPanel id={id} paid={paid} run={run} busy={busy} />
       <div className="editor-actions"><button type="button" className="btn" disabled={!shown.length} onClick={() => downloadCsv(`${title} orders`, ordersCsv(shown))}>Download CSV ({shown.length})</button></div>
       {sizes.length > 0 && (
-        <DataTable caption="Pieces per size (for the supplier)" head={['Size', 'Ordered', 'Paid']}>
-          {sizes.map((s) => <tr key={s.size}><th scope="row">{s.size}</th><td>{s.all}</td><td>{s.paid}</td></tr>)}
+        <DataTable caption="Pieces per size (for the supplier)" head={['Size', 'Ordered', 'Paid']} num={['Ordered', 'Paid']}>
+          {sizes.map((s) => <tr key={s.size}><th scope="row">{s.size}</th><td className="num">{s.all}</td><td className="num">{s.paid}</td></tr>)}
         </DataTable>
       )}
       {message && <p role="status">{message}</p>}
@@ -74,7 +74,7 @@ function Orders({ id, title, admin }: { id: string; title: string; admin: Accoun
         </div>
       )}
       {rows.length ? (
-        <DataTable caption={`Orders (${shown.length} of ${rows.length})`} head={['Buyer', 'Items', 'Total', 'Payment', 'Action']}>
+        <DataTable caption={`Orders (${shown.length} of ${rows.length})`} head={['Buyer', 'Items', 'Total', 'Payment', 'Action']} num={['Total']}>
           {shown.map((o) => <Row key={o.id} o={o} admin={admin} run={run} busy={busy} />)}
         </DataTable>
       ) : <p>No orders yet.</p>}

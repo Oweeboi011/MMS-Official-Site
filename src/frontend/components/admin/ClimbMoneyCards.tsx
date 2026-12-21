@@ -11,9 +11,9 @@ export function FeeCollectionCard({ regs }: { regs: AdminReg[] }) {
     <section className="panel">
       <h3>Collection by fee</h3>
       <div className="admin-table"><table>
-        <thead><tr><th scope="col">Fee</th><th scope="col">Due</th><th scope="col">Collected</th><th scope="col">Left</th></tr></thead>
+        <thead><tr><th scope="col">Fee</th><th scope="col" className="num">Due</th><th scope="col" className="num">Collected</th><th scope="col" className="num">Left</th></tr></thead>
         <tbody>{lines.map((l) => (
-          <tr key={l.label}><td>{l.label}</td><td>{peso(l.expected)}</td><td>{peso(l.collected)}</td><td>{peso(Math.max(0, l.expected - l.collected))}</td></tr>
+          <tr key={l.label}><td>{l.label}</td><td className="num">{peso(l.expected)}</td><td className="num">{peso(l.collected)}</td><td className="num">{peso(Math.max(0, l.expected - l.collected))}</td></tr>
         ))}</tbody>
       </table></div>
       <p className="climb-muted">Partial payments split across a person&apos;s fees by price, as in the post-climb report.</p>

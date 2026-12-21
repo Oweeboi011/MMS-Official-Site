@@ -7,13 +7,13 @@ export default function TaskSummary({ tasks, today }: { tasks: Task[]; today: st
   const late = overdueByOwner(tasks, today);
   return (
     <>
-    <DataTable caption="Summary by committee" head={['Committee', ...STATUSES.map(([, label]) => label), 'Overdue', 'Due this week']}>
+    <DataTable caption="Summary by committee" head={['Committee', ...STATUSES.map(([, label]) => label), 'Overdue', 'Due this week']} num={[...STATUSES.map(([, label]) => label), 'Overdue', 'Due this week']}>
       {summaryOf(tasks, today).map((s) => (
         <tr key={s.committee}>
           <th scope="row">{s.label}</th>
-          {STATUSES.map(([key]) => <td key={key}>{s.counts[key]}</td>)}
-          <td>{s.overdue}</td>
-          <td>{s.dueSoon}</td>
+          {STATUSES.map(([key]) => <td key={key} className="num">{s.counts[key]}</td>)}
+          <td className="num">{s.overdue}</td>
+          <td className="num">{s.dueSoon}</td>
         </tr>
       ))}
     </DataTable>

@@ -41,7 +41,7 @@ Single tracker. Claude reads this before every commit and updates it in the same
   - Inner page headers: shorter, sentence-case titles (all caps only on Home).
   - Section and related pages: card grids → one list of rows (title, line, arrow); the coloured card top bars are gone.
   - Footer on phones: section headings only (1,303 → 659 px); the Menu sheet has every page.
-  - Climb admin: sticky **On this page** jump row (opens the panel); registrations right under the stats; post-climb report first once Completed.
+  - Climb admin: sticky **On this page** jump row (opens the panel); registrations right under the stats; post-climb report first once Completed. Replaced in R4 by tabs.
   - Button press feedback fixed (a later rule cancelled it); overridden CSS removed to fit 24 KB.
   - Dropped: scroll reveal (over budget, Chromium only).
   - Moved to R4: undo toast; table row-action menus.
@@ -58,6 +58,19 @@ Single tracker. Claude reads this before every commit and updates it in the same
   - Walk-in button sits with the registration list.
   - Diagram CSS switched to React Flow base (−600 B).
   - Pages are 25–50% shorter.
+- **R4 part 1 (owner 2026-12-22 "yes, do both"):**
+  - Admin pages: plain dark title bar, no photo (about 100 px saved).
+  - Climb admin split into tabs: Registrations · Money · Logistics · Post-climb report. Completed climbs open on the report; `?tab=` deep links. Replaces the section nav (removed).
+  - Tables audit (owner "review all tables in admin"): every admin table checked on phone and desktop for matching columns, page overflow and styling (emulator data).
+    - Fixed: empty edit tables say "None yet." instead of a bare header; phone fields in edit tables no longer clip.
+    - Fixed: money and count columns right-aligned (payments, balances, fee collection, paid directly, merch, batches, finance, task summary).
+    - Fixed: "You" tag stays small; table buttons stay on one line; editor lists fit a phone.
+  - Live audit in Chrome (owner "audit all pages, do not skip"): all 49 app routes and all 50 site-map pages on production, signed in as admin with real data.
+    - Fixed: Admin dashboard and Insights failed to load because one old Training (Mt. Pantingan, 2026 batch) has no fee schedule; overviews now count it as no fees (registration stays strict).
+    - Fixed: Accounts and Members tables (497 rows) and the audit log (200) show 50 at a time with Show more; photo beside the name on every row; "⚠ Missing" warnings yellow again (were grey).
+    - Fixed: Sportfest game name and category on separate lines, actions on one line; Treasurer folds long optional-service lists; tool pages use the full width; chip and tab rows hide the scrollbar; trainee warning is yellow text; My orders list without bullets; expenses hide the Training-session column on non-training climbs.
+    - Data for the owner: some climb contacts have a Facebook link in Mobile; old release notes in What's new run items together.
+  - No scrolling inside content (owner 2026-12-22): tables wrap on desktop and become labelled cards on phones (`lib/tableLabels.ts` names each cell after its column); tab and chip rows wrap; editor lists, the privacy box and chat member lists grow instead of scrolling. Still scrolling by design: modals, the phone menu, chat panes, the task timeline.
 - **Next:** R4 (My climbs next-action cards + timeline + Before you go; register → pay on one screen; forms with sticky save + draft memory; undo toast; What's new dot).
 - Firestore rules still accept the dropped siteSettings keys, so old docs keep saving.
 
