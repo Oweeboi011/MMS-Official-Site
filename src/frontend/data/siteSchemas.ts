@@ -39,7 +39,8 @@ export interface CollectionSpec {
   fields: Field[];
   titleField: string; // shown in the list
   singleton?: string; // fixed doc id (siteSettings/site)
-  readOnly?: boolean; // admins read and delete only (inquiries)
+  readOnly?: boolean; // admins read and delete only (inquiries)…
+  editable?: string[]; // …except these fields (follow-up)
   check?: (values: FormValues) => string | null; // cross-field rules
   todo?: (values: FormValues) => string[]; // advisory checklist shown above the form (not blocking)
   sectionNotes?: Record<string, string>; // set: sections fold, each with this line on what it is for
@@ -245,17 +246,22 @@ export const siteCollections: CollectionSpec[] = [
     ],
   },
   {
-    id: 'inquiries', label: 'Inquiries', titleField: 'name', readOnly: true,
-    columns: [column('Name', 'name'), column('Email', 'email'), column('Interest', 'interest')],
+    id: 'inquiries', label: 'Inquiries', titleField: 'name', readOnly: true, editable: ['followUp', 'followUpNote'],
+    columns: [column('Name', 'name'), column('Email', 'email'), column('Interest', 'interest'), column('Follow-up', 'followUp')],
     fields: [
       { key: 'name', label: 'Name', kind: 'text' },
       { key: 'email', label: 'Email', kind: 'text' },
       { key: 'phone', label: 'Phone', kind: 'text' },
       { key: 'interest', label: 'Interest', kind: 'text' },
       { key: 'message', label: 'Message', kind: 'longText' },
+      { key: 'followUp', label: 'Follow-up', kind: 'select', options: ['Replied', 'Joined a climb', 'Enrolled in BMCM', 'No reply'], hint: 'Blank = not answered yet. Reply by email, then set this.' },
+      { key: 'followUpNote', label: 'Follow-up note (admins only)', kind: 'longText', max: 1000 },
     ],
   },
 ];
+
+// Fields an admin may not change: all of a read-only collection except its `editable` ones.
+export const fixedFields = (spec: CollectionSpec) => (spec.readOnly ? spec.fields.map((f) => f.key).filter((k) => !spec.editable?.includes(k)) : []);
 
 const BODIES: Record<string, string> = { execom: 'Executive Committee (ExeCom)', tcomm: 'Training Committee (TCom)', bot: 'Board of Trustees (BOT)', appointed: 'Appointed (Financial Auditor, Tribe Representative)', batch: 'Batch officers (profiles only, not on Leadership)' };
 

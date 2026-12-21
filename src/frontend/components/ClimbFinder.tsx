@@ -8,8 +8,9 @@ import { useClimbSchedule } from '../services/useSiteData';
 // L7: suggests open climbs for a joiner's experience level (rules + copy in data/content.ts).
 export default function ClimbFinder() {
   const [picked, setPicked] = useState<ExperienceOption | null>(null);
-  const { upcoming } = useClimbSchedule(null);
+  const { upcoming, loading } = useClimbSchedule(null);
   const climbs = picked ? recommendClimbs(upcoming, picked.difficulties) : [];
+  if (loading || !upcoming.length) return null; // nothing to suggest: Open Climbs' empty state points to the calendar
 
   return (
     <section className="section climb-finder" id="find-a-climb">

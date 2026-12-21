@@ -1,4 +1,4 @@
-import { fromForm, leadershipSpec, lockedKeys, siteCollections, toForm, validate } from '../../src/frontend/data/siteSchemas';
+import { fixedFields, fromForm, leadershipSpec, lockedKeys, siteCollections, toForm, validate } from '../../src/frontend/data/siteSchemas';
 
 const spec = (id: string) => (id === 'officers' ? leadershipSpec('u1', 'Juan') : siteCollections.find((c) => c.id === id)!);
 const stamp = (d: Date) => ({ at: d.toISOString() });
@@ -71,5 +71,13 @@ describe('site collection forms', () => {
     expect(validate(spec('media'), { ...media, url: '#' })).toMatch(/https/);
     expect(validate(spec('media'), { ...media, url: '/images/../x.webp' })).toMatch(/https/);
     expect(validate(spec('media'), { ...media, url: `https://x.com/${'a'.repeat(500)}` })).toMatch(/at most 500/);
+  });
+});
+
+describe('read-only collections with follow-up fields', () => {
+  it('lets admins fill only the inquiry follow-up, never what the visitor sent', () => {
+    const spec = siteCollections.find((c) => c.id === 'inquiries')!;
+    expect(fixedFields(spec)).toEqual(['name', 'email', 'phone', 'interest', 'message']);
+    expect(fixedFields(siteCollections.find((c) => c.id === 'faqs')!)).toEqual([]);
   });
 });
