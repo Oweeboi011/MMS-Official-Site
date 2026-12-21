@@ -1,10 +1,28 @@
 import { fireEvent, render, screen } from '@testing-library/react';
+import { beforeEach, vi } from 'vitest';
 import { MemoryRouter } from 'react-router-dom';
 import ClimbFinder from '../../src/frontend/components/ClimbFinder';
 import { climbFinder, openClimbs } from '../../src/frontend/data/content';
 import { recommendClimbs } from '../../src/frontend/lib/recommend';
 
+const schedule = vi.hoisted(() => ({ value: null as null | { upcoming: unknown[]; completed: unknown[]; loading: boolean } }));
+vi.mock('../../src/frontend/services/useSiteData', async (orig) => {
+  const real = await orig<typeof import('../../src/frontend/services/useSiteData')>();
+  return { ...real, useClimbSchedule: (year: number | null) => schedule.value ?? real.useClimbSchedule(year) };
+});
+
 describe('ClimbFinder', () => {
+  beforeEach(() => { schedule.value = null; });
+
+  it('stays hidden while loading and when no climbs are coming up', () => {
+    schedule.value = { upcoming: [], completed: [], loading: false };
+    const { container, rerender } = render(<MemoryRouter><ClimbFinder /></MemoryRouter>);
+    expect(container).toBeEmptyDOMElement();
+    schedule.value = { upcoming: [], completed: [], loading: true };
+    rerender(<MemoryRouter><ClimbFinder /></MemoryRouter>);
+    expect(container).toBeEmptyDOMElement();
+  });
+
   it('shows no picks until the joiner answers', () => {
     render(<MemoryRouter><ClimbFinder /></MemoryRouter>);
     expect(screen.queryByRole('list')).not.toBeInTheDocument();

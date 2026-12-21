@@ -27,6 +27,7 @@ export interface OpenClimb {
   distance?: string; // round trip, e.g. "12 km"
   type: 'Major' | 'Minor' | 'Special' | 'Training'; // Training: BMCM, MMS members only, listed on /training/bmcm
   status: 'Open' | 'Closed';
+  completed?: boolean; // status is a public label; this keeps whether the record was marked Completed
 }
 
 export interface Officer {

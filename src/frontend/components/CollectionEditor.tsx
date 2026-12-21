@@ -1,6 +1,6 @@
 import { Fragment, useCallback, useMemo, useRef, useState, type ReactNode } from 'react';
 import { Link } from 'react-router-dom';
-import { listColumns, lockedKeys, toForm, validate, type CollectionSpec, type Field, type FormValues } from '../data/siteSchemas';
+import { fixedFields, listColumns, lockedKeys, toForm, validate, type CollectionSpec, type Field, type FormValues } from '../data/siteSchemas';
 import { loadEditableRow, MAX_ROWS, removeRow, saveRow, type Row } from '../services/siteData';
 import { uploadMyPoster } from '../services/uploads';
 import AccountSelect from './admin/AccountSelect';
@@ -142,11 +142,12 @@ function Todo({ items }: { items: string[] }) {
 }
 
 function EditorForm({ spec, values, others, locked, busy, canDelete, confirmDelete, onChange, onSave, onDelete }: FormProps) {
-  const readOnly = Boolean(spec.readOnly);
+  const fixed = fixedFields(spec);
+  const readOnly = fixed.length === spec.fields.length;
   const fieldRow = (f: Field, heading: boolean) => (
     <Fragment key={f.key}>
       {heading && f.section && <h3 className="editor-section">{f.section}</h3>}
-      <FieldInput field={f} value={values[f.key]} readOnly={readOnly} locked={locked.includes(f.key)}
+      <FieldInput field={f} value={values[f.key]} readOnly={fixed.includes(f.key)} locked={locked.includes(f.key)}
         onChange={(v, also) => onChange({ ...values, [f.key]: v, ...also })} />
       {f.reuse && !readOnly && !locked.includes(f.key) && (
         <ReuseSelect id={`reuse-${f.key}`} options={f.reuse(values, others)} disabled={busy} onPick={(v) => onChange({ ...values, [f.key]: v })} />
