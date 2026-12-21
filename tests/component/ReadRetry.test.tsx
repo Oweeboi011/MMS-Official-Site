@@ -1,4 +1,4 @@
-import { fireEvent, render, screen } from '@testing-library/react';
+import { act, fireEvent, render, screen } from '@testing-library/react';
 import { MemoryRouter } from 'react-router-dom';
 
 // Public reads on, so a failing fetch reaches the notice (#456).
@@ -34,5 +34,23 @@ describe('ReadRetry', () => {
     fireEvent.click(screen.getByRole('button', { name: 'Try again' }));
     expect(await screen.findByText('1 faqs')).toBeInTheDocument();
     expect(screen.queryByRole('alert')).not.toBeInTheDocument();
+  });
+
+  it('says when the device is offline and reloads failed reads on reconnect', async () => {
+    const fetch = vi.fn(async (): Promise<Response> => { throw new Error('offline'); });
+    vi.stubGlobal('fetch', fetch);
+    const online = vi.spyOn(navigator, 'onLine', 'get').mockReturnValue(false);
+    try {
+      render(page());
+      await act(async () => { window.dispatchEvent(new Event('offline')); });
+      expect(await screen.findByRole('status')).toHaveTextContent('You’re offline');
+      fetch.mockImplementation(async () => new Response(JSON.stringify([row])));
+      online.mockReturnValue(true);
+      await act(async () => { window.dispatchEvent(new Event('online')); });
+      expect(await screen.findByText('1 faqs')).toBeInTheDocument();
+      expect(screen.queryByText(/You’re offline/)).not.toBeInTheDocument();
+    } finally {
+      online.mockRestore();
+    }
   });
 });

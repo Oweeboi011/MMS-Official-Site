@@ -268,6 +268,7 @@ describe('pages read site content from Firestore', () => {
       expect(screen.getByText(/Boil first\./)).toBeInTheDocument();
       expect(screen.getByRole('heading', { name: 'Day 1' })).toBeInTheDocument();
       expect(screen.getByText('Start trek')).toBeInTheDocument();
+      expect(screen.getByText('Times are Philippine time (UTC+8).')).toBeInTheDocument();
       expect(screen.queryByRole('heading', { name: 'Day 2' })).not.toBeInTheDocument(); // empty day dropped
       const thumbs = screen.getAllByRole('button', { name: /Open photo/ });
       expect(thumbs).toHaveLength(2); // http photo dropped

@@ -7,7 +7,7 @@ import { getGuests } from './guests';
 type Doc = Record<string, unknown>;
 const str = (v: unknown) => (typeof v === 'string' ? v.trim() : '');
 
-export interface SheetRow { id: string; name: string; status: 'pending' | 'confirmed'; guests: string[]; type: string; mobile: string; emergency: string; medical: string; waiver: string; docs: number; balance: number; tba: boolean; pledge: string }
+export interface SheetRow { id: string; name: string; status: 'pending' | 'confirmed'; guests: string[]; type: string; mobile: string; emergency: string; medical: string; waiver: string; docs: number; balance: number; tba: boolean; pledge: string; pickup: string }
 
 export function sheetRows(regs: AdminReg[]): SheetRow[] {
   return regs
@@ -21,7 +21,7 @@ export function sheetRows(regs: AdminReg[]): SheetRow[] {
         id: r.id, name: r.name || '(no name)', status: r.status,
         guests: getGuests(r.raw).map((g, i) => str(g?.name) || `Guest ${i + 1} (name missing)`),
         type: r.memberType, mobile: r.mobile, emergency, medical: str(r.raw.medicalConditions),
-        waiver: r.waiver ? `signed: ${r.waiver.name}` : 'NOT signed', docs: r.uploaded.length, balance: memberBalance(r), tba: r.tba, pledge,
+        waiver: r.waiver ? `signed: ${r.waiver.name}` : 'NOT signed', docs: r.uploaded.length, balance: memberBalance(r), tba: r.tba, pledge, pickup: r.pickup,
       };
     });
 }
@@ -37,4 +37,11 @@ export function sheetTotals(rows: SheetRow[]) {
     unsignedWaivers: rows.filter((r) => r.waiver === 'NOT signed').length,
     owing: rows.filter((r) => r.balance > 0).length,
   };
+}
+
+// Van planning: rows grouped by assigned pickup point (in the climb's order), unassigned last.
+export function byPickup(rows: SheetRow[], points: string[]): { pickup: string; rows: SheetRow[] }[] {
+  const order = [...points, ...new Set(rows.map((r) => r.pickup).filter((p) => p && !points.includes(p)))];
+  const groups = order.map((pickup) => ({ pickup, rows: rows.filter((r) => r.pickup === pickup) }));
+  return [...groups, { pickup: '', rows: rows.filter((r) => !r.pickup) }].filter((g) => g.rows.length > 0);
 }

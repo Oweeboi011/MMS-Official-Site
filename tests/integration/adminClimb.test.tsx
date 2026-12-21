@@ -62,6 +62,7 @@ describe('admin: registrations', () => {
       const guest = screen.getByRole('row', { name: /Jo Reyes.*Guest of Ben Reyes.*Pending/ });
       expect(within(guest).getByLabelText('Present: Jo Reyes')).toBeInTheDocument();
       expect(within(guest).getByText(/verify guest requirements separately/)).toBeInTheDocument();
+      expect(screen.getByText(/^Printed .* \(Manila\)/)).toBeInTheDocument();
       fireEvent.click(screen.getByRole('button', { name: 'Print or save as PDF' }));
       expect(print).toHaveBeenCalledOnce();
     } finally {

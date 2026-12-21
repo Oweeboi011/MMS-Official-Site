@@ -5,7 +5,7 @@ import OrderForm from '../components/merch/OrderForm';
 import PageHero from '../components/PageHero';
 import RichDoc from '../components/RichDoc';
 import { pageTrail } from '../data/breadcrumbs';
-import { canOrder, orderWindow, toMerch, type MerchItem } from '../data/merch';
+import { canOrder, daysToOrder, orderWindow, toMerch, type MerchItem } from '../data/merch';
 import { peso } from '../lib/peso';
 import { merchLoader } from '../services/publicData';
 import { useAccount } from '../services/useAccount';
@@ -17,9 +17,11 @@ const MERCH_TRAIL = pageTrail('activities', 'merch');
 function Order({ m }: { m: MerchItem }) {
   const auth = useAccount();
   if (!canOrder(m)) return <p className="climb-notice" role="note">Orders for this item are closed.</p>;
-  if (auth.status === 'signedIn') return <OrderForm item={m} account={auth.account} />;
+  const left = daysToOrder(m);
+  const soon = left !== null && left <= 3 && <p className="dupe-tag" role="note">{left === 1 ? 'Last day to order.' : `Orders close in ${left} days.`}</p>;
+  if (auth.status === 'signedIn') return <>{soon}<OrderForm item={m} account={auth.account} /></>;
   if (auth.status === 'loading') return null;
-  return <div className="register-section"><p>Sign in or create a free account to order.</p><AccountNudge back={`/merch/${m.id}`} /></div>;
+  return <div className="register-section">{soon}<p>Sign in or create a free account to order.</p><AccountNudge back={`/merch/${m.id}`} /></div>;
 }
 
 function Detail({ id }: { id: string }) {
