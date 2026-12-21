@@ -1,4 +1,4 @@
-import { siteMapPages, stateCounts, STATE_LABEL, type PageFacts } from '../../src/frontend/data/siteMapStatus';
+import { searchPages, siteMapPages, stateCounts, STATE_LABEL, type PageFacts } from '../../src/frontend/data/siteMapStatus';
 
 const empty: PageFacts = { counts: {}, settings: {}, openClimbs: 0, registrationOpen: false, writesEnabled: false };
 const find = (pages: ReturnType<typeof siteMapPages>, path: string) => pages.find((p) => p.path === path);
@@ -54,5 +54,14 @@ describe('siteMapPages', () => {
     const p = siteMapPages(empty);
     const c = stateCounts(p);
     expect(c.live + c.partial + c.sample + c.off + c.readonly + c.unverified).toBe(p.length);
+  });
+
+  it('searches pages by name, path, area or what is missing', () => {
+    const pages = siteMapPages(empty);
+    expect(searchPages(pages, '')).toHaveLength(pages.length);
+    const hit = searchPages(pages, pages[0].path);
+    expect(hit.length).toBeGreaterThan(0);
+    expect(hit.every((p) => [p.label, p.path, p.area, p.note].some((v) => v.toLowerCase().includes(pages[0].path.toLowerCase())))).toBe(true);
+    expect(searchPages(pages, 'zzz-no-such-page')).toEqual([]);
   });
 });

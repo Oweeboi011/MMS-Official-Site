@@ -42,6 +42,17 @@ export const adminHelpTopics: HelpTopic[] = [
     ],
   },
   {
+    id: 'checks', title: 'Checks and follow-ups',
+    steps: [
+      'On a climb’s page, **Payments and fees** shows **Collection by fee** (what each fee line should bring in and what verified money covers) and a **Money check**: yellow lines flag anyone overpaid and any payment status that doesn’t match its payments.',
+      '**All registrations** → Payment → **Overpaid** or **Status doesn’t match payments** finds the same rows across climbs. Filters stay in the address: copy the link to share the view.',
+      'Admins: **Climb history** on a climb’s page lists every logged change to the climb and its registrations. The **Audit log** filters by who, action, what it is about (**On**) and dates.',
+      '**Treasurer** totals every climb (in review and outstanding in yellow) and downloads a CSV.',
+      '**Open Climb closeouts** (admins and ExeCom) counts reports awaiting review, with corrections requested, not filed, overdue or without an officer link. Use **Show** and **Search climb**; approved reports fold away.',
+      '**Gear** totals what MMS owns, what is out and what is in storage. **Who has gear** lists each person’s pieces: use it to chase returns.',
+    ],
+  },
+  {
     id: 'content', title: 'Site content',
     steps: [
       'Announcements, Committees, Surveys, FAQs, Glossary, Media, Reviews and Site settings each have a tab in **Content → Site content** (`/admin/site-content`). Changes show on the public pages right away.',
