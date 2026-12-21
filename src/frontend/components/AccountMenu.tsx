@@ -1,8 +1,13 @@
 import { useEffect, useRef, useState, useSyncExternalStore } from 'react';
 import { Link } from 'react-router-dom';
-import { accountLinks } from '../data/accountLinks';
+import { accountLinks, type AccountLink } from '../data/accountLinks';
 import { readAdminHint, readClimbsHint, readExecomHint, readMemberHint, readOfficerHint, subscribeSignedInHint } from '../lib/signedInHint';
 import SignOutButton from './SignOutButton';
+
+// Personal pages first; officer and admin tools under a Workspace label, so the two don't blur together.
+const personal = (to: string) => to.startsWith('/account') || to === '/chat';
+const groups = (links: AccountLink[]): [string, AccountLink[]][] =>
+  [['', links.filter((l) => personal(l.to))], ['Workspace', links.filter((l) => !personal(l.to))]];
 
 // "My account" in the header: every account page in one place, then Sign out.
 export default function AccountMenu({ pathname }: { pathname: string }) {
@@ -34,7 +39,12 @@ export default function AccountMenu({ pathname }: { pathname: string }) {
       </button>
       {open && (
         <ul id="account-menu" className="account-menu-list" aria-label="My account pages">
-          {accountLinks({ admin, officer, execom, climbs, member }).map((l) => <li key={l.to}><Link to={l.to} aria-current={pathname === l.to ? 'page' : undefined}>{l.label}</Link></li>)}
+          {groups(accountLinks({ admin, officer, execom, climbs, member })).map(([group, links]) => links.map((l, i) => (
+            <li key={l.to} className={group && i === 0 ? 'is-split' : undefined}>
+              {group && i === 0 && <span className="menu-group">{group}</span>}
+              <Link to={l.to} aria-current={pathname === l.to ? 'page' : undefined}>{l.label}</Link>
+            </li>
+          )))}
           <li className="is-split"><SignOutButton /></li>
         </ul>
       )}

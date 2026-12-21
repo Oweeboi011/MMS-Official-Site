@@ -92,20 +92,7 @@ export const gallery: Photo[] = [
   { src: '/images/gallery-halcon.webp', alt: 'Morning view of Mt. Halcon, Oriental Mindoro' },
 ];
 
-export const heroMeta: Stat[] = [
-  { value: '1994', label: 'Established' },
-  { value: 'PH', label: 'Home trails' },
-  { value: 'LNT', label: 'Trail ethics' },
-];
-
 export const motto = 'Once an MMS, forever an MMS.';
-
-export const tickerItems = ['Train with purpose', 'Climb responsibly', 'Lead with courage', 'Protect every trail', motto];
-
-export const stats: Stat[] = [
-  { value: '30+', label: 'Years of heritage' },
-  { value: '04', label: 'Core pathways' },
-];
 
 export const journey: JourneyStep[] = [
   { tag: '01 / TRAIN', title: 'Training', description: 'Build field-ready skills through structured mountaineering education.' },

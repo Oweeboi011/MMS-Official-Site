@@ -83,7 +83,7 @@ interface PanelProps { climbId: string; climbStatus: string; training: boolean; 
 
 export default function CloseoutPanel(props: PanelProps) {
   const climb = useClimb(props.climbId);
-  if (awaitingCompletion(props.climbStatus, props.training, props.postponed, climb)) return <p className="dupe-tag" role="note">This climb’s dates have passed. The site marks it Completed at 9 a.m. the next day; set it now (or Cancelled) to start the closeout and the post-climb report sooner.</p>;
+  if (awaitingCompletion(props.climbStatus, props.training, props.postponed, climb)) return <p className="dupe-tag" role="note">This climb’s dates have passed. The site marks it Completed at 9 a.m. the next day; set it now (or Cancelled) to start the post-climb report sooner.</p>;
   if (!shouldShowCloseout(props.climbStatus, props.training, props.postponed)) return null;
   return <OpenClimbCloseout {...props} climb={climb} />;
 }
@@ -177,12 +177,12 @@ function CloseoutPanelContent({ climbId, regs, rows, message, busy, report, valu
 }) {
   return (
     <section className="panel" aria-labelledby="closeout-heading">
-      <h2 id="closeout-heading">Open Climb closeout</h2>
+      <h2 id="closeout-heading">Post-climb report</h2>
       {rows === null
-        ? <p role="status">{message || 'Loading closeout…'}</p>
+        ? <p role="status">{message || 'Loading post-climb report…'}</p>
         : <ReportBody climbId={climbId} report={report} value={value} regs={regs} plan={plan} busy={busy} message={message} onChange={onChange} onSave={onSave} />}
       {onDiscard && <button type="button" className="btn" disabled={busy} onClick={onDiscard}>Discard my edits and load saved report</button>}
-      <p><Link to="/admin/closeouts">Open closeout follow-up and reviews</Link> · <Link to={`/admin/closeouts/${climbId}/print`}>{report ? 'Printable report' : 'Post-climb report (automatic draft)'}</Link></p>
+      <p><Link to="/admin/closeouts">All post-climb reports and reviews</Link> · <Link to={`/admin/closeouts/${climbId}/print`}>{report ? 'Printable report' : 'Post-climb report (automatic draft)'}</Link></p>
       {regs.length === 0 && <p className="climb-muted">No registrations were loaded for this climb.</p>}
     </section>
   );

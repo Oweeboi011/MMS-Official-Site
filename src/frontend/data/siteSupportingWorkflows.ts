@@ -272,7 +272,7 @@ export const supportingDiagrams = {
     id: 'open-climb-closeout', title: 'Open Climb reports and ExeCom handover',
     intro: 'After every completed Open Climb, officers prepare two reports in parallel: the activity report and the financial report. ExeCom receives both; remaining funds are a separate handover to record. Filing and review are not the same thing.',
     audience: 'Open Climb officers, finance reviewer and ExeCom',
-    startHere: 'Begin by checking the final climb status. A completed Open Climb follows the two-report closeout. For a postponed or cancelled climb, confirm the applicable report, refund and funds-handover requirements with ExeCom; do not assume the completed-climb process applies.',
+    startHere: 'Begin by checking the final climb status. A completed Open Climb follows the post-climb report (two parts). For a postponed or cancelled climb, confirm the applicable report, refund and funds-handover requirements with ExeCom; do not assume the completed-climb process applies.',
     steps: {
       status: step([0, 0], 'Check the final climb status', 'Climb officers', 'Use the actual outcome, not the original plan, to choose the next process.', { kind: 'decision' }),
       completed: step([1, 0], 'Confirm completion and gather actuals', 'Climb officers', 'The site sets an open or closed climb to Completed at 9 a.m. the day after its last day (not cancelled, postponed or draft ones); officers can set it sooner. Then compare the plan with what actually occurred. Completion does not file reports.', {
@@ -285,14 +285,14 @@ export const supportingDiagrams = {
         kind: 'manual',
         substeps: [
           ['record', 'Keep the climb status and any rescheduled date accurate in the climb record. Record only expenses, receipts or refunds that actually occurred.'],
-          ['manual', 'Ask ExeCom for the applicable closeout requirements; no separate site workflow or policy for these exceptions is defined here.'],
+          ['manual', 'Ask ExeCom for the applicable post-climb report requirements; no separate site workflow or policy for these exceptions is defined here.'],
         ],
       }),
       activity: step([0, 1], 'Prepare the activity report', 'Climb officers', 'Describe actual attendance/headcount, route and ITI deviations, safety/events, feedback and follow-up. Say what happened, not only what was planned.', {
         kind: 'manual',
         substeps: [
           ['manual', 'Check the roster with actual headcount including guests, and reconcile field changes with the climb lead.'],
-          ['manual', 'Send the report to ExeCom through the agreed off-site process until the site closeout is released.'],
+          ['manual', 'Send the report to ExeCom through the agreed off-site process until the site post-climb report is released.'],
         ],
       }),
       finance: step([1, 1], 'Prepare the financial report', 'Climb officers · finance reviewer', 'Reconcile actual collections and spending. Use Finance to inspect records, but prepare the required report through the agreed current off-site process.', {
@@ -308,8 +308,8 @@ export const supportingDiagrams = {
         kind: 'decision',
         substeps: [
           ['manual', 'Confirm both reports reached ExeCom; follow up with the responsible officer if either is missing. No deadline or reminder cadence is defined here.'],
-          ['record', 'Open Climb closeouts counts reports awaiting review, with corrections requested, not filed, overdue or without an officer link; filter by stage or climb.'],
-          ['planned', 'The unreleased closeout adds a private warning, officer reminders, Save draft and Submit both reports to ExeCom under the completed climb. Saving a draft is not filing.'],
+          ['record', 'Post-climb reports counts reports awaiting review, with corrections requested, not filed, overdue or without an officer link; filter by stage or climb.'],
+          ['planned', 'The unreleased post-climb report adds a private warning, officer reminders, Save draft and Submit both reports to ExeCom under the completed climb. Saving a draft is not filing.'],
         ],
       }),
       handover: step([0, 3], 'Hand over and record remaining funds', 'Climb officers · ExeCom', 'Subtract refunds, actual expenses and collected MMS income from verified collections. Hand over only a positive remainder; report zero or a shortfall otherwise.', {
@@ -317,15 +317,15 @@ export const supportingDiagrams = {
         substeps: [
           ['manual', 'Unpaid expected MMS income does not reduce the handover. Allocate verified payments after refunds proportionally across priced fee lines.'],
           ['manual', 'Transfer or deliver the actual remaining amount using the agreed MMS process. Confirm receipt with ExeCom.'],
-          ['manual', 'Record the handed-over amount and confirmation alongside the financial report outside the site until the closeout is released.'],
-          ['planned', 'In the unreleased closeout, record the actual handover date and recipient before filing a report with a surplus.'],
+          ['manual', 'Record the handed-over amount and confirmation alongside the financial report outside the site until the post-climb report is released.'],
+          ['planned', 'In the unreleased post-climb report, record the actual handover date and recipient before filing a report with a surplus.'],
         ],
       }),
-      review: step([0, 4], 'ExeCom reviews the closeout', 'ExeCom', 'ExeCom reviews the activity, finance reconciliation and handover. Review is a committee action, not an automatic result of marking the climb completed or sending the reports.', {
+      review: step([0, 4], 'ExeCom reviews the post-climb report', 'ExeCom', 'ExeCom reviews the activity, finance reconciliation and handover. Review is a committee action, not an automatic result of marking the climb completed or sending the reports.', {
         kind: 'manual',
         substeps: [
           ['manual', 'Discuss discrepancies, shortfalls and follow-up through the agreed committee process. Track agreed work separately in Tasksboard.'],
-          ['planned', 'The unreleased Open Climb closeouts queue allows ExeCom to request corrections or approve the filed version and confirm receipt of any handover. Tasksboard Done is not report approval.'],
+          ['planned', 'The unreleased Post-climb reports page allows ExeCom to request corrections or approve the filed version and confirm receipt of any handover. Tasksboard Done is not report approval.'],
         ],
       }),
     },

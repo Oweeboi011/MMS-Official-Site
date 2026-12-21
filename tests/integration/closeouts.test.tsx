@@ -86,7 +86,7 @@ describe('Open Climb closeout panel', () => {
     expect(await screen.findByText(/Save a draft to calculate the financial totals/)).toBeInTheDocument();
     const submit = screen.getByRole('button', { name: 'Submit both reports to ExeCom' });
     expect(submit).toBeDisabled();
-    fireEvent.change(screen.getByLabelText('Post-climb report'), { target: { value: 'All members completed the hike.' } });
+    fireEvent.change(screen.getByLabelText('What happened on the climb'), { target: { value: 'All members completed the hike.' } });
     fireEvent.click(screen.getByRole('button', { name: 'Save draft' }));
 
     await waitFor(() => expect(service.saves).toHaveLength(1));
@@ -153,7 +153,7 @@ describe('Open Climb closeout panel', () => {
     };
     service.conflict = true;
     render(<MemoryRouter><CloseoutPanel climbId="c1" climbStatus="completed" training={false} postponed={false} regs={[]} /></MemoryRouter>);
-    const narrative = await screen.findByLabelText('Post-climb report');
+    const narrative = await screen.findByLabelText('What happened on the climb');
     fireEvent.change(narrative, { target: { value: 'My unsaved changes' } });
     fireEvent.click(screen.getByRole('button', { name: 'Save draft' }));
     expect(await screen.findByText(/The report changed since you opened it/)).toHaveAttribute('role', 'alert');

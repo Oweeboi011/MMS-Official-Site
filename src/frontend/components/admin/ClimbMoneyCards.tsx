@@ -16,7 +16,7 @@ export function FeeCollectionCard({ regs }: { regs: AdminReg[] }) {
           <tr key={l.label}><td>{l.label}</td><td>{peso(l.expected)}</td><td>{peso(l.collected)}</td><td>{peso(Math.max(0, l.expected - l.collected))}</td></tr>
         ))}</tbody>
       </table></div>
-      <p className="climb-muted">Partial payments split across a person&apos;s fees by price, as in the closeout statement.</p>
+      <p className="climb-muted">Partial payments split across a person&apos;s fees by price, as in the post-climb report.</p>
     </section>
   );
 }

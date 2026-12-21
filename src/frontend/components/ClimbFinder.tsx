@@ -13,12 +13,9 @@ export default function ClimbFinder() {
   if (loading || !upcoming.length) return null; // nothing to suggest: Open Climbs' empty state points to the calendar
 
   return (
-    <section className="section climb-finder" id="find-a-climb">
-      <div className="shell">
-        <div className="section-head">
-          <div><div className="eyebrow" style={{ color: 'var(--green-ink)' }}>Find your climb</div><h2>Which climb fits you?</h2></div>
-          <p>Answer one question and we will suggest open climbs that match your experience.</p>
-        </div>
+    <section className="climb-finder" id="find-a-climb" aria-label="Find a climb that fits you">
+      <details className="shell more-climbs">
+        <summary>New to hiking? Find a climb that fits your experience</summary>
         <fieldset className="finder-options">
           <legend>{climbFinder.question}</legend>
           {climbFinder.options.map((o) => (
@@ -34,7 +31,7 @@ export default function ClimbFinder() {
             <>
               <p>{picked.tip}</p>
               {climbs.length ? (
-                <ul>{climbs.map((c) => <li key={c.title}><strong>{c.title}</strong> · {c.dates} · {c.difficulty}</li>)}</ul>
+                <ul>{climbs.map((c) => <li key={c.title}><strong>{c.id ? <Link to={`/climbs/${c.id}`}>{c.title}</Link> : c.title}</strong> · {c.dates} · {c.difficulty}</li>)}</ul>
               ) : (
                 <p>{climbFinder.none}</p>
               )}
@@ -43,7 +40,7 @@ export default function ClimbFinder() {
             </>
           )}
         </div>
-      </div>
+      </details>
     </section>
   );
 }

@@ -98,12 +98,7 @@ export const openClimbsPage: ProgramPageData = {
   intro: 'Climbs open to members and non-members alike. No membership needed: join a climb, meet the community, and experience the MMS adventure firsthand.',
   image: '/images/page-open-climbs.webp',
   accent: 'var(--green)',
-  facts: [
-    { value: 'Minor', label: 'Day & overnight hikes' },
-    { value: 'Major', label: 'Multi-day climbs' },
-    { value: 'Special', label: 'Abroad & signature' },
-    { value: 'All', label: 'Guests welcome' },
-  ],
+  facts: [], // the type chips on the schedule filter climbs; tiles here only looked like stats
   sections: [
     {
       eyebrow: 'As a guest',

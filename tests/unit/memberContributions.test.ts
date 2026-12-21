@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { committeeHeads, contributions, defaultPosts, groupRoles, isFounder, postsOf } from '../../src/frontend/data/memberContributions';
+import { committeeHeads, contributions, defaultPosts, groupRoles, isFounder, leadershipPosts, postsOf } from '../../src/frontend/data/memberContributions';
 import { eventId } from '../../src/frontend/data/eventRsvp';
 import { buildDirectory } from '../../src/frontend/data/memberDirectory';
 import { leaderboards, periodStart } from '../../src/frontend/data/memberLeaderboard';
@@ -133,5 +133,19 @@ describe('members by batch', () => {
       { batch: '2015', members: 1, active: 0, climbs: 0, led: 0, talks: 0 },
       { batch: '—', members: 1, active: 0, climbs: 0, led: 0, talks: 0 },
     ]);
+  });
+});
+
+describe('incoming leadership posts', () => {
+  const docs = [{ name: 'A', role: 'TCC', body: 'tcomm', term: '2099', current: true, uid: 'u1' }];
+  it('profiles show a not-yet-started post as Incoming, so the TCom group fallback stays away', () => {
+    const roles = postsOf(leadershipPosts(docs, { incoming: true }), 'u1', 'A');
+    expect(roles).toHaveLength(1);
+    expect(roles[0]).toMatchObject({ org: 'TCom', term: '2099', current: true });
+    expect(roles[0].title).toMatch(/^Incoming /);
+    expect(groupRoles(['tcom'], roles)).toEqual([]);
+  });
+  it('the Leadership page still leaves it out', () => {
+    expect(leadershipPosts(docs)).toEqual([]);
   });
 });

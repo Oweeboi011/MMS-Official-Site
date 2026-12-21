@@ -101,7 +101,7 @@ function RecentClimbs({ uid, onClose }: { uid: string; onClose: () => void }) {
 const FOUNDED = 'Founded MMS at the summit of Mt. Makiling in March 1994.';
 const NO_FACTS: ProfileFacts = { groups: [], batch: null };
 function aboutOf(docs: Doc[] | null | undefined, climbs: Doc[] | null | undefined, committees: Doc[] | null | undefined, facts: ProfileFacts, uid: string, name: string): About {
-  const posts = leadershipPosts(docs);
+  const posts = leadershipPosts(docs, { incoming: true });
   const heads = committeeHeads(committees, uid, name);
   const founder = isFounder(name, uid);
   const leadership = postsOf(posts, uid, name);

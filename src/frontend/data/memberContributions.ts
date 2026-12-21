@@ -12,7 +12,7 @@ import { yearSessions } from './traineeTracker';
 import { leadershipRoleTitle, leadershipTermStatus } from './leadershipRoles';
 
 export interface EventItem { id: string; title: string; date: string; to: string; note?: string; start?: string } // start: ISO day, for 'active'
-export interface Post { name: string; role: string; body: string; term: string; current: boolean; uid?: string; batch?: string }
+export interface Post { name: string; role: string; body: string; term: string; current: boolean; uid?: string; batch?: string; incoming?: boolean }
 export interface ContributionSources {
   events: CalendarEvent[]; // the calendar: titles, dates and speakers
   participants: { eventId: string; uid: string; attended: boolean }[];
@@ -29,7 +29,7 @@ const nameKey = (s: string) => s.trim().toLowerCase().replace(/\s+/g, ' ');
 const push = <T>(m: Map<string, T[]>, k: string, v: T) => m.set(k, [...(m.get(k) ?? []), v]);
 const roleTitle = (p: Post) => leadershipRoleTitle(p.body, p.role);
 const orgOf = (p: Post) => (p.body === 'batch' ? `Batch ${p.batch ?? ''}`.trim() : BODY[p.body] ?? p.body);
-const roleItem = (p: Post): RoleItem => ({ org: orgOf(p), title: roleTitle(p), term: p.term, current: p.current });
+const roleItem = (p: Post): RoleItem => ({ org: orgOf(p), title: p.incoming ? `Incoming ${roleTitle(p)}` : roleTitle(p), term: p.term, current: p.current });
 
 // What each body does, in plain words (MMS 2003 Constitution and By-Laws; appointed: Executive Orders).
 export const ORG_ABOUT: Record<string, string> = {
@@ -43,6 +43,7 @@ export const ORG_ABOUT: Record<string, string> = {
 function postLabel(p: Post): string {
   const term = p.term ? `, ${p.term}` : '';
   const post = `${orgOf(p)} ${roleTitle(p)}${term}`;
+  if (p.incoming) return `${post} (incoming)`;
   return p.current ? `${post} (current)` : post;
 }
 
@@ -105,14 +106,16 @@ export function defaultPosts(blocks: { type: string; eyebrow?: string; items?: u
 }
 
 // Leadership posts: the live list when there is one, else the page's default list. Never mixed.
-export function leadershipPosts(docs: Record<string, unknown>[] | null | undefined): Post[] {
+// Profiles pass incoming: a post whose term hasn't started shows as "Incoming …" instead of vanishing (the Leadership page leaves it out).
+export function leadershipPosts(docs: Record<string, unknown>[] | null | undefined, { incoming = false } = {}): Post[] {
   const text = (v: unknown) => (typeof v === 'string' ? v.trim() : '');
   const posts = docs?.length
     ? docs.map((o) => ({ name: text(o.name), role: text(o.role), body: text(o.body), term: text(o.term), current: o.current === true, uid: text(o.uid), batch: text(o.batch) }))
     : defaultPosts(subpageContent['/about/leadership'] ?? []);
   return posts.flatMap((post) => {
     const status = leadershipTermStatus(post.term, post.current);
-    return status === 'future' ? [] : [{ ...post, current: status === 'current' }];
+    if (status === 'future') return incoming ? [{ ...post, current: true, incoming: true }] : [];
+    return [{ ...post, current: status === 'current' }];
   });
 }
 

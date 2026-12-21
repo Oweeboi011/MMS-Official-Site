@@ -61,7 +61,7 @@ function notifyCompletion(tx, climbId, climb, assigned, admins) {
     const id = `closeout_required_${climbId}_${userId}`;
     tx.set(db.collection("notifications").doc(id), notification(
       userId,
-      "Open Climb reports required",
+      "Post-climb report required",
       `File the post-climb and financial reports for ${climb.title || "your climb"} within seven days.`,
       `/admin/climbs/${climbId}`,
     ));
@@ -70,7 +70,7 @@ function notifyCompletion(tx, climbId, climb, assigned, admins) {
     const id = `closeout_assignment_${climbId}_${userId}`;
     tx.set(db.collection("notifications").doc(id), notification(
       userId,
-      "Open Climb officer assignment needs follow-up",
+      "Post-climb report: officer assignment needs follow-up",
       `Check officer links and filing access for ${climb.title || "a completed climb"}. Assign an admin or contributor to file the reports.`,
       "/admin/closeouts",
     ));
