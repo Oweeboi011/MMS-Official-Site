@@ -1,3 +1,4 @@
+import { csvRows } from '../lib/csv';
 import type { AdminReg } from './adminRegistrations';
 import { REQUIRED_DOCS } from './requiredDocs';
 
@@ -134,3 +135,26 @@ export function trafficSummary(views: PageView[], now: number, days = 30) {
     sessions: new Set(views.map((v) => v.session).filter(Boolean)).size,
   };
 }
+
+export interface ErrorRow { id: string; type: string; source: string; message: string; path: string; at: number }
+export interface ErrorGroup { type: string; source: string; message: string; count: number; last: number; pages: string[] }
+
+// The same error over and over is one problem: group by type, source and message, most frequent first.
+export function errorGroups(rows: ErrorRow[]): ErrorGroup[] {
+  const by = new Map<string, ErrorGroup>();
+  for (const r of rows) {
+    const key = [r.type, r.source, r.message].join('\u0000');
+    const g = by.get(key) ?? { type: r.type, source: r.source, message: r.message, count: 0, last: 0, pages: [] };
+    g.count += 1;
+    g.last = Math.max(g.last, r.at);
+    if (r.path && !g.pages.includes(r.path)) g.pages.push(r.path);
+    by.set(key, g);
+  }
+  return [...by.values()].sort((a, b) => b.count - a.count || b.last - a.last);
+}
+
+const isoMinute = (ms: number) => (ms ? new Date(ms + 8 * 3600_000).toISOString().slice(0, 16).replace('T', ' ') : '');
+export const errorsCsv = (rows: ErrorRow[]) => csvRows([
+  ['When (Manila)', 'Type', 'Source', 'Message', 'Page'],
+  ...rows.map((r) => [isoMinute(r.at), r.type, r.source, r.message, r.path]),
+]);

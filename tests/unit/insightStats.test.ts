@@ -1,5 +1,5 @@
 import { toAdminReg } from '../../src/frontend/data/adminRegistrations';
-import { docCompliance, failuresByDay, noticeVolume, oldestPending, overdueUnpaid, paymentBreakdown, paymentTurnaround, repeatedFailures, staleDrafts, trafficSummary, waiverRate, weeklyRegistrations } from '../../src/frontend/data/insightStats';
+import { docCompliance, errorGroups, errorsCsv, failuresByDay, noticeVolume, oldestPending, overdueUnpaid, paymentBreakdown, paymentTurnaround, repeatedFailures, staleDrafts, trafficSummary, waiverRate, weeklyRegistrations } from '../../src/frontend/data/insightStats';
 
 const NOW = Date.UTC(2026, 10, 10, 4); // Nov 10 noon, Manila
 const DAY = 86400000;
@@ -63,5 +63,12 @@ describe('trafficSummary', () => {
     expect(t.perDay.at(-2)?.[1]).toBe(1);
     expect(t.sessions).toBe(3);
     expect(t.top[0]).toEqual(['/a', 2]);
+  });
+
+  it('groups repeated errors, most frequent first, and exports them', () => {
+    const e = (id: string, message: string, at: number, path = '/') => ({ id, type: 'client', source: 'route', message, path, at });
+    const groups = errorGroups([e('1', 'A', 1, '/x'), e('2', 'B', 9), e('3', 'A', 5, '/y'), e('4', 'A', 3, '/x')]);
+    expect(groups.map((g) => [g.message, g.count, g.last, g.pages])).toEqual([['A', 3, 5, ['/x', '/y']], ['B', 1, 9, ['/']]]);
+    expect(errorsCsv([e('1', 'A', 0)]).split(/\r?\n/)[0].replaceAll('"', '')).toBe('When (Manila),Type,Source,Message,Page');
   });
 });
