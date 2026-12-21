@@ -37,7 +37,15 @@ Single tracker. Claude reads this before every commit and updates it in the same
   - Duplicate CSS removed to fit (23.9/24 KB).
   - Sign-in already returns to the climb.
   - Register → pay on one screen moves to R4 with My climbs.
-- **Next:** R3 (compact PageHero, list-style section pages, footer, tables, climb admin section nav), R4.
+- **R3 shipped.**
+  - Inner page headers: shorter, sentence-case titles (all caps only on Home).
+  - Section and related pages: card grids → one list of rows (title, line, arrow); the coloured card top bars are gone.
+  - Footer on phones: section headings only (1,303 → 659 px); the Menu sheet has every page.
+  - Climb admin: sticky **On this page** jump row (opens the panel); registrations right under the stats; post-climb report first once Completed.
+  - Button press feedback fixed (a later rule cancelled it); overridden CSS removed to fit 24 KB.
+  - Dropped: scroll reveal (over budget, Chromium only).
+  - Moved to R4: undo toast; table row-action menus.
+- **Next:** R4 (My climbs next-action cards + timeline + Before you go; register → pay on one screen; forms with sticky save + draft memory; undo toast; What's new dot).
 - Firestore rules still accept the dropped siteSettings keys, so old docs keep saving.
 
 **Launch readiness, January 2027 (audit 2026-12-21, read-only on production):** The code is release-ready. Batches 25–30 shipped, the stale page-file reload and the offline banner are in, and the error log noise is filtered. Gaps that only MMS can close:

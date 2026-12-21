@@ -30,6 +30,7 @@ import type { Account } from '../services/auth';
 import { addWalkIn, climbRegistrations } from '../services/adminRegistrations';
 import { loadClimbPrivateRaw, saveClimbPrivate } from '../services/climbPrivate';
 import { useClimb } from '../services/useClimb';
+import SectionNav from '../components/SectionNav';
 import { peso } from '../lib/peso';
 
 
@@ -76,8 +77,10 @@ function Registrations({ climbId, climb, admin }: { climbId: string; climb: Clim
   if (!rows) return <p role="status">{message || 'Loading registrations…'}</p>;
   const s = summary(rows);
   const ref = climbRef(climbId, climb);
+  const done = recordStatus(climb) === 'completed'; // the post-climb report is the job now: put it first
   return (
-    <>
+    <SectionNav label="On this page">
+      {done && <CloseoutForClimb climbId={climbId} climb={climb} regs={rows} />}
       <AdminStats items={[['Confirmed', String(s.confirmed)], ['Pending', String(s.pending)], ['Waitlisted', String(s.waitlisted)], ['Cancelled', String(s.cancelled)], ['To review', String(s.toReview), s.toReview > 0], ['Recorded', peso(s.collected)]]} />
       <div className="editor-actions">
         <button type="button" className="btn" aria-describedby="climb-export-notice" disabled={!rows.length} onClick={() => downloadCsv(ref.title, toCsv(rows))}>Download confidential CSV</button>
@@ -86,6 +89,8 @@ function Registrations({ climbId, climb, admin }: { climbId: string; climb: Clim
         <Link className="btn" to={`/climbs/${climbId}`}>View page</Link>
       </div>
       <p id="climb-export-notice" className="climb-muted">For authorized internal use only. This CSV contains personal, health and payment details; it is not an LGU manifest.</p>
+      {message && <p role="status">{message}</p>}
+      <RegistrationTable regs={rows} admin={admin} run={run} busy={busy} flags={docFlags(climbId, climb)} />
       <ClimbPayments climb={climb} regs={rows} uid={admin.uid} />
       <DonationsPanel drive={climb?.drive} regs={rows} />
       <TransportPanel regs={rows} points={climb?.pickupPoints} run={run} busy={busy} />
@@ -96,10 +101,8 @@ function Registrations({ climbId, climb, admin }: { climbId: string; climb: Clim
       <WalkInForm busy={busy} canPickAccount={admin.role === 'admin'} run={run} add={(w) => addWalkIn(ref, w, admin.email)} />
       <MeetingsEditor store={meetingsStore} title="Pre-climb meetings and resources (registrants only)" meetingsLabel="Pre-climb meetings" run={run} busy={busy} />
       <ExpensesPanel climbId={climbId} regs={rows} run={run} busy={busy} />
-      <CloseoutForClimb climbId={climbId} climb={climb} regs={rows} />
-      {message && <p role="status">{message}</p>}
-      <RegistrationTable regs={rows} admin={admin} run={run} busy={busy} flags={docFlags(climbId, climb)} />
-    </>
+      {!done && <CloseoutForClimb climbId={climbId} climb={climb} regs={rows} />}
+    </SectionNav>
   );
 }
 

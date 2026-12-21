@@ -1,8 +1,8 @@
 /* Program and content pages, search, account forms, print. Part of global.css: order matters. */
 /* Program pages */
-.page-hero { min-height: 44svh; }
-@media (min-width: 760px) { .page-hero { min-height: 52svh; } }
-.page-hero h1 { font-size: clamp(2.2rem, 9.5vw, 6.4rem); line-height: .9; overflow-wrap: anywhere; }
+.page-hero { min-height: 34svh; }
+@media (min-width: 760px) { .page-hero { min-height: 42svh; } }
+.page-hero h1 { font-size: clamp(2.1rem, 7vw, 4.6rem); line-height: 1; letter-spacing: -.04em; text-transform: none; overflow-wrap: anywhere; } /* sentence case inside; all caps stays on Home */
 .page-facts .stats { margin-top: 0; }
 .page-facts .stat strong { color: var(--accent-ink, var(--navy-ink)); }
 .page-section + .page-section { padding-top: 0; }
@@ -62,11 +62,14 @@ main > .section:not(.open-climbs, .journey) + .section:not(.open-climbs, .journe
   .section-grid { grid-template-columns: repeat(2, 1fr); }
 }
 @media (min-width: 1050px) { .section-grid { grid-template-columns: repeat(3, 1fr); } }
-a.program-card { transition: transform .2s ease; }
-a.program-card:hover { transform: translateY(-3px); }
+.link-list { margin: 0; padding: 0; list-style: none; border-top: 1px solid var(--line); }
+.link-list a { display: grid; grid-template-columns: 1fr auto; gap: 2px 16px; padding: 18px 4px; border-bottom: 1px solid var(--line); }
+.link-list strong { font-size: 1.15rem; }
+.link-list span:not(.link-arrow) { grid-column: 1; color: var(--muted); }
+.link-arrow { grid-area: 1 / 2 / 3; align-self: center; color: var(--red-ink); font-weight: 900; }
+.link-list a:hover strong { text-decoration: underline; }
 .coming-soon p { margin: 0; color: var(--muted); }
 .related { background: var(--surface); border-top: 1px solid var(--line); }
-.related .program-card { box-shadow: none; }
 
 /* Videos */
 .video-list { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 380px), 1fr)); gap: 18px; }
@@ -240,7 +243,6 @@ abbr[title]:focus::after { content: " (" attr(title) ")"; font-weight: 400; } /*
 .workspace-pages a:hover, .workspace-pages a:focus-visible { border-color: var(--focus); }
 .workspace-pages a[aria-current='page'] { border-color: var(--gold); background: var(--gold); color: #171913; }
 .workspace-nav + main > .section:first-child { padding-top: 28px; }
-#open-climbs, #site-content, #people, #health { scroll-margin-top: 90px; }
 #site-content, #people, #health { margin-top: 40px; } /* not #open-climbs: home's first section sits right under the hero */
 /* Climb page: a summary column beside the story, one rhythm throughout. */
 .climb-page { padding: 56px 0 80px; }
