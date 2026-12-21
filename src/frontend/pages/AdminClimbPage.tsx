@@ -1,6 +1,6 @@
 import { runsClimbs } from '../data/contentRights';
-import { useCallback, useMemo, useState } from 'react';
-import { Link, useParams } from 'react-router-dom';
+import { useCallback, useMemo, useState, type ReactNode } from 'react';
+import { Link, useParams, useSearchParams } from 'react-router-dom';
 import AdminStats from '../components/admin/AdminStats';
 import ClimbEditModal from '../components/ClimbEditModal';
 import ClimbPayments from '../components/admin/ClimbPayments';
@@ -30,7 +30,7 @@ import type { Account } from '../services/auth';
 import { addWalkIn, climbRegistrations } from '../services/adminRegistrations';
 import { loadClimbPrivateRaw, saveClimbPrivate } from '../services/climbPrivate';
 import { useClimb } from '../services/useClimb';
-import SectionNav from '../components/SectionNav';
+import { CLIMB_TABS, climbTab, type ClimbTab } from '../data/climbAdminTabs';
 import { peso } from '../lib/peso';
 
 
@@ -40,19 +40,6 @@ function EditClimb({ id, title }: { id: string; title: string }) {
     <>
       <button type="button" className="btn" aria-haspopup="dialog" onClick={() => setEditing(true)}>Edit climb</button>
       {editing && <ClimbEditModal id={id} title={title} onClose={() => setEditing(false)} />}
-    </>
-  );
-}
-
-// Admin-only panels (rules: admins only); TCom on a training sees the rest.
-function AdminOnly({ climbId, climb, title, run, busy, account, regs }: { climbId: string; climb: ClimbDetail | null | undefined; title: string; regs: AdminReg[]; run: (a: () => Promise<void>) => Promise<boolean>; busy: boolean; account: Account }) {
-  return (
-    <>
-      <NotifyListPanel climb={climb} />
-      <ClimbContactsPanel climbId={climbId} title={title} run={run} busy={busy} />
-      <FeedbackPanel climbId={climbId} climbTitle={title} />
-      <ClimbTasksPanel climbId={climbId} account={account} start={climb?.start ? climb.start.toLocaleDateString('en-CA', { timeZone: 'Asia/Manila' }) : ''} />
-      <ClimbHistoryPanel climbId={climbId} regs={regs} />
     </>
   );
 }
@@ -67,9 +54,52 @@ function CloseoutForClimb({ climbId, climb, regs }: { climbId: string; climb: Cl
 const docFlags = (climbId: string, climb: ClimbDetail | null | undefined) =>
   new Map([[climbId, { requires: Object.fromEntries((climb?.requiredDocs ?? []).map((d) => [d.requiresField, true])) }]]);
 
+type TabProps = { tab: ClimbTab; climbId: string; climb: ClimbDetail | null | undefined; admin: Account; rows: AdminReg[]; busy: boolean; run: (a: () => Promise<void>) => Promise<boolean>; meetingsStore: LinksStore };
+
+function TabPanel({ tab, climbId, climb, admin, rows, busy, run, meetingsStore }: TabProps) {
+  const ref = climbRef(climbId, climb);
+  const isAdmin = admin.role === 'admin'; // admin-only panels (rules: admins only); TCom on a training sees the rest
+  const panels: Record<ClimbTab, ReactNode> = {
+    registrations: (
+      <>
+        <WalkInForm busy={busy} canPickAccount={isAdmin} run={run} add={(w) => addWalkIn(ref, w, admin.email)} />
+        <RegistrationTable regs={rows} admin={admin} run={run} busy={busy} flags={docFlags(climbId, climb)} />
+        <ClimbersPanel regs={rows} />
+        {isAdmin && <NotifyListPanel climb={climb} />}
+      </>
+    ),
+    money: (
+      <>
+        <ClimbPayments climb={climb} regs={rows} uid={admin.uid} />
+        <ExpensesPanel climbId={climbId} regs={rows} run={run} busy={busy} training={Boolean(climb && isTraining(climb))} />
+        <SharingPanel climbId={climbId} regs={rows} run={run} busy={busy} />
+        <SelfPaidPanel regs={rows} />
+        <DonationsPanel drive={climb?.drive} regs={rows} />
+      </>
+    ),
+    logistics: (
+      <>
+        <TransportPanel regs={rows} points={climb?.pickupPoints} run={run} busy={busy} />
+        <MeetingsEditor store={meetingsStore} title="Pre-climb meetings and resources (registrants only)" meetingsLabel="Pre-climb meetings" run={run} busy={busy} />
+        {isAdmin && <ClimbContactsPanel climbId={climbId} title={ref.title} run={run} busy={busy} />}
+        {isAdmin && <ClimbTasksPanel climbId={climbId} account={admin} start={climb?.start ? climb.start.toLocaleDateString('en-CA', { timeZone: 'Asia/Manila' }) : ''} />}
+      </>
+    ),
+    report: (
+      <>
+        <CloseoutForClimb climbId={climbId} climb={climb} regs={rows} />
+        {isAdmin && <FeedbackPanel climbId={climbId} climbTitle={ref.title} />}
+        {isAdmin && <ClimbHistoryPanel climbId={climbId} regs={rows} />}
+      </>
+    ),
+  };
+  return panels[tab];
+}
+
 function Registrations({ climbId, climb, admin }: { climbId: string; climb: ClimbDetail | null | undefined; admin: Account }) {
   const load = useCallback(() => climbRegistrations(climbId), [climbId]);
   const { rows, message, busy, run } = useAdminList(load);
+  const [params] = useSearchParams();
   const meetingsStore = useMemo<LinksStore>(() => ({
     load: () => loadClimbPrivateRaw(climbId).then((d) => ({ meetings: d.preClimbMeetings, resources: d.resources })),
     save: ({ meetings, resources }) => saveClimbPrivate(climbId, { preClimbMeetings: meetings, resources }),
@@ -77,10 +107,9 @@ function Registrations({ climbId, climb, admin }: { climbId: string; climb: Clim
   if (!rows) return <p role="status">{message || 'Loading registrations…'}</p>;
   const s = summary(rows);
   const ref = climbRef(climbId, climb);
-  const done = recordStatus(climb) === 'completed'; // the post-climb report is the job now: put it first
+  const tab = climbTab(params.get('tab'), recordStatus(climb) === 'completed');
   return (
-    <SectionNav label="On this page">
-      {done && <CloseoutForClimb climbId={climbId} climb={climb} regs={rows} />}
+    <>
       <AdminStats items={[['Confirmed', String(s.confirmed)], ['Pending', String(s.pending)], ['Waitlisted', String(s.waitlisted)], ['Cancelled', String(s.cancelled)], ['To review', String(s.toReview), s.toReview > 0], ['Recorded', peso(s.collected)]]} />
       <div className="editor-actions">
         <button type="button" className="btn" aria-describedby="climb-export-notice" disabled={!rows.length} onClick={() => downloadCsv(ref.title, toCsv(rows))}>Download confidential CSV</button>
@@ -89,20 +118,12 @@ function Registrations({ climbId, climb, admin }: { climbId: string; climb: Clim
         <Link className="btn" to={`/climbs/${climbId}`}>View page</Link>
       </div>
       <p id="climb-export-notice" className="climb-muted">For authorized internal use only. This CSV contains personal, health and payment details; it is not an LGU manifest.</p>
-      <WalkInForm busy={busy} canPickAccount={admin.role === 'admin'} run={run} add={(w) => addWalkIn(ref, w, admin.email)} />
-      {message && <p role="status">{message}</p>}
-      <RegistrationTable regs={rows} admin={admin} run={run} busy={busy} flags={docFlags(climbId, climb)} />
-      <ClimbPayments climb={climb} regs={rows} uid={admin.uid} />
-      <DonationsPanel drive={climb?.drive} regs={rows} />
-      <TransportPanel regs={rows} points={climb?.pickupPoints} run={run} busy={busy} />
-      <ClimbersPanel regs={rows} />
-      <SharingPanel climbId={climbId} regs={rows} run={run} busy={busy} />
-      <SelfPaidPanel regs={rows} />
-      {admin.role === 'admin' && <AdminOnly climbId={climbId} climb={climb} title={ref.title} run={run} busy={busy} account={admin} regs={rows} />}
-      <MeetingsEditor store={meetingsStore} title="Pre-climb meetings and resources (registrants only)" meetingsLabel="Pre-climb meetings" run={run} busy={busy} />
-      <ExpensesPanel climbId={climbId} regs={rows} run={run} busy={busy} />
-      {!done && <CloseoutForClimb climbId={climbId} climb={climb} regs={rows} />}
-    </SectionNav>
+      <nav className="admin-tabs climb-tabs" aria-label="Climb sections">
+        {CLIMB_TABS.map((t) => <Link key={t.id} className={`chip${t.id === tab ? ' is-active' : ''}`} aria-current={t.id === tab ? 'page' : undefined} to={`?tab=${t.id}`} replace>{t.label}</Link>)}
+      </nav>
+      {message && <p role="status">{message}</p> /* results of saves on any tab */}
+      <div className="climb-tab-body"><TabPanel tab={tab} climbId={climbId} climb={climb} admin={admin} rows={rows} busy={busy} run={run} meetingsStore={meetingsStore} /></div>
+    </>
   );
 }
 

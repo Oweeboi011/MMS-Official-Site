@@ -1,6 +1,7 @@
 import { useState } from 'react';
 import { Link, useSearchParams } from 'react-router-dom';
 import PageHero from '../components/PageHero';
+import ShowMore, { useShowMore } from '../components/ShowMore';
 import { AdminGate } from '../components/admin/RegistrationTable';
 import { useAdminList } from '../components/admin/useAdminList';
 import { NO_AUDIT_FILTER, auditCsv, auditOptions, filterAudit, type AuditFilter, type AuditRow } from '../data/auditFilter';
@@ -38,6 +39,7 @@ function Log() {
   const target = params.get('target') ?? '';
   // ?target=<id> (from an account's detail) shows only entries about that account.
   const [f, setF] = useState<AuditFilter>(target ? { ...NO_AUDIT_FILTER, target } : NO_AUDIT_FILTER);
+  const page = useShowMore();
   if (!rows) return <p role="status">{message || 'Loading…'}</p>;
   if (!rows.length) return <p>Nothing logged yet.</p>;
   const shown = filterAudit(rows, f);
@@ -56,13 +58,14 @@ function Log() {
           <caption className="sr-only">Admin actions, newest first</caption>
           <thead><tr><th scope="col">When</th><th scope="col">Who</th><th scope="col">Action</th><th scope="col">On</th></tr></thead>
           <tbody>
-            {shown.map((e) => {
+            {shown.slice(0, page.limit).map((e) => {
               const target = e.targetType === 'climb' ? <Link to={`/admin/climbs/${e.targetId}`}>{e.targetLabel || 'climb'}</Link> : (e.targetLabel || e.targetId);
               return <tr key={e.id}><td>{when(e.createdAt)}</td><td>{e.actorName}</td><td>{e.action}{e.details && ` · ${e.details}`}</td><td>{target}</td></tr>;
             })}
           </tbody>
         </table>
       </div>
+      <ShowMore shown={Math.min(page.limit, shown.length)} total={shown.length} onMore={page.more} />
     </>
   );
 }

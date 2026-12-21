@@ -123,11 +123,15 @@ input[type="file"]::file-selector-button:hover { background: var(--ink-solid); }
 .task-details { margin-top: 4px; font-weight: 400; }
 .task-checklist { margin: 4px 0; padding-left: 0; list-style: none; }
 @media (max-width: 640px) {
-  .card-table thead { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); }
-  .card-table :is(table, tbody, tr, th, td) { display: block; }
-  .card-table tr { margin-bottom: 12px; padding: 8px; border: 1px solid var(--line); border-radius: 12px; }
-  .card-table :is(td, th) { border-bottom: 0; padding: 4px 0; }
-  .card-table td[data-label]::before { content: attr(data-label) ': '; font-weight: 700; }
+  /* No sideways scrolling on phones: every table row becomes a card, cells labelled by lib/tableLabels. */
+  :is(.admin-table, .table-wrap, .records) thead { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); }
+  :is(.admin-table, .table-wrap, .records) :is(table, tbody, tr, th, td) { display: block; }
+  :is(.admin-table, .table-wrap) tr { margin: 8px; padding: 8px; border: 1px solid var(--line); border-radius: 12px; }
+  :is(.admin-table, .table-wrap, .records) :is(td, th) { border: 0; padding: 4px 0; white-space: normal; text-align: left; }
+  :is(.admin-table, .table-wrap, .records) td[data-label]::before { content: attr(data-label) ': '; font-weight: 700; }
+  .records td :is(input, select, textarea) { min-width: 0; }
+  :is(.admin-table, .table-wrap) td.num { text-align: left; }
+  :is(.admin-table, .table-wrap) td:empty { display: none; }
 }
 
 /* Activity calendar: month grid, picked-day list and timeline. Colour only decorates; every kind is also written out. */

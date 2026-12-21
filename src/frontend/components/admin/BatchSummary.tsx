@@ -9,11 +9,11 @@ export default function BatchSummary({ rows, onPick }: { rows: FullRow[]; onPick
   return (
     <details className="register-section">
       <summary><strong>By batch</strong> · {lines.length}</summary>
-      <DataTable caption="MMS members by batch" head={['Batch', 'Members', 'Active (12 months)', 'Climbs joined', 'Climbs led', 'Talks']}>
+      <DataTable caption="MMS members by batch" head={['Batch', 'Members', 'Active (12 months)', 'Climbs joined', 'Climbs led', 'Talks']} num={['Members', 'Active (12 months)', 'Climbs joined', 'Climbs led', 'Talks']}>
         {lines.map((l) => (
           <tr key={l.batch}>
             <th scope="row">{l.batch === '—' ? 'Not set' : <button type="button" className="link-button" onClick={() => onPick(l.batch)}>{l.batch}</button>}</th>
-            <td>{l.members}</td><td>{l.active}</td><td>{l.climbs}</td><td>{l.led}</td><td>{l.talks}</td>
+            <td className="num">{l.members}</td><td className="num">{l.active}</td><td className="num">{l.climbs}</td><td className="num">{l.led}</td><td className="num">{l.talks}</td>
           </tr>
         ))}
       </DataTable>

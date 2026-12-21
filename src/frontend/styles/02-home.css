@@ -54,9 +54,9 @@ ul.climb-links { margin: 0 0 18px; padding: 0; list-style: none; }
 .register-section > :is(h2, h3) { margin: 0; } /* the grid gap spaces them */
 .register-section legend { padding: 0 6px; font-weight: 850; }
 .field-error { color: var(--red-ink); font-weight: 700; }
-.legal-box { max-height: 260px; overflow-y: auto; padding: 14px 16px; border: 1px solid var(--line); border-radius: 12px; font-size: .9rem; }
+.legal-box { padding: 14px 16px; border: 1px solid var(--line); border-radius: 12px; font-size: .9rem; }
 .legal-box h4 { margin: 12px 0 4px; }
-.account-tabs { display: flex; gap: 0 6px; overflow-x: auto; scrollbar-width: none; margin: 0 0 22px; box-shadow: inset 0 -2px var(--line); /* not a border: overflow would clip the active underline */ }
+.account-tabs { display: flex; flex-wrap: wrap; gap: 0 6px; margin: 0 0 22px; box-shadow: inset 0 -2px var(--line); /* not a border: overflow would clip the active underline */ }
 .account-tabs a { flex: none; padding: 10px 16px; font-weight: 700; text-decoration: none; color: var(--navy-ink); border-bottom: 3px solid transparent; }
 .account-tabs a[aria-current='page'] { border-bottom-color: var(--gold); }
 .profile-photo { display: flex; flex-wrap: wrap; gap: 12px 18px; align-items: center; margin-bottom: 14px; }

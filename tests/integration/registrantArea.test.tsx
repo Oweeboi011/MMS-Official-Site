@@ -48,7 +48,7 @@ describe('registrants-only section', () => {
 
   it('lets admins edit meetings and resources without touching participants', async () => {
     svc.role = 'admin';
-    renderAt('/admin/climbs/c1');
+    renderAt('/admin/climbs/c1?tab=logistics');
     fireEvent.click(await screen.findByText(/Pre-climb meetings and resources/, {}, wait));
     fireEvent.click(screen.getByRole('button', { name: 'Save meetings and resources' }));
     await vi.waitFor(() => expect(svc.saved).toHaveLength(1));

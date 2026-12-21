@@ -162,7 +162,7 @@ function Tools({ q, sort, onQ, onSort, onCsv }: { q: string; sort: TraineeSort; 
 // Statuses need ★ sessions: without any, nobody can be Behind or Graduated on attendance.
 function RequiredHint({ sessions }: { sessions: CalendarEvent[] }) {
   if (!sessions.length || sessions.some((s) => s.required)) return null;
-  return <p role="note" className="trainee-badge is-behind">⚠ No session is marked Required to graduate this batch. Set it on each required session in the calendar editor.</p>;
+  return <p role="note" className="dupe-tag">⚠ No session is marked Required to graduate this batch. Set it on each required session in the calendar editor.</p>;
 }
 
 function Detail({ row, nick, sessions, admin, onClose }: { row: TraineeRow | undefined; nick: string; sessions: CalendarEvent[]; admin: boolean; onClose: () => void }) {
