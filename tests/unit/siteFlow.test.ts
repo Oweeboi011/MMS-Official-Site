@@ -1,4 +1,4 @@
-import { buildFlow } from '../../src/frontend/data/siteFlow';
+import { buildFlow, unstack } from '../../src/frontend/data/siteFlow';
 import { siteMapPages, type PageFacts } from '../../src/frontend/data/siteMapStatus';
 
 const empty: PageFacts = { counts: {}, settings: {}, openClimbs: 0, registrationOpen: false, writesEnabled: false };
@@ -42,5 +42,16 @@ describe('buildFlow', () => {
     const ids = new Set(nodes.map((n) => n.id));
     expect(ids.size).toBe(nodes.length);
     for (const e of edges) expect([ids.has(e.from), ids.has(e.to)]).toEqual([true, true]);
+  });
+});
+
+describe('diagram layout', () => {
+  it('pushes a box down when the long box above it would overlap, and keeps short rows where they were', () => {
+    const long = { id: 'a', x: 0, y: 0, title: 'Training', sub: 'x'.repeat(200), state: 'sample' as const };
+    const next = { id: 'b', x: 0, y: 84, title: 'Community', sub: 'short', state: 'sample' as const };
+    const other = { id: 'c', x: 330, y: 84, title: 'Other column', sub: '', state: 'live' as const };
+    const out = new Map(unstack([long, next, other]).map((n) => [n.id, n.y]));
+    expect(out.get('b')).toBeGreaterThan(84);
+    expect(out.get('c')).toBe(84);
   });
 });

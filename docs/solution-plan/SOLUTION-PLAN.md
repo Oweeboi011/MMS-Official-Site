@@ -45,6 +45,19 @@ Single tracker. Claude reads this before every commit and updates it in the same
   - Button press feedback fixed (a later rule cancelled it); overridden CSS removed to fit 24 KB.
   - Dropped: scroll reveal (over budget, Chromium only).
   - Moved to R4: undo toast; table row-action menus.
+- **Admin pass (owner 2026-12-22: every admin page; screenshots of all 23 workspace routes, phone + desktop, emulator data):**
+  - Workspace header is about 90 px shorter; the label above the title is dropped (the tabs say where you are).
+  - Compact controls: 38 px buttons and fields; smaller chips.
+  - Stat tiles: sentence-case labels, even heights.
+  - Folded panels no longer keep empty padding.
+  - Filters: search and dropdowns on one line.
+  - Footer under tools: name and links only.
+  - Post-climb report form: labels above fields, full-width boxes (it was misaligned).
+  - Site map diagram: boxes no longer overlap.
+  - Officer guide renders `code`.
+  - Walk-in button sits with the registration list.
+  - Diagram CSS switched to React Flow base (−600 B).
+  - Pages are 25–50% shorter.
 - **Next:** R4 (My climbs next-action cards + timeline + Before you go; register → pay on one screen; forms with sticky save + draft memory; undo toast; What's new dot).
 - Firestore rules still accept the dropped siteSettings keys, so old docs keep saving.
 

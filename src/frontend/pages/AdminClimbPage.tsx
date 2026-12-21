@@ -89,6 +89,7 @@ function Registrations({ climbId, climb, admin }: { climbId: string; climb: Clim
         <Link className="btn" to={`/climbs/${climbId}`}>View page</Link>
       </div>
       <p id="climb-export-notice" className="climb-muted">For authorized internal use only. This CSV contains personal, health and payment details; it is not an LGU manifest.</p>
+      <WalkInForm busy={busy} canPickAccount={admin.role === 'admin'} run={run} add={(w) => addWalkIn(ref, w, admin.email)} />
       {message && <p role="status">{message}</p>}
       <RegistrationTable regs={rows} admin={admin} run={run} busy={busy} flags={docFlags(climbId, climb)} />
       <ClimbPayments climb={climb} regs={rows} uid={admin.uid} />
@@ -98,7 +99,6 @@ function Registrations({ climbId, climb, admin }: { climbId: string; climb: Clim
       <SharingPanel climbId={climbId} regs={rows} run={run} busy={busy} />
       <SelfPaidPanel regs={rows} />
       {admin.role === 'admin' && <AdminOnly climbId={climbId} climb={climb} title={ref.title} run={run} busy={busy} account={admin} regs={rows} />}
-      <WalkInForm busy={busy} canPickAccount={admin.role === 'admin'} run={run} add={(w) => addWalkIn(ref, w, admin.email)} />
       <MeetingsEditor store={meetingsStore} title="Pre-climb meetings and resources (registrants only)" meetingsLabel="Pre-climb meetings" run={run} busy={busy} />
       <ExpensesPanel climbId={climbId} regs={rows} run={run} busy={busy} />
       {!done && <CloseoutForClimb climbId={climbId} climb={climb} regs={rows} />}

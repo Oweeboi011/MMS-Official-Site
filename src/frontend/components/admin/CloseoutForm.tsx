@@ -177,7 +177,7 @@ export function CloseoutForm({ climbId, value, regs, plan, busy, needsHandover, 
   const participants = attendanceRoster(regs);
   const details = { climbId, value: value.details, busy, onChange: (d: DetailsDraft) => onChange({ ...value, details: d }) };
   return (
-    <div id="closeout-report-form">
+    <div id="closeout-report-form" className="closeout-form">
       {!financialReady && <p role="status">Save a draft to calculate the financial totals before submitting.</p>}
       <TemplateFields group="header" {...details} />
       <h3>Trail rating</h3>

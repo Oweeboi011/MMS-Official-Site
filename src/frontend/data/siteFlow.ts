@@ -48,6 +48,17 @@ const COL = [0, 330, 680];
 const SECTION_GAP = 130; // section boxes list every sample page, so they run to 4–5 lines
 const col = <T>(items: T[], make: (item: T, y: number) => FlowNode, gap = GAP): FlowNode[] => items.map((item, i) => make(item, i * gap));
 
+// Boxes are 300 px wide; long text wraps, so a box is pushed down when the one above would overlap it.
+const boxHeight = (n: FlowNode) => 20 + Math.ceil(n.title.length / 38) * 16 + Math.ceil(n.sub.length / 50) * 14;
+export function unstack(nodes: FlowNode[]): FlowNode[] {
+  const bottom = new Map<number, number>();
+  return [...nodes].sort((a, b) => a.x - b.x || a.y - b.y).map((n) => {
+    const y = Math.max(n.y, (bottom.get(n.x) ?? -Infinity) + 10);
+    bottom.set(n.x, y + boxHeight(n));
+    return { ...n, y };
+  });
+}
+
 export function buildFlow(pages: MapPage[], f: PageFacts): { nodes: FlowNode[]; edges: FlowEdge[] } {
   const byPath = new Map(pages.map((p) => [p.path, p]));
   const byLabel = new Map(pages.map((p) => [p.label, p]));
@@ -77,5 +88,5 @@ export function buildFlow(pages: MapPage[], f: PageFacts): { nodes: FlowNode[]; 
     ...col(sections, (s, y) => ({ id: `s:${s.label}`, x: COL[2], y, title: s.label, sub: `${s.sample.length} page${s.sample.length === 1 ? '' : 's'} on sample copy: ${s.sample.map((p) => p.label).join(', ')}`, state: 'sample' as const }), SECTION_GAP),
   ];
   for (const s of sections) edges.push({ id: `signoff>s:${s.label}`, from: 'signoff', to: `s:${s.label}`, state: 'sample' });
-  return { nodes: [...sourceNodes, ...pageNodes, ...sectionNodes], edges };
+  return { nodes: unstack([...sourceNodes, ...pageNodes, ...sectionNodes]), edges };
 }
