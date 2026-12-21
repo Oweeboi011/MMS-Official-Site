@@ -11,6 +11,7 @@ import ClimbContactsPanel from '../components/admin/ClimbContactsPanel';
 import DonationsPanel from '../components/admin/DonationsPanel';
 import FeedbackPanel from '../components/admin/FeedbackPanel';
 import ClimbTasksPanel from '../components/admin/ClimbTasksPanel';
+import ClimbHistoryPanel from '../components/admin/ClimbHistoryPanel';
 import NotifyListPanel from '../components/admin/NotifyListPanel';
 import ClimbersPanel from '../components/admin/ClimbersPanel';
 import SharingPanel from '../components/admin/SharingPanel';
@@ -43,13 +44,14 @@ function EditClimb({ id, title }: { id: string; title: string }) {
 }
 
 // Admin-only panels (rules: admins only); TCom on a training sees the rest.
-function AdminOnly({ climbId, climb, title, run, busy, account }: { climbId: string; climb: ClimbDetail | null | undefined; title: string; run: (a: () => Promise<void>) => Promise<boolean>; busy: boolean; account: Account }) {
+function AdminOnly({ climbId, climb, title, run, busy, account, regs }: { climbId: string; climb: ClimbDetail | null | undefined; title: string; regs: AdminReg[]; run: (a: () => Promise<void>) => Promise<boolean>; busy: boolean; account: Account }) {
   return (
     <>
       <NotifyListPanel climb={climb} />
       <ClimbContactsPanel climbId={climbId} title={title} run={run} busy={busy} />
       <FeedbackPanel climbId={climbId} climbTitle={title} />
       <ClimbTasksPanel climbId={climbId} account={account} start={climb?.start ? climb.start.toLocaleDateString('en-CA', { timeZone: 'Asia/Manila' }) : ''} />
+      <ClimbHistoryPanel climbId={climbId} regs={regs} />
     </>
   );
 }
@@ -91,7 +93,7 @@ function Registrations({ climbId, climb, admin }: { climbId: string; climb: Clim
       <ClimbersPanel regs={rows} />
       <SharingPanel climbId={climbId} regs={rows} run={run} busy={busy} />
       <SelfPaidPanel regs={rows} />
-      {admin.role === 'admin' && <AdminOnly climbId={climbId} climb={climb} title={ref.title} run={run} busy={busy} account={admin} />}
+      {admin.role === 'admin' && <AdminOnly climbId={climbId} climb={climb} title={ref.title} run={run} busy={busy} account={admin} regs={rows} />}
       <WalkInForm busy={busy} canPickAccount={admin.role === 'admin'} run={run} add={(w) => addWalkIn(ref, w, admin.email)} />
       <MeetingsEditor store={meetingsStore} title="Pre-climb meetings and resources (registrants only)" meetingsLabel="Pre-climb meetings" run={run} busy={busy} />
       <ExpensesPanel climbId={climbId} regs={rows} run={run} busy={busy} />
