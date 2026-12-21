@@ -81,7 +81,7 @@ describe("summarizeFinance", () => {
     ];
     const { climbs, totals } = summarizeFinance(new Map([["c1", climb]]), regs, new Map([["c1", [{ label: "Van", amount: 300 }]], ["c9", [{ amount: 50 }]]]));
     expect(climbs[0]).toEqual({ climbId: "c1", title: "Pulag", date: "2026-12-05", cancelled: false, teamLeader: "Cara", training: false, people: 2, expected: 2000, verified: 2000,
-      inReview: 400, refunds: 800, expenses: 300, donations: 250, mmsIncome: 0, outstanding: 1000, net: 900 });
+      inReview: 400, refunds: 800, expenses: 300, donations: 250, donationsCollected: 0, mmsIncome: 0, outstanding: 1000, net: 900 });
     expect(climbs[1]).toMatchObject({ climbId: "c9", title: "Unknown climb", teamLeader: "", expenses: 50, net: -50 });
     const senior = summarizeFinance(new Map([["c2", { officers: [{ role: "Senior Team Leader", name: "Ben" }] }]]), [{ climbId: "c2", status: "confirmed" }], new Map());
     expect(senior.climbs[0].teamLeader).toBe("Ben"); // no Team Leader: the Senior Team Leader
@@ -89,8 +89,19 @@ describe("summarizeFinance", () => {
     expect(JSON.stringify(climbs)).not.toMatch(/Ana|a@x\.com/);
   });
 
+  it("leaves donation money paid with fees out of Net: the paid share only (owner 2026-12-21)", () => {
+    const drive = { title: "Pulag", fees: [{ label: "Climb fee", amount: "750" }], donationDrive: { enabled: true, beneficiary: "School" } };
+    const pledge = { cashPledge: 250, payWithFees: true };
+    const regs = [
+      { climbId: "d1", status: "confirmed", donation: pledge, payments: [{ amount: 1000, status: "verified" }] },
+      { climbId: "d1", status: "confirmed", donation: pledge, payments: [{ amount: 500, status: "verified" }] },
+    ];
+    const { climbs } = summarizeFinance(new Map([["d1", drive]]), regs, new Map());
+    expect(climbs[0]).toMatchObject({ verified: 1500, donationsCollected: 375, net: 1125 }); // 250 + half of 250
+  });
+
   it("is empty with no data", () => {
-    expect(summarizeFinance(new Map(), [], new Map())).toEqual({ climbs: [], totals: { expected: 0, verified: 0, inReview: 0, refunds: 0, expenses: 0, outstanding: 0, net: 0, donations: 0, mmsIncome: 0 } });
+    expect(summarizeFinance(new Map(), [], new Map())).toEqual({ climbs: [], totals: { expected: 0, verified: 0, inReview: 0, refunds: 0, expenses: 0, outstanding: 0, net: 0, donations: 0, donationsCollected: 0, mmsIncome: 0 } });
   });
 
   it("counts guest fees and lines marked MMS income as the organization's own income", () => {

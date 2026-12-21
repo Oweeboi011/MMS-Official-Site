@@ -166,7 +166,7 @@ function Report({ admin }: { admin: boolean }) {
       <Trainings rows={climbs.filter((c) => c.training)} admin={admin} flaggedOnly={flaggedOnly} />
       <MerchTable rows={merch} />
       <MonthTable climbs={climbs} merch={merch} />
-      <p className="climb-muted">Net = collected − refunds − expenses. Merch net is what was collected: supplier costs aren’t recorded yet. Donations are cash pledged to a climb’s outreach drive: they belong to its beneficiary, not the organization; any sent with fees are also in Expected. Columns that are zero for every climb are hidden.</p>
+      <p className="climb-muted">Net = collected − refunds − expenses − donation money paid with fees (the donation’s share of each payment, split by price as MMS income is). Merch net is what was collected: supplier costs aren’t recorded yet. Donations are cash pledged to a climb’s outreach drive: they belong to its beneficiary, not the organization; any sent with fees are also in Expected and Collected. Columns that are zero for every climb are hidden.</p>
     </>
   );
 }
