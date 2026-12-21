@@ -4,7 +4,9 @@ import AccountGate from '../components/AccountGate';
 import AdminStats from '../components/admin/AdminStats';
 import DataTable from '../components/DataTable';
 import PageHero from '../components/PageHero';
-import { ALL_YEARS, CLIMB_COLUMNS, CLIMB_SORTS, canSeeFinance, compareYears, refreshTooSoon, sortClimbs, type ClimbSort, financeCsv, financeFlags, financeYears, isStale, monthly, shownColumns, totalsOf, type ClimbFinance, type Finance, type MerchFinance } from '../data/finance';
+import { ALL_YEARS, CLIMB_COLUMNS, CLIMB_SORTS, canSeeFinance, compareYears, refreshTooSoon, sortClimbs, type ClimbSort, financeCsv, financeFlags, financeYears, isStale, monthly, shownColumns, totalsOf, type ClimbFinance, type Finance, type MerchFinance, sessionDates, sessionKey, type SessionDates } from '../data/finance';
+import { subpageContent } from '../data/subpages';
+import { useCalendarEvents, useLiveBlocks } from '../services/useSiteData';
 import { peso } from '../lib/peso';
 import { manilaToday } from '../data/tasks';
 import { downloadCsv } from '../lib/download';
@@ -44,7 +46,7 @@ function ClimbTable({ rows: all, admin, flaggedOnly, sort, caption = 'Money per 
   if (flaggedOnly && !rows.length) return <p className="climb-muted">Nothing needs a look in {caption.toLowerCase()}.</p>;
   const cols = shownColumns(rows);
   return (
-    <DataTable caption={caption} className="finance-table" head={[caption === 'Money per climb' ? 'Climb' : 'Training', 'Team leader', ...cols.map((c) => c.label), 'Needs a look']} num={cols.map((c) => c.label)}>
+    <DataTable caption={caption} className="finance-table finance-climbs" head={[caption === 'Money per climb' ? 'Climb' : 'Training', 'Team leader', ...cols.map((c) => c.label), 'Needs a look']} num={cols.map((c) => c.label)}>
       {rows.map((c) => (
         <tr key={c.climbId} className={c.cancelled ? 'climb-muted' : undefined}>
           <th scope="row">{admin ? <Link to={`/admin/climbs/${c.climbId}`}>{c.title}</Link> : c.title}<small className="cell-note">{c.date}{c.cancelled && ' · cancelled'}{admin && !c.training && !c.cancelled && c.date < today && <> · <Link to={`/admin/closeouts/${c.climbId}/print`}>Closeout</Link></>}</small></th>
@@ -58,9 +60,9 @@ function ClimbTable({ rows: all, admin, flaggedOnly, sort, caption = 'Money per 
 }
 
 // Training batches (ADR 0020): fees trainees picked per session and that session's expenses; payments aren't split.
-function Trainings({ rows, admin, flaggedOnly, sort }: { rows: ClimbFinance[]; admin: boolean; flaggedOnly: boolean; sort: ClimbSort }) {
+function Trainings({ rows, admin, flaggedOnly, sort, dated }: { rows: ClimbFinance[]; admin: boolean; flaggedOnly: boolean; sort: ClimbSort; dated: SessionDates }) {
   if (!rows.length) return null;
-  const lines = rows.flatMap((t) => t.sessions.map((s) => ({ ...s, title: t.title, key: `${t.climbId}|${s.session}` })));
+  const lines = rows.flatMap((t) => t.sessions.map((s) => ({ ...s, title: t.title, key: `${t.climbId}|${s.session}`, day: dated.get(sessionKey(t.climbId, s.session)) })));
   return (
     <>
       <h2 className="finance-heading">Trainings</h2>
@@ -68,7 +70,7 @@ function Trainings({ rows, admin, flaggedOnly, sort }: { rows: ClimbFinance[]; a
       {lines.length > 0 && (
         <DataTable caption="Money per training session" className="finance-table" head={['Session', 'Session fees picked', 'Expenses']} num={['Session fees picked', 'Expenses']}>
           {lines.map((l) => (
-            <tr key={l.key}><th scope="row">{l.session}<small className="cell-note">{l.title}</small></th><td className="num">{peso(l.fees)}</td><td className="num">{peso(l.expenses)}</td></tr>
+            <tr key={l.key}><th scope="row">{l.session}<small className="cell-note">{l.title}{l.day && ` · ${l.day}`}</small></th><td className="num">{peso(l.fees)}</td><td className="num">{peso(l.expenses)}</td></tr>
           ))}
         </DataTable>
       )}
@@ -95,8 +97,8 @@ function MerchTable({ rows }: { rows: MerchFinance[] }) {
   );
 }
 
-function MonthTable({ climbs, merch }: { climbs: ClimbFinance[]; merch: MerchFinance[] }) {
-  const months = monthly(climbs, merch);
+function MonthTable({ climbs, merch, dated }: { climbs: ClimbFinance[]; merch: MerchFinance[]; dated: SessionDates }) {
+  const months = monthly(climbs, merch, dated);
   if (months.length < 2) return null;
   return (
     <>
@@ -155,7 +157,15 @@ function StaleNote({ updatedAt, admin }: { updatedAt: number; admin: boolean }) 
   return <p role="note" className="climb-notice">This report is more than a day old: last night’s update didn’t run.{admin ? ' Use Refresh now, and tell the developer if it keeps happening.' : ' Tell an admin.'}</p>;
 }
 
+const CALENDAR = '/activities/calendar';
+// Calendar sessions linked to training records date their session money (Finance #4).
+function useSessionDates(): SessionDates {
+  const blocks = useLiveBlocks(CALENDAR, subpageContent[CALENDAR]);
+  return sessionDates(useCalendarEvents(blocks?.flatMap((b) => (b.type === 'calendar' ? b.events : [])) ?? []));
+}
+
 function Report({ admin }: { admin: boolean }) {
+  const dated = useSessionDates();
   const [data, setData] = useState<Finance | null>(null);
   const [error, setError] = useState('');
   const [year, setYear] = useState('');
@@ -190,9 +200,9 @@ function Report({ admin }: { admin: boolean }) {
       <YearCompare data={data} year={shown} />
       <h2 className="finance-heading">Climbs</h2>
       <ClimbTable rows={climbs.filter((c) => !c.training)} admin={admin} flaggedOnly={flaggedOnly} sort={sort} />
-      <Trainings rows={climbs.filter((c) => c.training)} admin={admin} flaggedOnly={flaggedOnly} sort={sort} />
+      <Trainings rows={climbs.filter((c) => c.training)} admin={admin} flaggedOnly={flaggedOnly} sort={sort} dated={dated} />
       <MerchTable rows={merch} />
-      <MonthTable climbs={climbs} merch={merch} />
+      <MonthTable climbs={climbs} merch={merch} dated={dated} />
       <p className="climb-muted">Net = collected − refunds − expenses − donation money paid with fees (the donation’s share of each payment, split by price as MMS income is). Merch net is what was collected: supplier costs aren’t recorded yet. Donations are cash pledged to a climb’s outreach drive: they belong to its beneficiary, not the organization; any sent with fees are also in Expected and Collected. Columns that are zero for every climb are hidden.</p>
     </>
   );

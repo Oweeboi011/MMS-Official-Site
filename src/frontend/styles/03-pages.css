@@ -247,11 +247,6 @@ abbr[title]:focus::after { content: " (" attr(title) ")"; font-weight: 400; } /*
 .workspace-pages a[aria-current='page'] { border-color: var(--gold); background: var(--gold); color: #171913; }
 .workspace-nav + main > .section:first-child { padding-top: 28px; }
 #open-climbs, #site-content, #people, #health { margin-top: 40px; scroll-margin-top: 90px; }
-.admin-tiles { list-style: none; margin: 20px 0; padding: 0; display: grid; gap: 12px; grid-template-columns: repeat(auto-fill, minmax(240px, 1fr)); }
-.admin-tiles a { display: block; height: 100%; padding: 14px 16px; border: 1px solid var(--line); border-radius: 14px; background: var(--surface); text-decoration: none; color: inherit; }
-.admin-tiles a:hover, .admin-tiles a:focus-visible { border-color: var(--focus); }
-.admin-tiles strong { display: block; color: var(--navy-ink); }
-.admin-tiles span { display: block; margin-top: 4px; font-size: .88rem; color: var(--muted); }
 /* Climb page: a summary column beside the story, one rhythm throughout. */
 .climb-page { padding: 56px 0 80px; }
 .climb-layout { display: grid; gap: 28px; align-items: start; }

@@ -1,4 +1,4 @@
-import { canSeeFinance, financeCsv, financeFlags, financeYears, isStale, monthly, shownColumns, toFinance, totalsOf, compareYears, refreshTooSoon, sortClimbs } from '../../src/frontend/data/finance';
+import { sessionDates, canSeeFinance, financeCsv, financeFlags, financeYears, isStale, monthly, shownColumns, toFinance, totalsOf, compareYears, refreshTooSoon, sortClimbs } from '../../src/frontend/data/finance';
 
 const row = { climbId: 'c1', title: 'Pulag', date: '2026-12-05', cancelled: false, teamLeader: 'Cara', training: false, handover: '', sessions: [], budget: 0, people: 2, expected: 2000, verified: 1500, inReview: 0, refunds: 0, expenses: 0, outstanding: 500, net: 1500, donations: 0, mmsIncome: 0 };
 
@@ -80,6 +80,16 @@ describe('finance report', () => {
     const lines = financeCsv(f.climbs, []).split(/\r?\n/);
     expect(lines[1]).toMatch(/^"Training","BMCM 2027"/);
     expect(lines[2]).toBe('"Session","BMCM 2027: Session 3","2026-12-05","","","","","","","","","","","","600","800","",""'); // own columns: no double count
+  });
+
+  it('books session expenses in the month of the linked calendar session (Finance #4)', () => {
+    const dated = sessionDates([
+      { start: '2026-11-08', title: 'Session 3 ', kind: 'Training', trainingRecordId: 'b1' },
+      { start: '2026-09-01', title: 'Session 9', kind: 'Training', trainingRecordId: 'b1', removed: true },
+    ]);
+    expect([...dated]).toEqual([['b1|session 3', '2026-11-08']]);
+    const bmcm = { ...row, climbId: 'b1', training: true, verified: 0, expenses: 1000, sessions: [{ session: 'Session 3', fees: 0, expenses: 800 }, { session: 'Untagged', fees: 0, expenses: 0 }] };
+    expect(monthly([bmcm], [], dated).map((m) => [m.month, m.expenses])).toEqual([['2026-11', 800], ['2026-12', 200]]);
   });
 
   it('shows MMS income (guest and new-member registration fees) only when there is some', () => {

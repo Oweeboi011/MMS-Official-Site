@@ -26,7 +26,7 @@ export default function TaskTable({ tasks, today, busy, staleOwner, onEdit, onDe
   return (
     <>
     <BulkBar picked={picked} busy={busy} onClear={() => setTicked(new Set())} onApply={(patch) => { onBulk(picked, patch); setTicked(new Set()); }} />
-    <DataTable caption="Tasks" className="task-table" head={['Pick', 'Task', 'Committee', 'Status', 'Owner', 'Due', 'Actions']}>
+    <DataTable caption="Tasks" className="task-table card-table" head={['Pick', 'Task', 'Committee', 'Status', 'Owner', 'Due', 'Actions']}>
       {tasks.map((t) => (
         <tr key={t.id}>
           <td data-label="Pick"><input type="checkbox" aria-label={`Tick ${t.title}`} checked={ticked.has(t.id)} onChange={(e) => tick(t.id, e.target.checked)} /></td>
