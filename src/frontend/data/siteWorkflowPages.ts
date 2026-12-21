@@ -56,7 +56,7 @@ export const workflowPages = [
       page('Print waiver (/account/climbs/:regId/waiver)', 'Authorized registrant', 'Open or print the waiver for a particular registration.', 'That registration’s recorded waiver and climb information.'),
       page('My orders', 'Signed-in buyer', 'Check merchandise orders, upload proof and monitor status. The top line shows what is left to pay and what is paid; cancelling asks once more; cancelled orders are folded.', 'Your orders and manager payment review.', '/account/orders'),
       page('Activities', 'Signed-in account holder', 'View your own activity history in one place.', 'Records associated with your account, rather than the public schedule.', '/account/activities'),
-      page('What’s new', 'Signed-in account holder', 'Read site release notes published for account holders.', 'Published release notes, edited by admins.', '/account/whats-new'),
+      page('What’s new', 'Signed-in account holder', 'Read site release notes published for account holders. Notes since your last visit are tagged New; the newest three are open and older ones fold; search the updates.', 'Published release notes, edited by admins.', '/account/whats-new'),
       page('Chats', 'Authorized signed-in accounts', 'Read and send messages in rooms you can access.', 'Room membership and messages, separate from public event announcements.', '/chat'),
     ],
   },
