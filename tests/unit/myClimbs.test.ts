@@ -1,4 +1,4 @@
-import { canCancel, newestFirst, nextSteps, toMyClimb } from '../../src/frontend/data/myClimbs';
+import { canCancel, myClimbsSummary, newestFirst, nextSteps, toMyClimb } from '../../src/frontend/data/myClimbs';
 
 const stamp = (ms: number) => ({ toMillis: () => ms });
 
@@ -36,5 +36,15 @@ describe('next steps and payment log', () => {
 
   it('keeps each payment with its verdict', () => {
     expect(toMyClimb('a', { payments: [{ amount: '500', status: 'rejected', note: 'blurry' }] }).payments).toEqual([{ amount: 500, status: 'rejected', note: 'blurry' }]);
+  });
+
+  it('totals what is still to pay on active registrations only', () => {
+    const fee = (amount: string) => [{ label: 'Guide', amount, selected: true }];
+    const rows = [
+      toMyClimb('a', { status: 'confirmed', feeBreakdown: fee('1000'), payments: [{ amount: 400, status: 'verified' }] }),
+      toMyClimb('b', { status: 'pending', feeBreakdown: fee('TBA') }),
+      toMyClimb('c', { status: 'cancelled', feeBreakdown: fee('900') }),
+    ];
+    expect(myClimbsSummary(rows)).toEqual({ active: 2, toPay: 600, tba: true });
   });
 });

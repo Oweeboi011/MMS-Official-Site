@@ -1,4 +1,4 @@
-import { screen } from '@testing-library/react';
+import { fireEvent, screen } from '@testing-library/react';
 import { renderAt } from '../helpers';
 import { toAdminReg } from '../../src/frontend/data/adminRegistrations';
 
@@ -19,7 +19,7 @@ vi.mock('../../src/frontend/services/insights', () => ({
     return { configured: true, executionCount: 120, errorCount: 2 };
   },
   recentViews: async () => [{ at: Date.now(), path: '/activities/open-climbs', session: 's1' }, { at: Date.now(), path: '/climbs/c1', session: 's2' }],
-  recentErrors: async () => [{ id: 'e', type: 'client', source: 'route', message: 'Loading chunk failed', path: '/admin', at: 0 }],
+  recentErrors: async () => [{ id: 'e', type: 'client', source: 'route', message: 'Loading chunk failed', path: '/admin', at: 0 }, { id: 'f', type: 'client', source: 'route', message: 'Loading chunk failed', path: '/finance', at: 5 }],
 }));
 
 describe('admin: insights', () => {
@@ -29,6 +29,10 @@ describe('admin: insights', () => {
     expect(await screen.findByText('Not available: Brevo not set up')).toBeInTheDocument();
     expect(screen.getByText('/activities/open-climbs')).toBeInTheDocument();
     expect(screen.getByText(/Loading chunk failed/)).toBeInTheDocument();
+    expect(screen.getByText('/admin, /finance')).toBeInTheDocument(); // two reports, one group
+    fireEvent.click(screen.getByRole('button', { name: 'Every error (2)' }));
+    expect(screen.getAllByText('Loading chunk failed')).toHaveLength(2);
+    expect(screen.getByRole('link', { name: 'Recent errors' })).toHaveAttribute('href', '#insights-errors');
   });
 
   it('shows the registration, payment and attention figures from the old Insights', async () => {

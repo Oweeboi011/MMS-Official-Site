@@ -16,7 +16,7 @@ import TrainingAssignments from '../components/myclimbs/TrainingAssignments';
 import VerifyEmailBanner from '../components/VerifyEmailBanner';
 import { dueLabel, type ClimbDetail } from '../data/climbDetail';
 import { isTraining } from '../data/climbs';
-import { canCancel, draftCancellationPolicy, memberBalance, nextSteps, submittedAmount, type MyClimb } from '../data/myClimbs';
+import { canCancel, draftCancellationPolicy, memberBalance, myClimbsSummary, nextSteps, submittedAmount, type MyClimb } from '../data/myClimbs';
 import { cancelledTrainingNotice } from '../components/PrivateTrainingFees';
 import ReceiptButton from '../components/ReceiptModal';
 import { openNotifications } from '../lib/notificationsModal';
@@ -162,6 +162,16 @@ function LiveActions({ row, climb, uid, owes, onChange }: { row: MyClimb; climb:
   );
 }
 
+function Summary({ rows }: { rows: MyClimb[] }) {
+  const s = myClimbsSummary(rows);
+  if (!s.active) return null;
+  return (
+    <p role="status">
+      {s.active} active registration{s.active === 1 ? '' : 's'} · {s.toPay > 0 ? <strong className="dupe-tag">{peso(s.toPay)} still to pay</strong> : 'nothing left to pay'}{s.tba && ' (plus fees still TBA)'}
+    </p>
+  );
+}
+
 function List({ uid, readOnly }: { uid: string; readOnly: boolean }) {
   const [rows, setRows] = useState<MyClimb[] | null>(null);
   const [error, setError] = useState('');
@@ -172,7 +182,7 @@ function List({ uid, readOnly }: { uid: string; readOnly: boolean }) {
   if (error) return <p role="alert">{error}</p>;
   if (!rows) return <p role="status">Loading your climbs…</p>;
   if (!rows.length) return <><p>No registrations yet.</p><Link className="btn btn-primary" to="/activities/open-climbs">Find a climb</Link></>;
-  return <><ul className="my-climbs">{rows.map((r) => <Card key={r.id} row={r} uid={uid} onChange={load} readOnly={readOnly} />)}</ul><ClimbLog rows={rows} /></>;
+  return <><Summary rows={rows} /><ul className="my-climbs">{rows.map((r) => <Card key={r.id} row={r} uid={uid} onChange={load} readOnly={readOnly} />)}</ul><ClimbLog rows={rows} /></>;
 }
 
 function Body() {

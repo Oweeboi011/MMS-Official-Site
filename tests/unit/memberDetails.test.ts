@@ -1,4 +1,4 @@
-import { EMPTY, MAX, missingEmergency, toDetails, toPatch, validate } from '../../src/frontend/data/memberDetails';
+import { EMPTY, MAX, detailsChanged, missingEmergency, neededBlank, toDetails, toPatch, validate } from '../../src/frontend/data/memberDetails';
 
 describe('member details', () => {
   it('reads only known values and drops made-up choices', () => {
@@ -21,5 +21,13 @@ describe('member details', () => {
     expect(validate(EMPTY)).toBe('');
     expect(missingEmergency(EMPTY)).toBe(true);
     expect(missingEmergency({ ...EMPTY, ecName: 'Ana', ecMobile: '0918' })).toBe(false);
+  });
+
+  it('tags blank fields a registration needs and spots unsaved edits', () => {
+    expect(neededBlank(EMPTY, 'mobile')).toBe(true);
+    expect(neededBlank(EMPTY, 'address')).toBe(false);
+    expect(neededBlank({ ...EMPTY, mobile: '0917' }, 'mobile')).toBe(false);
+    expect(detailsChanged(EMPTY, { ...EMPTY, nickname: ' ' })).toBe(false);
+    expect(detailsChanged(EMPTY, { ...EMPTY, nickname: 'Annie' })).toBe(true);
   });
 });

@@ -41,6 +41,11 @@ export function missingRegistrationDetails(d: Details): string[] {
   ].filter((field): field is string => typeof field === 'string');
 }
 
+// Fields a climb registration needs; blank ones are tagged on the profile form.
+export const REGISTRATION_FIELDS: readonly (keyof Details)[] = ['fullName', 'mobile', 'ecName', 'ecMobile', 'ecRelationship'];
+export const neededBlank = (d: Details, k: keyof Details) => REGISTRATION_FIELDS.includes(k) && !d[k].trim();
+export const detailsChanged = (a: Details, b: Details) => (Object.keys(a) as (keyof Details)[]).some((k) => a[k].trim() !== b[k].trim());
+
 // Trimmed values; a blank answer comes back as null so the service can delete the field (rules reject '' for the choices).
 export function toPatch(d: Details): Record<string, string | null> {
   return Object.fromEntries(Object.entries(d).map(([k, v]) => [k, v.trim() || null]));

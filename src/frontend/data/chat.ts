@@ -77,3 +77,14 @@ export function previewText(room: Room, last: Message | undefined, myUid: string
   const who = last.uid === myUid ? 'You' : last.name.split(' ')[0];
   return `${who}: ${last.removed ? 'Message removed' : last.text}`;
 }
+
+// Room list order: unread first, then the newest message, then by name; `text` narrows by room name.
+export function orderRooms(rooms: Room[], lastAt: (id: string) => number, isUnread: (id: string) => boolean, text = ''): Room[] {
+  const q = text.trim().toLowerCase();
+  return rooms
+    .filter((r) => !q || r.name.toLowerCase().includes(q))
+    .sort((a, b) => Number(isUnread(b.id)) - Number(isUnread(a.id)) || lastAt(b.id) - lastAt(a.id) || a.name.localeCompare(b.name));
+}
+
+// Show a length counter once a message is close to the limit.
+export const NEAR_LIMIT = Math.floor(MAX_TEXT * 0.9);
