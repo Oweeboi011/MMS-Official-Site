@@ -79,20 +79,21 @@ function ReportBody({ climbId, report, value, regs, plan, busy, message, onChang
   );
 }
 
-export default function CloseoutPanel({ climbId, climbStatus, training, postponed, regs }: {
-  climbId: string;
-  climbStatus: string;
-  training: boolean;
-  postponed: boolean;
-  regs: AdminReg[];
-}) {
+interface PanelProps { climbId: string; climbStatus: string; training: boolean; postponed: boolean; regs: AdminReg[] }
+
+export default function CloseoutPanel(props: PanelProps) {
+  const climb = useClimb(props.climbId);
+  if (awaitingCompletion(props.climbStatus, props.training, props.postponed, climb)) return <p className="dupe-tag" role="note">This climb’s dates have passed. Set its status to Completed (or Cancelled) to start the closeout and the post-climb report.</p>;
+  if (!shouldShowCloseout(props.climbStatus, props.training, props.postponed)) return null;
+  return <OpenClimbCloseout {...props} climb={climb} />;
+}
+
+function OpenClimbCloseout({ climbId, climbStatus, training, postponed, regs, climb }: PanelProps & { climb: ClimbDetail | null | undefined }) {
   const load = useCallback(() => loadCloseoutRows(climbId, climbStatus, training, postponed), [climbId, climbStatus, training, postponed]);
   const { rows, message, busy, run } = useAdminList(load);
   const report = rows?.[0] ?? null;
   const [edited, setEdited] = useState<{ draft: CloseoutDraft; revision: number } | null>(null);
   const pending = useRef<{ id: string; payload: string } | null>(null);
-  const climb = useClimb(climbId);
-  if (!shouldShowCloseout(climbStatus, training, postponed)) return null;
 
   const revision = report?.revision ?? 0;
   const value = draftValue(edited?.draft ?? null, report ?? autoStart(climbId, rows !== null, climb, regs));
@@ -115,6 +116,10 @@ const staleEdit = (edited: { revision: number } | null, revision: number) => Boo
 // Nothing saved yet: start from what the site already knows (plan, officers, confirmed roster).
 function autoStart(climbId: string, loaded: boolean, climb: ClimbDetail | null | undefined, regs: AdminReg[]) {
   return loaded && climb !== undefined ? autoCloseout({ climbId, climb, regs, contacts: [], expenses: [] }) : null;
+}
+
+function awaitingCompletion(climbStatus: string, training: boolean, postponed: boolean, climb: ClimbDetail | null | undefined) {
+  return Boolean(climb?.over) && !training && !postponed && !['completed', 'cancelled'].includes(climbStatus);
 }
 
 function shouldShowCloseout(climbStatus: string, training: boolean, postponed: boolean) {

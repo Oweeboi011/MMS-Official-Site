@@ -92,6 +92,12 @@ function Missing({ loading }: { loading: boolean }) {
   );
 }
 
+// Per-climb announcements; a finished climb drops them (stale reminders, menus).
+function ClimbNotices({ climb }: { climb: ClimbDetail }) {
+  if (climb.over || !climb.notices.length) return null;
+  return <ul className="climb-notices" aria-label="Announcements">{climb.notices.map((n) => <li key={n.message} className={n.pinned ? 'is-pinned' : undefined}>{n.pinned && <strong>Reminder: </strong>}<RichText text={n.message} />{n.date && <small className="climb-muted"> · {n.date}</small>}</li>)}</ul>;
+}
+
 // Only for climbs still ahead: itinerary, forecast, water warning.
 function ClimbInfo({ climb }: { climb: ClimbDetail }) {
   return (
@@ -126,7 +132,7 @@ export default function ClimbPage() {
             <div className="climb-main">
               <p className="print-only" aria-hidden="true"><strong>{climb.title}</strong><br />{[climb.dates, climb.location, `${SITE_ORIGIN}/climbs/${id}`].filter(Boolean).join(' · ')}</p>
               {note && <p className="climb-notice" role="note">{note}</p>}
-              {climb.notices.length > 0 && <ul className="climb-notices" aria-label="Announcements">{climb.notices.map((n) => <li key={n.message} className={n.pinned ? 'is-pinned' : undefined}>{n.pinned && <strong>Reminder: </strong>}<RichText text={n.message} />{n.date && <small className="climb-muted"> · {n.date}</small>}</li>)}</ul>}
+              <ClimbNotices climb={climb} />
               <div className="climb-profile"><ContentBlocks blocks={profile(climb)} /></div>
               <Poster climb={climb} />
               <ClimbMerch climbId={id} />

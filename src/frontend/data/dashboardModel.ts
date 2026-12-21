@@ -35,3 +35,6 @@ export const searchRows = (rows: DashboardRow[], text: string) => {
 };
 
 export const waitlistedTotal = (rows: DashboardRow[]) => rows.reduce((t, r) => t + r.waitlisted, 0);
+
+// Dates have passed but nobody set Completed (or Cancelled): closeout reminders and the post-climb report wait on it.
+export const pastNotCompleted = (rows: DashboardRow[]) => rows.filter((r) => r.climb.over && !r.climb.postponed && !PAST_GROUPS.includes(r.status));
