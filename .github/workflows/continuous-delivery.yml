@@ -24,7 +24,8 @@ jobs:
   deploy:
     name: Deploy to Cloudflare Pages (${{ github.ref_name == 'main' && 'Production' || 'Preview' }})
     runs-on: ubuntu-latest
-    timeout-minutes: 15
+    # 25: the browser install (apt) once took 11 min on a slow mirror and timed out a production deploy (2026-12-21).
+    timeout-minutes: 25
     outputs:
       skipped: ${{ steps.guard.outputs.skip }}
     env:
@@ -47,6 +48,7 @@ jobs:
         uses: ./.github/actions/setup
       - name: Install browser for the post-deploy smoke check
         if: steps.guard.outputs.skip != '1' && env.TARGET == 'main'
+        timeout-minutes: 12
         run: npx playwright install --with-deps chromium
       - name: Quality Gates, Build, Deploy, Parity & Smoke Check
         if: steps.guard.outputs.skip != '1'
