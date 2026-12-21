@@ -10,6 +10,12 @@ if (!local) {
   process.exit(1);
 }
 
+// The page can reach the edge before its chunks do (smoke failed that way on 2026-12-22): require every asset too.
+async function assetsServed() {
+  const results = await Promise.all(local.split(' ').map((path) => fetch(new URL(path, url), { cache: 'no-store' }).then((r) => r.ok, () => false)));
+  return results.every(Boolean);
+}
+
 let live = '';
 for (let attempt = 1; attempt <= 10; attempt++) {
   try {
@@ -18,10 +24,10 @@ for (let attempt = 1; attempt <= 10; attempt++) {
   } catch {
     live = ''; // transient DNS/TLS error right after deploy: retry
   }
-  if (live === local) break;
+  if (live === local && (await assetsServed())) break;
   await new Promise((r) => setTimeout(r, 6000)); // edge cache can lag up to ~1 min after deploy
 }
-if (live !== local) {
+if (live !== local || !(await assetsServed())) {
   console.error(`parity FAIL ${url}\n  local: ${local}\n  live:  ${live || '(none)'}`);
   process.exit(1);
 }
