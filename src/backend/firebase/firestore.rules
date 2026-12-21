@@ -1155,6 +1155,13 @@ service cloud.firestore {
         resource.data.status == 'pending' && resource.data.paymentStatus in ['unpaid', 'rejected'] &&
         request.resource.data.status == 'cancelled';
     }
+    // Supplier and other costs per merch item (Finance #13): admins only; the finance summary reads them server-side.
+    match /merchCosts/{id} {
+      allow read, delete: if isAdmin();
+      allow create, update: if isAdmin() && request.resource.data.keys().hasOnly(['items', 'updatedAt']) &&
+        request.resource.data.items is list && request.resource.data.items.size() <= 50 && request.resource.data.updatedAt == request.time;
+    }
+
     match /merchOrders/{id} {
       allow read: if isSignedIn() && (isOwner(resource.data.userId) || isAdmin());
       allow create: if isSignedIn() && merchOrderIsHonest();

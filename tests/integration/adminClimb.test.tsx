@@ -201,9 +201,9 @@ describe('admin: registrations', () => {
   it('rejects a negative cost instead of saving it as positive', async () => {
     renderAt('/admin/climbs/c1');
     fireEvent.click(await screen.findByText('Expenses and net funds', {}, wait));
-    fireEvent.change(await screen.findByLabelText('Amount (₱), row 1'), { target: { value: '-300' } });
+    fireEvent.change(await screen.findByLabelText('Spent (₱), row 1'), { target: { value: '-300' } });
     fireEvent.click(screen.getByRole('button', { name: 'Save expenses' }));
-    expect(screen.getByRole('alert')).toHaveTextContent(/row 1.*positive amount/i);
+    expect(screen.getByRole('alert')).toHaveTextContent(/row 1.*positive/i);
     expect(svc.notes).toEqual([]);
   });
 

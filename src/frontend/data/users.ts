@@ -36,6 +36,14 @@ const SORTERS: Record<UserSort, (a: UserRow, b: UserRow) => number> = {
 };
 export const sortUsers = (rows: UserRow[], by: UserSort): UserRow[] => [...rows].sort(SORTERS[by]);
 
+// From Firebase Auth via listSignInInfo (Users #10); not stored on the users doc.
+export interface SignInInfo { uid: string; lastSignIn: number; methods: string[]; verified: boolean; disabled: boolean }
+const lastLabel = (ms: number) => (ms ? new Date(ms).toLocaleDateString('en-PH', { dateStyle: 'medium', timeZone: 'Asia/Manila' }) : 'never');
+export function signInLabel(i: SignInInfo | undefined): string {
+  if (!i) return '';
+  return [`Last sign-in ${lastLabel(i.lastSignIn)}`, i.methods.join(' or '), i.verified ? '' : 'email not verified'].filter(Boolean).join(' · ');
+}
+
 export const joinedLabel = (ms: number) => (ms ? new Date(ms).toLocaleDateString('en-PH', { dateStyle: 'medium', timeZone: 'Asia/Manila' }) : '—');
 
 // "Added by" holds a uid (an admin made the account), 'self' (they signed up) or a script label.

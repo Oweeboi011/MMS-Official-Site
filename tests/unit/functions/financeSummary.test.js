@@ -54,7 +54,7 @@ describe("summarizeFinance", () => {
     const rows = {
       climbs: [doc("b1", { type: "training" }), doc("b2", { fees: [{ label: "Guide", amount: "100" }] })],
       registrations: [doc("a", { climbId: "b1", status: "confirmed" }), doc("b", { climbId: "b1", status: "confirmed" })],
-      climbExpenses: [], merch: [], merchOrders: [],
+      climbExpenses: [], merch: [], merchOrders: [], merchCosts: [], climbCloseouts: [],
     };
     const reads = [];
     const privateData = {
@@ -79,10 +79,11 @@ describe("summarizeFinance", () => {
       { climbId: "c1", status: "pending", donation: { cashPledge: 250 }, payments: [{ amount: 400, status: "submitted" }, { amount: 99, status: "rejected" }] },
       { climbId: "c1", status: "cancelled", payments: [{ amount: 1000, status: "verified" }], refunds: [{ amount: 800 }] },
     ];
-    const { climbs, totals } = summarizeFinance(new Map([["c1", climb]]), regs, new Map([["c1", [{ label: "Van", amount: 300 }]], ["c9", [{ amount: 50 }]]]));
+    const { climbs, totals } = summarizeFinance(new Map([["c1", climb]]), regs, new Map([["c1", [{ label: "Van", amount: 300, budget: 250 }, { label: "Permit", amount: 0, budget: 100 }]], ["c9", [{ amount: 50 }]]]),
+      new Map(), new Map([["c1", { status: "submitted", review: { status: "approved", handoverConfirmedAt: "t" } }]]));
     expect(climbs[0]).toEqual({ climbId: "c1", title: "Pulag", date: "2026-12-05", cancelled: false, teamLeader: "Cara", training: false, people: 2, expected: 2000, verified: 2000,
-      inReview: 400, refunds: 800, expenses: 300, donations: 250, donationsCollected: 0, mmsIncome: 0, outstanding: 1000, net: 900 });
-    expect(climbs[1]).toMatchObject({ climbId: "c9", title: "Unknown climb", teamLeader: "", expenses: 50, net: -50 });
+      inReview: 400, refunds: 800, expenses: 300, budget: 350, donations: 250, donationsCollected: 0, mmsIncome: 0, outstanding: 1000, net: 900, handover: "handed over" });
+    expect(climbs[1]).toMatchObject({ climbId: "c9", title: "Unknown climb", teamLeader: "", expenses: 50, net: -50, handover: "no report" });
     const senior = summarizeFinance(new Map([["c2", { officers: [{ role: "Senior Team Leader", name: "Ben" }] }]]), [{ climbId: "c2", status: "confirmed" }], new Map());
     expect(senior.climbs[0].teamLeader).toBe("Ben"); // no Team Leader: the Senior Team Leader
     expect(totals).toMatchObject({ verified: 2000, expenses: 350, net: 850 });
@@ -122,6 +123,14 @@ describe("summarizeFinance", () => {
   });
 });
 
+describe("handover status (Finance #11)", () => {
+  it("reads the Open Climb report", async () => {
+    const { handoverOf } = await import("../../../src/backend/functions/src/scheduled/financeSummary.js");
+    expect([undefined, { status: "draft" }, { status: "changes_requested" }, { status: "submitted", review: { status: "pending" } }, { status: "submitted", review: { status: "approved" } }].map(handoverOf))
+      .toEqual(["no report", "no report", "report sent back", "report in review", "approved"]);
+  });
+});
+
 describe("merch money (ADR 0017)", () => {
   const ts = (iso) => ({ toDate: () => new Date(iso) });
   it("totals live orders per item; a verified then cancelled order still counts as collected", async () => {
@@ -133,8 +142,9 @@ describe("merch money (ADR 0017)", () => {
       { merchId: "m1", status: "pending", paymentStatus: "unpaid", total: 450, items: [{ size: "S", qty: 1 }] },
       { merchId: "m1", status: "cancelled", paymentStatus: "unpaid", total: 450, items: [{ size: "S", qty: 1 }] },
     ];
-    expect(summarizeMerch(items, orders)).toEqual([
-      { merchId: "m1", title: "Shirt", date: "2026-12-20", orders: 3, pieces: 4, expected: 1800, verified: 900, inReview: 450, outstanding: 900 },
+    orders[0].verifiedAt = ts("2026-11-30T00:00:00Z");
+    expect(summarizeMerch(items, orders, new Map([["m1", [{ label: "Supplier", amount: 600 }]]]))).toEqual([
+      { merchId: "m1", title: "Shirt", date: "2026-12-20", orders: 3, pieces: 4, expected: 1800, verified: 900, inReview: 450, outstanding: 900, costs: 600, net: 300, paidByMonth: { "2026-11": 900 } },
     ]);
   });
 });

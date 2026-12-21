@@ -4,17 +4,21 @@ import { isOfficer } from './contentRights';
 
 export const canSeeFinance = isOfficer; // admins and every group: BOT, ExeCom, TCom
 
-const MONEY = ['people', 'expected', 'verified', 'inReview', 'refunds', 'expenses', 'outstanding', 'net', 'donations', 'mmsIncome'] as const;
+const MONEY = ['people', 'expected', 'verified', 'inReview', 'refunds', 'expenses', 'budget', 'outstanding', 'net', 'donations', 'mmsIncome'] as const;
 type Money = Record<(typeof MONEY)[number], number>;
 interface SessionMoney { session: string; fees: number; expenses: number } // training batches (ADR 0020)
-export interface ClimbFinance extends Money { climbId: string; title: string; date: string; cancelled: boolean; teamLeader: string; training: boolean; sessions: SessionMoney[] }
-const MERCH_MONEY = ['orders', 'pieces', 'expected', 'verified', 'inReview', 'outstanding'] as const;
+// handover (Finance #11): remittance status from the Open Climb report, e.g. 'handed over'.
+export interface ClimbFinance extends Money { climbId: string; title: string; date: string; cancelled: boolean; teamLeader: string; training: boolean; sessions: SessionMoney[]; handover: string }
+const MERCH_MONEY = ['orders', 'pieces', 'expected', 'verified', 'inReview', 'outstanding', 'costs', 'net'] as const;
 type MerchMoney = Record<(typeof MERCH_MONEY)[number], number>;
-export interface MerchFinance extends MerchMoney { merchId: string; title: string; date: string }
+export interface MerchFinance extends MerchMoney { merchId: string; title: string; date: string; paidByMonth: Record<string, number> }
 export interface Finance { climbs: ClimbFinance[]; merch: MerchFinance[]; updatedAt: number }
 
 const num = (v: unknown) => (typeof v === 'number' && Number.isFinite(v) ? v : 0);
 const millis = (v: unknown) => (v && typeof v === 'object' && 'toMillis' in v ? (v as { toMillis: () => number }).toMillis() : 0);
+
+const byMonth = (v: unknown): Record<string, number> =>
+  Object.fromEntries(Object.entries(v && typeof v === 'object' ? (v as Record<string, unknown>) : {}).map(([k, n]) => [k, num(n)]));
 
 export function toFinance(d: Record<string, unknown> | undefined): Finance {
   const list = (v: unknown) => (Array.isArray(v) ? (v as Record<string, unknown>[]) : []);
@@ -22,11 +26,11 @@ export function toFinance(d: Record<string, unknown> | undefined): Finance {
     updatedAt: millis(d?.updatedAt),
     climbs: list(d?.climbs).map((r) => ({
       climbId: String(r.climbId ?? ''), title: String(r.title ?? ''), date: String(r.date ?? ''), cancelled: r.cancelled === true, teamLeader: String(r.teamLeader ?? ''),
-      training: r.training === true, sessions: list(r.sessions).map((x) => ({ session: String(x.session ?? ''), fees: num(x.fees), expenses: num(x.expenses) })),
+      training: r.training === true, handover: String(r.handover ?? ''), sessions: list(r.sessions).map((x) => ({ session: String(x.session ?? ''), fees: num(x.fees), expenses: num(x.expenses) })),
       ...(Object.fromEntries(MONEY.map((k) => [k, num(r[k])])) as Money),
     })),
     merch: list(d?.merch).map((r) => ({
-      merchId: String(r.merchId ?? ''), title: String(r.title ?? ''), date: String(r.date ?? ''),
+      merchId: String(r.merchId ?? ''), title: String(r.title ?? ''), date: String(r.date ?? ''), paidByMonth: byMonth(r.paidByMonth),
       ...(Object.fromEntries(MERCH_MONEY.map((k) => [k, num(r[k])])) as MerchMoney),
     })),
   };
@@ -39,12 +43,18 @@ export const totalsOf = (rows: ClimbFinance[]): Money =>
   Object.fromEntries(MONEY.map((k) => [k, rows.reduce((s, r) => s + (k === 'outstanding' && r.cancelled ? 0 : r[k]), 0)])) as Money;
 
 // What needs a look: money waiting for review, climbs that lost money, done climbs still owed, nobody to remit.
+const pastAndLive = (c: ClimbFinance, today: string) => Boolean(c.date) && c.date < today && !c.cancelled;
+// Finance #11: money came in for a past climb and the report doesn't show it handed over yet.
+const notHandedOver = (c: ClimbFinance, today: string) => !c.training && c.verified > 0 && pastAndLive(c, today) && Boolean(c.handover) && c.handover !== 'handed over';
+
 export function financeFlags(c: ClimbFinance, today: string): string[] {
   return [
     c.inReview > 0 && 'Payments to review',
     c.net < 0 && 'Spent more than collected',
-    c.outstanding > 0 && c.date && c.date < today && !c.cancelled && 'Unpaid after the climb',
+    c.outstanding > 0 && pastAndLive(c, today) && 'Unpaid after the climb',
     !c.teamLeader && !c.cancelled && c.verified > 0 && 'No team leader to remit',
+    c.budget > 0 && c.expenses > c.budget && 'Over budget',
+    notHandedOver(c, today) && `Not handed over (${c.handover})`,
   ].filter((f): f is string => Boolean(f));
 }
 
@@ -67,13 +77,13 @@ export function sortClimbs(rows: ClimbFinance[], by: ClimbSort): ClimbFinance[] 
 export const CLIMB_COLUMNS = [
   { key: 'people', label: 'People', always: true }, { key: 'expected', label: 'Expected', always: true },
   { key: 'verified', label: 'Collected', always: true }, { key: 'inReview', label: 'In review' },
-  { key: 'outstanding', label: 'Outstanding' }, { key: 'refunds', label: 'Refunds' }, { key: 'expenses', label: 'Expenses' },
+  { key: 'outstanding', label: 'Outstanding' }, { key: 'refunds', label: 'Refunds' }, { key: 'expenses', label: 'Expenses' }, { key: 'budget', label: 'Budget' },
   { key: 'net', label: 'Net', always: true }, { key: 'donations', label: 'Donations' }, { key: 'mmsIncome', label: 'MMS income' },
 ] as const satisfies { key: keyof Money; label: string; always?: boolean }[];
 export const shownColumns = (rows: ClimbFinance[]) =>
   CLIMB_COLUMNS.filter((c) => ('always' in c && c.always) || rows.some((r) => r[c.key] !== 0));
 
-// Money by the month of the climb or the merch order-by date. Merch has no recorded costs yet.
+// Money by the month of the climb; merch money by the month it was verified (Finance #5), its costs in its order-by month.
 export interface MonthMoney { month: string; collected: number; refunds: number; expenses: number; net: number; balance: number }
 export function monthly(climbs: ClimbFinance[], merch: MerchFinance[]): MonthMoney[] {
   const by = new Map<string, MonthMoney>();
@@ -87,7 +97,15 @@ export function monthly(climbs: ClimbFinance[], merch: MerchFinance[]): MonthMon
     by.set(month, m);
   };
   for (const c of climbs) put(c.date, c.verified, c.refunds, c.expenses);
-  for (const m of merch) put(m.date, m.verified, 0, 0);
+  for (const m of merch) {
+    const paid = Object.entries(m.paidByMonth);
+    if (paid.length) {
+      for (const [month, amount] of paid) put(month, amount, 0, 0);
+    } else {
+      put(m.date, m.verified, 0, 0);
+    }
+    if (m.costs) put(m.date, 0, 0, m.costs);
+  }
   // Running balance: every month's net so far (the shown period only, so it starts at zero).
   let balance = 0;
   return [...by.values()].sort((a, b) => a.month.localeCompare(b.month)).map((m) => {
@@ -98,10 +116,10 @@ export function monthly(climbs: ClimbFinance[], merch: MerchFinance[]): MonthMon
 
 export function financeCsv(climbs: ClimbFinance[], merch: MerchFinance[]): string {
   return csvRows([
-    ['Type', 'Name', 'Date', 'Team leader', 'People / orders', 'Expected', 'Collected', 'In review', 'Outstanding', 'Refunds', 'Expenses', 'Net', 'Donations', 'MMS income', 'Session fees picked', 'Session expenses'],
+    ['Type', 'Name', 'Date', 'Team leader', 'People / orders', 'Expected', 'Collected', 'In review', 'Outstanding', 'Refunds', 'Expenses', 'Net', 'Donations', 'MMS income', 'Session fees picked', 'Session expenses', 'Budget', 'Handover'],
     // Session lines break down their training's totals: own columns, so summing Expected or Expenses counts once.
-    ...climbs.flatMap((c) => [[c.training ? 'Training' : 'Climb', c.title, c.date, c.teamLeader, c.people, c.expected, c.verified, c.inReview, c.outstanding, c.refunds, c.expenses, c.net, c.donations, c.mmsIncome, '', ''], ...c.sessions.map((x) => ['Session', `${c.title}: ${x.session}`, c.date, '', '', '', '', '', '', '', '', '', '', '', x.fees, x.expenses])]),
-    ...merch.map((m) => ['Merch', m.title, m.date, '', m.orders, m.expected, m.verified, m.inReview, m.outstanding, 0, 0, m.verified, 0, 0, '', '']),
+    ...climbs.flatMap((c) => [[c.training ? 'Training' : 'Climb', c.title, c.date, c.teamLeader, c.people, c.expected, c.verified, c.inReview, c.outstanding, c.refunds, c.expenses, c.net, c.donations, c.mmsIncome, '', '', c.budget, c.handover], ...c.sessions.map((x) => ['Session', `${c.title}: ${x.session}`, c.date, '', '', '', '', '', '', '', '', '', '', '', x.fees, x.expenses, '', ''])]),
+    ...merch.map((m) => ['Merch', m.title, m.date, '', m.orders, m.expected, m.verified, m.inReview, m.outstanding, 0, m.costs, m.net, 0, 0, '', '', '', '']),
   ]);
 }
 

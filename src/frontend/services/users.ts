@@ -6,7 +6,7 @@ import { toMyClimb, newestFirst, type MyClimb } from '../data/myClimbs';
 import { cleanGroups } from '../data/contentRights';
 import { membershipLabel, toMembership, type Membership } from '../data/membership';
 import type { DirectoryClimb } from '../data/memberDirectory';
-import type { UserRow } from '../data/users';
+import type { SignInInfo, UserRow } from '../data/users';
 import { logAudit } from './auditLog';
 import { firebase } from './firebase';
 import { readOnlyMessage, writesEnabled } from './firebaseEnv';
@@ -71,6 +71,18 @@ export async function createAccount(email: string, displayName: string): Promise
   const { data } = await callable<{ email: string; displayName: string }, { uid: string; emailSent: boolean }>('createUser')({ email: email.trim(), displayName: displayName.trim() });
   await logAudit({ action: 'account created', targetType: 'user', targetId: data.uid, targetLabel: email });
   return data;
+}
+
+// Sign-in details from Firebase Auth (admins). Empty when the callable is unavailable (emulator, read-only copy).
+export async function loadSignInInfo(): Promise<SignInInfo[]> {
+  const { data } = await callable<Record<string, never>, { accounts: SignInInfo[] }>('listSignInInfo')({});
+  return data.accounts;
+}
+
+// Blocks or allows sign-in; nothing is deleted (Users #14). The function signs them out and writes the audit entry.
+export async function setDisabled(uid: string, disabled: boolean): Promise<void> {
+  if (!writesEnabled) throw new Error(readOnlyMessage);
+  await callable<{ uid: string; disabled: boolean }, { success: boolean }>('setAccountDisabled')({ uid, disabled });
 }
 
 // deleteUserAccount callable: removes the Auth account and profile (it refuses your own).

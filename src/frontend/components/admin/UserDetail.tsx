@@ -3,7 +3,8 @@ import { useEffect, useMemo, useState, type FormEvent, type ReactNode } from 're
 import { Link } from 'react-router-dom';
 import type { MyClimb } from '../../data/myClimbs';
 import { leadershipSpec } from '../../data/siteSchemas';
-import { detailSteps, joinedLabel, missingOf, type UserRow } from '../../data/users';
+import { detailSteps, joinedLabel, missingOf, type SignInInfo, type UserRow } from '../../data/users';
+import { SignInAccess } from './AccountForms';
 import { setGroups, setMembership, setNickname, updateProfile, userClimbs } from '../../services/users';
 import CollectionEditor from '../CollectionEditor';
 import MemberRecord from '../MemberRecord';
@@ -71,7 +72,7 @@ function DetailsWarning({ user }: { user: UserRow }) {
     : null;
 }
 
-export default function UserDetail({ user, self, addedBy, run, busy, message, onClose }: { user: UserRow; self: boolean; addedBy: string; run: Run; busy: boolean; message: string; onClose: () => void }) {
+export default function UserDetail({ user, signIn, self, addedBy, run, busy, message, onClose }: { user: UserRow; signIn?: SignInInfo; self: boolean; addedBy: string; run: Run; busy: boolean; message: string; onClose: () => void }) {
   const [photoBusy, setPhotoBusy] = useState(false);
   const [postsBusy, setPostsBusy] = useState(false);
   const posts = useMemo(() => leadershipSpec(user.uid, user.name || user.email), [user.uid, user.name, user.email]);
@@ -88,6 +89,7 @@ export default function UserDetail({ user, self, addedBy, run, busy, message, on
       </dl>
       {user.role === 'admin' && <p className="climb-muted">Emailing every member is granted by the owner outside the app (tools/admin/grant-email-members).</p>}
       <EditProfile key={user.uid + user.email + user.name} user={user} run={run} busy={busy} />
+      <SignInAccess user={user} signIn={signIn} self={self} run={run} busy={busy} />
     </div>] },
     { title: 'Private details', filled: 0, total: 0, missing: [], fields: [<MemberDetailsPanel key="details" uid={user.uid} label={user.name || user.email} />] },
     { title: 'Membership', ...counts.membership, fields: [<MembershipForm key={user.uid + JSON.stringify(user.membership)} value={membership} busy={busy} run={run} onSave={(m) => setMembership(user.uid, m, user.email)} />] },

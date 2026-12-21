@@ -2,6 +2,7 @@ import { useCallback, useState } from 'react';
 import PrivateFileLink from '../components/PrivateFileLink';
 import { Link, useParams } from 'react-router-dom';
 import AdminStats from '../components/admin/AdminStats';
+import MerchCostsPanel from '../components/admin/MerchCostsPanel';
 import { AdminGate } from '../components/admin/RegistrationTable';
 import { useAdminList } from '../components/admin/useAdminList';
 import DataTable from '../components/DataTable';
@@ -49,6 +50,7 @@ function Orders({ id, title, admin }: { id: string; title: string; admin: Accoun
   return (
     <>
       <AdminStats items={[['Orders', String(live.length)], ['Pieces', String(sizes.reduce((n, s) => n + s.all, 0))], ['Paid', peso(paid)], ['To check', String(toCheck), toCheck > 0]]} />
+      <MerchCostsPanel id={id} paid={paid} run={run} busy={busy} />
       <div className="editor-actions"><button type="button" className="btn" disabled={!rows.length} onClick={() => downloadCsv(`${title} orders`, ordersCsv(rows))}>Download CSV</button></div>
       {sizes.length > 0 && (
         <DataTable caption="Pieces per size (for the supplier)" head={['Size', 'Ordered', 'Paid']}>
