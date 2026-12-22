@@ -16,7 +16,7 @@ import TrainingAssignments from '../components/myclimbs/TrainingAssignments';
 import VerifyEmailBanner from '../components/VerifyEmailBanner';
 import { dueLabel, type ClimbDetail } from '../data/climbDetail';
 import { isTraining } from '../data/climbs';
-import { canCancel, draftCancellationPolicy, memberBalance, myClimbsSummary, nextSteps, progressSteps, submittedAmount, type MyClimb } from '../data/myClimbs';
+import { beforeYouGo, canCancel, draftCancellationPolicy, memberBalance, myClimbsSummary, nextSteps, progressSteps, submittedAmount, type MyClimb } from '../data/myClimbs';
 import { cancelledTrainingNotice } from '../components/PrivateTrainingFees';
 import ReceiptButton from '../components/ReceiptModal';
 import { openNotifications } from '../lib/notificationsModal';
@@ -62,6 +62,19 @@ function Progress({ row }: { row: MyClimb }) {
   if (!steps.length) return null;
   const current = steps.findIndex((s) => !s.done);
   return <ol className="climb-progress" aria-label="Progress">{steps.map((s, i) => <li key={s.label} className={s.done ? 'is-done' : undefined} aria-current={i === current ? 'step' : undefined}>{s.label}</li>)}</ol>;
+}
+
+// Confirmed and not yet climbed: what is ready, plus pickup and the packing list.
+function BeforeYouGo({ row, climb }: { row: MyClimb; climb: ClimbDetail }) {
+  const items = climb.over ? [] : beforeYouGo(row, climb.requiredDocs);
+  if (!items.length) return null;
+  return (
+    <details className="card-manage" open={items.some((i) => !i.done)}>
+      <summary>Before you go</summary>
+      <ul className="climb-progress is-list">{items.map((i) => <li key={i.label} className={i.done ? 'is-done' : undefined}>{i.label}</li>)}</ul>
+      <p className="climb-links">{row.pickup && <span>Pickup: {row.pickup}</span>}<Link to={`/climbs/${row.climbId}`}>Packing list and itinerary</Link></p>
+    </details>
+  );
 }
 
 function NextSteps({ steps }: { steps: string[] }) {
@@ -115,6 +128,7 @@ function CardActions({ row, climb, uid, owes, onChange }: { row: MyClimb; climb:
   return (
     <>
       <NextSteps steps={nextSteps(row, climb.requiredDocs.map((t) => t.uploadField))} />
+      <BeforeYouGo row={row} climb={climb} />
       <PaymentLog row={row} />
       <Records row={row} />
       {live && (

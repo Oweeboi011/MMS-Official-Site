@@ -18,6 +18,7 @@ vi.mock('../../src/frontend/services/registrations', () => ({
     return reg.already;
   },
   register: async (...args: unknown[]) => { reg.calls.push(args); return 'r1'; },
+  myRegistration: async (id: string) => (await import('../../src/frontend/data/myClimbs')).toMyClimb(id, { climbId: 'c1', status: 'pending', feeBreakdown: [{ label: 'Guide', amount: '500', selected: true }] }),
 }));
 vi.mock('../../src/frontend/services/publicData', () => ({
   publicReadsEnabled: true,
@@ -59,6 +60,7 @@ describe('climb registration (switch on)', () => {
     fireEvent.click(screen.getByLabelText(/agree to the Privacy Notice/));
     fireEvent.click(screen.getByRole('button', { name: 'Register' }));
     expect(await screen.findByRole('heading', { name: 'You’re registered.' })).toBeInTheDocument();
+    expect(await screen.findByRole('heading', { name: 'Pay now to hold your slot' })).toBeInTheDocument();
     expect(reg.calls).toHaveLength(1);
     const [climb, account, form] = reg.calls[0] as [{ id: string }, { email: string }, { memberType: string; fullName: string }];
     expect(climb.id).toBe('c1');

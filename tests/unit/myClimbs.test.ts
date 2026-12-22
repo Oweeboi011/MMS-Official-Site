@@ -1,4 +1,4 @@
-import { canCancel, myClimbsSummary, newestFirst, nextSteps, progressSteps, toMyClimb } from '../../src/frontend/data/myClimbs';
+import { canCancel, myClimbsSummary, newestFirst, beforeYouGo, nextSteps, progressSteps, toMyClimb } from '../../src/frontend/data/myClimbs';
 
 const stamp = (ms: number) => ({ toMillis: () => ms });
 
@@ -62,5 +62,18 @@ describe('progress timeline', () => {
     expect(done({ status: 'pending', feeBreakdown: [] })).toEqual([true, true, true, false]);
     expect(progressSteps(toMyClimb('a', { ...base, status: 'waitlisted' }))[3].label).toBe('Off the waitlist');
     expect(progressSteps(toMyClimb('a', { ...base, status: 'cancelled' }))).toEqual([]);
+  });
+});
+
+describe('before you go', () => {
+  const base = { climbId: 'c', status: 'confirmed', feeBreakdown: [{ label: 'Guide', amount: '1500', selected: true }] };
+  const docs = [{ label: 'Medical certificate', uploadField: 'medicalCertUpload' }];
+  it('ticks payment, documents and emergency contact for a confirmed climber', () => {
+    expect(beforeYouGo(toMyClimb('a', base), docs).map((i) => i.done)).toEqual([false, false, false]);
+    const ready = toMyClimb('a', { ...base, payments: [{ amount: 1500, status: 'verified' }], medicalCertUpload: { url: 'https://x.test/m.pdf' }, emergencyContact: { name: 'Ana', mobile: '0917' } });
+    expect(beforeYouGo(ready, docs)).toEqual([{ label: 'Paid in full', done: true }, { label: 'Medical certificate', done: true }, { label: 'Emergency contact on file', done: true }]);
+  });
+  it('is empty until the slot is confirmed', () => {
+    expect(beforeYouGo(toMyClimb('a', { ...base, status: 'pending' }), docs)).toEqual([]);
   });
 });

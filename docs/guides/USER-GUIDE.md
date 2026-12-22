@@ -66,6 +66,8 @@ Upload to the MMS Google Drive `Albums/YYYY-MM climb` folder, remove photos of a
 
 **Where you stand, and what's new:** each active climb on **My climbs** shows four steps: Registered, Payment sent, Payment verified, Confirmed. A gold dot on **My account** means there's a new update on **What's new**; it clears once you open that page.
 
+**Pay right after registering:** the "You're registered" screen now shows the payment form, so you can pay straight away. You can still pay later from **My climbs**. Once you're confirmed, each climb shows a **Before you go** list: paid in full, your documents, your emergency contact, plus your pickup point and the packing list.
+
 **Post-climb report progress:** the report form says how many of the parts needed to submit are done and names the rest. If you filled the timed itinerary table, you don't need to retype the itinerary in the text box.
 
 **No sideways scrolling:** on a phone, every table row shows as a card with each value labelled; on a computer, tables fit the page. Long lists show 50 rows at a time; tap **Show more** for the next 50.
