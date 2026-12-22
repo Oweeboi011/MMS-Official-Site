@@ -1,5 +1,5 @@
 import {
-  computeTribeTotals, duplicateIds, emptyPlacements, gamesForYear, placementsOf, pointsFromPlacement, scoreRows, toGame, toScore, years, needsResults, yearCounts, type Placement, type Score, boardYear, boardYears, yearProgress, gameDate, pointsLabel, playedOrder } from '../../src/frontend/data/sportfest';
+  computeTribeTotals, duplicateIds, emptyPlacements, gamesForYear, placementsOf, pointsFromPlacement, scoreRows, toGame, toScore, years, needsResults, yearCounts, type Placement, type Score, boardYear, boardYears, yearProgress, gameDate, pointsLabel, playedOrder, boardGames } from '../../src/frontend/data/sportfest';
 
 const score = (tribe: Score['tribe'], placement: Placement, points: number, gameId = 'g1'): Score => ({ id: `${gameId}${tribe}`, gameId, tribe, placement, points });
 
@@ -107,4 +107,12 @@ describe('scoreboard labels', () => {
     const g = (id: string, date: string, status: 'ongoing' | 'completed') => toGame(id, { name: id, date, status, year: 2026 });
     expect([g('a', '2026-05-09', 'completed'), g('b', '2026-05-23', 'completed'), g('c', '2026-05-01', 'ongoing')].sort(playedOrder).map((x) => x.id)).toEqual(['c', 'b', 'a']);
   });
+});
+
+it('drops leftover duplicate stubs from the public board', () => {
+  const played = toGame('p', { name: 'Cook Fest', year: 2026, status: 'completed' });
+  const stub = toGame('s', { name: 'Cook Fest', year: 2026, status: 'upcoming' });
+  const next = toGame('n', { name: 'Tug', year: 2026, status: 'upcoming' });
+  const scores = [{ id: 'x', gameId: 'p', tribe: 'Aeta' as const, placement: 1 as const, points: 20 }];
+  expect(boardGames([played, stub, next], scores, 2026).map((g) => g.id)).toEqual(['p', 'n']);
 });
