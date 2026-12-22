@@ -8,7 +8,7 @@ import { AdminGate } from '../components/admin/RegistrationTable';
 import ProfileModal from '../components/members/ProfileModal';
 import PageHero from '../components/PageHero';
 import { directoryChoices, directoryCsv, filterDirectory, lastClimb, profilePath, roleBadge, type DirectoryView, type FullRow } from '../data/memberDirectory';
-import { boardsByPeriod, leaderboards, periodStart, PERIODS, type Period } from '../data/memberLeaderboard';
+import { BOARD_SIZE, boardPeople, boardsByPeriod, leaderboards, periodStart, PERIODS, type Period } from '../data/memberLeaderboard';
 import { publishBoards } from '../services/memberBoards';
 import { downloadCsv } from '../lib/download';
 import { logAudit } from '../services/auditLog';
@@ -25,7 +25,8 @@ function usePublishBoards(rows: FullRow[] | null, capped: boolean) {
   const [note, setNote] = useState('');
   useEffect(() => {
     if (!rows?.length || capped) return;
-    publishBoards(boardsByPeriod(rows, new Date())).catch((e: Error) => setNote(`Members' leaderboards not updated: ${e.message}`));
+    const periods = boardsByPeriod(rows, new Date());
+    publishBoards(periods, boardPeople(rows, periods)).catch((e: Error) => setNote(`Members' leaderboards not updated: ${e.message}`));
   }, [rows, capped]);
   return note;
 }
@@ -43,11 +44,11 @@ function Leaderboards({ rows }: { rows: FullRow[] }) {
       <select id="lb-period" value={period} onChange={(e) => setPeriod(e.target.value as Period)}>{PERIODS.map(([v, l]) => <option key={v} value={v}>{l}</option>)}</select>
     </div>
     <div className="leaderboards">
-      {leaderboards(rows, 5, periodStart(period, now)).map((b) => (
+      {leaderboards(rows, BOARD_SIZE, periodStart(period, now)).map((b) => (
         <section key={b.title} className="leaderboard" aria-label={b.title}>
           <h2>{b.title}</h2>
           {b.leaders.length ? (
-            <ol>{b.leaders.map((l) => <li key={l.uid}><BadgedAvatar uid={l.uid} name={l.name} badge={badge(l.uid)} /><Link to={profilePath(l.uid)}>{l.name}</Link><span className="climb-muted">{l.label}</span></li>)}</ol>
+            <ol>{b.leaders.map((l) => <li key={l.uid}><BadgedAvatar uid={l.uid} name={l.name} badge={b.team ? null : badge(l.uid)} photo={!b.team} />{b.team ? <strong>{l.name}</strong> : <Link to={profilePath(l.uid)}>{l.name}</Link>}<span className="climb-muted">{l.label}</span></li>)}</ol>
           ) : <p className="climb-muted">No one yet.</p>}
         </section>
       ))}
