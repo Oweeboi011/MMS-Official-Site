@@ -97,6 +97,7 @@ Every page under a menu section, and every climb, event, merch item and account 
 **One email per person:** after you sign in, if another account has your name the site shows a yellow notice with that address partly hidden. Keep using one email and ask an admin to merge the accounts.
 
 **YouTube videos:** paste a YouTube link on its own line in any page text you write (Site content), or as the link of a Media item of kind video. Visitors see the thumbnail with a play button; the video loads only when they click it.
+**No sample content:** pages show only real records. Announcements, surveys, reviews and photo albums appear once admins add them in Site content; until then the page says so. The Members page counts (members, active in the last 12 months, batches, completed climbs) refresh daily.
 
 **Batch tagging (admins):** on **Accounts and roles**, open **Accounts per batch** to see each batch's count and how many still lack a membership number; click a batch (or **No batch yet**) to list those people. **Show** also has **No batch yet** and **No membership no. yet**.
 

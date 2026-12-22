@@ -124,6 +124,12 @@ export const merchLoader = (id: string) =>
     const doc = (await request(`/merch/${encodeURIComponent(id)}`).catch((e: Error) => (e.message.endsWith('403') ? null : Promise.reject(e)))) as { fields?: Parameters<typeof decodeFields>[0] } | null; // draft: hidden
     return doc?.fields ? { id, ...decodeFields(doc.fields) } : null;
   });
+// Daily public counts (functions refreshSiteStats); one doc, as a one-row list for the live-page swap.
+export const loadSiteStats = () =>
+  once('siteStats', async () => {
+    const doc = (await request('/siteStats/public')) as { fields?: Parameters<typeof decodeFields>[0] } | null;
+    return doc?.fields ? [decodeFields(doc.fields)] : null;
+  });
 export const loadSettings = () =>
   once('settings', async () => {
     const doc = (await request('/siteSettings/site')) as { fields?: Parameters<typeof decodeFields>[0] } | null;

@@ -1,9 +1,9 @@
 import { useCallback, useEffect, useState, useSyncExternalStore } from 'react';
 import { glossary } from '../data/glossary';
 import { termPattern } from '../lib/terms';
-import { announcements, faqs, gallery, openClimbs, surveys, videos, type Announcement, type Faq, type Officer, type Photo, type Survey, type Video } from '../data/content';
+import { faqs, gallery, openClimbs, videos, type Announcement, type Faq, type Officer, type Photo, type Survey, type Video } from '../data/content';
 import {
-  applyProgramPage, committeesBlocks, committeesPath, currentExecom, glossaryBlocks, glossaryPath, leadershipBlocks, leadershipPath, pendingSettings, sampleSettings, storiesBlocks, storiesPath, toAnnouncement, toFaqs, toGallery, toGlossaryEntries, toSettings, toSurveys, toVideos,
+  applyProgramPage, committeesBlocks, committeesPath, currentExecom, glossaryBlocks, glossaryPath, leadershipBlocks, leadershipPath, memberStatsBlocks, membersPath, pendingSettings, sampleSettings, storiesBlocks, storiesPath, toAnnouncement, toFaqs, toGallery, toGlossaryEntries, toSettings, toSurveys, toVideos,
   type SiteSettings,
 } from '../data/liveContent';
 import { announcedClimbs, climbEvents, isTraining, splitSchedule, toClimb, type ScheduleClimb } from '../data/climbs';
@@ -19,7 +19,7 @@ import type { CalendarEvent } from '../lib/monthGrid';
 import { manilaYear } from '../lib/manila';
 import { climbLogBlocks, climbLogPath } from '../data/climbLog';
 import { ENTRY_PATHS, entryBlocks, entryPageOf, withClimbEvents, withSampleEvents } from '../data/entryBlocks';
-import { announcementsLoader, climbsLoader, entriesLoader, loadClimbLog, loadPlannedClimbs, loadCommittees, loadMountainPage, loadCurrentOfficers, loadProgramPages, loadFaqs, loadGlossary, loadMedia, loadOfficers, loadReviews, loadSettings, loadSurveys, publicReadsEnabled } from './publicData';
+import { announcementsLoader, climbsLoader, entriesLoader, loadClimbLog, loadPlannedClimbs, loadCommittees, loadMountainPage, loadCurrentOfficers, loadProgramPages, loadFaqs, loadGlossary, loadMedia, loadOfficers, loadReviews, loadSettings, loadSiteStats, loadSurveys, publicReadsEnabled } from './publicData';
 
 // undefined = loading or failed (show nothing); null = nothing there (not configured, no doc). `load` must be module-level.
 export function useLoaded<T>(load: (() => Promise<T | null | undefined>) | null): T | null | undefined {
@@ -53,8 +53,8 @@ export const useVideos = (): Video[] => liveListOr(useLoaded(loadMedia), toVideo
 
 const ANNOUNCEMENTS_PAGE = 30;
 export const useAnnouncements = (limit = ANNOUNCEMENTS_PAGE): Announcement[] =>
-  liveOr(useLoaded(announcementsLoader(limit)), (d) => d.map(toAnnouncement), announcements).slice(0, limit);
-export const useSurveys = (): Survey[] => liveOr(useLoaded(loadSurveys), (d) => toSurveys(d, new Date()), surveys);
+  liveOr(useLoaded(announcementsLoader(limit)), (d) => d.map(toAnnouncement), []).slice(0, limit);
+export const useSurveys = (): Survey[] => liveOr(useLoaded(loadSurveys), (d) => toSurveys(d, new Date()), []);
 export const useExecom = (fallback: Officer[]): Officer[] => liveOr(useLoaded(loadCurrentOfficers), currentExecom, fallback);
 
 export function useSiteSettings(): SiteSettings {
@@ -106,6 +106,7 @@ const LIVE_PAGES = new Map<string, LivePage>([
   [committeesPath, { load: () => loadCommittees(), swap: committeesBlocks }],
   [glossaryPath, { load: () => loadGlossary(), swap: glossaryBlocks }],
   [storiesPath, { load: () => loadReviews(), swap: storiesBlocks }],
+  [membersPath, { load: () => loadSiteStats(), swap: memberStatsBlocks }],
   [climbLogPath, { load: () => loadClimbLog(), swap: (b, d) => climbLogBlocks(b, d, new Date()) }],
   [mountainsPath, { load: () => loadMountainPage(), swap: (b, d) => mountainBlocks(b, d[0] as unknown as MountainPage | undefined, new Date()) }],
 ]);

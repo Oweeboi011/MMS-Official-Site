@@ -173,6 +173,6 @@ describe('stories with approved reviews', () => {
     const blocks = storiesBlocks(subpageContent[storiesPath], [{ quote: 'Great climb', name: 'Ana', climbTitle: 'Mt. Pulag' }, { quote: '', name: 'Skip' }]);
     const quotes = blocks.find((b) => b.type === 'quotes');
     expect(quotes && 'items' in quotes ? quotes.items : []).toEqual([{ quote: 'Great climb', name: 'Ana', meta: 'Mt. Pulag' }]);
-    expect(blocks.some((b) => b.type === 'cards')).toBe(true);
+    expect(blocks.some((b) => b.type === 'text')).toBe(true);
   });
 });
