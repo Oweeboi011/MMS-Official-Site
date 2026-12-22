@@ -38,7 +38,7 @@ export function GameForm({ game, year, busy, onSave, onCancel }: { game?: Game; 
       </div>
       <div className="editor-field"><label htmlFor="sf-year">Year</label><input id="sf-year" type="number" min={2000} max={2100} value={form.year} onChange={(e) => set('year', Number(e.target.value))} /></div>
       {error && <p role="alert" className="field-error">{error}</p>}
-      <div className="editor-actions"><button type="submit" className="btn btn-primary" disabled={busy}>Save game</button><button type="button" className="link-button" onClick={onCancel}>Cancel</button></div>
+      <div className="editor-actions"><button type="submit" className="btn btn-primary" disabled={busy}>Save game</button><button type="button" className="btn" onClick={onCancel}>Cancel</button></div>
     </form>
   );
 }
@@ -53,7 +53,7 @@ export function ResultsForm({ game, scores, busy, onSave, onCancel }: { game: Ga
   };
   return (
     <form className="register-form" onSubmit={(e) => void submit(e)}>
-      <p><strong>{game.name}</strong> · Class {game.gameClass}, {game.maxPoints} points for 1st</p>
+      <p>Class {game.gameClass}, {game.maxPoints} points for 1st.</p>
       {TRIBES.map((tribe) => (
         <div key={tribe} className="editor-field"><label htmlFor={`sf-${tribe}`}>{tribe}</label>
           <select id={`sf-${tribe}`} value={placements[tribe] ?? ''} onChange={(e) => setPlacements({ ...placements, [tribe]: e.target.value ? (Number(e.target.value) as Placement) : null })}>
@@ -61,7 +61,7 @@ export function ResultsForm({ game, scores, busy, onSave, onCancel }: { game: Ga
           </select>
         </div>
       ))}
-      <div className="editor-actions"><button type="submit" className="btn btn-primary" disabled={busy}>Save results</button><button type="button" className="link-button" onClick={onCancel}>Cancel</button></div>
+      <div className="editor-actions"><button type="submit" className="btn btn-primary" disabled={busy}>Save results</button><button type="button" className="btn" onClick={onCancel}>Cancel</button></div>
     </form>
   );
 }

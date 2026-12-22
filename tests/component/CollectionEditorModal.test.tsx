@@ -34,7 +34,7 @@ describe('collection editor', () => {
   it('opens New in a modal too', async () => {
     render(<MemoryRouter><CollectionEditor spec={faqs} /></MemoryRouter>);
     fireEvent.click(await screen.findByRole('button', { name: 'New' }));
-    expect(screen.getByRole('dialog', { name: 'FAQs: new' })).toBeInTheDocument();
+    expect(screen.getByRole('dialog', { name: 'New FAQ' })).toBeInTheDocument();
   });
 
   it('blocks editing when private Training fees fail to load and allows retry', async () => {

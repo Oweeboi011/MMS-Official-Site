@@ -19,7 +19,6 @@ import { isTraining } from '../data/climbs';
 import { beforeYouGo, canCancel, draftCancellationPolicy, memberBalance, myClimbsSummary, nextSteps, progressSteps, submittedAmount, type MyClimb } from '../data/myClimbs';
 import { cancelledTrainingNotice } from '../components/PrivateTrainingFees';
 import ReceiptButton from '../components/ReceiptModal';
-import { openNotifications } from '../lib/notificationsModal';
 import { SITE_ORIGIN } from '../lib/siteUrl';
 import { writesEnabled } from '../services/firebaseEnv';
 import { cancelRegistration, myRegistrations } from '../services/registrations';
@@ -213,7 +212,6 @@ function Body() {
   if (state.status === 'signedIn') return <>
     <VerifyEmailBanner account={state.account} />
     <Welcome />
-    <p><Link to="/account/whats-new">What’s new</Link> · <button type="button" className="link-button" onClick={openNotifications}>Notifications</button></p>
     <WhatsNewBanner />
     {!writesEnabled && <p className="climb-notice" role="note">This build is read-only. You can view your registrations here, but payments, uploads and changes must be made on the <a href={`${SITE_ORIGIN}/account/climbs`}>official MMS site</a>.</p>}
     <TrainingAssignments uid={state.account.uid} />

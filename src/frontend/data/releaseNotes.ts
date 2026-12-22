@@ -6,7 +6,7 @@ type Doc = Record<string, unknown>;
 const str = (v: unknown) => (typeof v === 'string' ? v : '');
 
 export const releaseNotesSpec: CollectionSpec = {
-  id: 'releaseNotes', label: 'Release notes', titleField: 'title',
+  id: 'releaseNotes', label: 'Release notes', newTitle: 'New release note', titleField: 'title',
   orderBy: { field: 'publishedAt', desc: true },
   columns: [column('Title', 'title'), column('Status', 'status'), dayColumn('Published', 'publishedAt')],
   fields: [
