@@ -85,10 +85,14 @@ export function existingMatch(rows: UserRow[], email: string, name: string): Use
   return rows.find((u) => (e && u.email.includes('@') && emailKey(u.email) === e) || (n.includes(' ') && nameKey(u.name) === n));
 }
 
+// Guests never get a batch or membership number, so they are left out of these counts.
+const isTaggable = (u: UserRow) => u.membership?.accountType !== 'guest';
+
 // The Show filter: role, flags, committee or no committee, and stage.
 export function userFilter(key: string, dupes: Map<string, string>, missing: Map<string, string[]>, signIns = new Map<string, SignInInfo>()): (u: UserRow) => boolean {
   if (!key) return () => true;
   if (key.startsWith('group:')) return (u) => u.groups.includes(key.slice(6));
+  if (key.startsWith('batch:')) return (u) => String(u.membership?.memberSince ?? '') === key.slice(6);
   if (key.startsWith('stage:')) return (u) => stageLabel(u.membership ?? NO_MEMBERSHIP) === key.slice(6);
   const flags: Record<string, (u: UserRow) => boolean> = {
     dupes: (u) => dupes.has(u.uid), missing: (u) => missing.has(u.uid), nogroup: (u) => !u.groups.length,
@@ -96,6 +100,24 @@ export function userFilter(key: string, dupes: Map<string, string>, missing: Map
     // Sign-in flags need listSignInInfo; an account with no sign-in record at all (placeholder) isn't "never signed in" here.
     disabled: (u) => signIns.get(u.uid)?.disabled === true, neversigned: (u) => signIns.get(u.uid)?.lastSignIn === 0,
     unverified: (u) => signIns.get(u.uid)?.verified === false,
+    nobatch: (u) => isTaggable(u) && !u.membership?.memberSince,
+    nonumber: (u) => isTaggable(u) && !u.membership?.memberNo,
   };
   return flags[key] ?? ((u) => u.role === key);
+}
+
+
+export interface BatchCount { batch: string; accounts: number; noNumber: number }
+
+// Accounts per batch year (newest first), then "No batch" last; guests left out.
+export function batchCounts(rows: readonly UserRow[]): BatchCount[] {
+  const by = new Map<string, BatchCount>();
+  for (const u of rows.filter(isTaggable)) {
+    const batch = u.membership?.memberSince ? String(u.membership.memberSince) : '';
+    const row = by.get(batch) ?? { batch, accounts: 0, noNumber: 0 };
+    row.accounts += 1;
+    if (!u.membership?.memberNo) row.noNumber += 1;
+    by.set(batch, row);
+  }
+  return [...by.values()].sort((a, b) => (a.batch ? 0 : 1) - (b.batch ? 0 : 1) || b.batch.localeCompare(a.batch));
 }
