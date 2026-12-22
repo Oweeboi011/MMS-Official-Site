@@ -77,7 +77,8 @@ function Games() {
   const [editing, setEditing] = useState<Editing>(null);
   const [year, setYear] = useState(manilaYear(new Date()));
   if (!rows) return <p role="status">{message || 'Loading games…'}</p>;
-  const options = [...new Set([year, ...years(rows.map((r) => r.game))])].sort((a, b) => b - a);
+  const next = manilaYear(new Date()) + 1; // set up next year's games ahead
+  const options = [...new Set([year, next, ...years(rows.map((r) => r.game))])].sort((a, b) => b - a);
   const shown = rows.filter((r) => r.game.year === year);
   const dupes = duplicateIds(rows.map((r) => r.game), new Set(rows.filter((r) => r.scores.length).map((r) => r.game.id)));
   const copy = gamesForYear(rows.map((r) => r.game), year - 1, year);

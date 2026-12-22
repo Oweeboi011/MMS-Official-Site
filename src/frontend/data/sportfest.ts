@@ -126,3 +126,18 @@ export function yearCounts(rows: { game: Game; placed: number }[]) {
   const by = (s: GameStatus) => rows.filter((r) => r.game.status === s).length;
   return { games: rows.length, upcoming: by('upcoming'), ongoing: by('ongoing'), completed: by('completed'), noResults: rows.filter((r) => needsResults(r.game, r.placed)).length };
 }
+
+// Years the board offers: every year with games plus this year, newest first.
+export const boardYears = (games: Game[], thisYear: number) => [...new Set([thisYear, ...years(games)])].sort((a, b) => b - a);
+
+// ?year= when it is offered; else this year if it has games; else the latest year with games.
+export function boardYear(param: string | null, games: Game[], thisYear: number): number {
+  const asked = Number(param);
+  if (boardYears(games, thisYear).includes(asked)) return asked;
+  const withGames = years(games);
+  return withGames.includes(thisYear) ? thisYear : withGames[0] ?? thisYear;
+}
+
+export function yearProgress(games: Game[]) {
+  return { total: games.length, done: games.filter((g) => g.status === 'completed').length, live: games.filter((g) => g.status === 'ongoing') };
+}
