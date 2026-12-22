@@ -36,7 +36,7 @@ function BoardCard({ b, hint, me, people, onOpen }: { b: Board; hint?: string; m
           const name = p ? <button type="button" className="link-button" onClick={() => onOpen(p)}>{l.name}</button> : <strong>{l.name}</strong>;
           return (
             <li key={l.uid}>{b.team ? <BatchMark id={l.uid} name={l.name} /> : <Avatar uid={l.uid} name={l.name} />}
-              <div>{place <= 3 && <span aria-label={`Place ${place}`}>{MEDAL[place - 1]} </span>}{name}{l.uid === me && <strong> (you)</strong>}</div><span className="climb-muted">{l.label}</span></li>
+              <div>{name}{l.uid === me && <strong> (you)</strong>}</div><span className="climb-muted">{place <= 3 && <span aria-label={`Place ${place}`}>{MEDAL[place - 1]} </span>}{l.label}</span></li>
           );
         })}</ol>
       ) : <p className="climb-muted">No one yet.</p>}
