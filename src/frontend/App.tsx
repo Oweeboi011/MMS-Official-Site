@@ -50,6 +50,7 @@ const AdminHelpPage = lazy(() => import('./pages/AdminHelpPage'));
 const MyDetailsPage = lazy(() => import('./pages/MyDetailsPage'));
 const MyActivitiesPage = lazy(() => import('./pages/MyActivitiesPage'));
 const SportfestBoard = lazy(() => import('./components/SportfestBoard'));
+const ContactUs = lazy(() => import('./components/ContactUs'));
 const AdminSportfestPage = lazy(() => import('./pages/AdminSportfestPage'));
 const ContentEntriesPage = lazy(() => import('./pages/ContentEntriesPage'));
 const ChatPage = lazy(() => import('./pages/ChatPage'));
@@ -110,6 +111,7 @@ const pageBodies: Record<string, ReactNode> = {
   '/membership/login': <Passport />,
   '/activities/merch': <Suspense fallback={<p role="status">Loading…</p>}><MerchList /></Suspense>,
   '/activities/sportfest': <Suspense fallback={<p role="status">Loading…</p>}><SportfestBoard /></Suspense>,
+  '/about/contact': <Suspense fallback={<p role="status">Loading…</p>}><ContactUs /></Suspense>,
 };
 
 // After the first page settles, fetch the on-demand public pages so moving between them doesn't flash "Loading…".

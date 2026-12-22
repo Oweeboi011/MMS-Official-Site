@@ -17,6 +17,7 @@ export default function Footer() {
             {socials.map((s) => (
               <a key={s.label} href={s.href} target="_blank" rel="noopener noreferrer">{s.label}</a>
             ))}
+            <Link to="/about/contact">Contact us</Link>
             <Link to="/surveys">Surveys</Link>
           </div>
         </div>

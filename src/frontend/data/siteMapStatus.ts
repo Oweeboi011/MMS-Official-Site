@@ -43,6 +43,7 @@ const RULES: Record<string, Rule> = {
   ...Object.fromEntries(programPages.map((p) => [p.path, programRule(p.path)])),
   '/explore/mountains': (f) => needs(has(f, 'mountains'), sample('Mountain list not loaded: the built-in fallback is shown.', '/admin')),
   '/membership/login': live,
+  '/about/contact': (f) => needs(Boolean(f.settings.membershipEmail || f.settings.contactPhone) || hasSocial(f), partial('No email, phone or socials in Site settings: only the message form shows.', EDIT)),
   '/activities/sportfest': (f) => needs(has(f, 'sportfestGames'), partial('No games entered yet. The scoreboard is for signed-in members only.', '/admin/sportfest')),
   '/explore/climb-log': (f) => needs(f.openClimbs > 0, sample('No climbs published: the sample log is shown.', '/admin')),
   '/activities/calendar': (f) => needs(has(f, 'entries:calendar'), sample('No calendar entries published: the sample calendar is shown.', SUBMIT)),

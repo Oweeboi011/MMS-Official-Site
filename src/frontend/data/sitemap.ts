@@ -35,6 +35,7 @@ export const sitemap: SiteSection[] = [
       { slug: 'committees', label: 'Committees', summary: 'The working teams that run our climbs, training, and programs.' },
       { slug: 'history', label: 'History', summary: 'Milestones, firsts, and expeditions from three decades of MMS.' },
       { slug: 'glossary', label: 'Glossary', summary: 'What BMCM, AMC, LNT, SART and other MMS terms mean.' },
+      { slug: 'contact', label: 'Contact Us', summary: 'Email, phone and socials, or send the officers a message.' },
     ],
   },
   {
