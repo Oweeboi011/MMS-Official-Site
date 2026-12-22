@@ -1,9 +1,9 @@
 import { useCallback, useEffect, useState } from 'react';
 import { Link, useSearchParams } from 'react-router-dom';
 import {
-  SCORING_TABLE, STATUS_LABEL, TRIBES, boardGames, TRIBE_COLORS, boardYear, boardYears, computeTribeTotals, gameDate, playedOrder, pointsFromPlacement, pointsLabel, yearProgress, type Game, type Placement, type Score, type Tribe,
+  SCORING_TABLE, pollEvery, STATUS_LABEL, TRIBES, boardGames, withLive, TRIBE_COLORS, boardYear, boardYears, computeTribeTotals, gameDate, playedOrder, pointsFromPlacement, pointsLabel, yearProgress, type Game, type Placement, type Score, type Tribe,
 } from '../data/sportfest';
-import { loadGames, loadScores } from '../services/sportfest';
+import { loadGames, loadLive, loadScores } from '../services/sportfest';
 import { useAccount } from '../services/useAccount';
 import { manilaStamp, manilaYear } from '../lib/manila';
 import DataTable from './DataTable';
@@ -89,6 +89,15 @@ function ScoringSystem() {
 
 type Data = { games: Game[]; scores: Score[]; at: number };
 
+// This year's board re-reads its one summary doc while the tab is visible: every 30 s with a game live, else every 5 min.
+function useLivePoll(every: number, tick: () => void) {
+  useEffect(() => {
+    if (!every) return undefined;
+    const id = window.setInterval(() => { if (document.visibilityState === 'visible') tick(); }, every);
+    return () => window.clearInterval(id);
+  }, [every, tick]);
+}
+
 function YearPicker({ year, options }: { year: number; options: number[] }) {
   const [, setParams] = useSearchParams();
   if (options.length < 2) return null;
@@ -99,7 +108,7 @@ function YearPicker({ year, options }: { year: number; options: number[] }) {
   );
 }
 
-function Board() {
+function useBoard() {
   const [data, setData] = useState<Data | null>(null);
   const [error, setError] = useState('');
   const [loading, setLoading] = useState(false);
@@ -109,11 +118,24 @@ function Board() {
     (e: Error) => setError(`Couldn’t load the scoreboard: ${e.message}`),
   ), []);
   useEffect(() => { void load(); }, [load]);
-  const refresh = () => { setLoading(true); void load().finally(() => setLoading(false)); };
+  const thisYear = manilaYear(new Date());
+  const year = data ? boardYear(params.get('year'), data.games, thisYear) : thisYear;
+  const live = Boolean(data?.games.some((g) => g.year === year && g.status === 'ongoing'));
+  // One read (the year's summary); the full lists only when it doesn't exist yet.
+  const fetchLive = useCallback(() => loadLive(year).then(
+    (l) => (l ? setData((d) => d && { ...withLive(d, l), at: l.at || Date.now() }) : load()),
+    () => undefined,
+  ), [year, load]);
+  const tick = useCallback(() => { void fetchLive(); }, [fetchLive]);
+  useLivePoll(pollEvery(year, thisYear, live), tick);
+  const refresh = () => { setLoading(true); void fetchLive().finally(() => setLoading(false)); };
+  return { data, error, loading, refresh, year, live, thisYear };
+}
+
+function Board() {
+  const { data, error, loading, refresh, year, live, thisYear } = useBoard();
   if (error && !data) return <p role="alert">{error}</p>;
   if (!data) return <p role="status">Loading the scoreboard…</p>;
-  const thisYear = manilaYear(new Date());
-  const year = boardYear(params.get('year'), data.games, thisYear);
   const games = boardGames(data.games, data.scores, year);
   const ids = new Set(games.map((g) => g.id));
   const scores = data.scores.filter((s) => ids.has(s.gameId));
@@ -125,7 +147,7 @@ function Board() {
         <h2>Sportfest {year}</h2>
         <YearPicker year={year} options={boardYears(data.games, thisYear)} />
         <button type="button" className="chip" disabled={loading} onClick={refresh}>{loading ? 'Refreshing…' : 'Refresh'}</button>
-        <small className="climb-muted" role="status">Updated {manilaStamp(data.at)}</small>
+        <small className="climb-muted" role="status">{live && <strong>Live · updates every 30 s · </strong>}Updated {manilaStamp(data.at)}</small>
       </div>
       {error && <p role="alert">{error}</p>}
       {games.length ? <Summary games={games} scores={scores} /> : (

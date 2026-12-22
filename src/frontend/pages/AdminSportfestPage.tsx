@@ -7,7 +7,7 @@ import { useAdminList } from '../components/admin/useAdminList';
 import { manilaYear } from '../lib/manila';
 import { STATUS_LABEL, gameDate, duplicateIds, gamesForYear, needsResults, yearCounts, years, type Game, type GameFields, type Score } from '../data/sportfest';
 import AdminStats from '../components/admin/AdminStats';
-import { loadGames, loadScores, removeGame, saveGame, saveResults } from '../services/sportfest';
+import { loadGames, loadScores, publishLive, removeGame, saveGame, saveResults } from '../services/sportfest';
 
 type Editing = { kind: 'game'; game?: Game } | { kind: 'results'; game: Game } | null;
 interface Row { game: Game; scores: Score[] }
@@ -89,7 +89,7 @@ function Games() {
       </div>
       {shown.length > 0 && <YearTiles rows={shown} />}
       <Editor editing={editing} rows={rows} year={year} busy={busy} run={run} onClose={() => setEditing(null)} />
-      <Toolbar copy={copy} from={year - 1} busy={busy} onAdd={() => setEditing({ kind: 'game' })} onCopy={() => void run(async () => { for (const g of copy) await saveGame(null, g); })} />
+      <Toolbar copy={copy} from={year - 1} busy={busy} onAdd={() => setEditing({ kind: 'game' })} onCopy={() => void run(async () => { for (const g of copy) { await saveGame(null, g, false); } await publishLive(year); })} />
       {message && <p role="status">{message}</p>}
       {shown.length === 0 ? <p>No games for {year} yet.</p> : (
         <div className="admin-table card-table"><table>

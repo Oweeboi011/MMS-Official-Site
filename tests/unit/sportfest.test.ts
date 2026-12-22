@@ -1,5 +1,5 @@
 import {
-  computeTribeTotals, duplicateIds, emptyPlacements, gamesForYear, placementsOf, pointsFromPlacement, scoreRows, toGame, toScore, years, needsResults, yearCounts, type Placement, type Score, boardYear, boardYears, yearProgress, gameDate, pointsLabel, playedOrder, boardGames } from '../../src/frontend/data/sportfest';
+  computeTribeTotals, duplicateIds, emptyPlacements, gamesForYear, placementsOf, pointsFromPlacement, scoreRows, toGame, toScore, years, needsResults, yearCounts, type Placement, type Score, boardYear, boardYears, yearProgress, gameDate, pointsLabel, playedOrder, boardGames, liveDoc, toLive, withLive } from '../../src/frontend/data/sportfest';
 
 const score = (tribe: Score['tribe'], placement: Placement, points: number, gameId = 'g1'): Score => ({ id: `${gameId}${tribe}`, gameId, tribe, placement, points });
 
@@ -115,4 +115,24 @@ it('drops leftover duplicate stubs from the public board', () => {
   const next = toGame('n', { name: 'Tug', year: 2026, status: 'upcoming' });
   const scores = [{ id: 'x', gameId: 'p', tribe: 'Aeta' as const, placement: 1 as const, points: 20 }];
   expect(boardGames([played, stub, next], scores, 2026).map((g) => g.id)).toEqual(['p', 'n']);
+});
+
+describe('live year summary', () => {
+  const g1 = toGame('g1', { name: 'Tug', year: 2026, status: 'ongoing' });
+  const old = toGame('g0', { name: 'Old', year: 2025, status: 'completed' });
+  const s1 = { id: 's1', gameId: 'g1', tribe: 'Aeta' as const, placement: 1 as const, points: 20 };
+  it('round-trips games and scores through the doc', () => {
+    const live = toLive(2026, { ...liveDoc([g1], [s1]), updatedAt: { toMillis: () => 5 } });
+    expect(live).toEqual({ year: 2026, games: [g1], scores: [s1], at: 5 });
+  });
+  it('ignores junk entries', () => {
+    expect(toLive(2026, { games: [null, 3], scores: [{ tribe: 'Nope' }] })).toMatchObject({ games: [], scores: [], at: 0 });
+  });
+  it('swaps one year into the full lists', () => {
+    const s0 = { id: 's0', gameId: 'g0', tribe: 'Aeta' as const, placement: 2 as const, points: 15 };
+    const stale = { id: 'sx', gameId: 'g1', tribe: 'Badjao' as const, placement: 1 as const, points: 20 };
+    const out = withLive({ games: [old, g1], scores: [s0, stale] }, { year: 2026, games: [g1], scores: [s1], at: 1 });
+    expect(out.scores.map((s) => s.id)).toEqual(['s0', 's1']);
+    expect(out.games.map((g) => g.id)).toEqual(['g0', 'g1']);
+  });
 });
