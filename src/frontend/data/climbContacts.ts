@@ -84,3 +84,10 @@ export function changeContact(sheets: ContactSheet[], key: string, next: Contact
     rows: next ? s.rows.map((r) => (keyOf(r) === key ? { ...r, ...next } : r)) : s.rows.filter((r) => keyOf(r) !== key),
   }));
 }
+
+// One section per role, in CONTACT_ROLES order (an unknown role goes under Other); empty roles left out.
+export function groupByRole(rows: ContactEntry[]): { role: string; items: ContactEntry[] }[] {
+  const known = new Set<string>(CONTACT_ROLES);
+  const roleOf = (c: ContactEntry) => (known.has(c.role) ? c.role : 'Other');
+  return CONTACT_ROLES.map((role) => ({ role: String(role), items: rows.filter((c) => roleOf(c) === role) })).filter((g) => g.items.length);
+}
