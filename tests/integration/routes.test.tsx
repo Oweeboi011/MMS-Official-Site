@@ -34,7 +34,7 @@ describe('Home page', () => {
   it('leads with climbs, then how to join, membership, news and FAQ', () => {
     const { container } = renderAt('/');
     const sections = [...container.querySelectorAll('main > section')].map((section) => section.id);
-    expect(sections).toEqual(['open-climbs', 'climb-first', 'join', 'announcements', 'faq']);
+    expect(sections).toEqual(['open-climbs', 'climb-first', 'join', 'faq']); // news shows once there is real news
     expect(container.querySelector('.ticker, .hero-meta, .stats')).toBeNull(); // no slogan band or vanity numbers
   });
 

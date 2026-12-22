@@ -1,7 +1,10 @@
 import { Fragment, type ReactNode } from 'react';
 import { BULLET } from '../lib/richEdit';
+import { youtubeId } from '../lib/youtube';
+import YouTubeEmbed from './YouTubeEmbed';
 
-// Officer-written rich text: blank line = paragraph, "- " lines = list, **bold**, *italic*, [label](https://…).
+// Officer-written rich text: blank line = paragraph, "- " lines = list, **bold**, *italic*, [label](https://…);
+// a YouTube link alone on a line plays as a video.
 // Built as elements, never as HTML; links must be https.
 
 // One marked span at `i`, or null: **bold**, *italic*, [label](https://…). A plain scan, no backtracking regex.
@@ -41,23 +44,34 @@ function inline(text: string): ReactNode[] {
 }
 
 // Consecutive bullet lines form one list; other lines in a run are one paragraph with line breaks.
-function runs(chunk: string): { list: boolean; lines: string[] }[] {
-  const out: { list: boolean; lines: string[] }[] = [];
+type Run = { kind: 'list' | 'text' | 'video'; lines: string[] };
+
+const lineKind = (line: string): Run['kind'] => {
+  if (youtubeId(line)) return 'video';
+  return BULLET.test(line) ? 'list' : 'text';
+};
+
+function runs(chunk: string): Run[] {
+  const out: Run[] = [];
   for (const line of chunk.split('\n').filter((l) => l.trim())) {
-    const list = BULLET.test(line);
+    const kind = lineKind(line);
     const last = out.at(-1);
-    if (last?.list === list) last.lines.push(line);
-    else out.push({ list, lines: [line] });
+    if (kind !== 'video' && last?.kind === kind) last.lines.push(line);
+    else out.push({ kind, lines: [line] });
   }
   return out;
+}
+
+function RunView({ run }: { run: Run }) {
+  if (run.kind === 'video') return <YouTubeEmbed id={youtubeId(run.lines[0])} title="Video" />;
+  if (run.kind === 'list') return <ul>{run.lines.map((l, j) => <li key={j}>{inline(l.replace(BULLET, ''))}</li>)}</ul>;
+  return <p>{run.lines.map((l, j) => <Fragment key={j}>{j > 0 && <br />}{inline(l)}</Fragment>)}</p>;
 }
 
 export default function RichDoc({ text }: { text: string }) {
   return (
     <div className="prose">
-      {text.split(/\n\s*\n/).flatMap((chunk, i) => runs(chunk).map((run, k) => (run.list
-        ? <ul key={`${i}-${k}`}>{run.lines.map((l, j) => <li key={j}>{inline(l.replace(BULLET, ''))}</li>)}</ul>
-        : <p key={`${i}-${k}`}>{run.lines.map((l, j) => <Fragment key={j}>{j > 0 && <br />}{inline(l)}</Fragment>)}</p>)))}
+      {text.split(/\n\s*\n/).flatMap((chunk, i) => runs(chunk).map((run, k) => <RunView key={`${i}-${k}`} run={run} />))}
     </div>
   );
 }

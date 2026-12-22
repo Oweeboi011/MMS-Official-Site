@@ -26,6 +26,7 @@ export default function SurveysPage() {
               <div><div className="eyebrow" style={{ color: 'var(--green-ink)' }}>Surveys</div><h2>Open surveys.</h2></div>
               <p>Responses are used only to improve MMS activities.</p>
             </div>
+            {!surveys.length && <p className="climb-muted">No surveys are open right now.</p>}
             <div className="survey-list">
               {surveys.map((s) => {
                 const state = surveyState(s, new Date());

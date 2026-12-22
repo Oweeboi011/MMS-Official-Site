@@ -210,3 +210,18 @@ export function glossaryBlocks(blocks: ContentBlock[], docs: Doc[]): ContentBloc
     .map((d) => ({ tag: str(d.term), title: str(d.name), description: str(d.about) }));
   return blocks.map((b) => (b.type === 'cards' && items.length ? { ...b, items } : b));
 }
+
+export const membersPath = '/community/members';
+const count = (v: unknown) => (typeof v === 'number' && v > 0 ? v.toLocaleString('en-PH') : '');
+
+// Members page counts from siteStats/public (refreshed daily); a count not computed yet is left out.
+export function memberStatsBlocks(blocks: ContentBlock[], docs: Doc[]): ContentBlock[] {
+  const d = docs[0] ?? {};
+  const items = [
+    { value: count(d.members), label: 'Full-fledged members' },
+    { value: count(d.activeMembers), label: 'Active in the last 12 months' },
+    { value: count(d.batches), label: 'Batches on record' },
+    { value: count(d.climbsCompleted), label: 'Open climbs completed' },
+  ].filter((i) => i.value);
+  return items.length ? [{ type: 'stats', items }, ...blocks] : blocks;
+}

@@ -177,7 +177,7 @@ export const siteCollections: CollectionSpec[] = [
     fields: [
       { key: 'kind', label: 'Kind', kind: 'select', required: true, options: ['video', 'photo', 'album'] },
       { key: 'title', label: 'Title', kind: 'text', required: true, max: 200 },
-      { key: 'url', label: 'Link (https://… or /images/name.webp)', kind: 'link', required: true, allow: 'image' },
+      { key: 'url', label: 'Link (https://… or /images/name.webp)', kind: 'link', required: true, allow: 'image', hint: 'Videos: a YouTube link plays on the page.' },
       { key: 'poster', label: 'Poster image', kind: 'link', allow: 'image' },
       { key: 'place', label: 'Place', kind: 'text', max: 200 },
       { key: 'credit', label: 'Credit', kind: 'text', max: 300 },

@@ -70,6 +70,8 @@ Upload to the MMS Google Drive `Albums/YYYY-MM climb` folder, remove photos of a
 
 **Pay right after registering:** the "You're registered" screen now shows the payment form, so you can pay straight away. You can still pay later from **My climbs**. Once you're confirmed, each climb shows a **Before you go** list: paid in full, your documents, your emergency contact, plus your pickup point and the packing list.
 
+**Post-climb report starts filled in:** dates, place, trail details, officials, the itinerary, the roster and attendance (every confirmed person and guest ticked) come from the climb's own records, even when an empty report was already saved. Anything officers already wrote is kept. Officers untick no-shows, write what happened, then confirm attendance.
+
 **Post-climb report progress:** the Save and Submit buttons stay at the bottom of the screen while you scroll, and if the page reloads before you save, your unsaved changes come back (same browser tab).
 
 **Post-climb report checklist:** the report form says how many of the parts needed to submit are done and names the rest. If you filled the timed itinerary table, you don't need to retype the itinerary in the text box.
@@ -93,6 +95,9 @@ Every page under a menu section, and every climb, event, merch item and account 
 **Member profiles (admins):** People → Members, click a name. The profile opens over the list: photo, stage, batch, committee, counts, then Committees and roles (Leadership posts with their term, e.g. ExeCom President 2025; committee members with no post show as "member"), Climbs led (with each role and a role tally), Climbs joined, Training and Talks. Each list shows 3; **See all** opens the full list. Trainees also get **Trainings left**: required BMCM sessions of their batch year not ticked yet, marked Missed or Coming up. The link (`/admin/members/<id>`) opens the same profile. Admins set a member's **Membership number** (e.g. 24-000370, from the batch's Board resolution) in Accounts → Details → Membership; it shows on their profile and in the members CSV. **Accounts and roles** flags possible duplicates (same email, Gmail dots and +tags ignored, or same full name): rows turn amber with the other account named; filter Show → Possible duplicates. Flags only; nothing merges by itself. Photos carry a badge: crown = MMS President, shield = BOT, star = ExeCom, mountain = TCom. Posts come from **Leadership** (Site content): link each row to the member's account and fill **Term** so years show; until Leadership has rows, the default Leadership list is used.
 
 **One email per person:** after you sign in, if another account has your name the site shows a yellow notice with that address partly hidden. Keep using one email and ask an admin to merge the accounts.
+
+**YouTube videos:** paste a YouTube link on its own line in any page text you write (Site content), or as the link of a Media item of kind video. Visitors see the thumbnail with a play button; the video loads only when they click it.
+**No sample content:** pages show only real records. Announcements, surveys, reviews and photo albums appear once admins add them in Site content; until then the page says so. The Members page counts (members, active in the last 12 months, batches, completed climbs) refresh daily.
 
 **Batch tagging (admins):** on **Accounts and roles**, open **Accounts per batch** to see each batch's count and how many still lack a membership number; click a batch (or **No batch yet**) to list those people. **Show** also has **No batch yet** and **No membership no. yet**.
 

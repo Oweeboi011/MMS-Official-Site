@@ -41,9 +41,10 @@ describe('pages read site content from Firestore', () => {
     live.officers = [{ body: 'execom', role: 'President', name: 'Live President', current: true, order: 1 }];
   });
 
-  it('keeps sample content while Firestore has nothing', async () => {
+  it('shows no sample news while Firestore has nothing', async () => {
     renderAt('/media/news');
-    expect(await screen.findByText('Mt. Marami open climb this weekend')).toBeInTheDocument();
+    expect(await screen.findByText(/No announcements yet/)).toBeInTheDocument();
+    expect(screen.queryByText('Mt. Marami open climb this weekend')).not.toBeInTheDocument();
   });
 
   it('does not publish sample personal contact details or generic social links', () => {

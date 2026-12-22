@@ -4,6 +4,7 @@ import { toCloseoutReport, type CloseoutReport } from './climbCloseout';
 import type { ClimbDetail } from './climbDetail';
 import { feeCollection, moneyCheck, participantShares } from './climbMoney';
 import { sheetRows } from './climbDaySheet';
+import { getGuests } from './guests';
 
 export interface AutoSources {
   climbId: string;
@@ -49,14 +50,42 @@ function financial(confirmed: AdminReg[], all: AdminReg[], expenses: Expense[]):
 // The post-climb report the site can fill by itself from the climb's records, until officers file theirs.
 export function autoCloseout({ climbId, climb, regs, contacts, expenses }: AutoSources): CloseoutReport {
   const confirmed = regs.filter((r) => r.status === 'confirmed');
-  const roster = sheetRows(confirmed).flatMap((r) => [{ key: r.id, name: r.name }, ...r.guests.map((g, i) => ({ key: `${r.id}#${i}`, name: g }))]);
+  const roster = sheetRows(confirmed).flatMap((r) => [{ key: r.id, name: r.name }, ...r.guests.map((g, i) => ({ key: `${r.id}:guest:${i}`, name: g }))]);
   return {
     ...toCloseoutReport(climbId, { title: climb?.title ?? climbId, status: 'auto' }),
     actualDates: climb?.dates ?? '',
     actualLocation: climb?.location ?? '',
+    attendance: confirmedAttendance(regs),
     details: details(climb, confirmed),
     contacts: contacts.map((c) => ({ role: text(c.role), name: text(c.name), mobile: text(c.mobile), notes: text(c.notes) })),
     roster,
     financial: financial(confirmed, regs, expenses),
+  };
+}
+
+// Attendance keys as the form ticks them: each confirmed registrant, then their guests.
+export const confirmedAttendance = (regs: AdminReg[]) => regs.filter((r) => r.status === 'confirmed')
+  .flatMap((r) => [r.id, ...getGuests(r.raw).map((_, i) => `${r.id}:guest:${i}`)]);
+
+const blank = (v: string) => !v.trim();
+
+// A saved report (reminder placeholder or draft) keeps what officers wrote; only its empty parts are filled from the climb.
+export function fillBlanks(report: CloseoutReport, auto: CloseoutReport, regs: AdminReg[]): CloseoutReport {
+  const d = report.details ?? auto.details, a = auto.details;
+  const attendance = report.attendance ?? [];
+  const pick = <T,>(mine: T[], theirs: T[]) => (mine.length ? mine : theirs);
+  const details = {
+    ...d,
+    ...Object.fromEntries((['classification', 'trailName', 'trailClass', 'elevation'] as const).map((k) => [k, blank(d[k]) ? a[k] : d[k]])),
+    officials: pick(d.officials.filter((o) => o.name), a.officials),
+    itinerary: pick(d.itinerary, a.itinerary),
+    people: pick(d.people, a.people),
+  };
+  return {
+    ...report,
+    actualDates: blank(report.actualDates ?? '') ? auto.actualDates : report.actualDates,
+    actualLocation: blank(report.actualLocation ?? '') ? auto.actualLocation : report.actualLocation,
+    attendance: attendance.length || report.attendanceConfirmed ? attendance : confirmedAttendance(regs),
+    details,
   };
 }

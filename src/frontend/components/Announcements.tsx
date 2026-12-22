@@ -9,6 +9,7 @@ interface Props {
 
 export default function Announcements({ limit }: Props) {
   const items = useAnnouncements(limit);
+  if (limit && !items.length) return null; // home: no section until there is real news
   return (
     <section className="section" id="announcements">
       <div className="shell">
@@ -16,6 +17,7 @@ export default function Announcements({ limit }: Props) {
           <div><div className="eyebrow" style={{ color: 'var(--red-ink)' }}>Announcements</div><h2>{limit ? 'Latest from MMS.' : 'All announcements.'}</h2></div>
           <p>Climb updates, training schedules, outreach calls, and organization news.</p>
         </div>
+        {!items.length && <p className="climb-muted">No announcements yet. New climbs and training dates are on the <Link to="/activities/calendar">calendar</Link>.</p>}
         <div className="news-grid">
           {items.map((a) => (
             <article className="news-card" key={a.date + a.title}>
