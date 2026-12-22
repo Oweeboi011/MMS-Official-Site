@@ -28,3 +28,21 @@ export function leaderboards(rows: FullRow[], size = 5, since = 0): Board[] {
       .map((l) => ({ ...l, label: label(l.count) })),
   }));
 }
+
+// memberBoards/current: every period's boards, published by the admin Members page so signed-in members can read them.
+export type BoardsByPeriod = Record<Period, Board[]>;
+export interface BoardsDoc { periods: BoardsByPeriod; at: number }
+export function boardsByPeriod(rows: FullRow[], now: Date, size = 5): BoardsByPeriod {
+  const [all, last12, year] = PERIODS.map(([p]) => leaderboards(rows, size, periodStart(p, now)));
+  return { all, '12m': last12, year };
+}
+const asList = (v: unknown) => (Array.isArray(v) ? v.filter((x): x is Record<string, unknown> => typeof x === 'object' && x !== null) : []);
+const toBoard = (b: Record<string, unknown>): Board => ({
+  title: String(b.title ?? ''),
+  leaders: asList(b.leaders).map((l) => ({ uid: String(l.uid ?? ''), name: String(l.name ?? ''), count: Number(l.count) || 0, label: String(l.label ?? '') })),
+});
+export function toBoardsDoc(d: Record<string, unknown>): BoardsDoc {
+  const p = (typeof d.periods === 'object' && d.periods !== null ? d.periods : {}) as Record<string, unknown>;
+  const stamp = d.updatedAt as { toMillis?: () => number } | undefined;
+  return { periods: { all: asList(p.all).map(toBoard), '12m': asList(p['12m']).map(toBoard), year: asList(p.year).map(toBoard) }, at: stamp?.toMillis?.() ?? 0 };
+}

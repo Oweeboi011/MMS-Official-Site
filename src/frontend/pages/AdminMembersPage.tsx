@@ -1,6 +1,6 @@
 import BadgedAvatar from '../components/members/BadgedAvatar';
 import ShowMore, { useShowMore } from '../components/ShowMore';
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { Link, useLocation, useNavigate, useParams, useSearchParams } from 'react-router-dom';
 import AdminStats from '../components/admin/AdminStats';
 import BatchSummary from '../components/admin/BatchSummary';
@@ -8,7 +8,8 @@ import { AdminGate } from '../components/admin/RegistrationTable';
 import ProfileModal from '../components/members/ProfileModal';
 import PageHero from '../components/PageHero';
 import { directoryChoices, directoryCsv, filterDirectory, lastClimb, profilePath, roleBadge, type DirectoryView, type FullRow } from '../data/memberDirectory';
-import { leaderboards, periodStart, PERIODS, type Period } from '../data/memberLeaderboard';
+import { boardsByPeriod, leaderboards, periodStart, PERIODS, type Period } from '../data/memberLeaderboard';
+import { publishBoards } from '../services/memberBoards';
 import { downloadCsv } from '../lib/download';
 import { logAudit } from '../services/auditLog';
 import { STAGES } from '../data/membership';
@@ -18,6 +19,16 @@ import { DIRECTORY_SORTS, readDirectoryState, sortDirectory, writeDirectoryState
 
 const VIEWS: [DirectoryView, string][] = [['all', 'All accounts'], ['active', 'Active (last 12 months)'], ['members', 'MMS members'], ['committee', 'Committees and organization posts'], ['officers', 'Climb officers'], ['speakers', 'Training speakers'], ['trainees', 'Attended training'], ['missing', 'Missing details'], ['placeholder', 'Imported, never signed in'], ['dupes', 'Possible duplicates']];
 const VIEW_KEYS = VIEWS.map(([v]) => v);
+
+// Keeps the members' Leaderboards page current: once per visit, when every record loaded.
+function usePublishBoards(rows: FullRow[] | null, capped: boolean) {
+  const [note, setNote] = useState('');
+  useEffect(() => {
+    if (!rows?.length || capped) return;
+    publishBoards(boardsByPeriod(rows, new Date())).catch((e: Error) => setNote(`Members' leaderboards not updated: ${e.message}`));
+  }, [rows, capped]);
+  return note;
+}
 
 function Leaderboards({ rows }: { rows: FullRow[] }) {
   const [period, setPeriod] = useState<Period>('all');
@@ -89,6 +100,7 @@ function exportCsv(rows: FullRow[]) {
 
 function Directory({ uid }: { uid?: string }) {
   const { rows, capped, error } = useMemberDirectory(true);
+  const boardNote = usePublishBoards(rows, capped);
   const signIns = useSignIns(rows);
   const disabled = new Set([...signIns.values()].filter((i) => i.disabled).map((i) => i.uid));
   const navigate = useNavigate();
@@ -104,6 +116,7 @@ function Directory({ uid }: { uid?: string }) {
   return (
     <>
       {capped && <p role="note" className="climb-notice">More records than this page reads at once: some counts may be short.</p>}
+      {boardNote && <p role="alert" className="field-error">{boardNote}</p>}
       <AdminStats items={[['Accounts', String(rows.length)], ['MMS members', String(rows.filter((r) => r.member).length)], ['Active members', String(rows.filter((r) => r.member && r.active).length)], ['Led a climb', String(rows.filter((r) => r.officerOn.length).length)], ['Gave a talk', String(rows.filter((r) => r.speaker.length).length)], ['Missing details', String(rows.filter((r) => r.missing.length).length), rows.some((r) => r.missing.length > 0)], ...stageTiles(rows)]} />
       <Leaderboards rows={rows} />
       <BatchSummary rows={rows} onPick={(b) => set({ batch: b, view: 'members' })} />
