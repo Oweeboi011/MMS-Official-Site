@@ -76,12 +76,6 @@ function ClimbRow({ climb }: { climb: ScheduleClimb }) {
   );
 }
 
-// Sample rows have no id: nothing to open until officers post real climbs.
-function SampleNote({ climbs }: { climbs: ScheduleClimb[] }) {
-  if (!climbs.some((c) => !c.id && !c.eventId)) return null;
-  return <p className="event-empty">These are sample entries. Real climbs appear here, with their own pages, once officers post them.</p>;
-}
-
 export function ClimbList({ climbs, empty }: { climbs: ScheduleClimb[]; empty: ReactNode }) {
   if (!climbs.length) return <p className="event-empty">{empty}</p>;
   return <div className="event-list">{climbs.map((c) => <ClimbRow key={c.id ?? c.eventId ?? c.title + c.dates} climb={c} />)}</div>;
@@ -127,7 +121,6 @@ function Schedule({ year, thisYear }: { year: number | null; thisYear: number })
   return (
     <>
       <p className="event-guide">New to mountaineering? <Link to="/activities/open-climbs/guide">Read the beginner guide</Link>: ratings, what to bring, what to expect.</p>
-      <SampleNote climbs={upcoming} />
       <TypeFilter climbs={upcoming} type={type} onType={setType} />
       <ClimbList climbs={type ? upcoming.filter((c) => c.type === type) : upcoming} empty={NO_UPCOMING} />
       <div className="event-cta"><Link className="btn btn-primary" to={CLIMB_FIRST}>How to join a climb <span aria-hidden="true">→</span></Link></div>
@@ -152,7 +145,6 @@ function Preview({ limit }: { limit: number }) {
   const { upcoming, loading } = useClimbSchedule(null);
   return (
     <>
-      {!loading && <SampleNote climbs={upcoming} />}
       {!loading && <ClimbList climbs={upcoming.slice(0, limit)} empty={NO_UPCOMING} />}
       <div className="event-cta"><Link className="btn btn-primary" to={SCHEDULE_PATH}>See all open climbs <span aria-hidden="true">→</span></Link></div>
     </>

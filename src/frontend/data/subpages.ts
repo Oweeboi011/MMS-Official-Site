@@ -1,4 +1,5 @@
 import type { Stat } from './content';
+import { leaveNoTrace } from './leaveNoTrace';
 import { officers } from './officers';
 import { glossary } from './glossary';
 import type { CalendarEvent } from '../lib/monthGrid';
@@ -256,21 +257,7 @@ export const subpageContent: Record<string, ContentBlock[]> = {
     },
   ],
   '/explore/climb-log': [
-    { type: 'stats', items: [{ value: '68', label: 'Climbs in 2026' }, { value: '41', label: 'Minor climbs' }, { value: '19', label: 'Major climbs' }, { value: '8', label: 'Special & outreach' }] },
-    {
-      type: 'table', eyebrow: 'Recent climbs', title: 'Climb log.',
-      columns: ['Date', 'Climb', 'Type', 'Team leader', 'Pax', 'Status'],
-      rows: [
-        ['Sep 19–22, 2026', 'Mt. Apo (Kidapawan)', 'Special', 'Mikee Santos', '24', 'Completed'],
-        ['Sep 12–13, 2026', 'Tarak Ridge', 'Minor', 'Joel Ramirez', '18', 'Completed'],
-        ['Sep 5–6, 2026', 'Mt. Daraitan', 'Minor', 'Ana Villanueva', '22', 'Completed'],
-        ['Aug 28–30, 2026', 'Mt. Kitanglad', 'Major', 'Edgar Lualhati', '14', 'Completed'],
-        ['Aug 22, 2026', 'Pico de Loro', 'Minor', 'Rico Tan', '30', 'Completed'],
-        ['Aug 15–16, 2026', 'Mt. Ulap', 'Minor', 'Bea Gonzales', '26', 'Completed'],
-        ['Aug 8–10, 2026', 'Mt. Guiting-Guiting', 'Major', 'Benjie Ocampo', '10', 'Turned back (weather)'],
-        ['Aug 1, 2026', 'Mt. Arayat', 'Minor', 'Carla Medina', '20', 'Completed'],
-      ],
-    },
+    { type: 'text', eyebrow: 'Climb log', title: 'Climb log.', paragraphs: ['Completed open climbs appear here once their dates have passed.'] },
   ],
   '/explore/destinations': [
     {
@@ -404,16 +391,6 @@ export const subpageContent: Record<string, ContentBlock[]> = {
 
   // ── Community ──────────────────────────────────────────────
   '/community/members': [
-    { type: 'stats', items: [{ value: '480+', label: 'Active members' }, { value: '62', label: 'Team leaders' }, { value: '38', label: 'SART members' }, { value: '31', label: 'BMC batches' }] },
-    {
-      type: 'people', eyebrow: 'Member spotlight', title: 'Meet our members.',
-      items: [
-        { role: 'Mountaineer of the Year 2025', name: 'Ana Villanueva', note: '42 climbs logged in one year' },
-        { role: 'Team Leader of the Year 2025', name: 'Joel Ramirez', note: '18 climbs led, zero incidents' },
-        { role: 'Volunteer of the Year 2025', name: 'Tess Navarro', note: '120 outreach hours' },
-        { role: 'Newest batch', name: 'BMC Batch 31', note: '36 graduates, July 2026' },
-      ],
-    },
     {
       type: 'text', eyebrow: 'Team MMS', title: 'Our competitive arm.',
       paragraphs: [
@@ -424,31 +401,13 @@ export const subpageContent: Record<string, ContentBlock[]> = {
     },
   ],
   '/community/conservation': [
-    { type: 'stats', items: [{ value: '12,400', label: 'Trees planted' }, { value: '3.2 t', label: 'Trash hauled out' }, { value: '27', label: 'Clean-up climbs' }, { value: '4', label: 'Partner LGUs' }] },
-    {
-      type: 'cards', eyebrow: 'Programs', title: 'Protecting the trails.',
-      items: [
-        { title: 'Adopt-a-Mountain: Batulao', description: 'Quarterly clean-ups and trail maintenance with the Nasugbu tourism office.' },
-        { title: 'Native tree planting', description: 'Reforestation with native species in Tanay, Rizal, with our partner Dumagat community.' },
-        { title: 'Carry-in, carry-out', description: 'Every participant brings home their own trash and one extra bag from the trail.' },
-        { title: 'LNT trainer program', description: 'Members certified to teach Leave No Trace to guests, schools, and other groups.' },
-      ],
-    },
+    { type: 'checklist', eyebrow: 'Leave No Trace', title: 'How we protect the trails.', intro: 'Every MMS climb follows the seven Leave No Trace principles. Clean-up climbs and outreach are posted on the calendar.', items: leaveNoTrace },
   ],
   '/community/volunteer': [
     {
-      type: 'cards', eyebrow: 'Open roles', title: 'Volunteer with MMS.',
+      type: 'steps', eyebrow: 'How to volunteer', title: 'Three easy steps.',
       items: [
-        { tag: 'Outreach', title: 'School drive packers', meta: 'Nov 28 · 4 hours', description: 'Sort and pack school supplies for the December drive in Tanay.' },
-        { tag: 'Conservation', title: 'Trail clean-up crew', meta: 'Oct 31 · Day hike', description: 'Join the Batulao clean-up climb. Gloves and sacks provided.' },
-        { tag: 'Media', title: 'Climb photographers', meta: 'Ongoing', description: 'Document climbs and events for the newsletter and archive.' },
-        { tag: 'Training', title: 'BMC facilitators', meta: 'Oct–Dec · Weekends', description: 'Assist instructors during BMCM 32 lectures and field sessions.' },
-      ],
-    },
-    {
-      type: 'steps', eyebrow: 'How to sign up', title: 'Three easy steps.',
-      items: [
-        { title: 'Pick a role', description: 'Choose an opening above that fits your schedule.' },
+        { title: 'Pick a committee', description: 'See the Committees page for what each committee does.' },
         { title: 'Message us', description: 'Send your name and the role to the committee head.' },
         { title: 'Show up', description: 'Attend the short briefing before the activity.' },
       ],
@@ -457,22 +416,8 @@ export const subpageContent: Record<string, ContentBlock[]> = {
 
   // ── Media ──────────────────────────────────────────────────
   '/media/stories': [
-    {
-      type: 'quotes', eyebrow: 'Testimonials', title: 'In their words.',
-      items: [
-        { quote: 'I joined an open climb not knowing anyone. Two years later, these are the people I trust with my life on the trail.', name: 'Bea Gonzales', meta: 'BMC Batch 28' },
-        { quote: 'BMC taught me more than mountaineering. It taught me patience, preparation, and how to look after a team.', name: 'Rico Tan', meta: 'BMC Batch 25' },
-        { quote: 'The team leaders checked on me every rest stop. As a first-timer on Pulag, I never felt left behind.', name: 'Maan Robles', meta: 'Guest, Mt. Pulag 2026' },
-      ],
-    },
-    {
-      type: 'cards', eyebrow: 'Climb stories', title: 'From the trail.',
-      items: [
-        { tag: 'Sep 2026', title: 'Twenty-four on Apo', meta: 'by Mikee Santos', description: 'How our biggest special climb of the year came together, from permits to the summit at dawn.' },
-        { tag: 'Aug 2026', title: 'Turning back on Guiting-Guiting', meta: 'by Benjie Ocampo', description: 'Why the hardest decision on the knife-edge was also the right one.' },
-        { tag: 'Jul 2026', title: 'Batch 31 graduates on Tarak', meta: 'by Joanna Mercado', description: 'Thirty-six new members, one long ridge, and a very wet graduation climb.' },
-      ],
-    },
+    { type: 'quotes', eyebrow: 'Reviews', title: 'In their words.', items: [] },
+    { type: 'text', eyebrow: 'Stories', title: 'From the trail.', paragraphs: ['Reviews from climbers show here once officers approve them. Joined a climb? Rate it from My climbs.'] },
   ],
   '/media/publications': [
     {
@@ -502,18 +447,7 @@ export const subpageContent: Record<string, ContentBlock[]> = {
       ],
     },
   ],
-  '/media/photos': [
-    {
-      // Sample albums. Media Committee: add `href` = MMS-owned Drive/Photos folder link (see docs/solution-plan/SOLUTION-PLAN.md#media).
-      type: 'cards', eyebrow: 'Albums', title: 'Recent albums.',
-      intro: 'Full albums will be linked here once the MMS photo Drive is set up.',
-      items: [
-        { tag: '86 photos', title: 'Mt. Apo special climb', meta: 'Sep 2026', description: 'Lake Venado, the boulder face, and sunrise on the summit.' },
-        { tag: '120 photos', title: 'BMC Batch 31 graduation', meta: 'Jul 2026', description: 'Tarak Ridge in the rain, and the induction that followed.' },
-        { tag: '54 photos', title: 'Tanay tree planting', meta: 'Jun 2026', description: '1,500 native seedlings planted with our partner community.' },
-      ],
-    },
-  ],
+  '/media/photos': [],
 
   // ── Membership ─────────────────────────────────────────────
   '/membership/benefits': [

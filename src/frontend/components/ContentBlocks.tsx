@@ -184,7 +184,7 @@ function Block({ block }: { block: ContentBlock }) {
 export default function ContentBlocks({ blocks }: Props) {
   return (
     <>
-      {blocks.map((block, i) => (
+      {blocks.filter((b) => !('items' in b) || b.items.length > 0).map((block, i) => (
         <section className="section page-section" key={i}>
           <div className="shell">
             {block.collapse
