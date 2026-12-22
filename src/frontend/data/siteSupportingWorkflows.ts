@@ -121,20 +121,27 @@ export const supportingDiagrams = {
           ['record', 'If TCom confirms a valid exception, an authorized reviewer can use Mark graduated; that override is recorded separately from attendance.'],
         ],
       }),
-      oath: step([0, 4], 'Assign and record oath-taking', 'TCom', 'Choose an eligible Oath taking event for a ready trainee. The event choice is a plan, not proof the trainee took the oath.', {
+      induction: step([0, 4], 'Induction hike', 'TCom', 'The Induction and oath list on the Trainee tracker lists people ready for their induction hike, from any batch year, with or without a site account.', {
+        kind: 'decision',
         substeps: [
-          ['record', 'Select the event in the trainee’s Oath taking field. After the ceremony, tick Taken only when confirmed.'],
+          ['record', 'Add a person as ready for induction (name and batch). After the hike, tick Inducted and note where and when.'],
+          ['manual', 'TCom confirms who qualifies; the list does not decide eligibility.'],
+        ],
+      }),
+      oath: step([0, 5], 'Assign and record oath-taking', 'TCom', 'Choose an eligible Oath taking event for a ready trainee. The event choice is a plan, not proof the trainee took the oath.', {
+        substeps: [
+          ['record', 'Select the event in the trainee’s Oath taking field (on the Induction and oath list, only once Inducted is ticked). After the ceremony, tick Taken only when confirmed.'],
           ['manual', 'If the trainee misses the event or the event changes, check with TCom and update the tracker to reflect the confirmed plan.'],
         ],
       }),
-      member: step([0, 5], 'Record confirmed full membership', 'Admin', 'After MMS confirms membership, update the account’s Membership stage in User accounts. Neither readiness nor the oath checkbox changes the account automatically.', {
+      member: step([0, 6], 'Record confirmed full membership', 'Admin', 'After MMS confirms membership, update the account’s Membership stage in User accounts. Neither readiness nor the oath checkbox changes the account automatically.', {
         link: { to: '/admin/users', label: 'User accounts' },
         substeps: [
           ['record', 'Set Account type to Member, Membership stage to Full-fledged member, and the confirmed Batch and Membership number when available.'],
         ],
       }),
     },
-    connections: [['batch', 'requirements'], ['requirements', 'attended'], ['attended', 'gap', 'Required session missing'], ['attended', 'ready', 'All required sessions ticked'], ['gap', 'attended', 'After TCom confirms/correction'], ['ready', 'oath'], ['oath', 'member', 'After oath and MMS confirmation']],
+    connections: [['batch', 'requirements'], ['requirements', 'attended'], ['attended', 'gap', 'Required session missing'], ['attended', 'ready', 'All required sessions ticked'], ['gap', 'attended', 'After TCom confirms/correction'], ['ready', 'induction'], ['induction', 'oath', 'Inducted'], ['oath', 'member', 'After oath and MMS confirmation']],
   }),
   climbRegistration: workflow({
     id: 'open-climb-registration', title: 'Open Climb registration outcomes',

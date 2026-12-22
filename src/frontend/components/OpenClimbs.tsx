@@ -163,7 +163,7 @@ export default function OpenClimbs({ limit }: Props) {
   const thisYear = manilaYear(new Date());
   const year = useArchiveYear(thisYear);
   const h = useHeading('openClimbs');
-  let heading = 'Upcoming climbs.';
+  let heading = 'Next on the schedule.';
   if (limit) heading = h.title; // the Activities banner above already says "Climb with us."
   else if (year !== null) heading = `Climbs in ${year}.`;
   return (
