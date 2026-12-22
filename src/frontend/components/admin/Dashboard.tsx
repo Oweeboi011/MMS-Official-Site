@@ -36,7 +36,7 @@ function ClimbTable({ rows }: { rows: DashboardRow[] }) {
               <td data-label="Slots">{slotsLabel(climb.slotsLeft)}</td>
               <td data-label="Confirmed · Pending · Unpaid">{confirmed} · {pending} · {unpaid}{waitlisted > 0 && <small> (+{waitlisted} waitlisted)</small>}</td>
               <td data-label="To review">{toReview ? <strong className="dupe-tag">{toReview}</strong> : 0}</td>
-              <td className="row-links"><Link to={`/admin/climbs/${climb.id}`}>Registrations</Link> <Link to={`/climbs/${climb.id}`}>View page</Link></td>
+              <td className="row-links"><Link to={`/admin/climbs/${climb.id}?tab=registrations`}>Registrations</Link> <Link to={`/climbs/${climb.id}`}>View page</Link></td>
             </tr>
           ))}
         </tbody>

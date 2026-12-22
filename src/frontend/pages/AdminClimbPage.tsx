@@ -119,7 +119,7 @@ function Registrations({ climbId, climb, admin }: { climbId: string; climb: Clim
       </div>
       <p id="climb-export-notice" className="climb-muted">For authorized internal use only. This CSV contains personal, health and payment details; it is not an LGU manifest.</p>
       <nav className="admin-tabs climb-tabs" aria-label="Climb sections">
-        {CLIMB_TABS.map((t) => <Link key={t.id} className={`chip${t.id === tab ? ' is-active' : ''}`} aria-current={t.id === tab ? 'page' : undefined} to={`?tab=${t.id}`} replace>{t.label}</Link>)}
+        {CLIMB_TABS.map((t) => <Link key={t.id} className={`chip${t.id === tab ? ' is-active' : ''}`} aria-current={t.id === tab ? 'page' : undefined} to={`?tab=${t.id}`} replace>{t.id === 'registrations' ? `${t.label} (${rows.length - s.cancelled})` : t.label}</Link>)}
       </nav>
       {message && <p role="status">{message}</p> /* results of saves on any tab */}
       <div className="climb-tab-body"><TabPanel tab={tab} climbId={climbId} climb={climb} admin={admin} rows={rows} busy={busy} run={run} meetingsStore={meetingsStore} /></div>

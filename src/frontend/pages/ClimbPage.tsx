@@ -150,12 +150,12 @@ export default function ClimbPage() {
               {note && <p className="climb-notice" role="note">{note}</p>}
               <ClimbNotices climb={climb} />
               <div className="climb-profile"><ContentBlocks blocks={profile(climb)} /></div>
+              {(registrationEnabled || signedIn) && !climb.cancelled && <Suspense fallback={null}><RegistrantArea climb={climb} /></Suspense>}
               <Poster climb={climb} />
               <ClimbMerch climbId={id} />
               <ContentBlocks blocks={outreach(climb)} />
               <ClimbMountains mountains={climb.mountains} />
               <ClimbPhotos photos={climb.photos} title={climb.title} />
-              {(registrationEnabled || signedIn) && !climb.cancelled && <Suspense fallback={null}><RegistrantArea climb={climb} /></Suspense>}
               {!climb.cancelled && <ClimbInfo climb={climb} />}
               <TrailMaps maps={climb.trailMaps} title={climb.title} />
               <ContentBlocks blocks={prep(climb)} />
