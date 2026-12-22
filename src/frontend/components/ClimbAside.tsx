@@ -30,6 +30,7 @@ function stateOf(climb: ClimbDetail): string {
   if (climb.cancelled) return 'Cancelled';
   if (climb.postponed) return 'Postponed';
   if (climb.over) return 'Completed';
+  if (climb.status === 'Planned') return 'Dates to follow';
   return climb.status === 'Closed' ? 'Closed' : slots(climb);
 }
 

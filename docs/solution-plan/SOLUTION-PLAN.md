@@ -86,6 +86,7 @@ Single tracker. Claude reads this before every commit and updates it in the same
 - Row action menus dropped: the tables audit found at most 3 actions per row, and they wrap on phones; a ⋯ menu would only hide them.
 - Account tabs already at 5 (Profile, My climbs, My orders, Activities, What's new); no More menu needed.
 - R4 complete (released 2026-12-22).
+- Upcoming climbs (owner 2026-12-22): next year's climbs list too. New climb status **Planned** (listed, "Dates to follow", no sign-ups; start date optional, stored as null so admin lists keep it; roster ID takes the save day). Calendar open/special climbs without a climb page show as **Announced**. Calendar added (owner ask): First Major Training Hike, Mt. Purgatory (saved from the built-in session), Mt. G2 (Apr 16–19, Open Climb), Mt. Fuji Subashiri (Aug 6–7, special). Planned after release: Mt. Dulang-Dulang (open climb, waiting for the mountain to open), Mt. Kalatungan, Mt. Talinis (open climbs).
 - Firestore rules still accept the dropped siteSettings keys, so old docs keep saving.
 
 **Launch readiness, January 2027 (audit 2026-12-21, read-only on production):** The code is release-ready. Batches 25–30 shipped, the stale page-file reload and the offline banner are in, and the error log noise is filtered. Gaps that only MMS can close:

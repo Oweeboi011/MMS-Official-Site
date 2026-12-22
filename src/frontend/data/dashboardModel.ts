@@ -18,7 +18,7 @@ interface DashboardTotals { climbs: number; registrations: number; toReview: num
 export interface DashboardData { rows: DashboardRow[]; totals: DashboardTotals; recent: AdminReg[] }
 
 const STATUS_ORDER = ['open', 'draft', 'closed', 'completed', 'cancelled'] as const;
-const LABEL: Record<string, string> = { open: 'Open', draft: 'Drafts', closed: 'Closed', completed: 'Completed', cancelled: 'Cancelled' };
+const LABEL: Record<string, string> = { open: 'Open', planned: 'Planned', draft: 'Drafts', closed: 'Closed', completed: 'Completed', cancelled: 'Cancelled' };
 export const PAST_GROUPS = ['completed', 'cancelled'];
 
 // Non-empty groups in the old app's order; a status it doesn't know comes last under its own name.

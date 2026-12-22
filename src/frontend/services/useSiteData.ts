@@ -6,7 +6,7 @@ import {
   applyProgramPage, committeesBlocks, committeesPath, currentExecom, glossaryBlocks, glossaryPath, leadershipBlocks, leadershipPath, pendingSettings, sampleSettings, storiesBlocks, storiesPath, toAnnouncement, toFaqs, toGallery, toGlossaryEntries, toSettings, toSurveys, toVideos,
   type SiteSettings,
 } from '../data/liveContent';
-import { climbEvents, isTraining, splitSchedule, toClimb, type ScheduleClimb } from '../data/climbs';
+import { announcedClimbs, climbEvents, isTraining, splitSchedule, toClimb, type ScheduleClimb } from '../data/climbs';
 import type { ProgramPageData } from '../data/pages';
 import type { ContentBlock } from '../data/subpages';
 import type { Doc } from '../lib/firestoreRest';
@@ -19,7 +19,7 @@ import type { CalendarEvent } from '../lib/monthGrid';
 import { manilaYear } from '../lib/manila';
 import { climbLogBlocks, climbLogPath } from '../data/climbLog';
 import { ENTRY_PATHS, entryBlocks, entryPageOf, withClimbEvents, withSampleEvents } from '../data/entryBlocks';
-import { announcementsLoader, climbsLoader, entriesLoader, loadClimbLog, loadCommittees, loadMountainPage, loadCurrentOfficers, loadProgramPages, loadFaqs, loadGlossary, loadMedia, loadOfficers, loadReviews, loadSettings, loadSurveys, publicReadsEnabled } from './publicData';
+import { announcementsLoader, climbsLoader, entriesLoader, loadClimbLog, loadPlannedClimbs, loadCommittees, loadMountainPage, loadCurrentOfficers, loadProgramPages, loadFaqs, loadGlossary, loadMedia, loadOfficers, loadReviews, loadSettings, loadSurveys, publicReadsEnabled } from './publicData';
 
 // undefined = loading or failed (show nothing); null = nothing there (not configured, no doc). `load` must be module-level.
 export function useLoaded<T>(load: (() => Promise<T | null | undefined>) | null): T | null | undefined {
@@ -130,17 +130,33 @@ const sampleSchedule: ClimbSchedule = { upcoming: openClimbs.map((c) => ({ ...c,
 
 const KINDS = { open: (c: ScheduleClimb) => !isTraining(c), training: isTraining, all: () => true };
 
+// The current view also loads planned climbs and calendar entries; null until the climbs themselves load.
+function useScheduleDocs(year: number, current: boolean, withCalendar: boolean): Doc[][] | null {
+  const docs = useLoaded(climbsLoader(year, !current));
+  const planned = useLoaded(current ? loadPlannedClimbs : null);
+  const calendar = useLoaded(current && withCalendar ? entriesLoader('calendar') : null);
+  return docs === undefined ? null : [docs ?? [], planned ?? [], calendar ?? []];
+}
+
+// Dated climbs, planned ones (not already loaded) and calendar climbs announced without a climb page.
+function scheduleRows([docs, planned, calendar]: Doc[][], kind: keyof typeof KINDS, now: Date): ScheduleClimb[] {
+  const seen = new Set(docs.map((d) => d.id));
+  const climbs = [...docs, ...planned.filter((d) => !seen.has(d.id))].flatMap((d) => toClimb(d, now) ?? []).filter(KINDS[kind]);
+  return kind === 'training' ? climbs : [...climbs, ...announcedClimbs(calendar, climbs, now)];
+}
+
 // year = null: this year (sample until climbs exist); a past year: its completed climbs. `kind`: Open Climbs leave
 // training (BMCM) climbs out, the BMCM page lists only those, calendar and search show all.
 export function useClimbSchedule(year: number | null, kind: keyof typeof KINDS = 'open'): ClimbSchedule {
   const now = new Date();
   const thisYear = manilaYear(now);
-  const docs = useLoaded(climbsLoader(year ?? thisYear, year !== null));
-  if (docs === undefined) return { upcoming: [], completed: [], loading: true };
-  if (!docs?.length && year === null) return kind === 'training' ? { upcoming: [], completed: [], loading: false } : sampleSchedule;
-  const climbs = (docs ?? []).flatMap((d) => toClimb(d, now) ?? []).filter(KINDS[kind]);
-  const { upcoming, completed } = splitSchedule(climbs, year ?? thisYear);
-  return { upcoming: year === null ? upcoming : [], completed, loading: false };
+  const current = year === null;
+  const docs = useScheduleDocs(year ?? thisYear, current, kind !== 'training');
+  if (!docs) return { upcoming: [], completed: [], loading: true };
+  const listed = scheduleRows(docs, kind, now);
+  if (!listed.length && current) return kind === 'training' ? { upcoming: [], completed: [], loading: false } : sampleSchedule;
+  const { upcoming, completed } = splitSchedule(listed, year ?? thisYear);
+  return { upcoming: current ? upcoming : [], completed, loading: false };
 }
 
 // The calendar's events plus this year's Open Climbs (live only; the sample climbs have no dates).

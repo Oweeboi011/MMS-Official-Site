@@ -42,36 +42,49 @@ function TypeFilter({ climbs, type, onType }: { climbs: ScheduleClimb[]; type: s
   );
 }
 
+// A climb page, or the calendar event of a climb only announced so far.
+function href(c: ScheduleClimb): string {
+  if (c.id) return `/climbs/${c.id}`;
+  return c.eventId ? `/events/${c.eventId}` : '';
+}
+
+function Tags({ climb }: { climb: ScheduleClimb }) {
+  return (
+    <div className="event-tags">
+      <span className={`event-tag type-${climb.type.toLowerCase()}`}>{climb.type}</span>
+      {climb.postponed && <span className="event-tag closed">Postponed</span>}
+      {!climb.over && climb.status === 'Closed' && <span className="event-tag closed">Closed</span>}
+      {climb.status === 'Planned' && <span className="event-tag closed">{climb.eventId ? 'Announced' : 'Dates to follow'}</span>}
+      {!climb.over && climb.status === 'Open' && climb.slotsLeft !== undefined && <span className="event-tag">{slotsText(climb.slotsLeft)}</span>}
+    </div>
+  );
+}
+
 function ClimbRow({ climb }: { climb: ScheduleClimb }) {
   const difficulty = climb.rating ? `${climb.difficulty} (${climb.rating})` : climb.difficulty;
   return (
     <div className="event">
       <div className="event-date"><strong>{climb.day}</strong><span>{climb.month}</span></div>
       <div>
-        <div className="event-tags">
-          <span className={`event-tag type-${climb.type.toLowerCase()}`}>{climb.type}</span>
-          {climb.postponed && <span className="event-tag closed">Postponed</span>}
-          {!climb.over && climb.status === 'Closed' && <span className="event-tag closed">Closed</span>}
-          {!climb.over && climb.status === 'Open' && climb.slotsLeft !== undefined && <span className="event-tag">{slotsText(climb.slotsLeft)}</span>}
-        </div>
-        <h3>{climb.id ? <Link to={`/climbs/${climb.id}`}>{climb.title}</Link> : climb.title}</h3>
+        <Tags climb={climb} />
+        <h3>{href(climb) ? <Link to={href(climb)}>{climb.title}</Link> : climb.title}</h3>
         {/* Completed cards: date + trail class only (owner decision 2026-11-09, #191). */}
         <p>{(climb.over ? [climb.dates, difficulty] : [climb.dates, climb.location, difficulty, climb.elevation, climb.distance]).filter(Boolean).join(' · ')}</p>
       </div>
-      {climb.id && <span className="event-arrow" aria-hidden="true">→</span>}
+      {href(climb) && <span className="event-arrow" aria-hidden="true">→</span>}
     </div>
   );
 }
 
 // Sample rows have no id: nothing to open until officers post real climbs.
 function SampleNote({ climbs }: { climbs: ScheduleClimb[] }) {
-  if (!climbs.some((c) => !c.id)) return null;
+  if (!climbs.some((c) => !c.id && !c.eventId)) return null;
   return <p className="event-empty">These are sample entries. Real climbs appear here, with their own pages, once officers post them.</p>;
 }
 
 export function ClimbList({ climbs, empty }: { climbs: ScheduleClimb[]; empty: ReactNode }) {
   if (!climbs.length) return <p className="event-empty">{empty}</p>;
-  return <div className="event-list">{climbs.map((c) => <ClimbRow key={c.id ?? c.title + c.dates} climb={c} />)}</div>;
+  return <div className="event-list">{climbs.map((c) => <ClimbRow key={c.id ?? c.eventId ?? c.title + c.dates} climb={c} />)}</div>;
 }
 
 function YearPicker({ year, thisYear }: { year: number | null; thisYear: number }) {
