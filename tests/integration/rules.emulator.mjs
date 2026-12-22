@@ -1123,6 +1123,9 @@ await no("a member can't read the records", () => m2().collection("traineeRecord
 await ok("ExeCom reads the records", () => as("exec1").collection("traineeRecords").where("year", "==", "2027").get());
 await ok("TCom ticks oath taken", () => as("tcom1").doc("traineeRecords/2027__m2").set(rec({ oathTaken: true })));
 await no("oath taken must be yes or no", () => as("tcom1").doc("traineeRecords/2027__m2").set(rec({ oathTaken: "yes" })));
+await ok("TCom records an induction", () => as("tcom1").doc("traineeRecords/2027__m2").set(rec({ inducted: true, inductedAt: "Mt. G2, 2-4 May 2026" })));
+await no("inducted must be yes or no", () => as("tcom1").doc("traineeRecords/2027__m2").set(rec({ inducted: "yes" })));
+await no("induction note is short", () => as("tcom1").doc("traineeRecords/2027__m2").set(rec({ inducted: true, inductedAt: "x".repeat(201) })));
 await ok("a training hike takes officers and an itinerary", () => calendarEntry(as("tcom1"), "tcom1", "hk1", { date: "2026-12-12", kind: "training", hike: "1", officers: "[]", itinerary: "[]" }));
 await ok("a calendar entry takes an agenda and speakers", () => calendarEntry(admin(), "admin", "ag1", { date: "2026-12-12", agenda: "[]", speakers: "[]" }));
 console.log("Firestore: group chat (committee rooms, admin-made groups)");

@@ -1,6 +1,7 @@
 import { Timestamp, addDoc, collection, deleteDoc, deleteField, doc, getDocs, limit, orderBy, query, serverTimestamp, setDoc, where } from 'firebase/firestore/lite';
 import { fixedFields, fromForm, toForm, type CollectionSpec, type FormValues } from '../data/siteSchemas';
 import { firebase } from './firebase';
+import { manilaDay } from '../lib/manila';
 import { readOnlyMessage, writesEnabled } from './firebaseEnv';
 import { forgetPublicData } from './publicData';
 import { deleteClimb, saveClimb } from './climbRoster';
@@ -50,6 +51,14 @@ function trainingFees(spec: CollectionSpec, values: FormValues, encoded: unknown
   return Array.isArray(encoded) ? encoded : [];
 }
 
+// Planned, dates to follow: a null start keeps it in date-ordered admin lists; its roster ID takes today's date.
+function climbStart(values: FormValues, data: Record<string, unknown>): string {
+  const start = String(values.startDate ?? '');
+  if (start) return start;
+  data.startDate = null;
+  return manilaDay(new Date());
+}
+
 export async function saveRow(spec: CollectionSpec, id: string | null, values: FormValues, locked: string[] = [], loadedFees?: unknown[]): Promise<string> {
   assertWritable();
   const { db } = firebase();
@@ -61,7 +70,7 @@ export async function saveRow(spec: CollectionSpec, id: string | null, values: F
     if (values.type === 'training' && !locked.includes('fees')) {
       data.fees = trainingFees(spec, values, data.fees, loadedFees);
     }
-    const saved = await saveClimb(docId, data, String(values.startDate ?? ''), String(values.type ?? ''), loadedFees);
+    const saved = await saveClimb(docId, data, climbStart(values, data), String(values.type ?? ''), loadedFees);
     forgetPublicData();
     return saved;
   }

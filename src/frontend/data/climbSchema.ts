@@ -59,13 +59,20 @@ const mountainColumns: Column[] = [
   { key: 'recommended', label: 'Recommended (e.g. 1 day)', max: 40 },
 ];
 
+function dateProblem(v: FormValues): string | null {
+  if (!v.startDate) {
+    if (v.status !== 'planned') return 'Start date: needed unless the status is Planned (dates to follow).';
+    return v.endDate ? 'Set the start date before the end date.' : null;
+  }
+  return v.endDate && String(v.endDate) < String(v.startDate) ? 'End date is before the start date.' : null;
+}
+
 function check(v: FormValues): string | null {
   const rating = String(v.difficulty ?? '').trim();
   if (rating && !/^[1-9]\/9$/.test(rating)) return 'Difficulty: write it as N/9, e.g. 4/9.';
-  if (v.endDate && v.startDate && String(v.endDate) < String(v.startDate)) return 'End date is before the start date.';
   const leak = privateDetailIn(String(v.announcements ?? ''));
   if (leak) return `Announcements are public and one has ${leak}. Put meetings in "Pre-climb meetings and resources (registrants only)" and numbers in Contacts, both on the climb's Registrations page.`;
-  return null;
+  return dateProblem(v);
 }
 
 const isTrainingClimb = (v: FormValues) => v.type === 'training';
@@ -89,7 +96,7 @@ const SECTION_NOTES: Record<string, string> = {
 };
 
 export const climbsSpec: CollectionSpec = {
-  id: 'climbs', label: 'Climbs', titleField: 'title', check,
+  id: 'climbs', label: 'Climbs', newTitle: 'New climb', titleField: 'title', check,
   orderBy: { field: 'startDate', desc: true },
   todo: setupGaps,
   sectionNotes: SECTION_NOTES,
@@ -99,10 +106,10 @@ export const climbsSpec: CollectionSpec = {
     { key: 'title', label: 'Climb name (e.g. Bakun Trilogy)', kind: 'text', required: true, max: 200, section: 'Basics' },
     { key: 'location', label: 'Location (town, province)', kind: 'text', required: true, max: 200, hint: 'E.g. Kabayan, Benguet. Also used for the weather forecast.' },
     { key: 'type', label: 'Type', kind: 'select', required: true, options: ['minor', 'major', 'special', 'training'], hint: 'Minor: day hike. Major: overnight or harder. Special: anniversary, expedition. Training: a BMCM batch (course and session fees, expenses) or a training climb; members only, listed on the BMCM page.' },
-    { key: 'status', label: 'Status', kind: 'select', required: true, options: ['draft', 'open', 'closed', 'completed', 'cancelled'], hint: 'Draft: hidden. Open: listed, taking sign-ups. Closed: listed, full. Completed: in the climb log. Cancelled: hidden; its link explains.' },
+    { key: 'status', label: 'Status', kind: 'select', required: true, options: ['draft', 'planned', 'open', 'closed', 'completed', 'cancelled'], hint: 'Draft: hidden. Planned: listed as dates to follow, no sign-ups (start date optional). Open: listed, taking sign-ups. Closed: listed, full. Completed: in the climb log. Cancelled: hidden; its link explains.' },
     { key: 'cancellationStatus', label: 'Postponed?', kind: 'select', options: ['postponed'], hint: 'Pick "postponed" to tag it; clear it once new dates are set.' },
     { key: 'maxParticipants', label: 'Slots', kind: 'int', range: [1, 500], hint: 'Most people who can register. Blank = no limit.' },
-    { key: 'startDate', label: 'Start date', kind: 'date', required: true, section: 'Dates' },
+    { key: 'startDate', label: 'Start date', kind: 'date', section: 'Dates', hint: 'Needed unless the status is Planned.' },
     { key: 'endDate', label: 'End date (multi-day)', kind: 'date', hint: 'Blank for a day hike.' },
     { key: 'dateLabel', label: 'Date label override (e.g. "Nov 20–22")', kind: 'text', max: 60, hint: 'Rarely needed: replaces the dates shown, e.g. "Nov 20–22 (tentative)".' },
     { key: 'description', label: 'About the climb', kind: 'longText', max: 4000, section: 'About and photos', hint: 'A few sentences for guests: what makes this climb worth it, who it suits.' },

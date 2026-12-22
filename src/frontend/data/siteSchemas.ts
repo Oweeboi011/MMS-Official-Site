@@ -48,7 +48,7 @@ export interface CollectionSpec {
   where?: { field: string; value: string }; // list only matching docs (one account's posts)
   defaults?: Doc; // values a New row starts with (the account it belongs to)
   derive?: (values: FormValues) => FormValues; // fills hidden fields from the others before saving
-  newTitle?: string; // pop-up title for a New row (default "<label>: new")
+  newTitle?: string; // pop-up title for a New row, as an action ("New FAQ"); default "<label>: new"
   columns?: ListColumn[]; // list table columns (default: just the titleField)
   rowLink?: (id: string) => { to: string; label: string }; // page for the selected row
 }
@@ -99,7 +99,7 @@ const sectionColumns: Column[] = [
 
 export const siteCollections: CollectionSpec[] = [
   {
-    id: 'announcements', label: 'Announcements', titleField: 'title',
+    id: 'announcements', label: 'Announcements', newTitle: 'New announcement', titleField: 'title',
     columns: [column('Title', 'title'), column('Category', 'category'), column('Published', 'published')],
     fields: [
       { key: 'title', label: 'Title', kind: 'text', required: true, max: 200 },
@@ -111,7 +111,7 @@ export const siteCollections: CollectionSpec[] = [
     check: (v) => (/^(\/[\w-][\w/-]*)?$/.test(String(v.link ?? '').trim()) ? null : 'Link must be a page path like /climbs/abc.'),
   },
   {
-    id: 'merch', label: 'Merch', titleField: 'title', // ADR 0017: pre-orders, paid by GCash receipt
+    id: 'merch', label: 'Merch', newTitle: 'New merch item', titleField: 'title', // ADR 0017: pre-orders, paid by GCash receipt
     columns: [column('Item', 'title'), column('Price', 'price'), dayColumn('Order by', 'orderDeadline'), column('Orders open', 'ordersOpen'), column('Published', 'published')],
     rowLink: (id) => ({ to: `/admin/merch/${id}`, label: 'Orders, sizes, CSV →' }),
     fields: [
@@ -130,7 +130,7 @@ export const siteCollections: CollectionSpec[] = [
     ],
   },
   {
-    id: 'committees', label: 'Committees', titleField: 'title',
+    id: 'committees', label: 'Committees', newTitle: 'New committee', titleField: 'title',
     columns: [column('Committee', 'title'), column('Head', 'headName'), column('Head title', 'headTitle')],
     fields: [
       { key: 'tag', label: 'Tag', kind: 'text', required: true, max: 40 },
@@ -143,7 +143,7 @@ export const siteCollections: CollectionSpec[] = [
     ],
   },
   {
-    id: 'surveys', label: 'Surveys', titleField: 'title',
+    id: 'surveys', label: 'Surveys', newTitle: 'New survey', titleField: 'title',
     columns: [column('Survey', 'title'), column('Audience', 'audience'), column('Status', 'status'), column('Closes', 'closes')],
     fields: [
       { key: 'title', label: 'Title', kind: 'text', required: true, max: 200 },
@@ -155,7 +155,7 @@ export const siteCollections: CollectionSpec[] = [
     ],
   },
   {
-    id: 'faqs', label: 'FAQs', titleField: 'q',
+    id: 'faqs', label: 'FAQs', newTitle: 'New FAQ', titleField: 'q',
     fields: [
       { key: 'q', label: 'Question', kind: 'text', required: true, max: 300 },
       { key: 'a', label: 'Answer', kind: 'longText', required: true, max: 2000 },
@@ -163,7 +163,7 @@ export const siteCollections: CollectionSpec[] = [
     ],
   },
   {
-    id: 'glossary', label: 'Glossary', titleField: 'term',
+    id: 'glossary', label: 'Glossary', newTitle: 'New glossary term', titleField: 'term',
     columns: [column('Term', 'term'), column('Meaning', 'name')],
     fields: [
       { key: 'term', label: 'Term', kind: 'text', required: true, max: 20 },
@@ -172,7 +172,7 @@ export const siteCollections: CollectionSpec[] = [
     ],
   },
   {
-    id: 'media', label: 'Media', titleField: 'title',
+    id: 'media', label: 'Media', newTitle: 'New photo or album', titleField: 'title',
     columns: [column('Title', 'title'), column('Kind', 'kind'), column('Place', 'place'), column('Credit', 'credit')],
     fields: [
       { key: 'kind', label: 'Kind', kind: 'select', required: true, options: ['video', 'photo', 'album'] },
@@ -185,7 +185,7 @@ export const siteCollections: CollectionSpec[] = [
     ],
   },
   {
-    id: 'reviews', label: 'Reviews', titleField: 'name',
+    id: 'reviews', label: 'Reviews', newTitle: 'New review', titleField: 'name',
     columns: [column('Climb', 'climbTitle'), column('Name', 'name'), column('Rating', 'rating')],
     fields: [
       { key: 'climbTitle', label: 'Climb', kind: 'text', required: true, max: 200 },
@@ -218,7 +218,7 @@ export const siteCollections: CollectionSpec[] = [
     ],
   },
   {
-    id: 'programPages', label: 'Program pages', titleField: 'slug',
+    id: 'programPages', label: 'Program pages', newTitle: 'New program page', titleField: 'slug',
     columns: [column('Page', 'slug'), column('Intro', 'intro')],
     fields: [
       { key: 'slug', label: 'Page', kind: 'select', required: true, options: ['bmcm', 'amc', 'outdoor-skills', 'first-aid', 'leadership', 'safety', 'open-climbs', 'outreach', 'sart'] },
@@ -234,7 +234,7 @@ export const siteCollections: CollectionSpec[] = [
   },
   {
     // Facts come from Wikipedia weekly (refreshMountains); admins only set the Climbs Committee's ratings.
-    id: 'mountains', label: 'Mountains', titleField: 'name', orderBy: { field: 'elevationM', desc: true },
+    id: 'mountains', label: 'Mountains', newTitle: 'New mountain', titleField: 'name', orderBy: { field: 'elevationM', desc: true },
     columns: [column('Mountain', 'name'), column('Elevation (m)', 'elevationM'), column('Provinces', 'provinces'), column('Trail class', 'trailClass')],
     fields: [
       { key: 'type', label: 'Type', kind: 'select', options: ['Minor', 'Major'] },

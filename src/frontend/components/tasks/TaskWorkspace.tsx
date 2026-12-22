@@ -194,7 +194,6 @@ export default function TaskWorkspace({ account, scope, firstMode, ownersFrom }:
     void quick((all) => all.map((r) => (r.id === t.id ? { ...r, ...patch, updatedAt: Date.now() } : r)), () => saveTask(account, { ...taskInput(t), ...patch }, t.id, t));
   return (
     <div className="task-main">
-        <Hints />
         <MyWork tasks={visible} uid={account.uid} today={today} onOpen={(t) => setEditing({ task: t })} onShowAll={() => set({ ownerUid: account.uid, committee: '', status: '' })} />
         <details className="task-summary" open><summary>Summary by committee</summary><TaskSummary tasks={visible} today={today} /></details>
         <div className="task-toolbar">
@@ -206,6 +205,7 @@ export default function TaskWorkspace({ account, scope, firstMode, ownersFrom }:
         </div>
         <StaleOwners tasks={visible.filter((t) => t.status !== 'done' && isStale(owners, t))} owners={ownerList} busy={busy}
           onReassign={(list, to) => void run(() => saveEach(list, (t) => saveTask(account, { ...taskInput(t), ownerUid: to.uid, ownerName: to.name }, t.id, t)))} />
+        <Hints />
         <DoneToggle show={mode === 'board' && (hidden > 0 || keepDone)} keep={keepDone} hidden={hidden} onChange={setKeepDone} />
         <Notices message={message} pending={undo.pending} onUndo={undo.undo} shown={shown.length} visible={visible.length} limited={rows.length >= max} max={max} onMore={() => setMax(max + TASK_LIMIT)} />
         <Results tasks={shown} total={visible.length} mode={mode} groupBy={groupBy} projects={projectNames} busy={busy} selectedId={selectedOf(editing)} onEdit={(t) => setEditing({ task: t })} onDelete={undo.request}

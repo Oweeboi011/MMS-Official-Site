@@ -105,7 +105,7 @@ export default function TaskForm({ task, initial, owners, climbs, busy, onSave, 
       {error && <p role="alert" className="field-error">{error}</p>}
       <div className="editor-actions">
         <button type="submit" className="btn btn-primary" disabled={busy}>Save task</button>
-        <button type="button" className="link-button" onClick={onCancel}>Cancel</button>
+        <button type="button" className="btn" onClick={onCancel}>Cancel</button>
         <DeleteButton task={task} busy={busy} onDelete={onDelete} />
       </div>
     </form>

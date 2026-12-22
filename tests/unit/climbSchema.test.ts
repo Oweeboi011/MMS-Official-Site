@@ -53,3 +53,11 @@ describe('climbs editor lists', () => {
     expect(validate(climbsSpec, { ...base, fees })).toBe('Fees, row 1, Amount (₱ or TBA) is required.');
   });
 });
+
+describe('planned climbs', () => {
+  it('need a start date unless planned', () => {
+    expect(validate(climbsSpec, { ...base, startDate: '' })).toMatch(/Planned/);
+    expect(validate(climbsSpec, { ...base, status: 'planned', startDate: '' })).toBeNull();
+    expect(validate(climbsSpec, { ...base, status: 'planned', startDate: '', endDate: '2027-01-02' })).toMatch(/start date/);
+  });
+});

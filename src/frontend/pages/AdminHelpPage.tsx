@@ -26,7 +26,7 @@ function Guide() {
   return (
     <>
       <div className="editor-field"><label htmlFor="guide-search">Search the guide</label><input id="guide-search" type="search" value={text} onChange={(e) => setText(e.target.value)} /></div>
-      {!text && <nav aria-label="Guide topics"><ul>{adminHelpTopics.map((t) => <li key={t.id}><a href={`#${t.id}`}>{t.title}</a></li>)}</ul></nav>}
+      {!text && <nav aria-label="Guide topics" className="admin-tabs">{adminHelpTopics.map((t) => <a key={t.id} className="chip" href={`#${t.id}`}>{t.title}</a>)}</nav>}
       {shown.length ? shown.map((t) => <Topic key={t.id} t={t} />) : <p>Nothing in the guide matches “{text}”.</p>}
       <p><Link className="btn" to="/help">Member help →</Link></p>
     </>

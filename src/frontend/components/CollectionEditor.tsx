@@ -13,6 +13,9 @@ import { useCollectionRows } from './useCollectionRows';
 import RichTextArea from './admin/RichTextArea';
 import EditorSections from './admin/EditorSections';
 
+// Acronyms (FAQs) keep their capitals.
+const lowerLabel = (label: string) => label.replace(/\b(?![A-Z]{2,}s?\b)\w+/g, (w) => w.toLowerCase());
+
 const NEW = '__new__';
 
 // Rules errors arrive as permission-denied: say what that usually means.
@@ -109,7 +112,7 @@ function RowList({ spec, rows, selected, busy, onPick }: { spec: CollectionSpec;
           </table>
         </div>
       )}
-      {!rows.length && <p>No {spec.label.toLowerCase()} yet.</p>}
+      {!rows.length && <p>No {lowerLabel(spec.label)} yet.</p>}
       {rows.length >= MAX_ROWS && <p>Showing the first {MAX_ROWS}. Older entries: Firebase console.</p>}
     </div>
   );

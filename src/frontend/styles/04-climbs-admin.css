@@ -95,6 +95,7 @@ body:has(.workspace-nav) .page-hero--compact .hero-content { padding: 92px 0 18p
 .modal::backdrop { background: rgba(16, 26, 36, .55); backdrop-filter: blur(3px); }
 .modal-head { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 16px 22px; border-bottom: 1px solid var(--line); }
 .modal-head h2 { margin: 0; font-size: 1.2rem; }
+.modal-body h2 { margin: 18px 0 8px; font-size: 1.05rem; }
 .modal-body { overflow-y: auto; overscroll-behavior: contain; padding: 18px 22px 24px; }
 /* Save stays in reach on long forms. */
 .modal-body .editor-actions { position: sticky; bottom: -24px; /* flush with the edge: sticky stops at the body's padding */ margin: 0 -22px -24px; padding: 12px 22px; border-top: 1px solid var(--line); background: var(--surface); }
@@ -228,8 +229,11 @@ label.fee-row-main { cursor: pointer; }
 @media (min-width: 760px) { .admin-filterbar .filter-wide { grid-column: span 2; } } /* search and filters on one line */
 .admin-filterbar .editor-field { display: grid; gap: 6px; }
 .admin-filterbar select, .admin-filterbar input { width: 100%; }
+.admin-filterbar.bulk-bar { display: flex; flex-wrap: wrap; align-items: end; }
+.bulk-bar > strong { align-self: center; }
+.bulk-bar .filter-actions { margin-left: auto; }
 .filter-actions { grid-column: 1 / -1; display: flex; flex-wrap: wrap; gap: 10px; justify-content: flex-end; }
-.doc-missing { color: var(--red-ink); font-weight: 800; }
+.doc-missing { color: var(--warn-text); font-weight: 800; }
 
 /* Dashboard: linked stat tiles and row links. */
 .admin-stats li a { display: block; margin: -10px -12px; padding: 10px 12px; color: inherit; text-decoration: none; border-radius: 14px; }
@@ -286,7 +290,7 @@ label.fee-row-main { cursor: pointer; }
 .editor-rail-dot { display: grid; place-items: center; width: 26px; height: 26px; border-radius: 50%; border: 1px solid var(--line); font-size: .75rem; }
 .is-done .editor-rail-dot { background: var(--green); border-color: var(--green); color: #fff; }
 .editor-rail-item small { font-size: .72rem; opacity: .7; }
-.is-missing :is(.editor-rail-dot, small), .editor-pane-missing { color: var(--red-ink); opacity: 1; }
+.is-missing :is(.editor-rail-dot, small), .editor-pane-missing { color: var(--warn-text); opacity: 1; }
 .editor-pane { min-width: 0; scroll-margin-top: 12px; }
 .editor-pane-head { margin-bottom: 18px; padding-bottom: 12px; border-bottom: 1px solid var(--line); }
 .editor-pane-head h3 { margin: 2px 0 6px; font-size: 1.3rem; }
@@ -390,3 +394,4 @@ code { padding: 1px 5px; border-radius: 5px; background: var(--tint-faint); font
 .editor-list .admin-table th[scope="row"] { min-width: 0; font-size: .86rem; }
 .workspace-nav ~ main .register-shell { max-width: 1180px; } /* tools use the full width, aligned with the tabs */
 @media (min-width: 760px) { .climb-tabs { position: sticky; top: 64px; } } /* phones: tabs wrap, so they scroll away */
+@media (min-width: 900px) { .row-actions { flex-wrap: nowrap; } } /* short row actions on one line */

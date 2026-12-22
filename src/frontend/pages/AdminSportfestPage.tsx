@@ -1,4 +1,5 @@
 import { useState } from 'react';
+import Modal from '../components/Modal';
 import PageHero from '../components/PageHero';
 import { AdminGate } from '../components/admin/RegistrationTable';
 import { GameForm, ResultsForm } from '../components/admin/SportfestForms';
@@ -61,8 +62,8 @@ function GameRow({ game, placed, dupe, busy, onResults, onEdit, onDelete }: { ga
 }
 
 function Editor({ editing, rows, year, busy, run, onClose }: { editing: Editing; rows: Row[]; year: number; busy: boolean; run: (a: () => Promise<void>) => Promise<boolean>; onClose: () => void }) {
-  if (editing?.kind === 'game') return <GameForm game={editing.game} year={year} busy={busy} onCancel={onClose} onSave={(input) => run(() => saveGame(editing.game?.id ?? null, input))} />;
-  if (editing?.kind === 'results') return <ResultsForm game={editing.game} scores={rows.find((r) => r.game.id === editing.game.id)?.scores ?? []} busy={busy} onCancel={onClose} onSave={(p) => run(() => saveResults(editing.game, p))} />;
+  if (editing?.kind === 'game') return <Modal title={editing.game ? `Edit ${editing.game.name}` : 'Add a game'} busy={busy} onClose={onClose}><GameForm game={editing.game} year={year} busy={busy} onCancel={onClose} onSave={(input) => run(() => saveGame(editing.game?.id ?? null, input))} /></Modal>;
+  if (editing?.kind === 'results') return <Modal title={`Results · ${editing.game.name}`} narrow busy={busy} onClose={onClose}><ResultsForm game={editing.game} scores={rows.find((r) => r.game.id === editing.game.id)?.scores ?? []} busy={busy} onCancel={onClose} onSave={(p) => run(() => saveResults(editing.game, p))} /></Modal>;
   return null;
 }
 
@@ -87,7 +88,7 @@ function Games() {
       </div>
       {shown.length > 0 && <YearTiles rows={shown} />}
       <Editor editing={editing} rows={rows} year={year} busy={busy} run={run} onClose={() => setEditing(null)} />
-      {!editing && <Toolbar copy={copy} from={year - 1} busy={busy} onAdd={() => setEditing({ kind: 'game' })} onCopy={() => void run(async () => { for (const g of copy) await saveGame(null, g); })} />}
+      <Toolbar copy={copy} from={year - 1} busy={busy} onAdd={() => setEditing({ kind: 'game' })} onCopy={() => void run(async () => { for (const g of copy) await saveGame(null, g); })} />
       {message && <p role="status">{message}</p>}
       {shown.length === 0 ? <p>No games for {year} yet.</p> : (
         <div className="admin-table card-table"><table>

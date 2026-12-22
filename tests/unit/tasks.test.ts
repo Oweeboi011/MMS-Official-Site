@@ -1,4 +1,4 @@
-import { UNASSIGNED, canUseTasks, dueNote, isOverdue, manilaToday, myOpenTasks, tasksToCsv, timelineOf, toTask, validateTask, viewTasks, type Task, type TaskInput, dayLabel, openTasksFor } from '../../src/frontend/data/tasks';
+import { UNASSIGNED, canUseTasks, dueNote, dueText, isOverdue, manilaToday, myOpenTasks, tasksToCsv, timelineOf, toTask, validateTask, viewTasks, type Task, type TaskInput, dayLabel, openTasksFor } from '../../src/frontend/data/tasks';
 
 const mk = (id: string, extra: Partial<Task> = {}): Task => ({ id, title: id, committee: 'execom', status: 'todo', ownerUid: '', ownerName: '', startDate: '', dueDate: '', notes: '', checklist: '', repeat: '', link: '', priority: 'normal', updatedAt: 0, updatedByName: '', ...extra });
 const none = { committee: '', status: '', ownerUid: '', sort: 'due' } as const;
@@ -216,5 +216,14 @@ describe('open tasks for a climb', () => {
       mk('c', { link: '/climbs/c1', status: 'done' }), mk('d', { link: '/climbs/c10' }), mk('e', { link: '/climbs/c1' }),
     ];
     expect(openTasksFor(tasks, 'c1').map((t) => t.id)).toEqual(['b', 'a', 'e']);
+  });
+});
+
+describe('dueText', () => {
+  it('folds the due date, countdown and overdue into one chip', () => {
+    expect(dueText(mk('a'), '2026-12-22')).toBe('No due date');
+    expect(dueText(mk('a', { dueDate: '2026-12-31' }), '2026-12-22')).toMatch(/^Due .*31.* · in 9 days$/);
+    expect(dueText(mk('a', { dueDate: '2026-12-18' }), '2026-12-22')).toMatch(/· Overdue$/);
+    expect(dueText(mk('a', { dueDate: '2027-03-01' }), '2026-12-22')).not.toContain('·');
   });
 });
