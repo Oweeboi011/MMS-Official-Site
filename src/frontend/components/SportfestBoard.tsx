@@ -8,6 +8,7 @@ import { useAccount } from '../services/useAccount';
 import { manilaStamp, manilaYear } from '../lib/manila';
 import DataTable from './DataTable';
 import SignInForm from './SignInForm';
+import SportfestGameActions from './SportfestGameActions';
 
 const MEDAL: Record<Placement, string> = { 1: '🥇 1st', 2: '🥈 2nd', 3: '🥉 3rd', 4: '4th' };
 const ORDINAL = ['1st', '2nd', '3rd', '4th'];
@@ -30,9 +31,11 @@ function Standings({ scores, year }: { scores: Score[]; year: number }) {
   );
 }
 
-function GameResults({ games, scores, year }: { games: Game[]; scores: Score[]; year: number }) {
+type Edit = (() => Promise<void>) | null; // admins: refresh after a save; null for everyone else
+
+function GameResults({ games, scores, year, edit }: { games: Game[]; scores: Score[]; year: number; edit: Edit }) {
   return (
-    <DataTable caption={`Game results by tribe, ${year}`} head={['Game', 'Category', 'Status', 'Date', ...TRIBES]}>
+    <DataTable caption={`Game results by tribe, ${year}`} head={['Game', 'Category', 'Status', 'Date', ...TRIBES, ...(edit ? ['Update'] : [])]}>
       {games.map((g) => {
         const byTribe = new Map<Tribe, Score>(scores.filter((s) => s.gameId === g.id).map((s) => [s.tribe, s]));
         return (
@@ -42,6 +45,7 @@ function GameResults({ games, scores, year }: { games: Game[]; scores: Score[]; 
               const s = byTribe.get(tribe);
               return <td key={tribe}>{s ? `${MEDAL[s.placement]} · ${pointsLabel(s.points)}` : '—'}</td>;
             })}
+            {edit && <td><SportfestGameActions game={g} scores={[...byTribe.values()]} onSaved={edit} /></td>}
           </tr>
         );
       })}
@@ -49,13 +53,13 @@ function GameResults({ games, scores, year }: { games: Game[]; scores: Score[]; 
   );
 }
 
-function Schedule({ games }: { games: Game[] }) {
+function Schedule({ games, edit }: { games: Game[]; edit: Edit }) {
   if (!games.length) return null;
   return (
     <>
       <h3>Coming up</h3>
-      <DataTable caption="Games still to play" head={['Game', 'Category', 'Date', 'Points']} num={['Points']}>
-        {games.map((g) => <tr key={g.id}><th scope="row">{g.name}</th><td>{g.category}</td><td>{gameDate(g.date) || 'To be announced'}</td><td className="num">{g.maxPoints}</td></tr>)}
+      <DataTable caption="Games still to play" head={['Game', 'Category', 'Date', 'Points', ...(edit ? ['Update'] : [])]} num={['Points']}>
+        {games.map((g) => <tr key={g.id}><th scope="row">{g.name}</th><td>{g.category}</td><td>{gameDate(g.date) || 'To be announced'}</td><td className="num">{g.maxPoints}</td>{edit && <td><SportfestGameActions game={g} scores={[]} onSaved={edit} /></td>}</tr>)}
       </DataTable>
     </>
   );
@@ -129,11 +133,12 @@ function useBoard() {
   const tick = useCallback(() => { void fetchLive(); }, [fetchLive]);
   useLivePoll(pollEvery(year, thisYear, live), tick);
   const refresh = () => { setLoading(true); void fetchLive().finally(() => setLoading(false)); };
-  return { data, error, loading, refresh, year, live, thisYear };
+  return { data, error, loading, refresh, year, live, thisYear, fetchLive };
 }
 
-function Board() {
-  const { data, error, loading, refresh, year, live, thisYear } = useBoard();
+function Board({ admin }: { admin: boolean }) {
+  const { data, error, loading, refresh, year, live, thisYear, fetchLive } = useBoard();
+  const edit: Edit = admin ? async () => { await fetchLive(); } : null;
   if (error && !data) return <p role="alert">{error}</p>;
   if (!data) return <p role="status">Loading the scoreboard…</p>;
   const games = boardGames(data.games, data.scores, year);
@@ -147,6 +152,7 @@ function Board() {
         <h2>Sportfest {year}</h2>
         <YearPicker year={year} options={boardYears(data.games, thisYear)} />
         <button type="button" className="chip" disabled={loading} onClick={refresh}>{loading ? 'Refreshing…' : 'Refresh'}</button>
+        {admin && <Link className="chip" to="/admin/sportfest">Manage games</Link>}
         <small className="climb-muted" role="status">{live && <strong>Live · updates every 30 s · </strong>}Updated {manilaStamp(data.at)}</small>
       </div>
       {error && <p role="alert">{error}</p>}
@@ -155,8 +161,8 @@ function Board() {
       )}
       <h3>Overall standings</h3>
       <Standings scores={scores} year={year} />
-      {played.length > 0 && <><h3>Game results</h3><GameResults games={played} scores={scores} year={year} /></>}
-      <Schedule games={games.filter((g) => g.status === 'upcoming')} />
+      {played.length > 0 && <><h3>Game results</h3><GameResults games={played} scores={scores} year={year} edit={edit} /></>}
+      <Schedule games={games.filter((g) => g.status === 'upcoming')} edit={edit} />
       <ScoringSystem />
     </div></section>
   );
@@ -165,7 +171,7 @@ function Board() {
 // Members only: signed-out visitors are asked to sign in first (the data is not public).
 export default function SportfestBoard() {
   const state = useAccount();
-  if (state.status === 'signedIn') return <Board />;
+  if (state.status === 'signedIn') return <Board admin={state.account.role === 'admin'} />;
   return (
     <section className="section page-section"><div className="shell register-shell">
       {state.status === 'loading' ? <p role="status">Checking your sign-in…</p> : <><p>The Sportfest scoreboard is for signed-in members. Sign in to see it.</p><SignInForm /></>}
