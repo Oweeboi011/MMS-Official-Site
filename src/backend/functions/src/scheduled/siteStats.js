@@ -3,10 +3,10 @@ import { onSchedule } from "firebase-functions/v2/scheduler";
 import { FieldValue } from "firebase-admin/firestore";
 import { db } from "../shared/admin.js";
 import { isClimbCancelled, isClimbOver } from "../shared/climbStatus.js";
+import { computeMemberStats } from "./memberStats.js";
 
 // Public counts for the home page, so visitors read one doc instead of counting collections.
-// accounts = every sign-up (incl. officers), less roster imports still on a placeholder email; "active members"
-// needs a definition from leads (open item 14).
+// accounts = every sign-up (incl. officers), less roster imports still on a placeholder email.
 const PLACEHOLDER_PREFIX = "no-email+";
 export async function computeSiteStats(firestore, now = Date.now()) {
   const users = firestore.collection("users");
@@ -29,7 +29,7 @@ export async function computeSiteStats(firestore, now = Date.now()) {
 export const refreshSiteStats = onSchedule(
   { schedule: "every day 03:00", timeZone: "Asia/Manila" },
   async () => {
-    const stats = await computeSiteStats(db);
+    const stats = { ...(await computeSiteStats(db)), ...(await computeMemberStats(db)) };
     await db.doc("siteStats/public").set({ ...stats, updatedAt: FieldValue.serverTimestamp() });
     logger.info("siteStats refreshed", stats);
   },

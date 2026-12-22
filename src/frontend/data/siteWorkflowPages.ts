@@ -23,7 +23,7 @@ export const workflowPages = [
       page('Search', 'Everyone', 'Find public site pages and published content using the site search. Accents are ignored (pena finds Peña); suggested searches show when the box is empty or nothing matches; Show all lists every result past the top 20.', 'The public search index.', '/search'),
       page('Help', 'Everyone', 'Follow account, climb and member help topics. Read the beginner guide and privacy notice for related questions.', 'Help content and links to the beginner guide and privacy notice.', '/help'),
       page('Beginner climb guide', 'Everyone · first-time climbers', 'Learn what to prepare and what to expect on a first Open Climb.', 'The published beginner guide and Leave No Trace information.', '/activities/open-climbs/guide'),
-      page('Surveys', 'Members and guests', 'See current surveys and open a form when one is accepting responses.', 'Published survey links and their open/closed state.', '/surveys'),
+      page('Surveys', 'Members and guests', 'See current surveys and open a form when one is accepting responses. With none posted, the page says so (no sample surveys).', 'Published survey links and their open/closed state.', '/surveys'),
       page('Privacy notice', 'Everyone', 'Read how MMS handles personal information before creating an account or registering.', 'The published privacy notice.', '/privacy'),
       page('Photo credits', 'Everyone', 'Review attribution for images used on the site.', 'Generated photo-credit data and its source records.', '/credits'),
     ],

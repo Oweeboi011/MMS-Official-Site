@@ -101,16 +101,8 @@ export const journey: JourneyStep[] = [
   { tag: '04 / PROTECT', title: 'Conservation', description: 'Support trail care and responsible recreation in natural spaces.' },
 ];
 
-// Upcoming open climbs (as of Oct 6, 2026).
-export const openClimbs: OpenClimb[] = [
-  { day: '10', month: 'Oct', dates: 'Oct 10–11', title: 'Mt. Marami', location: 'Maragondon, Cavite', difficulty: 'Moderate', elevation: '633m', type: 'Minor', status: 'Open' },
-  { day: '24', month: 'Oct', dates: 'Oct 24–26', title: 'Kibungan Cross Country', location: 'Kibungan, Benguet', difficulty: 'Advanced', elevation: '2,110m', type: 'Major', status: 'Open' },
-  { day: '07', month: 'Nov', dates: 'Nov 7–8', title: 'Mt. Timbak – Mt. Tabayoc', location: 'Twin hike · Kabayan, Benguet', difficulty: 'Not yet rated', type: 'Minor', status: 'Open' },
-  { day: '20', month: 'Nov', dates: 'Nov 20–22', title: 'Mt. Pulag', location: 'Tawangan–Akiki Trail · Benguet', difficulty: 'Advanced', elevation: '2,922m', type: 'Major', status: 'Open' },
-  { day: '28', month: 'Nov', dates: 'Nov 28–30', title: 'Bakun Trilogy', location: 'Bakun, Benguet', difficulty: 'Advanced', elevation: '2,087m', type: 'Major', status: 'Open' },
-  { day: '29', month: 'Nov', dates: 'Nov 29 – Dec 2', title: 'Mt. Kinabalu', location: 'Kota Kinabalu, Sabah, Malaysia', difficulty: 'Not yet rated', type: 'Special', status: 'Closed' },
-  { day: '12', month: 'Dec', dates: 'Dec 12–13', title: 'Nasugbu Trilogy', location: 'Nasugbu, Batangas', difficulty: 'Not yet rated', type: 'Minor', status: 'Open' },
-];
+// No sample climbs: the schedule comes from Firestore only.
+export const openClimbs: OpenClimb[] = [];
 
 export interface ExperienceOption {
   label: string;
@@ -155,24 +147,11 @@ export interface Survey {
   formUrl?: string; // omitted until the form exists ("Form coming soon")
 }
 
-// Placeholder announcements — newest first.
-export const announcements: Announcement[] = [
-  { date: 'Oct 6, 2026', category: 'Climbs', title: 'Mt. Marami open climb this weekend', summary: 'Final briefing on Thursday night. Guests, bring your signed waiver and settle fees before the cut-off.' },
-  { date: 'Oct 1, 2026', category: 'Training', title: 'BMC batch registration now open', summary: 'Slots for the next Basic Mountaineering Course batch are open. Lectures start in November.' },
-  { date: 'Sep 28, 2026', category: 'Climbs', title: 'Medical certificates due for Pulag and Kibungan', summary: 'Major climb participants must submit a medical certificate before the deadline to keep their slot.' },
-  { date: 'Sep 23, 2026', category: 'Organization', title: 'Congratulations, Mt. Apo team!', summary: 'Our special climb to Mt. Apo is complete. Thank you to the team leaders and everyone who joined.' },
-  { date: 'Sep 15, 2026', category: 'SART', title: 'SART first aid refresher', summary: 'Wilderness first aid and rope work drills for SART members and BMC graduates.' },
-  { date: 'Sep 5, 2026', category: 'Outreach', title: 'School supply drive: call for donations', summary: 'Help us bring school supplies to a partner mountain community. Drop-off details to follow.' },
-];
+// No sample announcements: only those admins post (or the site posts for climbs) show.
+export const announcements: Announcement[] = [];
 
-// Placeholder surveys; formUrl (e.g. Google Forms) goes in once a form exists.
-export const surveys: Survey[] = [
-  { title: 'Joiner experience survey', description: 'First climb with us or a seasoned hiker? Share your dos and don’ts, what put you off on past climbs, and what you want next.', audience: 'Everyone', status: 'Open' },
-  { title: 'Post-climb feedback: Mt. Apo', description: 'Tell us how the climb went: logistics, team leaders, and what we can improve.', audience: 'Everyone', closes: 'Oct 15, 2026', status: 'Open' },
-  { title: '2027 climb wishlist', description: 'Which mountains should be on next year’s open climb calendar?', audience: 'Everyone', closes: 'Oct 31, 2026', status: 'Open' },
-  { title: 'BMC interest check', description: 'Planning to take the Basic Mountaineering Course? Help us schedule the next batch.', audience: 'Guests', closes: 'Nov 7, 2026', status: 'Open' },
-  { title: 'Member satisfaction survey', description: 'Annual survey on organization activities, programs, and member experience.', audience: 'Members', closes: 'Sep 30, 2026', status: 'Closed' },
-];
+// No sample surveys: admins add real ones (with a form link) in Site content.
+export const surveys: Survey[] = [];
 
 export interface Video {
   title: string;
