@@ -76,7 +76,13 @@ Single tracker. Claude reads this before every commit and updates it in the same
   - What's new dot on the My account button and menu item when a note is newer than this browser last saw (1 read per session, loaded on demand).
   - Post-climb report form: "N of M parts needed to submit are done · Still needed: …"; the timed itinerary table counts when the free-text itinerary is empty and is sent as text on save.
   - Data (owner yes 2026-12-22): Mt. Apo, Kibungan Cross Country and Mt. Kapigpiglatan post-climb reports imported from the team's sheets as drafts (conflicts listed in each draft's summary; Kapigpiglatan's 3 expense lines added). Officers check and submit.
-- **Next:** R4 (Before-you-go checklist; register → pay on one screen; forms with sticky save + draft memory; undo toast).
+- **R4 part 3:**
+  - Register → pay on one screen: after registering, the success screen loads the new registration and shows the payment form (not for waitlist, unpriced or fully paid).
+  - My climbs: confirmed, not-yet-climbed cards show **Before you go** (paid in full, each required document, emergency contact on file; pickup point; packing list link).
+- **R4 part 4:**
+  - Post-climb report form: Save / Submit bar sticks to the bottom (above the phone bottom bar); unsaved edits survive a reload in the same tab (`lib/draftMemory.ts`, sessionStorage; cleared on save or discard; the stale-revision check still applies).
+  - Undo toast dropped: Mark claimed already toggles in place (Undo claimed); undoing Mark all read needs a rules change and deploy for a harmless action.
+- R4 complete.
 - Firestore rules still accept the dropped siteSettings keys, so old docs keep saving.
 
 **Launch readiness, January 2027 (audit 2026-12-21, read-only on production):** The code is release-ready. Batches 25–30 shipped, the stale page-file reload and the offline banner are in, and the error log noise is filtered. Gaps that only MMS can close:
