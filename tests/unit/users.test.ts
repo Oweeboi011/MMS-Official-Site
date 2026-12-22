@@ -1,4 +1,4 @@
-import { detailSteps, existingMatch, searchUsers, sortUsers, userFilter, usersCsv, type UserRow } from '../../src/frontend/data/users';
+import { batchCounts, detailSteps, existingMatch, searchUsers, sortUsers, userFilter, usersCsv, type UserRow } from '../../src/frontend/data/users';
 
 const u = (uid: string, email: string, name: string, extra: Partial<UserRow> = {}): UserRow => ({ uid, email, name, role: 'member', createdAt: 0, addedBy: '', canEmailMembers: false, groups: [], ...extra });
 const rows = [
@@ -55,5 +55,26 @@ describe('sorting accounts', () => {
     expect(sortUsers(list, 'newest').map((x) => x.name)).toEqual(['Cara', 'Ben', 'Ana']);
     expect(sortUsers(list, 'oldest').map((x) => x.name)).toEqual(['Ben', 'Cara', 'Ana']);
     expect(sortUsers(list, 'role').map((x) => x.name)).toEqual(['Ana', 'Cara', 'Ben']);
+  });
+});
+
+describe('batch counts', () => {
+  const row = (uid: string, memberSince: number | null, memberNo = '', accountType: 'member' | 'guest' = 'member') =>
+    ({ uid, email: '', name: uid, role: 'member', createdAt: 0, addedBy: '', canEmailMembers: false, groups: [], membership: { accountType, stage: 'full' as const, memberSince, memberNo } });
+  const rows = [row('a', 2018, '18-000001'), row('b', 2018), row('c', null), row('d', null, '', 'guest'), row('e', 2026)];
+
+  it('counts per batch, newest first, no batch last, guests left out', () => {
+    expect(batchCounts(rows)).toEqual([
+      { batch: '2026', accounts: 1, noNumber: 1 },
+      { batch: '2018', accounts: 2, noNumber: 1 },
+      { batch: '', accounts: 1, noNumber: 1 },
+    ]);
+  });
+
+  it('filters by batch, no batch and no number', () => {
+    const f = (k: string) => rows.filter(userFilter(k, new Map(), new Map())).map((u) => u.uid);
+    expect(f('batch:2018')).toEqual(['a', 'b']);
+    expect(f('nobatch')).toEqual(['c']);
+    expect(f('nonumber')).toEqual(['b', 'c', 'e']);
   });
 });
