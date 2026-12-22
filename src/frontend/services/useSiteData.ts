@@ -116,9 +116,9 @@ export function useLiveBlocks(path: string, blocks: ContentBlock[] | undefined):
   const entryDocs = useLoaded(entryPage ? entriesLoader(entryPage) : null);
   const page = LIVE_PAGES.get(path);
   const docs = useLoaded(page?.load ?? null);
-  if (entryPage) return fromEntries(path, blocks, entryDocs);
-  if (!blocks || !page) return blocks;
-  return swapIn(blocks, docs, page.swap);
+  const base = entryPage ? fromEntries(path, blocks, entryDocs) : blocks; // entries first, then live data (members counts)
+  if (!base || !page) return base;
+  return swapIn(base, docs, page.swap);
 }
 
 export interface ClimbSchedule {
