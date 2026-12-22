@@ -82,7 +82,7 @@ describe('active members', () => {
       { id: 'recent', title: 'Recent', dateLabel: '', start: new Date('2026-06-01'), officers: [] },
       { id: 'old', title: 'Old', dateLabel: '', start: new Date('2025-06-01'), officers: [] },
     ];
-    const talk = (start: string) => ({ posts: [], roles: [], experience: '—', trained: [], speaker: [{ id: 'e', title: 'Talk', date: '', to: '', start }], remaining: [] });
+    const talk = (start: string) => ({ posts: [], roles: [], experience: '—', trained: [], outreach: [], speaker: [{ id: 'e', title: 'Talk', date: '', to: '', start }], remaining: [] });
     const rows = buildDirectory(
       [user('ana'), user('ben'), user('cara'), user('dan')],
       [reg('ana', 'recent', 'confirmed'), reg('ben', 'old', 'confirmed')],

@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { committeeHeads, contributions, defaultPosts, groupRoles, isFounder, leadershipPosts, postsOf } from '../../src/frontend/data/memberContributions';
 import { eventId } from '../../src/frontend/data/eventRsvp';
 import { buildDirectory } from '../../src/frontend/data/memberDirectory';
-import { boardPeople, boardsByPeriod, leaderboards, periodStart, toBoardsDoc } from '../../src/frontend/data/memberLeaderboard';
+import { boardPeople, boardsByPeriod, leaderboards, myPlaces, placeOf, periodStart, toBoardsDoc } from '../../src/frontend/data/memberLeaderboard';
 import { batchSummary } from '../../src/frontend/data/memberBatches';
 import type { UserRow } from '../../src/frontend/data/users';
 import type { CalendarEvent } from '../../src/frontend/lib/monthGrid';
@@ -10,19 +10,21 @@ import type { CalendarEvent } from '../../src/frontend/lib/monthGrid';
 const user = (uid: string, name: string): UserRow => ({ uid, email: `${uid}@x.com`, name, role: 'member', createdAt: 0, addedBy: 'self', canEmailMembers: false, groups: [] });
 const session: CalendarEvent = { start: '2027-01-16', title: 'BMC Proper', kind: 'training', course: 'bmcm', speakers: JSON.stringify([{ uid: 'ana', name: 'Ana Cruz', topic: 'Knots' }, { uid: '', name: 'Guest', topic: 'LNT' }]) };
 const party: CalendarEvent = { start: '2026-12-20', title: 'Christmas party', kind: 'event' };
+const drive: CalendarEvent = { start: '2026-12-19', title: 'Bayanihan', kind: 'outreach' };
 const gone: CalendarEvent = { start: '2026-12-21', title: 'Removed', kind: 'event', removed: true };
 
 describe('member contributions and leaderboards', () => {
   const users = [user('ana', 'Ana Cruz'), user('ben', 'Ben Santos')];
   const more = contributions(users, {
-    events: [session, party, gone],
-    participants: [{ eventId: eventId(session), uid: 'ben', attended: true }, { eventId: eventId(session), uid: '', attended: true }],
+    events: [session, party, drive, gone],
+    participants: [{ eventId: eventId(session), uid: 'ben', attended: true }, { eventId: eventId(drive), uid: 'ana', attended: true }, { eventId: eventId(drive), uid: 'ben', attended: false }, { eventId: eventId(session), uid: '', attended: true }],
     experience: new Map([['ana', 'experienced'], ['ben', 'junk']]),
     posts: [{ name: ' ana  CRUZ ', role: 'President', body: 'execom', term: '2025–2027', current: true }, { name: 'Ana Cruz', role: 'Trustee', body: 'bot', term: '2020–2022', current: false }],
   });
 
   it('joins only account-linked organization posts, experience, training attended, and talks', () => {
-    expect(more.get('ana')).toMatchObject({ posts: [], experience: 'Experienced', trained: [] });
+    expect(more.get('ana')).toMatchObject({ posts: [], experience: 'Experienced', trained: [], outreach: [expect.objectContaining({ title: 'Bayanihan' })] });
+    expect(more.get('ben')?.outreach).toEqual([]); // not ticked attended
     expect(more.get('ana')?.speaker).toEqual([expect.objectContaining({ title: 'BMC Proper', note: 'Knots', to: expect.stringMatching(/^\/events\//) })]);
     expect(more.get('ben')).toMatchObject({ posts: [], experience: '—', speaker: [] });
     const twins = contributions([user('a', 'Juan Cruz'), user('b', 'juan cruz')], { events: [], participants: [], experience: new Map(), posts: [{ name: 'Juan Cruz', role: 'President', body: 'execom', term: '', current: true }] });
@@ -45,9 +47,10 @@ describe('member contributions and leaderboards', () => {
 
   it('ranks each board, leaving out people with none', () => {
     const boards = leaderboards(buildDirectory(users, [], [], more));
-    expect(boards.map((b) => b.title)).toEqual(['Most climbs joined', 'Most climbs led', 'Most training attended', 'Most talks given', 'Most active guests',
+    expect(boards.map((b) => b.title)).toEqual(['Most climbs joined', 'Most climbs led', 'Most training attended', 'Most talks given', 'Most outreach joined', 'Most active guests',
       'Rising members (trainees and probationary)', 'Most major climbs', 'Most mountains', 'Most active batch']);
-    expect(boards[8].team).toBe(true);
+    expect(boards[9].team).toBe(true);
+    expect(boards[4].leaders).toEqual([{ uid: 'ana', name: 'Ana Cruz', count: 1, label: '1 outreach' }]);
     expect(boards[0].leaders).toEqual([]);
     expect(boards[2].leaders).toEqual([{ uid: 'ben', name: 'Ben Santos', count: 1, label: '1 session' }]);
     expect(boards[3].leaders).toEqual([{ uid: 'ana', name: 'Ana Cruz', count: 1, label: '1 talk' }]);
@@ -71,6 +74,14 @@ describe('member contributions and leaderboards', () => {
     expect(people.ana).toMatchObject({ name: 'Ana Cruz', talks: 1, recent: [] });
     expect(toBoardsDoc({ periods, people, updatedAt: { toMillis: () => 9 } })).toEqual({ periods, people, at: 9 });
     expect(toBoardsDoc({ periods: { all: [null, { title: 'X', leaders: 'no' }] } })).toEqual({ periods: { all: [{ title: 'X', leaders: [] }], '12m': [], year: [] }, people: {}, at: 0 });
+  });
+});
+
+describe('leaderboard places', () => {
+  it('shares a place on ties and lists where someone shows up', () => {
+    const leaders = [{ uid: 'a', name: 'A', count: 7, label: '' }, { uid: 'b', name: 'B', count: 7, label: '' }, { uid: 'c', name: 'C', count: 5, label: '' }];
+    expect(leaders.map((_, i) => placeOf(leaders, i))).toEqual([1, 1, 3]);
+    expect(myPlaces([{ title: 'Most climbs joined', leaders }, { title: 'Most active batch', team: true, leaders }], 'c')).toEqual(['#3 Most climbs joined']);
   });
 });
 

@@ -24,7 +24,7 @@ interface DirectoryRow {
 }
 export type FullRow = DirectoryRow & Contributions;
 export const profilePath = (uid: string) => `/admin/members/${encodeURIComponent(uid)}`;
-const NONE: Contributions = { posts: [], roles: [], experience: '—', trained: [], speaker: [], remaining: [] };
+const NONE: Contributions = { posts: [], roles: [], experience: '—', trained: [], outreach: [], speaker: [], remaining: [] };
 
 const dayFmt = new Intl.DateTimeFormat('en-US', { month: 'short', day: 'numeric', year: 'numeric', timeZone: 'Asia/Manila' });
 function dateOf(c: DirectoryClimb) {
@@ -74,7 +74,7 @@ export function buildDirectory(users: UserRow[], regs: { userId: string; climb: 
       committee: GROUPS.filter(([k]) => u.groups.includes(k)).map(([, n]) => n).join(', ') || '—',
       stage: stageLabel(m), batch: batchLabel(m), memberNo: m.accountType === 'member' ? m.memberNo : '', member: m.accountType === 'member',
       joined, officerOn: newest(ledBy.get(u.uid)), missing: missingOf(u), ...extra,
-      active: joined.some((c) => recent(c.at)) || [...extra.trained, ...extra.speaker].some((e) => recent(eventAt(e.start))),
+      active: joined.some((c) => recent(c.at)) || [...extra.trained, ...extra.outreach, ...extra.speaker].some((e) => recent(eventAt(e.start))),
       placeholder: isPlaceholderEmail(u.email), dupe: dupes.get(u.uid) ?? '',
     };
   }).sort((a, b) => a.name.localeCompare(b.name));
