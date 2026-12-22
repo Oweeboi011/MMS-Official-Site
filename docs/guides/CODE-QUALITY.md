@@ -27,6 +27,7 @@ flowchart LR
 | High | Cycles, layers, orphans, dev deps in src | dependency-cruiser | `.config/dependency-cruiser.cjs` | ✅ |
 | High | Dead code, exports, types (models), deps | knip | `.config/knip.json` | ✅ |
 | High | Duplicate lines > 1.3%; matches require at least 60 tokens | `npm run check:dupes` | `tools/check-duplicates.mjs` | ✅ |
+| High | Docs: relative links and #anchors resolve, every doc opens with its About block | `npm run check:docs` | `tools/check-docs.mjs` | ✅ |
 | High | Vulnerable packages (high+), site + backend | `npm audit` | — | ✅ Quality Gates |
 | High | Build guards: types, bundle + image budgets, prod parity | tsc, `tests/performance`, `scripts/prod-parity.mjs` | — | ✅ build/deploy |
 | High | Reuse, SOLID, long comments | `/code-review` | `.claude/CLAUDE.md` | review |
