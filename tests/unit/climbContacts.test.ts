@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { DIRECTORY_ID, changeContact, keyOf, linkLabel, earlierContacts, toSheet, contactDirectory, contactsCsv, filterContacts } from '../../src/frontend/data/climbContacts';
+import { DIRECTORY_ID, groupByRole, changeContact, keyOf, linkLabel, earlierContacts, toSheet, contactDirectory, contactsCsv, filterContacts } from '../../src/frontend/data/climbContacts';
 
 const guide = { role: 'Guide', name: 'Ka Ben', mobile: '0917 111 2222', notes: '₱1,500/day' };
 const sheets = [
@@ -80,4 +80,10 @@ describe('editing a contact everywhere', () => {
     const out = changeContact(sheets, keyOf(ana), null);
     expect(out.map((s) => s.rows.map((r) => r.name))).toEqual([['Van'], []]);
   });
+});
+
+it('groups contacts by role in the role list order, unknown roles under Other', () => {
+  const e = (name: string, role: string) => ({ key: name, name, role, mobile: '', place: '', notes: '', climbs: [] });
+  expect(groupByRole([e('Van', 'Transport'), e('Ana', 'Guide'), e('X', 'Mystery'), e('MTO', 'Tourism / LGU office')]).map((g) => [g.role, g.items.map((i) => i.name)]))
+    .toEqual([['Guide', ['Ana']], ['Tourism / LGU office', ['MTO']], ['Transport', ['Van']], ['Other', ['X']]]);
 });

@@ -30,7 +30,7 @@ describe('admin: contacts page', () => {
 
   it('lists reference contacts with their place, and edits them on the page', { timeout: 15000 }, async () => {
     renderAt('/admin/contacts');
-    const table = await screen.findByRole('table', { name: 'Contacts from every climb' }, { timeout: 5000 });
+    const table = await screen.findByRole('table', { name: 'Tourism / LGU office contacts' }, { timeout: 5000 });
     const row = within(table).getByText('Kibungan MTO').closest('tr') as HTMLElement;
     expect(within(row).getByText('Mt Tagpew')).toBeInTheDocument();
     expect(within(row).getByText('Reference')).toBeInTheDocument();
@@ -43,7 +43,7 @@ describe('admin: contacts page', () => {
   it('lets MMS members read them on Activities → Climb Contacts, without editing', async () => {
     who.account = { uid: 'm1', email: 'm@x.com', role: 'member', emailVerified: true, membership: { accountType: 'member' } };
     renderAt('/activities/contacts');
-    const table = await screen.findByRole('table', { name: 'Contacts from every climb' }, { timeout: 5000 });
+    const table = await screen.findByRole('table', { name: 'Guide contacts' }, { timeout: 5000 });
     expect(within(table).getByRole('link', { name: 'Mt Ulap' })).toHaveAttribute('href', '/climbs/c2');
     expect(screen.queryByRole('button', { name: 'Save contacts' })).not.toBeInTheDocument();
     expect(screen.getByLabelText('Role')).toContainHTML('Porter');
