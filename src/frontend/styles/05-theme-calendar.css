@@ -65,6 +65,10 @@ input[type="file"]::file-selector-button:hover { background: var(--ink-solid); }
 .admin-table th[scope="row"] { white-space: normal; color: inherit; background: none; font-size: .95rem; letter-spacing: 0; text-transform: none; font-weight: 700; border-top: 1px solid var(--line); }
 .admin-table tr.sf-tribe th[scope="row"] { border-left: 8px solid var(--tribe); }
 .admin-table .sf-name { font-weight: 700; }
+.sf-head { display: flex; flex-wrap: wrap; align-items: end; gap: .5rem 1rem; }
+.sf-head h2 { margin: 0 auto 0 0; }
+.sf-head .editor-field { margin: 0; }
+.sf-summary { font-weight: 600; }
 
 /* Committee task timeline (ADR 0012): bars on one shared scale; the text beside each bar says the same in words. */
 .tl-rows { display: grid; gap: 14px; margin: 0 0 18px; padding: 0; list-style: none; }

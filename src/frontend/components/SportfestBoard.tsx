@@ -1,9 +1,11 @@
-import { useEffect, useState } from 'react';
+import { useCallback, useEffect, useState } from 'react';
+import { Link, useSearchParams } from 'react-router-dom';
 import {
-  SCORING_TABLE, TRIBES, TRIBE_COLORS, computeTribeTotals, pointsFromPlacement, years, type Game, type Placement, type Score, type Tribe,
+  SCORING_TABLE, TRIBES, TRIBE_COLORS, boardYear, boardYears, computeTribeTotals, pointsFromPlacement, yearProgress, type Game, type Placement, type Score, type Tribe,
 } from '../data/sportfest';
 import { loadGames, loadScores } from '../services/sportfest';
 import { useAccount } from '../services/useAccount';
+import { manilaStamp, manilaYear } from '../lib/manila';
 import DataTable from './DataTable';
 import SignInForm from './SignInForm';
 
@@ -11,11 +13,11 @@ const MEDAL: Record<Placement, string> = { 1: '🥇 1st', 2: '🥈 2nd', 3: '�
 const ORDINAL = ['1st', '2nd', '3rd', '4th'];
 const tribeStyle = (tribe: Tribe) => ({ '--tribe': TRIBE_COLORS[tribe] }) as React.CSSProperties;
 
-function Standings({ scores }: { scores: Score[] }) {
+function Standings({ scores, year }: { scores: Score[]; year: number }) {
   const totals = computeTribeTotals(scores);
-  if (!scores.length) return <p className="climb-muted">No scores yet. Check back soon.</p>;
+  if (!scores.length) return <p className="climb-muted">No scores for {year} yet. Check back soon.</p>;
   return (
-    <DataTable caption="Overall standings" head={['Rank', 'Tribe', '🥇 Gold', '🥈 Silver', '🥉 Bronze', '4th', 'Points']} num={['🥇 Gold', '🥈 Silver', '🥉 Bronze', '4th', 'Points']}>
+    <DataTable caption={`Overall standings, ${year}`} head={['Rank', 'Tribe', '🥇 Gold', '🥈 Silver', '🥉 Bronze', '4th', 'Points']} num={['🥇 Gold', '🥈 Silver', '🥉 Bronze', '4th', 'Points']}>
       {totals.map((t, i) => (
         <tr key={t.tribe} className="sf-tribe" style={tribeStyle(t.tribe)}>
           <th scope="row">{ORDINAL[i]}</th>
@@ -28,14 +30,14 @@ function Standings({ scores }: { scores: Score[] }) {
   );
 }
 
-function GameResults({ games, scores }: { games: Game[]; scores: Score[] }) {
+function GameResults({ games, scores, year }: { games: Game[]; scores: Score[]; year: number }) {
   return (
-    <DataTable caption="Game results by tribe" head={['Game', 'Category', 'Status', 'Date', ...TRIBES]}>
+    <DataTable caption={`Game results by tribe, ${year}`} head={['Game', 'Category', 'Status', 'Date', ...TRIBES]}>
       {games.map((g) => {
         const byTribe = new Map<Tribe, Score>(scores.filter((s) => s.gameId === g.id).map((s) => [s.tribe, s]));
         return (
           <tr key={g.id}>
-            <th scope="row">{g.name}</th><td>{g.category}</td><td>{g.status}</td><td>{g.date}</td>
+            <th scope="row">{g.name}</th><td>{g.category}</td><td>{g.status === 'ongoing' ? <strong>Live now</strong> : 'Done'}</td><td>{g.date || '—'}</td>
             {TRIBES.map((tribe) => {
               const s = byTribe.get(tribe);
               return <td key={tribe}>{s ? `${MEDAL[s.placement]} · ${s.points} pts` : '—'}</td>;
@@ -47,10 +49,31 @@ function GameResults({ games, scores }: { games: Game[]; scores: Score[] }) {
   );
 }
 
+function Schedule({ games }: { games: Game[] }) {
+  if (!games.length) return null;
+  return (
+    <>
+      <h3>Coming up</h3>
+      <DataTable caption="Games still to play" head={['Game', 'Category', 'Date', 'Points']} num={['Points']}>
+        {games.map((g) => <tr key={g.id}><th scope="row">{g.name}</th><td>{g.category}</td><td>{g.date || 'To be announced'}</td><td className="num">{g.maxPoints}</td></tr>)}
+      </DataTable>
+    </>
+  );
+}
+
+function Summary({ games, scores }: { games: Game[]; scores: Score[] }) {
+  const p = yearProgress(games);
+  const [lead] = computeTribeTotals(scores);
+  const parts = [`${p.done} of ${p.total} games done`];
+  if (scores.length && lead) parts.push(`${lead.tribe} leads with ${lead.totalPoints} points`);
+  if (p.live.length) parts.push(`live now: ${p.live.map((g) => g.name).join(', ')}`);
+  return <p className="sf-summary">{parts.join(' · ')}.</p>;
+}
+
 function ScoringSystem() {
   return (
     <>
-      <h2>Scoring system</h2>
+      <h3>Scoring system</h3>
       <p className="climb-muted">Class A pays 5 : 3 : 2 : 1 of the game’s top points, Class B pays fixed points, and Classes C and D pay 100, 75, 50 and 25 percent. Tied tribes share a place.</p>
       <DataTable caption="Points per place" head={['Class', ...ORDINAL]} num={ORDINAL}>
         {SCORING_TABLE.map((row) => (
@@ -64,31 +87,54 @@ function ScoringSystem() {
   );
 }
 
+type Data = { games: Game[]; scores: Score[]; at: number };
+
+function YearPicker({ year, options }: { year: number; options: number[] }) {
+  const [, setParams] = useSearchParams();
+  if (options.length < 2) return null;
+  return (
+    <div className="editor-field sf-year"><label htmlFor="sf-year">Year</label>
+      <select id="sf-year" value={year} onChange={(e) => setParams({ year: e.target.value }, { replace: true })}>{options.map((y) => <option key={y} value={y}>{y}</option>)}</select>
+    </div>
+  );
+}
+
 function Board() {
-  const [data, setData] = useState<{ games: Game[]; scores: Score[] } | null>(null);
+  const [data, setData] = useState<Data | null>(null);
   const [error, setError] = useState('');
-  const [year, setYear] = useState<number | null>(null);
-  useEffect(() => {
-    Promise.all([loadGames(), loadScores()]).then(([games, scores]) => setData({ games, scores }), (e: Error) => setError(`Couldn’t load the scoreboard: ${e.message}`));
-  }, []);
-  if (error) return <p role="alert">{error}</p>;
+  const [loading, setLoading] = useState(false);
+  const [params] = useSearchParams();
+  const load = useCallback(() => Promise.all([loadGames(), loadScores()]).then(
+    ([games, scores]) => { setData({ games, scores, at: Date.now() }); setError(''); },
+    (e: Error) => setError(`Couldn’t load the scoreboard: ${e.message}`),
+  ), []);
+  useEffect(() => { void load(); }, [load]);
+  const refresh = () => { setLoading(true); void load().finally(() => setLoading(false)); };
+  if (error && !data) return <p role="alert">{error}</p>;
   if (!data) return <p role="status">Loading the scoreboard…</p>;
-  const all = years(data.games);
-  const shown = year ?? all[0] ?? 0;
-  const games = data.games.filter((g) => g.year === shown);
+  const thisYear = manilaYear(new Date());
+  const year = boardYear(params.get('year'), data.games, thisYear);
+  const games = data.games.filter((g) => g.year === year);
   const ids = new Set(games.map((g) => g.id));
   const scores = data.scores.filter((s) => ids.has(s.gameId));
-  const played = games.filter((g) => g.status !== 'upcoming').sort((a, b) => Number(a.status === 'ongoing') - Number(b.status === 'ongoing')).reverse();
+  const played = games.filter((g) => g.status !== 'upcoming').sort((a, b) => Number(b.status === 'ongoing') - Number(a.status === 'ongoing'));
+  const latest = boardYears(data.games, thisYear).find((y) => y !== year && data.games.some((g) => g.year === y));
   return (
     <section className="section page-section"><div className="shell">
-      {all.length > 1 && (
-        <div className="editor-field"><label htmlFor="sf-year">Year</label>
-          <select id="sf-year" value={shown} onChange={(e) => setYear(Number(e.target.value))}>{all.map((y) => <option key={y} value={y}>{y}</option>)}</select>
-        </div>
+      <div className="sf-head">
+        <h2>Sportfest {year}</h2>
+        <YearPicker year={year} options={boardYears(data.games, thisYear)} />
+        <button type="button" className="chip" disabled={loading} onClick={refresh}>{loading ? 'Refreshing…' : 'Refresh'}</button>
+        <small className="climb-muted" role="status">Updated {manilaStamp(data.at)}</small>
+      </div>
+      {error && <p role="alert">{error}</p>}
+      {games.length ? <Summary games={games} scores={scores} /> : (
+        <p>No games for {year} yet.{latest && <> <Link to={`?year=${latest}`}>See {latest} results</Link>.</>}</p>
       )}
-      <h2>Overall standings</h2>
-      <Standings scores={scores} />
-      {played.length > 0 && <><h2>Game results</h2><GameResults games={played} scores={scores} /></>}
+      <h3>Overall standings</h3>
+      <Standings scores={scores} year={year} />
+      {played.length > 0 && <><h3>Game results</h3><GameResults games={played} scores={scores} year={year} /></>}
+      <Schedule games={games.filter((g) => g.status === 'upcoming')} />
       <ScoringSystem />
     </div></section>
   );
