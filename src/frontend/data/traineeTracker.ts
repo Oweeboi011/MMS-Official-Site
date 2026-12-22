@@ -4,7 +4,8 @@ import type { CalendarEvent } from '../lib/monthGrid';
 import { eventId } from './eventRsvp';
 
 export interface Attendance { id: string; eventId: string; uid: string; name: string; attended: boolean }
-export interface TraineeRecord { key: string; oathEventId: string; ready: boolean; oathTaken: boolean } // TCom's override, oath pick, oath done
+// TCom's override, oath pick, oath done; inducted (where and when) sits between graduating and the oath.
+export interface TraineeRecord { key: string; oathEventId: string; ready: boolean; oathTaken: boolean; inducted?: boolean; inductedAt?: string }
 // complete: ready (earned or marked); behind: missed a required session already held; on-track: only future ones left.
 type TraineeStatus = 'complete' | 'behind' | 'on-track';
 export type TraineeFilter = 'all' | TraineeStatus;
@@ -24,6 +25,8 @@ export interface TraineeRow {
   marked: boolean; // TCom's stored Mark ready
   oathEventId: string;
   oathTaken: boolean;
+  inducted: boolean;
+  inductedAt: string;
 }
 
 const hash = (s: string) => [...s].reduce((h, c) => (h * 31 + c.charCodeAt(0)) >>> 0, 7).toString(36);
@@ -53,7 +56,7 @@ export function trainees(sessions: CalendarEvent[], rows: Attendance[], records:
   const people = new Map<string, TraineeRow>();
   for (const r of rows.filter((a) => ids.has(a.eventId))) {
     const key = personKey(r);
-    const row = people.get(key) ?? { key, name: r.name, uid: r.uid, attended: [], entries: {}, missing: [], missed: [], status: 'on-track' as TraineeStatus, ready: false, overridden: false, marked: false, oathEventId: '', oathTaken: false };
+    const row = people.get(key) ?? { key, name: r.name, uid: r.uid, attended: [], entries: {}, missing: [], missed: [], status: 'on-track' as TraineeStatus, ready: false, overridden: false, marked: false, oathEventId: '', oathTaken: false, inducted: false, inductedAt: '' };
     row.entries[r.eventId] = r.id;
     if (r.attended) row.attended.push(r.eventId);
     people.set(key, row);
@@ -65,7 +68,7 @@ export function trainees(sessions: CalendarEvent[], rows: Attendance[], records:
     const marked = Boolean(rec?.ready);
     const missed = missing.filter((s) => (s.end || s.start) < today);
     const ready = earned || marked;
-    return { ...row, missing, missed, status: statusOf(ready, missed.length), ready, overridden: marked && !earned, marked, oathEventId: rec?.oathEventId ?? '', oathTaken: ready && rec?.oathTaken === true };
+    return { ...row, missing, missed, status: statusOf(ready, missed.length), ready, overridden: marked && !earned, marked, oathEventId: rec?.oathEventId ?? '', oathTaken: ready && rec?.oathTaken === true, inducted: rec?.inducted === true, inductedAt: rec?.inductedAt ?? '' };
   }).sort((a, b) => a.name.localeCompare(b.name));
 }
 

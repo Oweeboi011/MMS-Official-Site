@@ -507,13 +507,14 @@ service cloud.firestore {
         request.resource.data.resources is list && request.resource.data.resources.size() <= 30 &&
         request.resource.data.updatedAt == request.time;
     }
-    // TCom tracker: per trainee and year, graduated override, the oath-taking event and whether it's done. Calendar editors only.
+    // TCom tracker: per trainee and year, graduated override, inducted (where and when), the oath-taking event and whether it's done. Calendar editors only.
     match /traineeRecords/{id} {
       allow read, delete: if isCalendarEditor();
-      allow create, update: if isCalendarEditor() && request.resource.data.keys().hasOnly(['year', 'key', 'name', 'ready', 'oathEventId', 'oathTaken', 'updatedBy', 'updatedAt']) &&
+      allow create, update: if isCalendarEditor() && request.resource.data.keys().hasOnly(['year', 'key', 'name', 'ready', 'oathEventId', 'oathTaken', 'inducted', 'inductedAt', 'updatedBy', 'updatedAt']) &&
         request.resource.data.year is string && request.resource.data.year.matches('^20[0-9]{2}$') && text(request.resource.data, 'key', 1, 200) &&
         id == request.resource.data.year + '__' + request.resource.data.key && text(request.resource.data, 'name', 1, 120) &&
         request.resource.data.ready is bool && shortText(request.resource.data, 'oathEventId', 200) && request.resource.data.get('oathTaken', false) is bool &&
+        request.resource.data.get('inducted', false) is bool && shortText(request.resource.data, 'inductedAt', 200) &&
         request.resource.data.updatedBy == request.auth.uid && request.resource.data.updatedAt == request.time;
     }
     // Who can own a task: a copy of name and groups, so private user records stay private. setGroups writes it.

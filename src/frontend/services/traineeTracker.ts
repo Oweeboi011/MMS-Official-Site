@@ -1,5 +1,6 @@
 // TCom tracker reads and writes (rules: firestore.rules eventParticipants, traineeRecords).
 import { collection, doc, getDocs, query, serverTimestamp, setDoc, updateDoc, where } from 'firebase/firestore/lite';
+import type { InductionRecord } from '../data/induction';
 import type { Attendance, TraineeRecord } from '../data/traineeTracker';
 import { firebase } from './firebase';
 
@@ -21,9 +22,23 @@ export const setAttended = (entryId: string, attended: boolean) =>
 
 export async function loadRecords(year: string): Promise<TraineeRecord[]> {
   const snap = await getDocs(query(collection(firebase().db, 'traineeRecords'), where('year', '==', year)));
-  return snap.docs.map((d) => ({ key: String(d.data().key ?? ''), ready: d.data().ready === true, oathEventId: String(d.data().oathEventId ?? ''), oathTaken: d.data().oathTaken === true }));
+  return snap.docs.map((d) => recordOf(d.data()));
 }
 
-// oathTaken only when ticked: records stay writable under rules that predate the field.
+const recordOf = (v: Record<string, unknown>): InductionRecord => ({
+  year: String(v.year ?? ''), key: String(v.key ?? ''), name: String(v.name ?? ''), ready: v.ready === true, oathEventId: String(v.oathEventId ?? ''),
+  oathTaken: v.oathTaken === true, inducted: v.inducted === true, inductedAt: String(v.inductedAt ?? ''),
+});
+
+// Everyone ready for induction or the oath, every batch.
+export async function loadInduction(): Promise<InductionRecord[]> {
+  const snap = await getDocs(query(collection(firebase().db, 'traineeRecords'), where('ready', '==', true)));
+  return snap.docs.map((d) => recordOf(d.data()));
+}
+
+// Optional fields only when set: records stay writable under rules that predate them.
 export const saveRecord = (year: string, by: string, r: TraineeRecord & { name: string }) =>
-  setDoc(doc(firebase().db, 'traineeRecords', `${year}__${r.key}`), { year, key: r.key, name: r.name, ready: r.ready, oathEventId: r.oathEventId, ...(r.oathTaken ? { oathTaken: true } : {}), updatedBy: by, updatedAt: serverTimestamp() });
+  setDoc(doc(firebase().db, 'traineeRecords', `${year}__${r.key}`), {
+    year, key: r.key, name: r.name, ready: r.ready, oathEventId: r.oathEventId, ...(r.oathTaken ? { oathTaken: true } : {}),
+    ...(r.inducted ? { inducted: true, inductedAt: (r.inductedAt ?? '').trim().slice(0, 200) } : {}), updatedBy: by, updatedAt: serverTimestamp(),
+  });

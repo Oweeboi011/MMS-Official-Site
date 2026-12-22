@@ -15,6 +15,7 @@ import { downloadCsv } from '../lib/download';
 import type { CalendarEvent } from '../lib/monthGrid';
 import type { Account } from '../services/auth';
 import { nicknames } from '../services/memberDetails';
+import InductionList from '../components/admin/InductionList';
 import { loadAttendance, loadRecords, saveRecord, setAttended } from '../services/traineeTracker';
 import { useAccount } from '../services/useAccount';
 import { useCalendarEvents, useLiveBlocks } from '../services/useSiteData';
@@ -61,6 +62,7 @@ function Status({ row, sessions }: { row: TraineeRow; sessions: CalendarEvent[] 
 
 function badge(row: TraineeRow, sessions: CalendarEvent[]) {
   if (row.oathTaken) return <span className="trainee-badge is-done">✓ Oath taken</span>;
+  if (row.inducted) return <span className="trainee-badge is-done">✓ Inducted · for oath taking</span>;
   if (row.status === 'complete') return <span className="trainee-badge is-done">✓ Graduated</span>;
   if (row.status === 'behind') {
     return (
@@ -93,7 +95,7 @@ function Row({ row, nick, sessions, oaths, busy, onTick, onRecord, onOpen }: {
   row: TraineeRow; nick: string; sessions: CalendarEvent[]; oaths: CalendarEvent[]; busy: boolean;
   onTick: (entry: string, on: boolean) => void; onRecord: (r: TraineeRecord) => void; onOpen: () => void;
 }) {
-  const record = { key: row.key, ready: row.marked, oathEventId: row.oathEventId, oathTaken: row.oathTaken };
+  const record = { key: row.key, ready: row.marked, oathEventId: row.oathEventId, oathTaken: row.oathTaken, inducted: row.inducted, inductedAt: row.inductedAt };
   return (
     <tr className={`is-${row.status}`}>
       <th scope="row"><div className="tracker-who"><Avatar uid={row.uid} name={row.name} photo={Boolean(row.uid)} /><span><button type="button" className="link-button" onClick={onOpen}>{row.name}</button>{nick && <span className="climb-muted"> “{nick}”</span>}{!row.uid && <span className="climb-muted"> · no account</span>}</span><span><Status row={row} sessions={sessions} /></span></div></th>
@@ -252,6 +254,7 @@ function Tracker({ account, events }: { account: Account; events: CalendarEvent[
       )}
       {rows.length > 0 && <Roster rows={filterTrainees(rows, filter)} all={rows} year={year} admin={account.role === 'admin'} sessions={sessions} oaths={oathChoices(events, year)} busy={busy} onTick={(entry, on) => run(() => setAttended(entry, on))} onRecord={record} />}
       <p className="climb-muted">Tick attendance here or on each session’s page. ★ = required to graduate (set on the session). <strong>!</strong> = a required session already held that the trainee missed. Graduated = every required session attended, or tick it yourself; then pick the oath taking and tick Taken once done.</p>
+      <InductionList by={account.uid} events={events} />
     </div></section>
   );
 }
