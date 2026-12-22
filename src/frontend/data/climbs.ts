@@ -13,11 +13,13 @@ export interface ScheduleClimb extends OpenClimb {
   postponed?: boolean;
   rating?: string; // Philippine scale, e.g. "4/9"
   poster?: string; // https image: climb page and calendar
+  eventId?: string; // announced on the calendar only: opens /events/:id
   slotsLeft?: number; // maxParticipants − registrationCount (old app ClimbCard); the server waitlists past it
 }
 
 const str = (v: unknown) => (typeof v === 'string' ? v : '');
 const TYPES: Record<string, OpenClimb['type']> = { minor: 'Minor', major: 'Major', special: 'Special', training: 'Training' };
+const STATUSES: Record<string, OpenClimb['status']> = { closed: 'Closed', planned: 'Planned' };
 // Training climbs (BMCM) take MMS members only and list on the BMCM page, not Open Climbs.
 export const isTraining = (c: { type?: string }) => c.type === 'Training';
 // How a climb is described when shared or exported: training climbs never say guests are welcome.
@@ -56,7 +58,7 @@ export const isPublic = (d: Doc) => !['draft', 'cancelled'].includes(str(d.statu
 const isOver = (d: Doc, last: Date | undefined, now: Date) => str(d.status) === 'completed' || (!!last && manilaDay(last) < manilaDay(now));
 
 function datesOf(d: Doc, start: Date | undefined, end: Date | undefined) {
-  if (!start) return { day: '', month: str(d.month), dates: str(d.dateLabel) };
+  if (!start) return { day: '', month: str(d.month), dates: str(d.dateLabel) || 'Dates to follow' };
   return { day: manilaDay(start).slice(8), month: monthFmt.format(start), dates: str(d.dateLabel) || dateRange(start, end) };
 }
 
@@ -87,7 +89,7 @@ export function mapClimb(d: Doc, now: Date): ScheduleClimb {
     elevation: elevationOf(d.elevation),
     distance: str(d.roundTripDistance) || undefined,
     type: TYPES[str(d.type).toLowerCase()] ?? 'Minor',
-    status: str(d.status) === 'closed' ? 'Closed' : 'Open',
+    status: STATUSES[str(d.status)] ?? 'Open',
     completed: str(d.status) === 'completed' || undefined,
     slotsLeft: slotsOf(d),
     poster: str(d.poster).startsWith('https://') ? str(d.poster) : undefined,
@@ -102,6 +104,23 @@ export function splitSchedule(climbs: ScheduleClimb[], year: number) {
     upcoming: climbs.filter((c) => !c.over).sort((a, b) => time(a) - time(b)),
     completed: climbs.filter((c) => c.over && c.start && manilaYear(c.start) === year).sort((a, b) => time(b) - time(a)),
   };
+}
+
+// Open and special climbs posted on the calendar before their climb page exists (e.g. next year's): listed as
+// Announced, linking to the event. Skipped once a climb record starts the same day.
+const ENTRY_TYPES: Record<string, OpenClimb['type']> = { climb: 'Open Climb', special: 'Special' };
+export function announcedClimbs(entries: Doc[], climbs: ScheduleClimb[], now: Date): ScheduleClimb[] {
+  const today = manilaDay(now);
+  const taken = new Set(climbs.flatMap((c) => (c.start ? [manilaDay(c.start)] : [])));
+  return entries.flatMap((e) => {
+    const d = (e.data ?? {}) as Doc;
+    const date = str(d.date);
+    const type = ENTRY_TYPES[str(d.kind)];
+    if (!type || !/^\d{4}-\d{2}-\d{2}$/.test(date) || str(d.removed) === '1' || (str(d.endDate) || date) < today || taken.has(date)) return [];
+    const start = fromManilaDay(date);
+    const end = /^\d{4}-\d{2}-\d{2}$/.test(str(d.endDate)) ? fromManilaDay(str(d.endDate)) : undefined;
+    return [{ eventId: str(e.id), title: str(e.title), location: str(d.place), type, status: 'Planned' as const, over: false, start, end, difficulty: 'Not yet rated' as Difficulty, ...datesOf({}, start, end) }];
+  });
 }
 
 // Open and training climbs on the calendar: each dated climb is an event that links to its page (details and sign-up).

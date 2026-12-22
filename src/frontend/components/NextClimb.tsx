@@ -11,7 +11,7 @@ const slots = (n: number | undefined) => {
 export default function NextClimb() {
   const { upcoming, loading } = useClimbSchedule(null);
   if (loading) return null;
-  const next = upcoming.find((c) => c.id);
+  const next = upcoming.find((c) => c.id && c.status !== 'Planned');
   if (!next) {
     return (
       <p className="hero-next">

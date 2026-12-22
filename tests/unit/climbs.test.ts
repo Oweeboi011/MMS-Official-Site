@@ -1,5 +1,5 @@
 import { toClimbDetail } from '../../src/frontend/data/climbDetail';
-import { climbEvents, splitSchedule, toClimb } from '../../src/frontend/data/climbs';
+import { announcedClimbs, climbEvents, splitSchedule, toClimb } from '../../src/frontend/data/climbs';
 import { withClimbEvents } from '../../src/frontend/data/entryBlocks';
 import { fromManilaDay, manilaDay, manilaYear, manilaYearStart } from '../../src/frontend/lib/manila';
 
@@ -95,5 +95,29 @@ describe('Open Climbs on the calendar', () => {
     ];
     expect(withClimbEvents(events, climbEvents([pulag])).map((e) => e.title)).toEqual(['Wilderness First Aid', 'Mt. Pulag via Tawangan', 'Mt. Pulag']);
     expect(withClimbEvents(events, [])).toBe(events);
+  });
+});
+
+describe('planned and announced climbs', () => {
+  const now = new Date('2026-12-22T04:00:00Z');
+  it('lists a planned climb without dates as dates to follow, after dated ones', () => {
+    const planned = toClimb({ id: 'p', title: 'Mt. Talinis', status: 'planned', type: 'major' }, now)!;
+    expect(planned.status).toBe('Planned');
+    expect(planned.dates).toBe('Dates to follow');
+    const dated = toClimb({ id: 'd', title: 'Later', status: 'open', type: 'minor', startDate: new Date('2027-02-01T00:00:00+08:00') }, now)!;
+    expect(splitSchedule([planned, dated], 2026).upcoming.map((c) => c.id)).toEqual(['d', 'p']);
+  });
+  it('announces future calendar open and special climbs without a climb page', () => {
+    const entries = [
+      { id: 'g2', title: 'Mt. G2', data: { date: '2027-04-16', endDate: '2027-04-19', place: 'Sibuyan, Romblon', kind: 'climb' } },
+      { id: 'fuji', title: 'Mt. Fuji', data: { date: '2027-08-06', place: 'Japan', kind: 'special' } },
+      { id: 'bmcm', title: 'Training', data: { date: '2027-04-03', kind: 'training' } },
+      { id: 'old', title: 'Old', data: { date: '2026-01-01', kind: 'climb' } },
+      { id: 'dup', title: 'Dup', data: { date: '2027-02-01', kind: 'climb' } },
+    ];
+    const dup = toClimb({ id: 'd', title: 'Dup climb', status: 'open', type: 'minor', startDate: new Date('2027-02-01T00:00:00+08:00') }, now)!;
+    const out = announcedClimbs(entries, [dup], now);
+    expect(out.map((c) => [c.eventId, c.type, c.status])).toEqual([['g2', 'Open Climb', 'Planned'], ['fuji', 'Special', 'Planned']]);
+    expect(out[0].location).toBe('Sibuyan, Romblon');
   });
 });
