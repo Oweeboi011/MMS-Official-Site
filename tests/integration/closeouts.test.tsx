@@ -104,7 +104,8 @@ describe('Open Climb closeout panel', () => {
     fireEvent.change(screen.getByLabelText('Trail class'), { target: { value: 'Class 4' } });
     fireEvent.change(screen.getByLabelText('Positive points'), { target: { value: 'Good pace' } });
     fireEvent.click(screen.getByLabelText('Pre-climb: Member One'));
-    fireEvent.click(screen.getByLabelText('Climb proper: Member One'));
+    expect(screen.getByLabelText('Climb proper: Member One')).toBeChecked(); // confirmed people start ticked
+    fireEvent.click(screen.getAllByLabelText(/^Climb proper:/)[1]); // the guest was a no-show
     fireEvent.click(screen.getByLabelText('I checked the roster; unmarked people did not attend.'));
     fireEvent.change(screen.getByLabelText('Handover date'), { target: { value: '2026-01-05' } });
     fireEvent.change(screen.getByLabelText('ExeCom recipient'), { target: { value: 'Treasurer' } });

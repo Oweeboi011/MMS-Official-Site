@@ -173,8 +173,8 @@ describe('About member cards', () => {
   it.each([
     { name: 'Admer Dablio', role: 'President' },
     { name: 'Kenneth Esguerra', role: 'Vice President' },
-    { name: 'Daniella Ruanes', role: 'Secretary' },
-    { name: 'Elizabeth Villocino', role: 'Treasurer' },
+    { name: 'Elizabeth Villocino', role: 'Secretary' },
+    { name: 'Daniella Ruanes', role: 'Treasurer' },
   ])('opens $name’s linked Leadership account from the fallback homepage', async ({ name, role }) => {
     profileFacts.useFallback = true;
     setSignedInHint(true);
