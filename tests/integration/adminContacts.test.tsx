@@ -1,7 +1,8 @@
 import { fireEvent, screen, within } from '@testing-library/react';
 import { renderAt } from '../helpers';
 
-vi.mock('../../src/frontend/services/useAccount', () => ({ useAccount: () => ({ status: 'signedIn', account: { uid: 'a1', email: 'me@x.com', role: 'contributor', emailVerified: true } }) }));
+const who = vi.hoisted(() => ({ account: { uid: 'a1', email: 'me@x.com', role: 'contributor', emailVerified: true } as Record<string, unknown> }));
+vi.mock('../../src/frontend/services/useAccount', () => ({ useAccount: () => ({ status: 'signedIn', account: who.account }) }));
 vi.mock('../../src/frontend/services/climbContacts', () => ({
   loadAllContacts: async () => [
     { climbId: 'c1', title: 'Mt Pulag', rows: [{ role: 'Guide', name: 'Ana', mobile: '0917 111 2222', notes: 'Rate 1500' }, { role: 'Transport', name: 'Ben Van', mobile: 'https://www.facebook.com/benvan', notes: '' }] },
@@ -36,5 +37,21 @@ describe('admin: contacts page', () => {
     fireEvent.click(screen.getByRole('button', { name: 'Save contacts' }));
     const { saveDirectory } = await import('../../src/frontend/services/climbContacts');
     expect(saveDirectory).toHaveBeenCalled();
+  });
+
+  it('lets MMS members read them on Activities → Climb Contacts, without editing', async () => {
+    who.account = { uid: 'm1', email: 'm@x.com', role: 'member', emailVerified: true, membership: { accountType: 'member' } };
+    renderAt('/activities/contacts');
+    const table = await screen.findByRole('table', { name: 'Contacts from every climb' }, { timeout: 5000 });
+    expect(within(table).getByRole('link', { name: 'Mt Ulap' })).toHaveAttribute('href', '/climbs/c2');
+    expect(screen.queryByRole('button', { name: 'Save contacts' })).not.toBeInTheDocument();
+    expect(screen.getByLabelText('Role')).toContainHTML('Porter');
+  });
+
+  it('turns away accounts that are not MMS members', async () => {
+    who.account = { uid: 'g1', email: 'g@x.com', role: 'member', emailVerified: true, membership: { accountType: 'guest' } };
+    renderAt('/activities/contacts');
+    expect(await screen.findByText(/Ask an admin to mark your account as a member/, {}, { timeout: 5000 })).toBeInTheDocument();
+    who.account = { uid: 'a1', email: 'me@x.com', role: 'contributor', emailVerified: true };
   });
 });
