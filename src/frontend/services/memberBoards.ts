@@ -1,6 +1,6 @@
 // memberBoards/current (rules: signed-in read, admins write): climb leaderboards members can see.
 import { doc, getDoc, serverTimestamp, setDoc } from 'firebase/firestore/lite';
-import { toBoardsDoc, type BoardsByPeriod, type BoardsDoc } from '../data/memberLeaderboard';
+import { toBoardsDoc, type BoardsByPeriod, type BoardsDoc, type LeaderProfile } from '../data/memberLeaderboard';
 import { firebase } from './firebase';
 import { writesEnabled } from './firebaseEnv';
 
@@ -12,7 +12,7 @@ export async function loadBoards(): Promise<BoardsDoc | null> {
 }
 
 // Called by the admin Members page after it loads everyone; skipped on read-only previews.
-export async function publishBoards(periods: BoardsByPeriod): Promise<void> {
+export async function publishBoards(periods: BoardsByPeriod, people: Record<string, LeaderProfile>): Promise<void> {
   if (!writesEnabled) return;
-  await setDoc(ref(), { periods, updatedAt: serverTimestamp() });
+  await setDoc(ref(), { periods, people, updatedAt: serverTimestamp() });
 }

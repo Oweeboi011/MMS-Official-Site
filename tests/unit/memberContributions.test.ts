@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { committeeHeads, contributions, defaultPosts, groupRoles, isFounder, leadershipPosts, postsOf } from '../../src/frontend/data/memberContributions';
 import { eventId } from '../../src/frontend/data/eventRsvp';
 import { buildDirectory } from '../../src/frontend/data/memberDirectory';
-import { boardsByPeriod, leaderboards, periodStart, toBoardsDoc } from '../../src/frontend/data/memberLeaderboard';
+import { boardPeople, boardsByPeriod, leaderboards, periodStart, toBoardsDoc } from '../../src/frontend/data/memberLeaderboard';
 import { batchSummary } from '../../src/frontend/data/memberBatches';
 import type { UserRow } from '../../src/frontend/data/users';
 import type { CalendarEvent } from '../../src/frontend/lib/monthGrid';
@@ -45,7 +45,9 @@ describe('member contributions and leaderboards', () => {
 
   it('ranks each board, leaving out people with none', () => {
     const boards = leaderboards(buildDirectory(users, [], [], more));
-    expect(boards.map((b) => b.title)).toEqual(['Most climbs joined', 'Most climbs led', 'Most training attended', 'Most talks given']);
+    expect(boards.map((b) => b.title)).toEqual(['Most climbs joined', 'Most climbs led', 'Most training attended', 'Most talks given', 'Most active guests',
+      'Rising members (trainees and probationary)', 'Most major climbs', 'Most mountains', 'Most active batch']);
+    expect(boards[8].team).toBe(true);
     expect(boards[0].leaders).toEqual([]);
     expect(boards[2].leaders).toEqual([{ uid: 'ben', name: 'Ben Santos', count: 1, label: '1 session' }]);
     expect(boards[3].leaders).toEqual([{ uid: 'ana', name: 'Ana Cruz', count: 1, label: '1 talk' }]);
@@ -64,8 +66,11 @@ describe('member contributions and leaderboards', () => {
     const periods = boardsByPeriod(rows, new Date('2028-03-01T12:00:00+08:00'));
     expect(periods.all[3].leaders).toHaveLength(1);
     expect(periods.year[3].leaders).toEqual([]);
-    expect(toBoardsDoc({ periods, updatedAt: { toMillis: () => 9 } })).toEqual({ periods, at: 9 });
-    expect(toBoardsDoc({ periods: { all: [null, { title: 'X', leaders: 'no' }] } })).toEqual({ periods: { all: [{ title: 'X', leaders: [] }], '12m': [], year: [] }, at: 0 });
+    const people = boardPeople(rows, periods);
+    expect(Object.keys(people).sort()).toEqual(['ana', 'ben']);
+    expect(people.ana).toMatchObject({ name: 'Ana Cruz', talks: 1, recent: [] });
+    expect(toBoardsDoc({ periods, people, updatedAt: { toMillis: () => 9 } })).toEqual({ periods, people, at: 9 });
+    expect(toBoardsDoc({ periods: { all: [null, { title: 'X', leaders: 'no' }] } })).toEqual({ periods: { all: [{ title: 'X', leaders: [] }], '12m': [], year: [] }, people: {}, at: 0 });
   });
 });
 
