@@ -174,6 +174,7 @@ export default function App() {
         <Route path="/event/:id" element={<ParamRedirect to="/climbs/:id" />} />
         {/* Officer tools moved out of /account (owner ask 2026-12-02); old links and bell notices still land. */}
         <Route path="/account" element={<ParamRedirect to="/account/details" />} />
+        <Route path="/join" element={<ParamRedirect to="/membership/join" />} />
         <Route path="/account/tasks" element={<ParamRedirect to="/admin/tasks" />} />
         <Route path="/tasks" element={<ParamRedirect to="/admin/tasks" />} />
         <Route path="/account/chat" element={<ParamRedirect to="/chat" />} />

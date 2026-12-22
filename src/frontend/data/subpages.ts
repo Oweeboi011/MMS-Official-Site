@@ -333,7 +333,7 @@ export const subpageContent: Record<string, ContentBlock[]> = {
   // ── Activities ─────────────────────────────────────────────
   '/activities/calendar': [
     {
-      type: 'calendar', eyebrow: 'Q4 2026 & 2027 training season', title: 'Calendar of activities.',
+      type: 'calendar', eyebrow: 'Q4 2026 & 2027 training season',
       events: [
         { start: '2026-10-10', end: '2026-10-11', title: 'Mt. Marami open climb', kind: 'Open Climb', detail: 'Members & guests' },
         { start: '2026-10-18', title: 'Map & compass navigation workshop', kind: 'Training', detail: 'UP Diliman', details: 'Fee: to be announced', course: 'outdoor-skills' },
@@ -518,7 +518,7 @@ export const subpageContent: Record<string, ContentBlock[]> = {
   // ── Membership ─────────────────────────────────────────────
   '/membership/benefits': [
     {
-      type: 'cards', eyebrow: 'Why join', title: 'Member benefits.',
+      type: 'cards', eyebrow: 'Why join',
       items: [
         { title: 'Priority slots', description: 'First access to major and special climbs before they open to guests.' },
         { title: 'Member rates', description: 'Discounted climb fees, training fees, and MMS gear rentals.' },

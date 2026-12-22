@@ -125,6 +125,7 @@ const diagrams = {
         substeps: [
           ['record', 'In the climb draft, save confirmed dates, route, slots, officers, ITI, pickups, requirements and agreed fees. Use the MMS QR unless the climb has approved payment details of its own. Set status to Open when ready.'],
           ['manual', 'If an interest list exists, use the admin list to contact people privately.'],
+          ['record', 'A climb waiting for dates can be saved as Planned: it lists on Upcoming climbs with Dates to follow and takes no sign-ups until it gets dates and is set to Open.'],
           ['automated', 'List eligible dated climbs on the calendar and create a Home announcement on the first eligible listing. The climb page displays the published plan; an announcement is not a direct email.'],
         ],
       }),
@@ -179,12 +180,12 @@ const diagrams = {
           ['manual', 'Check the site totals against the money and supporting records. Keep planned expenses and actual expenses separate.'],
         ],
       }),
-      handoff: step([1, 7], 'Send both reports and hand over funds', 'Climb officers · ExeCom', 'Send both reports through the agreed off-site process. Hand over the remaining funds after excluding collected MMS income, and record the amount and handover. Report any shortfall explicitly. Filing is not approval.', { kind: 'manual', detailWorkflow: 'open-climb-closeout' }),
+      handoff: step([1, 7], 'Send both reports and hand over funds', 'Climb officers · ExeCom', 'File both reports from the climb’s Post-climb report tab (Submit both reports). Hand over the remaining funds after excluding collected MMS income, and record the amount and handover. Report any shortfall explicitly. Filing is not approval.', { kind: 'manual', detailWorkflow: 'open-climb-closeout' }),
       review: step([1, 8], 'ExeCom reviews the post-climb report', 'ExeCom', 'Review the activity, financial reconciliation and any remaining-funds handover together.', {
         kind: 'manual',
         substeps: [
           ['manual', 'Check that both reports were received and follow up outside the site if either is missing.'],
-          ['planned', 'In-site filing, missing-report warnings and recorded review outcomes are not available yet.'],
+          ['record', 'On Open Climb closeouts, each filed report waits as Awaiting review; ExeCom approves it or requests corrections, and the outcome is recorded with the reviewer and time.'],
         ],
       }),
     },
@@ -291,26 +292,25 @@ const diagrams = {
         substeps: [
           ['manual', 'Check the actual field roster, collect feedback and reconcile what was received, spent and returned. Keep the actual itinerary and handover evidence with the reports.'],
           ['record', 'For a climb, set Completed, flag registration no-shows and record actual expenses and refunds. For a training session, update its trainee attendance and record costs on the linked Training record.'],
-          ['planned', 'The unreleased post-climb report form files both parts and records the handover; until release, send them through the agreed off-site process.'],
+          ['record', 'File both parts from the climb’s Post-climb report tab; the filed version keeps the handover details.'],
         ],
       }),
-      warn: step([0, 1], 'Flag missing reports', 'Open Climb officers', 'A saved draft is still unfiled. In-site warnings and reminders are not released.', {
-        kind: 'planned',
+      warn: step([0, 1], 'Flag missing reports', 'Open Climb officers', 'A saved draft is still unfiled. Open Climb closeouts counts reports not filed and overdue, and the site reminds the assigned officers.', {
         substeps: [
           ['manual', 'Check that both reports reached ExeCom and follow up if either is missing.'],
-          ['planned', 'Show a private warning for completed Open Climbs with outstanding reports and notify assigned officers. Do not alert for upcoming, postponed or cancelled climbs.'],
+          ['automated', 'Each day at 9 a.m., an overdue report sends one notice a week to its assigned officers and admins. Upcoming, postponed and cancelled climbs are skipped.'],
         ],
       }),
-      activity: step([0, 2], 'Prepare the post-climb report', 'Open Climb officers', 'Summarize actual attendance, what happened versus the planned itinerary, feedback and supporting records. Get the report to ExeCom through the agreed offline process while in-site filing is unavailable.', { kind: 'manual' }),
+      activity: step([0, 2], 'Prepare the post-climb report', 'Open Climb officers', 'Summarize actual attendance, what happened versus the planned itinerary, feedback and supporting records. The site drafts it from the climb’s records; officers complete it on the Post-climb report tab.'),
       money: step([1, 2], 'Reconcile and hand over funds', 'Open Climb officers · ExeCom', 'In the financial report, list verified collections, refunds, actual expenses and collected MMS income separately. Hand over only the remainder after all three deductions and report any shortfall. Outstanding fees and unverified payments are not cash to hand over.', { kind: 'manual' }),
       training: step([2, 2], 'Gather training evidence', 'Training team', 'Bring together objectives, attendance, field notes and actual session costs. A training calendar session with a hike is still training, not an Open Climb.', { kind: 'manual' }),
-      file: step([0, 3], 'File both Open Climb reports on site', 'Assigned officers', 'The unreleased site workflow stores a filed version with the handover details. Filing clears the missing-report warning and stops reminders. Filing is not committee approval.', { kind: 'planned' }),
+      file: step([0, 3], 'File both Open Climb reports on site', 'Assigned officers', 'Submit both reports stores a filed version with the handover details. Filing clears the overdue count and stops reminders. Filing is not committee approval.'),
       execom: step([0, 4], 'Open Climb review', 'ExeCom', 'ExeCom reviews Open Climbs. Officers give ExeCom both reports to review actual operations, financial reconciliation and any remaining funds handed over.', { kind: 'manual' }),
       tcom: step([2, 4], 'Detailed training audit', 'TCom', 'TCom reviews trainings and Training Climbs, including calendar training sessions with a hike. Its detailed review covers objectives, attendance, safety and session costs; it informs ExeCom’s overall training review.', { kind: 'manual' }),
       overall: step([1, 5], 'Society-wide oversight', 'ExeCom', 'ExeCom reviews all MMS programs, overall training, finances and events. It considers training findings from TCom at the program level, without replacing TCom’s detailed audit or expanding anyone’s site permissions.', { kind: 'manual' }),
-      outcome: step([1, 6], 'Keep a review history', 'Responsible committee', 'Record reviewer, outcome and timestamp privately. Filing deadlines, reminder cadence and the process for returning or correcting reports still need agreement.', { kind: 'planned' }),
+      outcome: step([1, 6], 'Keep a review history', 'Responsible committee', 'The review outcome (approved or corrections requested) is stored privately with reviewer and time. Filing deadlines and how corrections are handled still need ExeCom agreement.'),
     },
-    connections: [['end', 'warn', 'If missing'], ['warn', 'activity', 'Activity report missing'], ['warn', 'money', 'Financial report or handover missing'], ['end', 'activity', 'Open Climb'], ['end', 'money', 'Open Climb'], ['activity', 'execom'], ['money', 'execom'], ['activity', 'file', 'Planned'], ['money', 'file'], ['end', 'training', 'Training'], ['training', 'tcom'], ['execom', 'overall'], ['tcom', 'overall'], ['overall', 'outcome']],
+    connections: [['end', 'warn', 'If missing'], ['warn', 'activity', 'Activity report missing'], ['warn', 'money', 'Financial report or handover missing'], ['end', 'activity', 'Open Climb'], ['end', 'money', 'Open Climb'], ['activity', 'execom'], ['money', 'execom'], ['activity', 'file'], ['money', 'file'], ['end', 'training', 'Training'], ['training', 'tcom'], ['execom', 'overall'], ['tcom', 'overall'], ['overall', 'outcome']],
   }),
   operations: workflow({
     id: 'operations', title: 'Site operations',

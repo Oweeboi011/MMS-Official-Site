@@ -91,7 +91,7 @@ describe('admin: site workflow', () => {
     expect(lifecycle.getByText(/check in each person on paper; the site does not save attendance/)).toBeVisible();
     expect(lifecycle.getByText(/Mark confirmed registration-level no-shows/)).toBeVisible();
     expect(lifecycle.getAllByText('Send both reports and hand over funds', { selector: 'p' })).toHaveLength(2);
-    expect(lifecycle.getByText(/In-site filing, missing-report warnings and recorded review outcomes/)).toHaveTextContent('Planned');
+    expect(lifecycle.getByText(/ExeCom approves it or requests corrections/)).not.toHaveTextContent('Planned');
   });
 
   it('drills into a registration branch and returns to the selected lifecycle stage', async () => {
