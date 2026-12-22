@@ -1,5 +1,5 @@
 import {
-  computeTribeTotals, duplicateIds, emptyPlacements, gamesForYear, placementsOf, pointsFromPlacement, scoreRows, toGame, toScore, years, needsResults, yearCounts, type Placement, type Score, boardYear, boardYears, yearProgress } from '../../src/frontend/data/sportfest';
+  computeTribeTotals, duplicateIds, emptyPlacements, gamesForYear, placementsOf, pointsFromPlacement, scoreRows, toGame, toScore, years, needsResults, yearCounts, type Placement, type Score, boardYear, boardYears, yearProgress, gameDate, pointsLabel, playedOrder } from '../../src/frontend/data/sportfest';
 
 const score = (tribe: Score['tribe'], placement: Placement, points: number, gameId = 'g1'): Score => ({ id: `${gameId}${tribe}`, gameId, tribe, placement, points });
 
@@ -95,5 +95,16 @@ describe('scoreboard years', () => {
   it('counts games done and live', () => {
     const p = yearProgress(games.filter((x) => x.year === 2026));
     expect([p.total, p.done, p.live.map((x) => x.id)]).toEqual([3, 1, ['c']]);
+  });
+});
+
+describe('scoreboard labels', () => {
+  it('shows ISO dates as "May 9" and keeps free text', () => {
+    expect([gameDate('2026-05-09'), gameDate('May 9-10'), gameDate('')]).toEqual(['May 9', 'May 9-10', '']);
+  });
+  it('says 1 pt, 2 pts', () => { expect([pointsLabel(1), pointsLabel(2)]).toEqual(['1 pt', '2 pts']); });
+  it('puts live games first, then the latest', () => {
+    const g = (id: string, date: string, status: 'ongoing' | 'completed') => toGame(id, { name: id, date, status, year: 2026 });
+    expect([g('a', '2026-05-09', 'completed'), g('b', '2026-05-23', 'completed'), g('c', '2026-05-01', 'ongoing')].sort(playedOrder).map((x) => x.id)).toEqual(['c', 'b', 'a']);
   });
 });

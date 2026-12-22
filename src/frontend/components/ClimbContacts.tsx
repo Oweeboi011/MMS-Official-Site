@@ -2,6 +2,7 @@ import { runsClimbs } from '../data/contentRights';
 import { useEffect, useState } from 'react';
 import type { RecordRow } from '../data/records';
 import { loadContacts } from '../services/climbContacts';
+import ContactReach from './ContactReach';
 import { useAccount } from '../services/useAccount';
 
 // Admins and MMS members (account type Member) on the climb page: guides, LGU, homestays, transport. Read-only; edit under Registrants.
@@ -26,7 +27,7 @@ export default function ClimbContacts({ id }: { id: string }) {
           {rows.map((r, i) => (
             <div key={i /* position is the identity */}>
               <dt>{String(r.role)}</dt>
-              <dd>{String(r.name)}{r.mobile ? <> · <a href={`tel:${String(r.mobile).replace(/[^\d+]/g, '')}`}>{String(r.mobile)}</a></> : null}{r.notes ? <small className="climb-muted"> · {String(r.notes)}</small> : null}</dd>
+              <dd>{String(r.name)}{r.mobile ? <> · <ContactReach value={String(r.mobile)} /></> : null}{r.notes ? <small className="climb-muted"> · {String(r.notes)}</small> : null}</dd>
             </div>
           ))}
         </dl>
