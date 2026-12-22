@@ -1,4 +1,4 @@
-import { screen } from '@testing-library/react';
+import { screen, within } from '@testing-library/react';
 import { renderAt } from '../helpers';
 
 const who = vi.hoisted(() => ({ state: { status: 'signedOut' } as Record<string, unknown> }));
@@ -26,9 +26,24 @@ describe('Sportfest scoreboard', () => {
     who.state = { status: 'signedIn', account: { uid: 'u1', email: 'a@x.com', role: 'member', emailVerified: true } };
     renderAt('/activities/sportfest');
     expect(await screen.findByRole('heading', { name: 'Overall standings' }, { timeout: 5000 })).toBeInTheDocument();
-    expect(screen.getByRole('row', { name: /Tug of war/ })).toBeInTheDocument();
-    expect(screen.queryByRole('row', { name: /Fire making/ })).not.toBeInTheDocument(); // upcoming: no results yet
+    expect(screen.getByRole('heading', { name: 'Sportfest 2026' })).toBeInTheDocument();
+    expect(screen.getByText(/1 of 2 games done · Badjao leads with 20 points/)).toBeInTheDocument();
+    const results = screen.getByRole('table', { name: 'Game results by tribe, 2026' });
+    expect(within(results).getByRole('row', { name: /Tug of war/ })).toBeInTheDocument();
+    expect(within(results).queryByRole('row', { name: /Fire making/ })).not.toBeInTheDocument(); // upcoming: no results yet
+    expect(within(screen.getByRole('table', { name: 'Games still to play' })).getByRole('row', { name: /Fire making.*To be announced/ })).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'Refresh' })).toBeInTheDocument();
     expect(screen.getByText('Scoring system')).toBeInTheDocument();
     expect(screen.getAllByText(/20 pts/).length).toBeGreaterThan(0);
+  });
+
+  it('says when a year has no games yet and links the latest results', async () => {
+    who.state = { status: 'signedIn', account: { uid: 'u1', email: 'a@x.com', role: 'member', emailVerified: true } };
+    vi.setSystemTime(new Date('2027-02-01T04:00:00Z'));
+    renderAt('/activities/sportfest?year=2027');
+    expect(await screen.findByRole('heading', { name: 'Sportfest 2027' }, { timeout: 5000 })).toBeInTheDocument();
+    expect(screen.getByRole('link', { name: 'See 2026 results' })).toHaveAttribute('href', '/activities/sportfest?year=2026');
+    expect(screen.getByLabelText('Year')).toHaveValue('2027');
+    vi.useRealTimers();
   });
 });

@@ -1,6 +1,5 @@
 import {
-  computeTribeTotals, duplicateIds, emptyPlacements, gamesForYear, placementsOf, pointsFromPlacement, scoreRows, toGame, toScore, years, needsResults, yearCounts, type Placement, type Score,
-} from '../../src/frontend/data/sportfest';
+  computeTribeTotals, duplicateIds, emptyPlacements, gamesForYear, placementsOf, pointsFromPlacement, scoreRows, toGame, toScore, years, needsResults, yearCounts, type Placement, type Score, boardYear, boardYears, yearProgress } from '../../src/frontend/data/sportfest';
 
 const score = (tribe: Score['tribe'], placement: Placement, points: number, gameId = 'g1'): Score => ({ id: `${gameId}${tribe}`, gameId, tribe, placement, points });
 
@@ -78,5 +77,23 @@ describe('yearly games', () => {
     expect(needsResults(live, 0)).toBe(false);
     expect(yearCounts([{ game: done, placed: 0 }, { game: live, placed: 0 }, { game: toGame('c', {}), placed: 0 }]))
       .toEqual({ games: 3, upcoming: 1, ongoing: 1, completed: 1, noResults: 1 });
+  });
+});
+
+describe('scoreboard years', () => {
+  const g = (id: string, year: number, status: 'upcoming' | 'ongoing' | 'completed' = 'completed') => toGame(id, { name: id, year, status });
+  const games = [g('a', 2025), g('b', 2026), g('c', 2026, 'ongoing'), g('d', 2026, 'upcoming')];
+  it('offers every year with games plus this year', () => {
+    expect(boardYears(games, 2027)).toEqual([2027, 2026, 2025]);
+  });
+  it('picks ?year=, else this year with games, else the latest', () => {
+    expect(boardYear('2025', games, 2026)).toBe(2025);
+    expect(boardYear('1999', games, 2026)).toBe(2026);
+    expect(boardYear(null, games, 2027)).toBe(2026);
+    expect(boardYear('2027', games, 2027)).toBe(2027);
+  });
+  it('counts games done and live', () => {
+    const p = yearProgress(games.filter((x) => x.year === 2026));
+    expect([p.total, p.done, p.live.map((x) => x.id)]).toEqual([3, 1, ['c']]);
   });
 });
