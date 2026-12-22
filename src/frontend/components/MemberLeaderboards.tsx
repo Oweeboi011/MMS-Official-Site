@@ -4,6 +4,7 @@ import { manilaStamp } from '../lib/manila';
 import { loadBoards } from '../services/memberBoards';
 import { useAccount } from '../services/useAccount';
 import Avatar from './Avatar';
+import BatchMark from './BatchMark';
 import LeaderProfilePeek from './LeaderProfilePeek';
 import SignInForm from './SignInForm';
 
@@ -28,7 +29,7 @@ function BoardCard({ b, me, people, onOpen }: { b: Board; me: string; people: Re
         <ol>{b.leaders.map((l) => {
           const p = people[l.uid];
           const name = p ? <button type="button" className="link-button" onClick={() => onOpen(p)}>{l.name}</button> : <strong>{l.name}</strong>;
-          return <li key={l.uid}><Avatar uid={l.uid} name={l.name} photo={!b.team} /><div>{name}{l.uid === me && <strong> (you)</strong>}</div><span className="climb-muted">{l.label}</span></li>;
+          return <li key={l.uid}>{b.team ? <BatchMark id={l.uid} name={l.name} /> : <Avatar uid={l.uid} name={l.name} />}<div>{name}{l.uid === me && <strong> (you)</strong>}</div><span className="climb-muted">{l.label}</span></li>;
         })}</ol>
       ) : <p className="climb-muted">No one yet.</p>}
     </section>
