@@ -69,6 +69,7 @@ input[type="file"]::file-selector-button:hover { background: var(--ink-solid); }
 .sf-head h2 { margin: 0 auto 0 0; }
 .sf-head .editor-field { margin: 0; }
 .sf-summary { font-weight: 600; }
+.sf-results td { white-space: nowrap; }
 
 /* Committee task timeline (ADR 0012): bars on one shared scale; the text beside each bar says the same in words. */
 .tl-rows { display: grid; gap: 14px; margin: 0 0 18px; padding: 0; list-style: none; }
