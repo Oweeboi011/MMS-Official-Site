@@ -4,11 +4,23 @@ import { Link } from 'react-router-dom';
 import AdminOnly from '../components/admin/AdminOnly';
 import { workflowPages } from '../data/siteWorkflowPages';
 import { getSiteWorkflow, siteWorkflowSections } from '../data/siteWorkflows';
+import { stepGuide, type StepGuide } from '../data/workflowGuidance';
 import { workflowModeLabels, type SiteWorkflow, type WorkflowStep } from '../data/workflowModel';
 
 const WorkflowDiagram = lazy(() => import('../components/admin/WorkflowDiagram'));
 
-function StepCopy({ step, onOpenDetails }: { step: WorkflowStep; onOpenDetails: (id: string) => void }) {
+function Guide({ guide }: { guide?: StepGuide }) {
+  if (!guide) return null;
+  return (
+    <>
+      {guide.where && <p><strong>Where:</strong> {guide.where}</p>}
+      {guide.data && <><p><strong>Enter or update:</strong></p><ul>{guide.data.map((d) => <li key={d}>{d}</li>)}</ul></>}
+      {guide.ask && <p><strong>Not sure? Ask:</strong> {guide.ask}</p>}
+    </>
+  );
+}
+
+function StepCopy({ step, guide, onOpenDetails }: { step: WorkflowStep; guide?: StepGuide; onOpenDetails: (id: string) => void }) {
   const detailWorkflow = step.detailWorkflow ? getSiteWorkflow(step.detailWorkflow) : undefined;
   return (
     <>
@@ -21,6 +33,7 @@ function StepCopy({ step, onOpenDetails }: { step: WorkflowStep; onOpenDetails: 
           ))}
         </ol>
       )}
+      <Guide guide={guide} />
       {step.link && <p><strong>Open:</strong> <Link to={step.link.to}>{step.link.label}</Link></p>}
       {detailWorkflow && <p><button type="button" className="btn" onClick={() => onOpenDetails(detailWorkflow.id)}>View detailed steps: {detailWorkflow.title}</button></p>}
     </>
@@ -52,7 +65,7 @@ function Walkthrough({ workflow, animate, selected, onSelect, onOpenDetails }: {
         {step ? (
           <>
             <h3>{step.title}</h3>
-            <StepCopy step={step} onOpenDetails={(id) => onOpenDetails(selected ?? '', id)} />
+            <StepCopy step={step} guide={stepGuide(workflow.id, selected ?? '')} onOpenDetails={(id) => onOpenDetails(selected ?? '', id)} />
             {workflow.connections.some(([from]) => from === selected) ? (
               <p><strong>Next:</strong> {workflow.connections.filter(([from]) => from === selected).map(([, to, label]) => [label, workflow.steps[to].title].filter(Boolean).join(': ')).join(' · ')}</p>
             ) : <p><strong>End of this path:</strong> This diagram has no further step after this action. Follow any manual handoff described above; planned features are not live site actions.</p>}
@@ -67,7 +80,7 @@ function Walkthrough({ workflow, animate, selected, onSelect, onOpenDetails }: {
             return (
               <li key={id}>
                 <h3>{item.title}</h3>
-                <StepCopy step={item} onOpenDetails={(workflowId) => onOpenDetails(id, workflowId)} />
+                <StepCopy step={item} guide={stepGuide(workflow.id, id)} onOpenDetails={(workflowId) => onOpenDetails(id, workflowId)} />
                 {next.length > 0 ? (
                   <p><strong>Next:</strong> {next.map(([, to, label]) => [label, workflow.steps[to].title].filter(Boolean).join(': ')).join(' · ')}</p>
                 ) : <p><strong>End of this path:</strong> This diagram has no further step after this action. Follow any manual handoff described above; planned features are not live site actions.</p>}
