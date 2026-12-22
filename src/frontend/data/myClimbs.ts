@@ -164,3 +164,18 @@ export function myClimbsSummary(rows: MyClimb[]) {
     tba: active.some((r) => r.tba),
   };
 }
+
+// #793 R4: where a live registration stands, shown as a 4-step timeline on its My climbs card.
+export function progressSteps(row: MyClimb): { label: string; done: boolean }[] {
+  if (!LIVE.includes(row.status)) return [];
+  const free = row.total <= 0 && !row.tba;
+  const verified = row.payments.filter((p) => p.status === 'verified').reduce((t, p) => t + p.amount, 0);
+  const sent = free || row.payments.some((p) => p.status === 'submitted' || p.status === 'verified');
+  const paid = free || (!row.tba && verified > 0 && verified >= row.total);
+  return [
+    { label: 'Registered', done: true },
+    { label: 'Payment sent', done: sent },
+    { label: 'Payment verified', done: paid },
+    { label: row.status === 'waitlisted' ? 'Off the waitlist' : 'Confirmed', done: row.status === 'confirmed' },
+  ];
+}

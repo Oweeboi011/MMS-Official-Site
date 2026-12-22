@@ -16,7 +16,7 @@ import TrainingAssignments from '../components/myclimbs/TrainingAssignments';
 import VerifyEmailBanner from '../components/VerifyEmailBanner';
 import { dueLabel, type ClimbDetail } from '../data/climbDetail';
 import { isTraining } from '../data/climbs';
-import { canCancel, draftCancellationPolicy, memberBalance, myClimbsSummary, nextSteps, submittedAmount, type MyClimb } from '../data/myClimbs';
+import { canCancel, draftCancellationPolicy, memberBalance, myClimbsSummary, nextSteps, progressSteps, submittedAmount, type MyClimb } from '../data/myClimbs';
 import { cancelledTrainingNotice } from '../components/PrivateTrainingFees';
 import ReceiptButton from '../components/ReceiptModal';
 import { openNotifications } from '../lib/notificationsModal';
@@ -55,6 +55,13 @@ function Cancel({ row, onDone }: { row: MyClimb; onDone: () => void }) {
       </div>
     </div>
   );
+}
+
+function Progress({ row }: { row: MyClimb }) {
+  const steps = progressSteps(row);
+  if (!steps.length) return null;
+  const current = steps.findIndex((s) => !s.done);
+  return <ol className="climb-progress" aria-label="Progress">{steps.map((s, i) => <li key={s.label} className={s.done ? 'is-done' : undefined} aria-current={i === current ? 'step' : undefined}>{s.label}</li>)}</ol>;
 }
 
 function NextSteps({ steps }: { steps: string[] }) {
@@ -138,6 +145,7 @@ function Card({ row, uid, onChange, readOnly }: { row: MyClimb; uid: string; onC
         {row.paymentLabel && <span className="my-climb-chip is-payment">{row.paymentLabel}</span>}
         {row.pickup && <span className="my-climb-chip">Pickup: {row.pickup}</span>}
       </p>
+      <Progress row={row} />
       <Money row={row} balance={balance} />
       {row.pricingUnavailable && <p className="climb-muted" role="status">Current fees are unavailable. These are the fees recorded on your registration, not a current quote.</p>}
       {climb?.cancelled && <CancellationNotice climb={climb} />}

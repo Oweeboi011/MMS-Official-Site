@@ -71,7 +71,12 @@ Single tracker. Claude reads this before every commit and updates it in the same
     - Fixed: Sportfest game name and category on separate lines, actions on one line; Treasurer folds long optional-service lists; tool pages use the full width; chip and tab rows hide the scrollbar; trainee warning is yellow text; My orders list without bullets; expenses hide the Training-session column on non-training climbs.
     - Data for the owner: some climb contacts have a Facebook link in Mobile; old release notes in What's new run items together.
   - No scrolling inside content (owner 2026-12-22): tables wrap on desktop and become labelled cards on phones (`lib/tableLabels.ts` names each cell after its column); tab and chip rows wrap; editor lists, the privacy box and chat member lists grow instead of scrolling. Still scrolling by design: modals, the phone menu, chat panes, the task timeline.
-- **Next:** R4 (My climbs next-action cards + timeline + Before you go; register → pay on one screen; forms with sticky save + draft memory; undo toast; What's new dot).
+- **R4 part 2:**
+  - My climbs: each active card shows a 4-step timeline (Registered → Payment sent → Payment verified → Confirmed; "Off the waitlist" for waitlisted).
+  - What's new dot on the My account button and menu item when a note is newer than this browser last saw (1 read per session, loaded on demand).
+  - Post-climb report form: "N of M parts needed to submit are done · Still needed: …"; the timed itinerary table counts when the free-text itinerary is empty and is sent as text on save.
+  - Data (owner yes 2026-12-22): Mt. Apo, Kibungan Cross Country and Mt. Kapigpiglatan post-climb reports imported from the team's sheets as drafts (conflicts listed in each draft's summary; Kapigpiglatan's 3 expense lines added). Officers check and submit.
+- **Next:** R4 (Before-you-go checklist; register → pay on one screen; forms with sticky save + draft memory; undo toast).
 - Firestore rules still accept the dropped siteSettings keys, so old docs keep saving.
 
 **Launch readiness, January 2027 (audit 2026-12-21, read-only on production):** The code is release-ready. Batches 25–30 shipped, the stale page-file reload and the offline banner are in, and the error log noise is filtered. Gaps that only MMS can close:
