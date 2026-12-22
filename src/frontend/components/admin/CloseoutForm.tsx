@@ -1,7 +1,7 @@
 import type { AdminReg } from '../../data/adminRegistrations';
 import { getGuests } from '../../data/guests';
 import type { CloseoutFinancial, CloseoutPlanSnapshot } from '../../data/climbCloseout';
-import type { DetailsDraft } from '../../data/closeoutTemplate';
+import { reportProgress, type DetailsDraft } from '../../data/closeoutTemplate';
 import { peso } from '../../lib/peso';
 import { FeedbackTables, OfficialsTable, TemplateFields, TimedItinerary, linksOk } from './CloseoutTemplateFields';
 
@@ -156,11 +156,9 @@ function HandoverFields({ climbId, value, busy, onChange }: {
   );
 }
 
-function submitDisabled(value: CloseoutDraft, busy: boolean, needsHandover: boolean) {
-  const missingReport = !value.narrative.trim() || !value.actualDates.trim() ||
-    !value.actualLocation.trim() || !value.actualItinerary.trim() || !value.attendanceConfirmed;
-  const missingHandover = needsHandover && (!value.handoverDate || !value.recipient.trim());
-  return busy || missingReport || missingHandover || !linksOk(value.details);
+function Progress({ parts }: { parts: { label: string; done: boolean }[] }) {
+  const missing = parts.filter((p) => !p.done).map((p) => p.label);
+  return <p className="climb-muted" role="status"><strong>{parts.length - missing.length} of {parts.length}</strong> parts needed to submit are done{missing.length > 0 && <>. Still needed: {missing.join(', ')}.</>}</p>;
 }
 
 export function CloseoutForm({ climbId, value, regs, plan, busy, needsHandover, financialReady, onChange, onSave }: {
@@ -176,8 +174,11 @@ export function CloseoutForm({ climbId, value, regs, plan, busy, needsHandover, 
 }) {
   const participants = attendanceRoster(regs);
   const details = { climbId, value: value.details, busy, onChange: (d: DetailsDraft) => onChange({ ...value, details: d }) };
+  const parts = reportProgress(value, needsHandover);
+  const blocked = busy || parts.some((p) => !p.done) || !linksOk(value.details);
   return (
     <div id="closeout-report-form" className="closeout-form">
+      <Progress parts={parts} />
       {!financialReady && <p role="status">Save a draft to calculate the financial totals before submitting.</p>}
       <TemplateFields group="header" {...details} />
       <h3>Trail rating</h3>
@@ -210,7 +211,7 @@ export function CloseoutForm({ climbId, value, regs, plan, busy, needsHandover, 
       {needsHandover && <HandoverFields climbId={climbId} value={value} busy={busy} onChange={onChange} />}
       <div className="editor-actions">
         <button type="button" className="btn" disabled={busy} onClick={() => onSave('draft')}>Save draft</button>
-        <button type="button" className="btn btn-primary" disabled={submitDisabled(value, busy, needsHandover) || !financialReady} onClick={() => onSave('submitted')}>Submit both reports to ExeCom</button>
+        <button type="button" className="btn btn-primary" disabled={blocked || !financialReady} onClick={() => onSave('submitted')}>Submit both reports to ExeCom</button>
       </div>
     </div>
   );

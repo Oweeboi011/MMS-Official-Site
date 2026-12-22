@@ -1,5 +1,6 @@
 // #147 release notes ("What's new"): old app shape { title, body, status, publishedAt }. Signed-in members read published ones.
 import { column, dayColumn, type CollectionSpec, type FormValues } from './siteSchemas';
+import { SEEN_KEY, lastSeen } from '../lib/releaseNoteSeen';
 
 type Doc = Record<string, unknown>;
 const str = (v: unknown) => (typeof v === 'string' ? v : '');
@@ -33,23 +34,10 @@ export function noteBlocks(body: string): NoteBlock[] {
 }
 
 // One-time "what's new" banner: newer than the last note this browser saw.
-const SEEN_KEY = 'mms.seenReleaseNote';
 export function unseen(latest: ReleaseNote | undefined): boolean {
-  if (!latest) return false;
-  try {
-    return Number(localStorage.getItem(SEEN_KEY) ?? 0) < latest.publishedAt;
-  } catch {
-    return false;
-  }
+  return Boolean(latest) && lastSeen() < (latest?.publishedAt ?? 0);
 }
-// When this browser last saw a note (0 = never): read before markSeen so the page can tag what is new.
-export function lastSeen(): number {
-  try {
-    return Number(localStorage.getItem(SEEN_KEY) ?? 0) || 0;
-  } catch {
-    return 0;
-  }
-}
+export { lastSeen }; // read before markSeen so the page can tag what is new
 
 export const searchNotes = (notes: ReleaseNote[], text: string) => {
   const q = text.trim().toLowerCase();

@@ -1,4 +1,4 @@
-import { canCancel, myClimbsSummary, newestFirst, nextSteps, toMyClimb } from '../../src/frontend/data/myClimbs';
+import { canCancel, myClimbsSummary, newestFirst, nextSteps, progressSteps, toMyClimb } from '../../src/frontend/data/myClimbs';
 
 const stamp = (ms: number) => ({ toMillis: () => ms });
 
@@ -46,5 +46,21 @@ describe('next steps and payment log', () => {
       toMyClimb('c', { status: 'cancelled', feeBreakdown: fee('900') }),
     ];
     expect(myClimbsSummary(rows)).toEqual({ active: 2, toPay: 600, tba: true });
+  });
+});
+
+describe('progress timeline', () => {
+  const base = { climbId: 'c', feeBreakdown: [{ label: 'Guide', amount: '1500', selected: true }] };
+  const done = (raw: Record<string, unknown>) => progressSteps(toMyClimb('a', { ...base, ...raw })).map((s) => s.done);
+  it('moves from registered to confirmed as payments are sent and verified', () => {
+    expect(done({ status: 'pending' })).toEqual([true, false, false, false]);
+    expect(done({ status: 'pending', payments: [{ amount: 1500, status: 'submitted' }] })).toEqual([true, true, false, false]);
+    expect(done({ status: 'pending', payments: [{ amount: 500, status: 'verified' }] })).toEqual([true, true, false, false]);
+    expect(done({ status: 'confirmed', payments: [{ amount: 1500, status: 'verified' }] })).toEqual([true, true, true, true]);
+  });
+  it('counts a free climb as paid, names the waitlist step, and hides on cancelled registrations', () => {
+    expect(done({ status: 'pending', feeBreakdown: [] })).toEqual([true, true, true, false]);
+    expect(progressSteps(toMyClimb('a', { ...base, status: 'waitlisted' }))[3].label).toBe('Off the waitlist');
+    expect(progressSteps(toMyClimb('a', { ...base, status: 'cancelled' }))).toEqual([]);
   });
 });

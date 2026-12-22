@@ -78,3 +78,27 @@ export function detailsInput(d: DetailsDraft) {
 }
 
 export const isHttpsLink = (v: string) => !v || /^https:\/\/\S+$/.test(v);
+
+// The timed itinerary table as plain text, for reports whose free-text itinerary box was left empty.
+export function itineraryText(d: DetailsDraft): string {
+  const lines: string[] = [];
+  let day = '';
+  for (const r of detailsInput(d).itinerary) {
+    if (r.day !== day) { day = r.day; lines.push(`${lines.length ? '\n' : ''}${day}`); }
+    lines.push([r.time, r.activity, r.masl && `(${r.masl} MASL)`].filter(Boolean).join(' '));
+  }
+  return lines.join('\n').slice(0, 5000);
+}
+
+interface ReportParts { narrative: string; actualDates: string; actualLocation: string; actualItinerary: string; attendanceConfirmed: boolean; handoverDate: string; recipient: string; details: DetailsDraft }
+
+// #793 R4: what Submit needs, as named parts, so the form can say what is still missing.
+export function reportProgress(v: ReportParts, needsHandover: boolean): { label: string; done: boolean }[] {
+  return [
+    { label: 'What happened', done: Boolean(v.narrative.trim()) },
+    { label: 'Actual dates and place', done: Boolean(v.actualDates.trim() && v.actualLocation.trim()) },
+    { label: 'Itinerary', done: Boolean(v.actualItinerary.trim() || itineraryText(v.details)) },
+    { label: 'Attendance confirmed', done: v.attendanceConfirmed },
+    ...(needsHandover ? [{ label: 'Handover', done: Boolean(v.handoverDate && v.recipient.trim()) }] : []),
+  ];
+}

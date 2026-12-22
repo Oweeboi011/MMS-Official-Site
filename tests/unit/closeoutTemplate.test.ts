@@ -1,6 +1,6 @@
 import { toCloseoutReport } from '../../src/frontend/data/climbCloseout';
 import { attendanceSheet, feedbackTables, statementTotals, trailLine } from '../../src/frontend/data/closeoutPrint';
-import { EMPTY_DETAILS, detailsDraft, detailsInput, isHttpsLink, toDetails } from '../../src/frontend/data/closeoutTemplate';
+import { EMPTY_DETAILS, detailsDraft, detailsInput, isHttpsLink, itineraryText, reportProgress, toDetails } from '../../src/frontend/data/closeoutTemplate';
 
 const saved = toCloseoutReport('c1', {
   title: 'KXC',
@@ -43,5 +43,22 @@ describe('post climb report template', () => {
     expect(feedbackTables(saved.details.people)).toMatchObject({ others: [{ name: 'Ana' }], members: [{ name: 'Ben' }] });
     expect(statementTotals(saved)).toEqual({ columns: [200], expenses: 70 });
     expect(trailLine(saved.details)).toBe('Class 4 · 30 km / 27 h up · 3 days 2 nights · 2600 MASL');
+  });
+});
+
+describe('itinerary text and report progress', () => {
+  const withRows = detailsDraft({ itinerary: [{ day: 'Day 1', time: '08:00', activity: 'Start trek', masl: '920' }, { day: 'Day 1', time: '12:00', activity: 'Lunch' }, { day: 'Day 2', time: '04:00', activity: 'Wake up' }] });
+  const base = { narrative: '', actualDates: '', actualLocation: '', actualItinerary: '', attendanceConfirmed: false, handoverDate: '', recipient: '', details: detailsDraft({}) };
+
+  it('turns the timed itinerary into plain text grouped by day', () => {
+    expect(itineraryText(withRows)).toBe('Day 1\n08:00 Start trek (920 MASL)\n12:00 Lunch\n\nDay 2\n04:00 Wake up');
+    expect(itineraryText(detailsDraft({}))).toBe('');
+  });
+
+  it('names what Submit still needs; the itinerary table counts when the text box is empty', () => {
+    expect(reportProgress(base, false).filter((p) => !p.done).map((p) => p.label)).toEqual(['What happened', 'Actual dates and place', 'Itinerary', 'Attendance confirmed']);
+    const ready = { ...base, narrative: 'n', actualDates: 'd', actualLocation: 'l', attendanceConfirmed: true, details: withRows };
+    expect(reportProgress(ready, false).every((p) => p.done)).toBe(true);
+    expect(reportProgress(ready, true).at(-1)).toEqual({ label: 'Handover', done: false });
   });
 });

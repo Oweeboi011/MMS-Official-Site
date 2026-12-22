@@ -64,6 +64,10 @@ Upload to the MMS Google Drive `Albums/YYYY-MM climb` folder, remove photos of a
 
 **Admin look and climb tabs (R4):** admin pages use a plain dark title bar, without the photo. A climb’s admin page is split into four tabs: **Registrations**, **Money**, **Logistics** and **Post-climb report**. A finished climb opens on its report.
 
+**Where you stand, and what's new:** each active climb on **My climbs** shows four steps: Registered, Payment sent, Payment verified, Confirmed. A gold dot on **My account** means there's a new update on **What's new**; it clears once you open that page.
+
+**Post-climb report progress:** the report form says how many of the parts needed to submit are done and names the rest. If you filled the timed itinerary table, you don't need to retype the itinerary in the text box.
+
 **No sideways scrolling:** on a phone, every table row shows as a card with each value labelled; on a computer, tables fit the page. Long lists show 50 rows at a time; tap **Show more** for the next 50.
 
 **Admin pages (compact layout):** every admin and officer tool now has a short header, smaller buttons and fields, and filters on one line, so more of the work fits on screen. The post-climb report form lists each field with its label above it.
