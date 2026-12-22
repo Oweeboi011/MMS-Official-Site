@@ -101,6 +101,8 @@ Every page under a menu section, and every climb, event, merch item and account 
 
 **Batch tagging (admins):** on **Accounts and roles**, open **Accounts per batch** to see each batch's count and how many still lack a membership number; click a batch (or **No batch yet**) to list those people. **Show** also has **No batch yet** and **No membership no. yet**.
 
+**Climb contacts** (`/activities/contacts`, MMS members): Climbs & Events → **Climb Contacts** lists LGU and tourism offices, guides, porters, transport, DENR and homestays saved for each mountain. Search, filter by role (now including **Porter**), tap a number to call. Admins and contributors add or edit them on `/admin/contacts` or a climb's Contacts panel.
+
 **Contact us** (`/about/contact`, footer **Contact us**): shows the email, phone and socials admins fill in **Admin → Site content → Site settings** (nothing shows until they do), plus **Send us a message** (sign in first; officers reply from Admin).
 **Climb leaderboards** (`/community/leaderboards`, signed-in members): top 5 for most climbs joined, climbs led, training attended and talks given. Pick **This year**, **Last 12 months** or **All time**. **Upcoming climbs** shows this year's top 3 climbers with a link. The boards refresh whenever an admin opens **Admin → Members**.
 

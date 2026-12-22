@@ -34,6 +34,7 @@ test('keyboard focus on a text field stays visible (3:1) in dark mode', async ({
   await page.goto('/search?q=pulag');
   await expect(page.getByRole('heading', { level: 1 })).toBeVisible();
   await page.addStyleTag({ content: FREEZE });
+  await page.waitForLoadState('networkidle'); // lazy results can re-render and drop focus mid-test
   const field = page.locator('#site-search');
   await field.focus();
   await page.keyboard.press('Tab');
