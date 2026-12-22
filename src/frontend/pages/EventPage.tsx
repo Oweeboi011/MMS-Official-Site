@@ -17,6 +17,7 @@ import { useSignedIn } from '../services/useSignedIn';
 import { useLiveBlocks } from '../services/useSiteData';
 
 const EventEditor = lazy(() => import('../components/EventEditor'));
+import { isOutreach } from '../data/memberContributions';
 const TrainingParticipants = lazy(() => import('../components/TrainingParticipants'));
 const TraineeArea = lazy(() => import('../components/TraineeArea'));
 
@@ -46,6 +47,7 @@ function Event({ event: given }: { event: CalendarEvent }) {
               {!event.entryId && <p className="climb-notice" role="note">Sample event: the organizers will post the real details.</p>}
               <div className="climb-profile"><ContentBlocks blocks={eventPageBlocks(event)} /></div>
               {(event.kind === 'Training' || Boolean(event.course)) && <Suspense fallback={null}><TraineeArea eventId={id} /><TrainingParticipants eventId={id} /></Suspense>}
+              {isOutreach(event.kind) && <Suspense fallback={null}><TrainingParticipants eventId={id} outreach /></Suspense>}
             </div>
           </div>
         </section>

@@ -33,7 +33,10 @@ describe('members: climb leaderboards', () => {
     expect(peek).toHaveTextContent('4Mountains');
     fireEvent.click(screen.getByRole('button', { name: /close/i }));
     expect(screen.getByText('(you)')).toBeInTheDocument();
-    expect(screen.getByRole('region', { name: 'Most active batch' })).toHaveTextContent('’26Batch 2026');
+    expect(screen.getByText('You: #2 Most climbs joined.')).toBeInTheDocument();
+    expect(screen.getAllByLabelText('Place 1')).toHaveLength(2); // Ben on climbs, Batch 2026
+    expect(screen.getByRole('heading', { name: 'Climbing' })).toBeInTheDocument();
+    expect(screen.getByRole('region', { name: 'Most active batch' })).toHaveTextContent(/’26.*Batch 2026/);
     expect(screen.getByRole('region', { name: 'Most talks given' })).toHaveTextContent('No one yet.');
     fireEvent.change(screen.getByLabelText('Period'), { target: { value: 'all' } });
     expect(screen.getByText('Ana Cruz')).toBeInTheDocument();

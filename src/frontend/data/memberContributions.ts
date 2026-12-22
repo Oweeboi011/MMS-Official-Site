@@ -21,7 +21,7 @@ export interface ContributionSources {
 }
 // One post, split for the profile: "President" at "ExeCom", 2025–2027, current.
 export interface RoleItem { org: string; title: string; term: string; current: boolean }
-export interface Contributions { posts: string[]; roles: RoleItem[]; experience: string; trained: EventItem[]; speaker: EventItem[]; remaining: EventItem[] }
+export interface Contributions { posts: string[]; roles: RoleItem[]; experience: string; trained: EventItem[]; outreach: EventItem[]; speaker: EventItem[]; remaining: EventItem[] }
 
 const BODY: Record<string, string> = { execom: 'ExeCom', tcomm: 'TCom', bot: 'BOT', appointed: 'MMS' }; // appointed: auditor, tribe reps
 const LEVEL = new Map<string, string>(LEVELS);
@@ -47,26 +47,36 @@ function postLabel(p: Post): string {
   return p.current ? `${post} (current)` : post;
 }
 
+// Calendar data stores the key ('outreach'); pages show the label ('Outreach').
+export const isOutreach = (kind?: string) => kind?.toLowerCase() === 'outreach';
+
 function item(e: CalendarEvent, note?: string): EventItem {
   return { id: eventId(e), title: e.title, date: dateLabel(e.start, e.end), to: eventPath(e), start: e.start, ...(note ? { note } : {}) };
 }
 
-// Per account: who attended which session (TCom's tick), and spoke where.
+// Ticked attendance per account, training sessions apart from outreach.
+function attendance(participants: ContributionSources['participants'], events: Map<string, CalendarEvent>) {
+  const trained = new Map<string, EventItem[]>();
+  const outreach = new Map<string, EventItem[]>();
+  for (const p of participants) {
+    const e = events.get(p.eventId);
+    if (p.uid && p.attended && e) push(isOutreach(e.kind) ? outreach : trained, p.uid, item(e));
+  }
+  return { trained, outreach };
+}
+
+// Per account: who attended which session (TCom's tick), joined which outreach, and spoke where.
 function byEvent(s: ContributionSources) {
   const events = new Map(s.events.filter((e) => !e.removed).map((e) => [eventId(e), e]));
-  const trained = new Map<string, EventItem[]>();
+  const { trained, outreach } = attendance(s.participants, events);
   const speaker = new Map<string, EventItem[]>();
-  for (const p of s.participants) {
-    const e = events.get(p.eventId);
-    if (p.uid && p.attended && e) push(trained, p.uid, item(e));
-  }
   for (const e of events.values()) {
     for (const r of rowsFromForm(e.speakers)) if (typeof r.uid === 'string' && r.uid) push(speaker, r.uid, item(e, String(r.topic ?? '')));
   }
   // All history newest first (owner ask 2026-12-17).
   const startOf = (id: string) => events.get(id)?.start ?? '';
-  for (const m of [trained, speaker]) for (const list of m.values()) list.sort((a, b) => startOf(b.id).localeCompare(startOf(a.id)));
-  return { trained, speaker };
+  for (const m of [trained, outreach, speaker]) for (const list of m.values()) list.sort((a, b) => startOf(b.id).localeCompare(startOf(a.id)));
+  return { trained, outreach, speaker };
 }
 
 // Trainees: the required BMCM sessions of their batch year (this year if unset) not yet attended, soonest first.
@@ -79,7 +89,7 @@ function remainingFor(m: Membership | undefined, events: CalendarEvent[], attend
 }
 
 export function contributions(users: { uid: string; name: string; membership?: Membership }[], s: ContributionSources, now = new Date()): Map<string, Contributions> {
-  const { trained, speaker } = byEvent(s);
+  const { trained, outreach, speaker } = byEvent(s);
   const linked = new Map<string, string[]>();
   const roles = new Map<string, RoleItem[]>();
   for (const p of s.posts) {
@@ -90,7 +100,7 @@ export function contributions(users: { uid: string; name: string; membership?: M
   }
   return new Map(users.map((u) => [u.uid, {
     posts: linked.get(u.uid) ?? [], roles: roles.get(u.uid) ?? [], experience: LEVEL.get(s.experience.get(u.uid) ?? '') ?? '—',
-    trained: trained.get(u.uid) ?? [], speaker: speaker.get(u.uid) ?? [],
+    trained: trained.get(u.uid) ?? [], outreach: outreach.get(u.uid) ?? [], speaker: speaker.get(u.uid) ?? [],
     remaining: remainingFor(u.membership, s.events, trained.get(u.uid) ?? [], now),
   }]));
 }
