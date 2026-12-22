@@ -10,7 +10,7 @@ import DataTable from './DataTable';
 import SignInForm from './SignInForm';
 import SportfestGameActions from './SportfestGameActions';
 
-const MEDAL: Record<Placement, string> = { 1: '🥇 1st', 2: '🥈 2nd', 3: '🥉 3rd', 4: '4th' };
+const MEDAL: Record<Placement, string> = { 1: '🥇', 2: '🥈', 3: '🥉', 4: '4th' };
 const ORDINAL = ['1st', '2nd', '3rd', '4th'];
 const tribeStyle = (tribe: Tribe) => ({ '--tribe': TRIBE_COLORS[tribe] }) as React.CSSProperties;
 
@@ -35,7 +35,7 @@ type Edit = (() => Promise<void>) | null; // admins: refresh after a save; null 
 
 function GameResults({ games, scores, year, edit }: { games: Game[]; scores: Score[]; year: number; edit: Edit }) {
   return (
-    <DataTable caption={`Game results by tribe, ${year}`} head={['Game', 'Category', 'Status', 'Date', ...TRIBES, ...(edit ? ['Update'] : [])]}>
+    <DataTable className="sf-results" caption={`Game results by tribe, ${year}`} head={['Game', 'Category', 'Status', 'Date', ...TRIBES, ...(edit ? ['Update'] : [])]}>
       {games.map((g) => {
         const byTribe = new Map<Tribe, Score>(scores.filter((s) => s.gameId === g.id).map((s) => [s.tribe, s]));
         return (
@@ -43,7 +43,7 @@ function GameResults({ games, scores, year, edit }: { games: Game[]; scores: Sco
             <th scope="row">{g.name}</th><td>{g.category}</td><td>{g.status === 'ongoing' ? <strong>{STATUS_LABEL.ongoing}</strong> : STATUS_LABEL[g.status]}</td><td>{gameDate(g.date) || '—'}</td>
             {TRIBES.map((tribe) => {
               const s = byTribe.get(tribe);
-              return <td key={tribe}>{s ? `${MEDAL[s.placement]} · ${pointsLabel(s.points)}` : '—'}</td>;
+              return <td key={tribe} title={s ? `${ORDINAL[s.placement - 1]} place` : undefined}>{s ? `${MEDAL[s.placement]} ${pointsLabel(s.points)}` : '—'}</td>;
             })}
             {edit && <td><SportfestGameActions game={g} scores={[...byTribe.values()]} onSaved={edit} /></td>}
           </tr>
