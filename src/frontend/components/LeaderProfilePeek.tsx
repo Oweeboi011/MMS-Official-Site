@@ -4,7 +4,7 @@ import Modal from './Modal';
 
 // What a member sees on clicking a name on the leaderboards: stage, batch, counts and recent climbs (no contact details).
 export default function LeaderProfilePeek({ p, onClose }: { p: LeaderProfile; onClose: () => void }) {
-  const stats: [string, number][] = [['Climbs joined', p.climbs], ['Climbs led', p.led], ['Training', p.trained], ['Talks', p.talks], ['Mountains', p.mountains]];
+  const stats: [string, number][] = [['Climbs joined', p.climbs], ['Climbs led', p.led], ['Training', p.trained], ['Outreach', p.outreach], ['Talks', p.talks], ['Mountains', p.mountains]];
   return (
     <Modal title={p.name} narrow onClose={onClose}>
       <p className="li-row"><Avatar uid={p.uid} name={p.name} size="large" /><span>{[p.stage, p.batch && `Batch ${p.batch}`].filter(Boolean).join(' · ')}</span></p>

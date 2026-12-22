@@ -1,4 +1,4 @@
-// Member leaderboards (owner asks 2026-12-05, 12-23): climbs joined and led, training, talks, guests, rising members, major climbs,
+// Member leaderboards (owner asks 2026-12-05, 12-23): climbs joined and led, training, talks, outreach, guests, rising members, major climbs,
 // mountains and batches.
 import { eventAt, type FullRow } from './memberDirectory';
 import { mountainKey } from './mountains';
@@ -23,11 +23,41 @@ const DEFS: Def[] = [
   { title: 'Most climbs led', label: (n) => `${n} as officer`, count: (r, s) => climbs(r.officerOn, s) },
   { title: 'Most training attended', label: plural('session', 'sessions'), count: (r, s) => events(r.trained, s) },
   { title: 'Most talks given', label: plural('talk', 'talks'), count: (r, s) => events(r.speaker, s) },
+  { title: 'Most outreach joined', label: plural('outreach', 'outreaches'), count: (r, s) => events(r.outreach, s) },
   { title: 'Most active guests', label: plural('climb', 'climbs'), count: (r, s) => climbs(r.joined, s), who: (r) => !r.member && !r.placeholder },
   { title: 'Rising members (trainees and probationary)', label: plural('climb', 'climbs'), count: (r, s) => climbs(r.joined, s), who: (r) => RISING.has(r.stage) },
   { title: 'Most major climbs', label: plural('major climb', 'major climbs'), count: (r, s) => climbs(r.joined.filter((c) => c.kind === 'Major'), s) },
   { title: 'Most mountains', label: plural('mountain', 'mountains'), count: (r, s) => new Set(r.joined.filter((c) => inPeriod(c.at, s)).map((c) => mountainKey(c.title)).filter(Boolean)).size },
 ];
+
+// Sections and a "what counts" line per board, for the members page (kept out of the published doc).
+export const BOARD_GROUPS: { title: string; boards: Record<string, string> }[] = [
+  { title: 'Climbing', boards: {
+    'Most climbs joined': 'Confirmed registrations on finished climbs, not a no-show.',
+    'Most climbs led': 'Named as a climb officer (team leader, assistant, sweeper…).',
+    'Most major climbs': 'Climbs joined that were set as Major.',
+    'Most mountains': 'Different mountains among the climbs joined.',
+  } },
+  { title: 'Training and service', boards: {
+    'Most training attended': 'Training sessions ticked Attended by the organizers.',
+    'Most outreach joined': 'Outreach activities ticked Attended by the organizers.',
+    'Most talks given': 'Speaker on a training session or activity.',
+  } },
+  { title: 'People and batches', boards: {
+    'Most active guests': 'Climbs joined by guests (not yet MMS members).',
+    'Rising members (trainees and probationary)': 'Climbs joined by trainees and probationary members.',
+    'Most active batch': 'Climbs joined by all members of a batch together.',
+  } },
+];
+// Competition ranking: ties share a place (1, 1, 3).
+export const placeOf = (leaders: { count: number }[], i: number) => 1 + leaders.filter((l) => l.count > leaders[i].count).length;
+// Where the signed-in person shows up this period: "#2 Most climbs joined".
+export function myPlaces(boards: Board[], uid: string): string[] {
+  return boards.filter((b) => !b.team).flatMap((b) => {
+    const i = b.leaders.findIndex((l) => l.uid === uid);
+    return i < 0 ? [] : [`#${placeOf(b.leaders, i)} ${b.title}`];
+  });
+}
 
 const rank = <T extends { name: string; count: number }>(list: T[], size: number) =>
   list.filter((l) => l.count > 0).sort((a, b) => b.count - a.count || a.name.localeCompare(b.name)).slice(0, size);
@@ -51,12 +81,12 @@ export function leaderboards(rows: FullRow[], size = 5, since = 0): Board[] {
 }
 
 // A small profile members can open from a board: no contact details, only what the boards are about.
-export interface LeaderProfile { uid: string; name: string; stage: string; batch: string; climbs: number; led: number; trained: number; talks: number; mountains: number; recent: { title: string; date: string }[] }
+export interface LeaderProfile { uid: string; name: string; stage: string; batch: string; climbs: number; led: number; trained: number; outreach: number; talks: number; mountains: number; recent: { title: string; date: string }[] }
 function leaderProfile(r: FullRow): LeaderProfile {
   const recent = [...r.joined].sort((a, b) => b.at - a.at).slice(0, 5).map((c) => ({ title: c.title, date: c.date }));
   return {
     uid: r.uid, name: r.name, stage: r.stage, batch: r.batch === '—' ? '' : r.batch, climbs: r.joined.length, led: r.officerOn.length,
-    trained: r.trained.length, talks: r.speaker.length, mountains: new Set(r.joined.map((c) => mountainKey(c.title)).filter(Boolean)).size, recent,
+    trained: r.trained.length, outreach: r.outreach.length, talks: r.speaker.length, mountains: new Set(r.joined.map((c) => mountainKey(c.title)).filter(Boolean)).size, recent,
   };
 }
 
@@ -81,7 +111,7 @@ const toBoard = (b: Record<string, unknown>): Board => ({
 const num = (v: unknown) => Number(v) || 0;
 const toProfile = (x: Record<string, unknown>): LeaderProfile => ({
   uid: String(x.uid ?? ''), name: String(x.name ?? ''), stage: String(x.stage ?? ''), batch: String(x.batch ?? ''),
-  climbs: num(x.climbs), led: num(x.led), trained: num(x.trained), talks: num(x.talks), mountains: num(x.mountains),
+  climbs: num(x.climbs), led: num(x.led), trained: num(x.trained), outreach: num(x.outreach), talks: num(x.talks), mountains: num(x.mountains),
   recent: asList(x.recent).map((c) => ({ title: String(c.title ?? ''), date: String(c.date ?? '') })),
 });
 export function toBoardsDoc(d: Record<string, unknown>): BoardsDoc {
