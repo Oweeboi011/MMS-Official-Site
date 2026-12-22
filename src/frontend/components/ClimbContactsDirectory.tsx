@@ -6,6 +6,7 @@ import { loadAllContacts } from '../services/climbContacts';
 import { useAccount } from '../services/useAccount';
 import ContactReach from './ContactReach';
 import SignInForm from './SignInForm';
+import ContactRowActions from './admin/ContactRowActions';
 import ContactsDirectoryEditor from './admin/ContactsDirectoryEditor';
 import { useAdminList } from './admin/useAdminList';
 
@@ -19,7 +20,7 @@ function Contacts({ canEdit }: { canEdit: boolean }) {
   const own = sheets.find((s) => s.climbId === DIRECTORY_ID)?.rows ?? [];
   return (
     <>
-      {canEdit && <ContactsDirectoryEditor initial={own} run={run} busy={busy} />}
+      {canEdit && <ContactsDirectoryEditor key={JSON.stringify(own)} initial={own} run={run} busy={busy} />}
       {message && <p role="status">{message}</p>}
       <div className="admin-filterbar">
         <label>Search <input type="search" value={text} placeholder="Name, number, place, notes or climb" onChange={(e) => setText(e.target.value)} /></label>
@@ -31,16 +32,17 @@ function Contacts({ canEdit }: { canEdit: boolean }) {
         <div className="admin-table card-table">
           <table>
             <caption className="sr-only">Contacts from every climb</caption>
-            <thead><tr><th scope="col">Name</th><th scope="col">Role</th><th scope="col">Mobile / link</th><th scope="col">Mountain / place</th><th scope="col">Notes</th><th scope="col">Climbs</th></tr></thead>
+            <thead><tr><th scope="col">Name</th><th scope="col">Role</th><th scope="col">Mobile / link</th><th scope="col">Mountain / place</th><th scope="col">Notes</th><th scope="col">Climbs</th>{canEdit && <th scope="col">Actions</th>}</tr></thead>
             <tbody>
               {shown.map((c) => (
-                <tr key={`${c.name}|${c.mobile}`}>
+                <tr key={c.key}>
                   <td data-label="Name">{c.name}</td>
                   <td data-label="Role">{c.role}</td>
                   <td data-label="Mobile / link"><ContactReach value={c.mobile} /></td>
                   <td data-label="Mountain / place">{c.place || '—'}</td>
                   <td data-label="Notes">{c.notes || '—'}</td>
                   <td data-label="Climbs">{c.climbs.length ? c.climbs.map((x, i) => <span key={x.climbId}>{i > 0 && ', '}<Link to={canEdit ? `/admin/climbs/${x.climbId}` : `/climbs/${x.climbId}`}>{x.title}</Link></span>) : 'Reference'}</td>
+                  {canEdit && <td data-label="Actions"><ContactRowActions entry={c} sheets={sheets} run={run} busy={busy} /></td>}
                 </tr>
               ))}
             </tbody>
@@ -62,7 +64,7 @@ export default function ClimbContactsDirectory() {
   return (
     <>
       <Contacts canEdit={canEdit} />
-      <p className="climb-muted">{canEdit ? 'Contacts saved on a climb are edited on that climb’s admin page. ' : ''}For MMS use only: don’t share these numbers outside the club.</p>
+      <p className="climb-muted">{canEdit ? 'Edit and Delete change a contact everywhere it is saved (reference list and climbs). ' : ''}For MMS use only: don’t share these numbers outside the club.</p>
     </>
   );
 }

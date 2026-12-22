@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { DIRECTORY_ID, linkLabel, earlierContacts, toSheet, contactDirectory, contactsCsv, filterContacts } from '../../src/frontend/data/climbContacts';
+import { DIRECTORY_ID, changeContact, keyOf, linkLabel, earlierContacts, toSheet, contactDirectory, contactsCsv, filterContacts } from '../../src/frontend/data/climbContacts';
 
 const guide = { role: 'Guide', name: 'Ka Ben', mobile: '0917 111 2222', notes: '₱1,500/day' };
 const sheets = [
@@ -61,4 +61,23 @@ describe('reference contacts (Contacts page)', () => {
 
 it('labels a link contact by its address', () => {
   expect(linkLabel('https://www.facebook.com/mark.dadyaas.9#')).toBe('facebook.com/mark.dadyaas.9');
+});
+
+describe('editing a contact everywhere', () => {
+  const ana = { role: 'Guide', name: 'Ana', mobile: '0917 111', notes: '', place: '' };
+  const sheets = [
+    { climbId: 'c1', title: 'Mt Pulag', rows: [ana, { role: 'Transport', name: 'Van', mobile: '', notes: '', place: '' }] },
+    { climbId: DIRECTORY_ID, title: 'Contacts page', rows: [{ ...ana, mobile: '0917111' }] },
+    { climbId: 'c2', title: 'Mt Ulap', rows: [{ role: 'Guide', name: 'Ben', mobile: '', notes: '', place: '' }] },
+  ];
+  it('edits every sheet that holds the same name and number, and only those', () => {
+    const out = changeContact(sheets, keyOf(ana), { role: 'Porter', name: 'Ana Cruz', mobile: '0917 111', place: 'Pulag', notes: 'ok' });
+    expect(out.map((s) => s.climbId)).toEqual(['c1', DIRECTORY_ID]);
+    expect(out[0].rows.map((r) => r.name)).toEqual(['Ana Cruz', 'Van']);
+    expect(out[1].rows[0]).toMatchObject({ role: 'Porter', place: 'Pulag' });
+  });
+  it('deletes it everywhere', () => {
+    const out = changeContact(sheets, keyOf(ana), null);
+    expect(out.map((s) => s.rows.map((r) => r.name))).toEqual([['Van'], []]);
+  });
 });
