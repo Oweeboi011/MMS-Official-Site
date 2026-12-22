@@ -179,3 +179,13 @@ export function progressSteps(row: MyClimb): { label: string; done: boolean }[] 
     { label: row.status === 'waitlisted' ? 'Off the waitlist' : 'Confirmed', done: row.status === 'confirmed' },
   ];
 }
+
+// #793 R4: the confirmed climber's "Before you go" list: what is done and what isn't, ticked.
+export function beforeYouGo(row: MyClimb, docs: { label: string; uploadField: string }[]): { label: string; done: boolean }[] {
+  if (row.status !== 'confirmed') return [];
+  return [
+    { label: row.tba ? 'Paid in full (some fees still TBA)' : 'Paid in full', done: !row.tba && memberBalance(row) <= 0 },
+    ...docs.map((d) => ({ label: d.label, done: row.uploaded.includes(d.uploadField) })),
+    { label: 'Emergency contact on file', done: Boolean(row.details.ecName.trim() && row.details.ecMobile.trim()) },
+  ];
+}

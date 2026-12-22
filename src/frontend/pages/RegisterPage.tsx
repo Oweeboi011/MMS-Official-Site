@@ -5,6 +5,7 @@ import SignInForm from '../components/SignInForm';
 import VerifyEmailBanner from '../components/VerifyEmailBanner';
 import GuestsEditor from '../components/GuestsEditor';
 import FeeBreakdown from '../components/register/FeeBreakdown';
+import PayNow from '../components/register/PayNow';
 import RegisterFields from '../components/register/RegisterFields';
 import WaiverConsent from '../components/register/WaiverConsent';
 import type { ClimbDetail } from '../data/climbDetail';
@@ -56,10 +57,22 @@ function registrationPricing(form: RegistrationForm, account: Account, membersOn
   return { canJoinAsMember, registrationForm };
 }
 
+function Registered({ climb, account, regId }: { climb: ClimbDetail; account: Account; regId: string }) {
+  return (
+    <div>
+      <h2>You’re registered.</h2>
+      <p role="status">Your slot is pending until the climb officers confirm it and your payment. A confirmation email is on its way to {account.email}.</p>
+      {regId && <PayNow id={regId} climb={climb} uid={account.uid} />}
+      <Link className="btn" to="/account/climbs">My climbs</Link> {climbLink(climb.id ?? '')}
+    </div>
+  );
+}
+
 function Form({ climb, account }: { climb: ClimbDetail; account: Account }) {
   const [form, setForm] = useState<RegistrationForm>(initialForm);
   const [errors, setErrors] = useState<FormErrors>({});
   const [status, setStatus] = useState<'idle' | 'saving' | 'done' | 'error'>('idle');
+  const [regId, setRegId] = useState('');
   const [message, setMessage] = useState('');
   const [filled, setFilled] = useState(false);
   useEffect(() => {
@@ -85,22 +98,14 @@ function Form({ climb, account }: { climb: ClimbDetail; account: Account }) {
     if (Object.keys(found).length) return setMessage(`Please fix ${Object.keys(found).length} item(s) below.`);
     setStatus('saving');
     try {
-      await register({ id: climb.id ?? '', title: climb.title, dateLabel: climb.dates, location: climb.location }, account, registrationForm, climb.feeItems);
+      setRegId(await register({ id: climb.id ?? '', title: climb.title, dateLabel: climb.dates, location: climb.location }, account, registrationForm, climb.feeItems));
       setStatus('done');
     } catch (err) {
       setStatus('error');
       setMessage(`Not registered: ${(err as Error).message}`);
     }
   };
-  if (status === 'done') {
-    return (
-      <div role="status">
-        <h2>You’re registered.</h2>
-        <p>Your slot is pending until the climb officers confirm it and your payment. A confirmation email is on its way to {account.email}.</p>
-        <Link className="btn btn-primary" to="/account/climbs">My Climbs</Link> {climbLink(climb.id ?? '')}
-      </div>
-    );
-  }
+  if (status === 'done') return <Registered climb={climb} account={account} regId={regId} />;
   const props = { form: registrationForm, errors, set };
   return (
     <form className="register-form" onSubmit={(e) => void submit(e)} noValidate>
