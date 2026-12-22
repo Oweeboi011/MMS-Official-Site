@@ -1,6 +1,6 @@
 // Sportfest scoreboard data (rules: signed-in members read; admins write). Games and scores are separate collections.
-import { addDoc, collection, doc, getDocs, limit, query, updateDoc, where, writeBatch } from 'firebase/firestore/lite';
-import { scoreRows, toGame, toScore, type Game, type Placements, type Score } from '../data/sportfest';
+import { addDoc, collection, doc, getDoc, getDocs, limit, query, serverTimestamp, setDoc, updateDoc, where, writeBatch } from 'firebase/firestore/lite';
+import { liveDoc, scoreRows, toGame, toLive, toScore, type Game, type LiveYear, type Placements, type Score } from '../data/sportfest';
 import { firebase } from './firebase';
 import { readOnlyMessage, writesEnabled } from './firebaseEnv';
 
@@ -18,11 +18,29 @@ export async function loadScores(): Promise<Score[]> {
 
 export type GameInput = Pick<Game, 'name' | 'category' | 'date' | 'status' | 'gameClass' | 'maxPoints' | 'year'>;
 
-export async function saveGame(id: string | null, input: GameInput): Promise<void> {
+// sportfestLive/{year}: one doc with the year's games and scores, rewritten after every admin save, so the
+// board can poll a single read while games are live.
+export async function publishLive(year: number): Promise<void> {
+  const [g, s] = await Promise.all([
+    getDocs(query(games(), where('year', '==', year), limit(300))),
+    getDocs(query(scores(), where('year', '==', year), limit(1200))),
+  ]);
+  const body = liveDoc(g.docs.map((d) => toGame(d.id, d.data())), s.docs.flatMap((d) => toScore(d.id, d.data()) ?? []));
+  await setDoc(doc(firebase().db, 'sportfestLive', String(year)), { ...body, updatedAt: serverTimestamp() });
+}
+
+export async function loadLive(year: number): Promise<LiveYear | null> {
+  const snap = await getDoc(doc(firebase().db, 'sportfestLive', String(year)));
+  return snap.exists() ? toLive(year, snap.data()) : null;
+}
+
+// publish = false when saving many at once (copying a year): publish once after.
+export async function saveGame(id: string | null, input: GameInput, publish = true): Promise<void> {
   assertWritable();
   const data = { ...input, name: input.name.trim().slice(0, 120), category: input.category.trim().slice(0, 60), date: input.date.trim().slice(0, 30) };
   if (id) await updateDoc(doc(firebase().db, 'sportfestGames', id), data);
   else await addDoc(games(), data);
+  if (publish) await publishLive(input.year);
 }
 
 // A game's results are replaced as a whole (and re-priced if the game's class or points changed): one batch.
@@ -33,6 +51,7 @@ export async function saveResults(game: Game, placements: Placements): Promise<v
   (await getDocs(query(scores(), where('gameId', '==', game.id), limit(10)))).docs.forEach((d) => batch.delete(d.ref));
   for (const row of scoreRows(game, placements)) batch.set(doc(scores()), { gameId: game.id, year: game.year, ...row });
   await batch.commit();
+  await publishLive(game.year);
 }
 
 export async function removeGame(game: Game): Promise<void> {
@@ -41,4 +60,5 @@ export async function removeGame(game: Game): Promise<void> {
   (await getDocs(query(scores(), where('gameId', '==', game.id), limit(10)))).docs.forEach((d) => batch.delete(d.ref));
   batch.delete(doc(firebase().db, 'sportfestGames', game.id));
   await batch.commit();
+  await publishLive(game.year);
 }

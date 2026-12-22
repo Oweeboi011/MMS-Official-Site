@@ -1,4 +1,4 @@
-import { screen, within } from '@testing-library/react';
+import { fireEvent, screen, within } from '@testing-library/react';
 import { renderAt } from '../helpers';
 
 const who = vi.hoisted(() => ({ state: { status: 'signedOut' } as Record<string, unknown> }));
@@ -12,6 +12,14 @@ vi.mock('../../src/frontend/services/sportfest', () => ({
     { id: 's1', gameId: 'g1', tribe: 'Badjao', placement: 1, points: 20 },
     { id: 's2', gameId: 'g1', tribe: 'Aeta', placement: 2, points: 15 },
   ],
+  loadLive: async (year: number) => ({
+    year, at: 0,
+    games: [
+      { id: 'g1', name: 'Tug of war', category: 'Sports', date: 'May 9', status: 'completed', gameClass: 'B', maxPoints: 20, year },
+      { id: 'g2', name: 'Fire making', category: 'Skills', date: '', status: 'ongoing', gameClass: 'A', maxPoints: 10, year },
+    ],
+    scores: [{ id: 's1', gameId: 'g1', tribe: 'Badjao', placement: 1, points: 20 }, { id: 's3', gameId: 'g1', tribe: 'Aeta', placement: 1, points: 20 }],
+  }),
 }));
 
 describe('Sportfest scoreboard', () => {
@@ -35,6 +43,17 @@ describe('Sportfest scoreboard', () => {
     expect(screen.getByRole('button', { name: 'Refresh' })).toBeInTheDocument();
     expect(screen.getByText('Scoring system')).toBeInTheDocument();
     expect(screen.getAllByText(/20 pts/).length).toBeGreaterThan(0);
+  });
+
+  it('Refresh reads the year summary and shows live games', async () => {
+    who.state = { status: 'signedIn', account: { uid: 'u1', email: 'a@x.com', role: 'member', emailVerified: true } };
+    vi.setSystemTime(new Date('2026-06-01T04:00:00Z'));
+    renderAt('/activities/sportfest');
+    fireEvent.click(await screen.findByRole('button', { name: 'Refresh' }, { timeout: 5000 }));
+    expect(await screen.findByText(/Live · updates every 30 s/)).toBeInTheDocument();
+    expect(screen.getByText(/live now: Fire making/)).toBeInTheDocument();
+    expect(screen.getByText(/Aeta leads with 20 points|Badjao leads with 20 points/)).toBeInTheDocument();
+    vi.useRealTimers();
   });
 
   it('says when a year has no games yet and links the latest results', async () => {

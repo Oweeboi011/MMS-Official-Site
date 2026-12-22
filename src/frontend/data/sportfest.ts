@@ -156,3 +156,38 @@ export function boardGames(games: Game[], scores: Score[], year: number): Game[]
   const dupes = duplicateIds(games, scored);
   return games.filter((g) => g.year === year && !dupes.has(g.id));
 }
+
+// sportfestLive/{year}: the year's games and scores in one doc (ids kept so results join to games).
+export interface LiveYear { year: number; games: Game[]; scores: Score[]; at: number }
+const LIVE_POLL_MS = 30_000;
+const IDLE_POLL_MS = 300_000;
+// This year's board polls (fast while a game is live); past years don't.
+export function pollEvery(year: number, thisYear: number, live: boolean): number {
+  if (year !== thisYear) return 0;
+  return live ? LIVE_POLL_MS : IDLE_POLL_MS;
+}
+export function liveDoc(games: Game[], scores: Score[]) {
+  return {
+    games: games.map(({ id, name, category, date, status, gameClass, maxPoints, year }) => ({ id, name, category, date, status, gameClass, maxPoints, year })),
+    scores: scores.map(({ id, gameId, tribe, placement, points }) => ({ id, gameId, tribe, placement, points })),
+  };
+}
+const list = (v: unknown) => (Array.isArray(v) ? v.filter((x): x is Record<string, unknown> => typeof x === 'object' && x !== null) : []);
+export function toLive(year: number, d: Record<string, unknown>): LiveYear {
+  const stamp = d.updatedAt as { toMillis?: () => number } | undefined;
+  return {
+    year,
+    games: list(d.games).map((g) => toGame(str(g.id), { ...g, year })),
+    scores: list(d.scores).flatMap((x) => toScore(str(x.id), x) ?? []),
+    at: stamp?.toMillis?.() ?? 0,
+  };
+}
+// Swap one year's games and scores into the full lists (scores joined by game id).
+export function withLive<T extends { games: Game[]; scores: Score[] }>(data: T, live: LiveYear): T {
+  const old = new Set(data.games.filter((g) => g.year === live.year).map((g) => g.id));
+  return {
+    ...data,
+    games: [...data.games.filter((g) => g.year !== live.year), ...live.games],
+    scores: [...data.scores.filter((s) => !old.has(s.gameId)), ...live.scores],
+  };
+}

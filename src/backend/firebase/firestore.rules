@@ -551,6 +551,15 @@ service cloud.firestore {
       allow create, update: if isAdmin() && sportfestScoreIsValid(request.resource.data);
       allow delete: if isAdmin();
     }
+    // One doc per year: that year's games and scores, rewritten by admin saves so the board polls a single read.
+    match /sportfestLive/{year} {
+      allow read: if isSignedIn();
+      allow create, update: if isAdmin() && year.matches('^20[0-9]{2}$') &&
+        request.resource.data.keys().hasOnly(['games', 'scores', 'updatedAt']) &&
+        request.resource.data.games is list && request.resource.data.games.size() <= 300 &&
+        request.resource.data.scores is list && request.resource.data.scores.size() <= 1200;
+      allow delete: if isAdmin();
+    }
 
     function climbRosterIsOwned(d, climbId) {
       let id = d.get('rosterId', '');
