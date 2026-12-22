@@ -26,6 +26,6 @@ describe('public climb announcements', () => {
   it('refuses to save a climb whose announcements have them', () => {
     const v = { title: 'Nasugbu', announcements: JSON.stringify([{ message: 'Zoom: https://zoom.us/j/1', pinned: false }]) };
     expect(climbsSpec.check?.(v)).toMatch(/Announcements are public/);
-    expect(climbsSpec.check?.({ title: 'Nasugbu', announcements: '[]' })).toBeNull();
+    expect(climbsSpec.check?.({ title: 'Nasugbu', startDate: '2026-12-20', announcements: '[]' })).toBeNull();
   });
 });

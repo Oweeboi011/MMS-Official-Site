@@ -110,6 +110,8 @@ export function climbsLoader(fromYear: number, onlyThatYear: boolean) { // stabl
   }
   return climbsLoaders.get(key)!;
 }
+// Planned climbs may have no start date yet, so the date-range query above misses them.
+export const loadPlannedClimbs = () => once('climbs:planned', () => query('climbs', { where: [{ field: 'status', op: 'EQUAL', value: 'planned' }], limit: 50 }));
 export const climbLoader = (id: string) =>
   once(`climb:${id}`, async () => {
     const doc = (await request(`/climbs/${encodeURIComponent(id)}`)) as { fields?: Parameters<typeof decodeFields>[0] } | null;
