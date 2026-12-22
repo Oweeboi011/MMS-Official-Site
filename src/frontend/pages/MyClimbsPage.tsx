@@ -57,8 +57,8 @@ function Cancel({ row, onDone }: { row: MyClimb; onDone: () => void }) {
   );
 }
 
-function Progress({ row }: { row: MyClimb }) {
-  const steps = progressSteps(row);
+function Progress({ row, climb }: { row: MyClimb; climb: ClimbDetail | null | undefined }) {
+  const steps = climb?.over === false ? progressSteps(row) : []; // past climbs: the timeline is just noise
   if (!steps.length) return null;
   const current = steps.findIndex((s) => !s.done);
   return <ol className="climb-progress" aria-label="Progress">{steps.map((s, i) => <li key={s.label} className={s.done ? 'is-done' : undefined} aria-current={i === current ? 'step' : undefined}>{s.label}</li>)}</ol>;
@@ -159,7 +159,7 @@ function Card({ row, uid, onChange, readOnly }: { row: MyClimb; uid: string; onC
         {row.paymentLabel && <span className="my-climb-chip is-payment">{row.paymentLabel}</span>}
         {row.pickup && <span className="my-climb-chip">Pickup: {row.pickup}</span>}
       </p>
-      <Progress row={row} />
+      <Progress row={row} climb={climb} />
       <Money row={row} balance={balance} />
       {row.pricingUnavailable && <p className="climb-muted" role="status">Current fees are unavailable. These are the fees recorded on your registration, not a current quote.</p>}
       {climb?.cancelled && <CancellationNotice climb={climb} />}
