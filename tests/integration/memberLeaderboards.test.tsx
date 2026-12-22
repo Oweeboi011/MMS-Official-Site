@@ -10,7 +10,7 @@ vi.mock('../../src/frontend/services/memberBoards', () => ({
     periods: {
       all: [board('Most climbs joined', [{ uid: 'a', name: 'Ana Cruz', count: 30, label: '30 climbs' }])],
       '12m': [],
-      year: [board('Most climbs joined', [{ uid: 'b', name: 'Ben Reyes', count: 6, label: '6 climbs' }, { uid: 'u1', name: 'Cara Lim', count: 4, label: '4 climbs' }]), board('Most talks given', [])],
+      year: [board('Most climbs joined', [{ uid: 'b', name: 'Ben Reyes', count: 6, label: '6 climbs' }, { uid: 'u1', name: 'Cara Lim', count: 4, label: '4 climbs' }]), board('Most talks given', []), { title: 'Most active batch', team: true, leaders: [{ uid: 'batch-2026', name: 'Batch 2026', count: 30, label: '30 climbs' }] }],
     },
     people: { b: { uid: 'b', name: 'Ben Reyes', stage: 'Guest', batch: '', climbs: 6, led: 0, trained: 0, talks: 0, mountains: 4, recent: [{ title: 'Mt. Pulag', date: 'Mar 1' }] } },
   }),
@@ -33,6 +33,7 @@ describe('members: climb leaderboards', () => {
     expect(peek).toHaveTextContent('4Mountains');
     fireEvent.click(screen.getByRole('button', { name: /close/i }));
     expect(screen.getByText('(you)')).toBeInTheDocument();
+    expect(screen.getByRole('region', { name: 'Most active batch' })).toHaveTextContent('’26Batch 2026');
     expect(screen.getByRole('region', { name: 'Most talks given' })).toHaveTextContent('No one yet.');
     fireEvent.change(screen.getByLabelText('Period'), { target: { value: 'all' } });
     expect(screen.getByText('Ana Cruz')).toBeInTheDocument();
