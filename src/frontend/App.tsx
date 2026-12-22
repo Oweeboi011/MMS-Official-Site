@@ -7,6 +7,7 @@ import ChatDockHost from './components/ChatDockHost';
 import ReadRetry from './components/ReadRetry';
 import Nav from './components/Nav';
 import NotificationsHost from './components/NotificationsHost';
+import DuplicateAccountHost from './components/DuplicateAccountHost';
 import RouteErrorBoundary from './components/RouteErrorBoundary';
 import { lazyPage, preloadPages } from './components/lazyPage';
 import ScrollManager from './components/ScrollManager';
@@ -214,6 +215,7 @@ export default function App() {
       </Routes>
       <Footer />
       <NotificationsHost />
+      <DuplicateAccountHost />
       <ChatDockHost />
       <BottomNav />
     </>
