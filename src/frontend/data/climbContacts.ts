@@ -21,7 +21,7 @@ export interface ContactSheet { climbId: string; title: string; rows: RecordRow[
 export const toSheet = (climbId: string, d: Record<string, unknown>): ContactSheet =>
   ({ climbId, title: typeof d.title === 'string' ? d.title : '', rows: contactCodec.decode(d.contacts) });
 
-const keyOf = (r: RecordRow) => `${String(r.name).trim().toLowerCase()}|${String(r.mobile).replace(/\D/g, '')}`;
+export const keyOf = (r: RecordRow) => `${String(r.name).trim().toLowerCase()}|${String(r.mobile).replace(/\D/g, '')}`;
 
 // Contacts saved on other climbs to the same mountain, or on the Contacts page for it, each person once.
 export function earlierContacts(sheets: ContactSheet[], climbId: string, title: string, mine: RecordRow[]): { from: string; row: RecordRow }[] {
@@ -38,10 +38,10 @@ export function earlierContacts(sheets: ContactSheet[], climbId: string, title: 
 }
 
 // Contacts page: every saved contact once (same name and number), with the climbs that listed them.
-export interface ContactEntry { role: string; name: string; mobile: string; place: string; notes: string; climbs: { climbId: string; title: string }[] }
+export interface ContactEntry { key: string; role: string; name: string; mobile: string; place: string; notes: string; climbs: { climbId: string; title: string }[] }
 const text = (v: unknown) => String(v ?? '');
 const toEntry = (s: ContactSheet, r: RecordRow): ContactEntry => ({
-  role: text(r.role), name: text(r.name), mobile: text(r.mobile), place: text(r.place), notes: text(r.notes),
+  key: keyOf(r), role: text(r.role), name: text(r.name), mobile: text(r.mobile), place: text(r.place), notes: text(r.notes),
   climbs: s.climbId === DIRECTORY_ID ? [] : [{ climbId: s.climbId, title: s.title || s.climbId }],
 });
 export function contactDirectory(sheets: ContactSheet[]): ContactEntry[] {
@@ -74,4 +74,13 @@ export function linkLabel(url: string): string {
   let out = url.replace(/^https:\/\/(www\.)?/, '');
   while (out.endsWith('/') || out.endsWith('#')) out = out.slice(0, -1);
   return out;
+}
+
+export type ContactFields = Pick<ContactEntry, 'role' | 'name' | 'mobile' | 'place' | 'notes'>;
+// The sheets that hold this contact (same name and number), with the change applied: edited fields, or removed (null).
+export function changeContact(sheets: ContactSheet[], key: string, next: ContactFields | null): ContactSheet[] {
+  return sheets.filter((s) => s.rows.some((r) => keyOf(r) === key)).map((s) => ({
+    ...s,
+    rows: next ? s.rows.map((r) => (keyOf(r) === key ? { ...r, ...next } : r)) : s.rows.filter((r) => keyOf(r) !== key),
+  }));
 }

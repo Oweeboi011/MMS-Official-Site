@@ -30,3 +30,11 @@ export async function saveDirectory(rows: RecordRow[]): Promise<void> {
   await setDoc(doc(firebase().db, 'climbContacts', DIRECTORY_ID), { title: 'Contacts page', contacts, updatedAt: serverTimestamp() });
   await logAudit({ action: 'contacts directory saved', targetType: 'content', targetId: DIRECTORY_ID, targetLabel: 'Contacts page', details: `${(contacts as unknown[]).length} contacts` });
 }
+
+// Saves each changed sheet back where it lives (the Contacts page's own list or a climb).
+export async function saveSheets(sheets: ContactSheet[]): Promise<void> {
+  for (const s of sheets) {
+    if (s.climbId === DIRECTORY_ID) await saveDirectory(s.rows);
+    else await saveContacts(s.climbId, s.title, s.rows);
+  }
+}

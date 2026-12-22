@@ -10,6 +10,7 @@ vi.mock('../../src/frontend/services/climbContacts', () => ({
     { climbId: 'directory', title: 'Contacts page', rows: [{ role: 'Tourism / LGU office', name: 'Kibungan MTO', mobile: '', place: 'Mt Tagpew', notes: '' }] },
   ],
   saveDirectory: vi.fn(async () => undefined),
+  saveSheets: vi.fn(async () => undefined),
 }));
 
 describe('admin: contacts page', () => {
@@ -53,5 +54,22 @@ describe('admin: contacts page', () => {
     renderAt('/activities/contacts');
     expect(await screen.findByText(/Ask an admin to mark your account as a member/, {}, { timeout: 5000 })).toBeInTheDocument();
     who.account = { uid: 'a1', email: 'me@x.com', role: 'contributor', emailVerified: true };
+  });
+
+  it('edits and deletes a contact from its row, everywhere it is saved', async () => {
+    const { saveSheets } = await import('../../src/frontend/services/climbContacts');
+    renderAt('/admin/contacts');
+    fireEvent.click(await screen.findByRole('button', { name: 'Edit Ana' }, { timeout: 5000 }));
+    expect(screen.getByText(/Saved in 2 places/)).toBeInTheDocument();
+    fireEvent.change(screen.getByLabelText('Name'), { target: { value: 'Ana Cruz' } });
+    fireEvent.click(screen.getByRole('button', { name: 'Save contact' }));
+    await vi.waitFor(() => expect(saveSheets).toHaveBeenCalledTimes(1));
+    const edited = vi.mocked(saveSheets).mock.calls[0][0];
+    expect(edited.map((s) => s.climbId)).toEqual(['c1', 'c2']);
+    expect(edited.every((s) => s.rows.some((r) => r.name === 'Ana Cruz'))).toBe(true);
+    fireEvent.click(await screen.findByRole('button', { name: 'Delete Ben Van' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Delete contact' }));
+    await vi.waitFor(() => expect(saveSheets).toHaveBeenCalledTimes(2));
+    expect(vi.mocked(saveSheets).mock.calls[1][0]).toEqual([{ climbId: 'c1', title: 'Mt Pulag', rows: [expect.objectContaining({ name: 'Ana' })] }]);
   });
 });
