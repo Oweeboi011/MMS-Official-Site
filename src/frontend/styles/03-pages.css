@@ -253,3 +253,6 @@ abbr[title]:focus::after { content: " (" attr(title) ")"; font-weight: 400; } /*
   .climb-aside { position: sticky; top: 96px; order: 2; }
 }
 .climb-cards { display: grid; gap: 12px; margin: 0; padding: 0; list-style: none; }
+.yt-embed { display: block; position: relative; width: 100%; aspect-ratio: 16 / 9; border: 0; padding: 0; background: #000; cursor: pointer; }
+.yt-facade img { width: 100%; height: 100%; object-fit: cover; }
+.yt-facade span { position: absolute; inset: 0; display: grid; place-items: center; color: #fff; font-size: 3rem; }
