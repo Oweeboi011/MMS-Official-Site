@@ -141,3 +141,10 @@ export function boardYear(param: string | null, games: Game[], thisYear: number)
 export function yearProgress(games: Game[]) {
   return { total: games.length, done: games.filter((g) => g.status === 'completed').length, live: games.filter((g) => g.status === 'ongoing') };
 }
+
+const DAY = new Intl.DateTimeFormat('en-PH', { month: 'short', day: 'numeric', timeZone: 'UTC' });
+// "2026-05-09" → "May 9"; free text (old games) shown as typed.
+export const gameDate = (date: string) => (/^\d{4}-\d{2}-\d{2}$/.test(date) ? DAY.format(new Date(`${date}T00:00:00Z`)) : date);
+export const pointsLabel = (n: number) => `${n} ${n === 1 ? 'pt' : 'pts'}`;
+// Live games first, then the latest played.
+export const playedOrder = (a: Game, b: Game) => Number(b.status === 'ongoing') - Number(a.status === 'ongoing') || b.date.localeCompare(a.date);

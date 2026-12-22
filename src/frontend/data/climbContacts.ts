@@ -11,7 +11,7 @@ export const DIRECTORY_MAX = 300;
 export const contactColumns: Column[] = [
   { key: 'role', label: 'Role', kind: 'select', required: true, options: CONTACT_ROLES },
   { key: 'name', label: 'Name', required: true, max: 120 },
-  { key: 'mobile', label: 'Mobile', max: 40 },
+  { key: 'mobile', label: 'Mobile or link', max: 200 },
   { key: 'place', label: 'Mountain / place', max: 120 },
   { key: 'notes', label: 'Notes (rate, schedule, tips)', max: 300 },
 ];
@@ -68,3 +68,10 @@ export function filterContacts(rows: ContactEntry[], text: string, role: string)
 
 export const contactsCsv = (rows: ContactEntry[]): string =>
   csvRows([['Role', 'Name', 'Mobile', 'Mountain / place', 'Notes', 'Climbs'], ...rows.map((c) => [c.role, c.name, c.mobile, c.place, c.notes, c.climbs.map((x) => x.title).join('; ')])]);
+
+// "https://www.facebook.com/kerbill.jacinto" → "facebook.com/kerbill.jacinto".
+export function linkLabel(url: string): string {
+  let out = url.replace(/^https:\/\/(www\.)?/, '');
+  while (out.endsWith('/') || out.endsWith('#')) out = out.slice(0, -1);
+  return out;
+}

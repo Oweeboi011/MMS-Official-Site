@@ -1,5 +1,6 @@
 import { useMemo, useState } from 'react';
 import { Link } from 'react-router-dom';
+import ContactReach from '../components/ContactReach';
 import PageHero from '../components/PageHero';
 import { AdminGate } from '../components/admin/RegistrationTable';
 import { useAdminList } from '../components/admin/useAdminList';
@@ -30,13 +31,13 @@ function Contacts() {
         <div className="admin-table card-table">
           <table>
             <caption className="sr-only">Contacts from every climb</caption>
-            <thead><tr><th scope="col">Name</th><th scope="col">Role</th><th scope="col">Mobile</th><th scope="col">Mountain / place</th><th scope="col">Notes</th><th scope="col">Climbs</th></tr></thead>
+            <thead><tr><th scope="col">Name</th><th scope="col">Role</th><th scope="col">Mobile / link</th><th scope="col">Mountain / place</th><th scope="col">Notes</th><th scope="col">Climbs</th></tr></thead>
             <tbody>
               {shown.map((c) => (
                 <tr key={`${c.name}|${c.mobile}`}>
                   <td data-label="Name">{c.name}</td>
                   <td data-label="Role">{c.role}</td>
-                  <td data-label="Mobile">{c.mobile ? <a href={`tel:${c.mobile.replace(/[^\d+]/g, '')}`}>{c.mobile}</a> : '—'}</td>
+                  <td data-label="Mobile / link"><ContactReach value={c.mobile} /></td>
                   <td data-label="Mountain / place">{c.place || '—'}</td>
                   <td data-label="Notes">{c.notes || '—'}</td>
                   <td data-label="Climbs">{c.climbs.length ? c.climbs.map((x, i) => <span key={x.climbId}>{i > 0 && ', '}<Link to={`/admin/climbs/${x.climbId}`}>{x.title}</Link></span>) : 'Reference'}</td>
