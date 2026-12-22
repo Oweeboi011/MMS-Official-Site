@@ -2,7 +2,7 @@ import { useEffect, useRef, useState, type CSSProperties, type KeyboardEvent, ty
 import { boardLanes, type GroupBy } from '../../data/taskBoard';
 import { dayCells, dayNum, daysFromPx, ganttRange, isoOf, laneSummary, mondayIndex, monthSegments, PX, SCALES, spanOf, type Scale } from '../../data/taskGantt';
 import { parseChecklist } from '../../data/taskChecklist';
-import { COMMITTEES, STATUSES, isOverdue, type Task } from '../../data/tasks';
+import { STATUSES, isOverdue, type Task } from '../../data/tasks';
 import DueNote from './DueNote';
 
 const NAME_WIDTH = 300;
@@ -99,7 +99,6 @@ function Legend() {
   return (
     <ul className="tl-legend" aria-label="Legend">
       {STATUSES.map(([key, text]) => <li key={key}><span className={`tl-swatch tl-bar is-${key}`} aria-hidden="true" /> {text}</li>)}
-      {COMMITTEES.map(([key, text]) => <li key={key}><span className={`tl-swatch tl-stripe is-${key}`} aria-hidden="true" /> {text} (bar edge)</li>)}
     </ul>
   );
 }
@@ -202,7 +201,7 @@ export default function TaskTimeline({ tasks, today, busy, groupBy = 'committee'
       </div>
       {undated.length > 0 && (
         <div>
-          <h2>No dates yet</h2>
+          <h2 className="gantt-lane">No dates yet</h2>
           <ul className="tl-rows">
             {undated.map((t) => <li key={t.id} className="tl-row is-undated"><Meta task={t} today={today} busy={busy} onEdit={onEdit} /></li>)}
           </ul>

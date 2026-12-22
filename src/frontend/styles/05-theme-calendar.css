@@ -107,7 +107,7 @@ input[type="file"]::file-selector-button:hover { background: var(--ink-solid); }
   .tl-bar.is-done { background: var(--green-ink); }
 }
 
-.task-overdue { padding: 3px 10px; border-radius: 999px; background: var(--red); color: #fff; font-size: .72rem; font-weight: 850; letter-spacing: .08em; text-transform: uppercase; }
+.task-overdue { color: var(--warn-text); font-size: .8rem; font-weight: 800; }
 
 /* Task tracker: zoomable timeline, today line, legend, phone cards (ADR 0012). */
 .tl-scroll { overflow-x: auto; }
@@ -115,11 +115,8 @@ input[type="file"]::file-selector-button:hover { background: var(--ink-solid); }
 .tl-today { position: absolute; top: 0; bottom: 0; width: 2px; background: var(--ink); z-index: 1; pointer-events: none; }
 .tl-bar { cursor: grab; touch-action: none; }
 .tl-bar:focus-visible { outline: 3px solid var(--focus, var(--navy)); outline-offset: 2px; }
-.tl-bar.is-execom { box-shadow: inset 4px 0 0 var(--stripe, #fff); }
-.tl-bar.is-tcom { box-shadow: inset 0 3px 0 var(--stripe, #fff); }
 .tl-legend { display: flex; flex-wrap: wrap; gap: 4px 16px; margin: 6px 0; padding: 0; list-style: none; font-size: .8rem; }
 .tl-legend .tl-swatch { position: static; display: inline-block; width: 18px; height: 10px; vertical-align: middle; cursor: default; }
-.tl-legend .tl-stripe { background: var(--muted); }
 .task-details { margin-top: 4px; font-weight: 400; }
 .task-checklist { margin: 4px 0; padding-left: 0; list-style: none; }
 @media (max-width: 640px) {
@@ -219,12 +216,12 @@ h1:focus { outline: none; }
 @media (max-width: 899px) { .board-cols { grid-template-columns: 1fr; } }
 .board-col { display: grid; align-content: start; gap: 8px; min-height: 110px; padding: 8px; border: 1px solid var(--line); border-radius: 14px; background: var(--paper); }
 .board-col.is-over { outline: 3px dashed var(--focus); outline-offset: 2px; }
-.board-col-head { display: flex; justify-content: space-between; align-items: center; margin: 0; padding: 8px 12px; border-radius: 10px; background: var(--st, #c4c4c4); color: var(--st-ink, #171913); font-size: .82rem; font-weight: 850; letter-spacing: .06em; text-transform: uppercase; }
+.board-col-head { display: flex; justify-content: space-between; align-items: center; margin: 0; padding: 8px 12px; border-left: 4px solid var(--st, #c4c4c4); border-radius: 6px; background: var(--surface); font-size: .9rem; font-weight: 800; }
 .board-col[data-status="todo"] { --st: #c4c4c4; }
 .board-col[data-status="doing"] { --st: #fdab3d; }
-.board-col[data-status="blocked"] { --st: #c4314b; --st-ink: #fff; }
+.board-col[data-status="blocked"] { --st: #c4314b; }
 .board-col[data-status="done"] { --st: #00c875; }
-.board-count { min-width: 24px; padding: 1px 8px; border-radius: 999px; background: rgba(255,255,255,.55); color: #171913; text-align: center; font-size: .78rem; }
+.board-count { min-width: 24px; padding: 1px 8px; border-radius: 999px; background: var(--paper); color: var(--muted); text-align: center; font-size: .78rem; }
 .board-col ul { display: grid; gap: 8px; margin: 0; padding: 0; list-style: none; }
 .board-card { display: grid; gap: 6px; padding: 10px 12px; border: 1px solid var(--line); border-radius: 12px; background: var(--surface); box-shadow: 0 1px 2px rgba(16,26,36,.08); cursor: grab; transition: box-shadow .15s ease; }
 .board-card:hover { box-shadow: 0 4px 12px rgba(16,26,36,.14); }
@@ -235,8 +232,8 @@ h1:focus { outline: none; }
 .board-avatar.has-photo { object-fit: cover; background: var(--paper); }
 .board-avatar { display: inline-grid; place-items: center; vertical-align: middle; width: 24px; height: 24px; border-radius: 50%; background: hsl(var(--hue, 220) 50% 32%); color: #fff; font-size: .64rem; font-weight: 800; }
 .board-chips { display: flex; flex-wrap: wrap; gap: 4px; }
-.board-chip { padding: 2px 8px; border-radius: 999px; background: var(--paper); border: 1px solid var(--line); color: var(--ink); font-size: .74rem; font-weight: 700; }
-.board-chip.is-late { background: #c4314b; border-color: #c4314b; color: #fff; }
+.board-chip { padding: 2px 8px; border-radius: 999px; background: var(--paper); border: 1px solid var(--line); color: var(--ink); font-size: .74rem; font-weight: 700; white-space: nowrap; }
+.board-chip.is-late { color: var(--warn-text); }
 .board-card select { min-height: 34px; }
 .board-add { padding: 8px; border: 1px dashed var(--line-strong); border-radius: 10px; background: transparent; color: var(--muted); font: inherit; font-weight: 700; cursor: pointer; }
 .board-add:hover:not(:disabled), .board-add:focus-visible { background: var(--surface); color: var(--ink); }
@@ -259,9 +256,11 @@ h1:focus { outline: none; }
 
 /* Polish from real renders: compact filter bar, board fits beside the edit panel, tidy checklist rows, matching legend colours. */
 .task-main .register-form { display: flex; flex-wrap: wrap; gap: 8px 14px; margin: 6px 0 10px; }
-.task-main .register-form .editor-field { flex: 0 1 200px; margin: 0; }
+.task-main .register-form .editor-field { flex: 1 1 150px; margin: 0; }
 .task-main .register-form select { min-height: 38px; }
 .board-lane.is-flat { padding: 0; border: 0; }
+.task-checklist-editor { margin: 0; padding: 0; border: 0; }
+.task-checklist-editor legend { padding: 0; margin-bottom: 6px; font-weight: 800; }
 .task-checklist-editor .editor-field { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin: 0 0 8px; }
 .task-checklist-editor .editor-field input:not([type]) { flex: 1 1 160px; }
 .task-main .task-form > :is(.task-full, fieldset, section, p, .editor-actions) { flex-basis: 100%; }
@@ -271,6 +270,6 @@ h1:focus { outline: none; }
 .board-title, .board-meta, .officer strong, .officer small { overflow-wrap: anywhere; }
 .task-table th[scope="row"], .admin-table td.long-text { min-width: 14rem; }
 .task-main .register-form textarea { width: 100%; min-height: 7em; resize: vertical; }
-.task-checklist-editor .editor-field textarea { flex: 1 1 160px; width: auto; min-height: 44px; field-sizing: content; resize: vertical; }
+.task-checklist-editor .editor-field textarea { flex: 1 1 160px; width: auto; min-height: 40px; padding-block: 8px; field-sizing: content; resize: vertical; }
 .tl .tl-bar.is-doing { background: #e8960f; }
 .tl .tl-bar.is-done { background: #00a35c; }
