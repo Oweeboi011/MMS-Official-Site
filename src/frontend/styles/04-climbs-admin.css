@@ -381,6 +381,8 @@ code { padding: 1px 5px; border-radius: 5px; background: var(--tint-faint); font
 .closeout-form > label { margin-top: 8px; font-weight: 800; }
 .closeout-form > :is(input, textarea) { width: 100%; }
 .closeout-form > h3 { margin: 12px 0 0; }
+.closeout-form > .editor-actions { position: sticky; bottom: 92px; z-index: 3; padding: 10px 0; border-top: 1px solid var(--line); background: var(--surface); }
+@media (min-width: 1050px) { .closeout-form > .editor-actions { bottom: 0; } } /* above the phone bottom bar */
 /* Tables audit (owner 2026-12-22): tags stay tag-sized, buttons one line, editor lists fit a phone. */
 .you-tag { justify-self: start; width: max-content; }
 .admin-table .btn { white-space: nowrap; }
