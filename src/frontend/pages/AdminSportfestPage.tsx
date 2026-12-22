@@ -5,7 +5,7 @@ import { AdminGate } from '../components/admin/RegistrationTable';
 import { GameForm, ResultsForm } from '../components/admin/SportfestForms';
 import { useAdminList } from '../components/admin/useAdminList';
 import { manilaYear } from '../lib/manila';
-import { duplicateIds, gamesForYear, needsResults, yearCounts, years, type Game, type GameFields, type Score } from '../data/sportfest';
+import { STATUS_LABEL, gameDate, duplicateIds, gamesForYear, needsResults, yearCounts, years, type Game, type GameFields, type Score } from '../data/sportfest';
 import AdminStats from '../components/admin/AdminStats';
 import { loadGames, loadScores, removeGame, saveGame, saveResults } from '../services/sportfest';
 
@@ -46,9 +46,9 @@ function resultsLabel(game: Game, placed: number) {
 function GameRow({ game, placed, dupe, busy, onResults, onEdit, onDelete }: { game: Game; placed: number; dupe: boolean; busy: boolean; onResults: () => void; onEdit: () => void; onDelete: () => void }) {
   return (
     <tr>
-      <td data-label="Game"><strong>{game.name}</strong><small className="cell-note">{game.category}{game.date && ` · ${game.date}`}</small></td>
+      <td data-label="Game"><strong>{game.name}</strong><small className="cell-note">{game.category}{game.date && ` · ${gameDate(game.date)}`}</small></td>
       <td data-label="Class">{`${game.gameClass} · ${game.maxPoints}`}</td>
-      <td data-label="Status">{game.status}{dupe && <small className="cell-note">Repeats a played game: safe to delete</small>}</td>
+      <td data-label="Status">{STATUS_LABEL[game.status]}{dupe && <small className="cell-note">Repeats a played game: safe to delete</small>}</td>
       <td data-label="Results">{resultsLabel(game, placed)}</td>
       <td>
         <div className="editor-actions">

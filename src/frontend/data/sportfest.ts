@@ -148,3 +148,11 @@ export const gameDate = (date: string) => (/^\d{4}-\d{2}-\d{2}$/.test(date) ? DA
 export const pointsLabel = (n: number) => `${n} ${n === 1 ? 'pt' : 'pts'}`;
 // Live games first, then the latest played.
 export const playedOrder = (a: Game, b: Game) => Number(b.status === 'ongoing') - Number(a.status === 'ongoing') || b.date.localeCompare(a.date);
+export const STATUS_LABEL: Record<GameStatus, string> = { upcoming: 'Upcoming', ongoing: 'Live now', completed: 'Done' };
+
+// One year's games for the public board, without leftover duplicate stubs.
+export function boardGames(games: Game[], scores: Score[], year: number): Game[] {
+  const scored = new Set(scores.map((s) => s.gameId));
+  const dupes = duplicateIds(games, scored);
+  return games.filter((g) => g.year === year && !dupes.has(g.id));
+}

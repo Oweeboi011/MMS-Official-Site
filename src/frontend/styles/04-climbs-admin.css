@@ -226,6 +226,7 @@ label.fee-row-main { cursor: pointer; }
 /* Registrations: a filter bar of labelled fields. */
 .admin-filterbar { display: grid; gap: 12px; grid-template-columns: repeat(auto-fit, minmax(170px, 1fr)); align-items: end; margin-bottom: 14px; padding: 16px; border: 1px solid var(--line); border-radius: 16px; background: var(--surface); }
 .admin-filterbar .filter-wide { grid-column: 1 / -1; }
+.register-section + .admin-filterbar { margin-top: 14px; }
 @media (min-width: 760px) { .admin-filterbar .filter-wide { grid-column: span 2; } } /* search and filters on one line */
 .admin-filterbar .editor-field { display: grid; gap: 6px; }
 .admin-filterbar select, .admin-filterbar input { width: 100%; }

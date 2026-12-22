@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useState } from 'react';
 import { Link, useSearchParams } from 'react-router-dom';
 import {
-  SCORING_TABLE, TRIBES, TRIBE_COLORS, boardYear, boardYears, computeTribeTotals, gameDate, playedOrder, pointsFromPlacement, pointsLabel, yearProgress, type Game, type Placement, type Score, type Tribe,
+  SCORING_TABLE, STATUS_LABEL, TRIBES, boardGames, TRIBE_COLORS, boardYear, boardYears, computeTribeTotals, gameDate, playedOrder, pointsFromPlacement, pointsLabel, yearProgress, type Game, type Placement, type Score, type Tribe,
 } from '../data/sportfest';
 import { loadGames, loadScores } from '../services/sportfest';
 import { useAccount } from '../services/useAccount';
@@ -37,7 +37,7 @@ function GameResults({ games, scores, year }: { games: Game[]; scores: Score[]; 
         const byTribe = new Map<Tribe, Score>(scores.filter((s) => s.gameId === g.id).map((s) => [s.tribe, s]));
         return (
           <tr key={g.id}>
-            <th scope="row">{g.name}</th><td>{g.category}</td><td>{g.status === 'ongoing' ? <strong>Live now</strong> : 'Done'}</td><td>{gameDate(g.date) || '—'}</td>
+            <th scope="row">{g.name}</th><td>{g.category}</td><td>{g.status === 'ongoing' ? <strong>{STATUS_LABEL.ongoing}</strong> : STATUS_LABEL[g.status]}</td><td>{gameDate(g.date) || '—'}</td>
             {TRIBES.map((tribe) => {
               const s = byTribe.get(tribe);
               return <td key={tribe}>{s ? `${MEDAL[s.placement]} · ${pointsLabel(s.points)}` : '—'}</td>;
@@ -114,7 +114,7 @@ function Board() {
   if (!data) return <p role="status">Loading the scoreboard…</p>;
   const thisYear = manilaYear(new Date());
   const year = boardYear(params.get('year'), data.games, thisYear);
-  const games = data.games.filter((g) => g.year === year);
+  const games = boardGames(data.games, data.scores, year);
   const ids = new Set(games.map((g) => g.id));
   const scores = data.scores.filter((s) => ids.has(s.gameId));
   const played = games.filter((g) => g.status !== 'upcoming').sort(playedOrder);

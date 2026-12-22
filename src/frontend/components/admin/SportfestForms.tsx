@@ -1,6 +1,6 @@
 import { useState, type FormEvent } from 'react';
 import {
-  CLASS_POINTS, GAME_CLASSES, PLACEMENTS, TRIBES, defaultMaxPoints, emptyPlacements, gameProblem, newGameFields, placementsOf,
+  CLASS_POINTS, GAME_CLASSES, STATUS_LABEL, PLACEMENTS, TRIBES, defaultMaxPoints, emptyPlacements, gameProblem, newGameFields, placementsOf,
   type Game, type GameClass, type GameStatus, type MaxPoints, type Placement, type Placements, type Score,
 } from '../../data/sportfest';
 import type { GameInput } from '../../services/sportfest';
@@ -34,7 +34,7 @@ export function GameForm({ game, year, busy, onSave, onCancel }: { game?: Game; 
         </div>
       )}
       <div className="editor-field"><label htmlFor="sf-status">Status</label>
-        <select id="sf-status" value={form.status} onChange={(e) => set('status', e.target.value as GameStatus)}>{STATUSES.map((s) => <option key={s} value={s}>{s}</option>)}</select>
+        <select id="sf-status" value={form.status} onChange={(e) => set('status', e.target.value as GameStatus)}>{STATUSES.map((s) => <option key={s} value={s}>{STATUS_LABEL[s]}</option>)}</select>
       </div>
       <div className="editor-field"><label htmlFor="sf-year">Year</label><input id="sf-year" type="number" min={2000} max={2100} value={form.year} onChange={(e) => set('year', Number(e.target.value))} /></div>
       {error && <p role="alert" className="field-error">{error}</p>}
