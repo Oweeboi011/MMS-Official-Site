@@ -26,7 +26,7 @@ function Row({ entry, account, busy, canReview, onEdit, run }: { entry: Entry; a
       <td>{pageLabel(entry.page)}</td>
       <td>{STATUS_LABEL[entry.status]}</td>
       <td>{entrySummary(entry)}{entry.submittedByName && ` · by ${entry.submittedByName}`}</td>
-      <td><div className="editor-actions">
+      <td><div className="editor-actions row-actions">
         {can.edit && <button type="button" className="chip" disabled={busy} onClick={onEdit}>Edit</button>}
         {can.publish && <button type="button" className="chip" disabled={busy} onClick={() => void run(() => reviewEntry(account, entry, 'published', canReview))}>Publish</button>}
         {can.reject && <button type="button" className="chip" disabled={busy} onClick={() => { const why = window.prompt('Why is it rejected? The submitter sees this.'); if (why !== null) void run(() => reviewEntry(account, entry, 'rejected', canReview, why)); }}>Reject</button>}

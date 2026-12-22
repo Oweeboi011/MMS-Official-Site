@@ -394,3 +394,4 @@ code { padding: 1px 5px; border-radius: 5px; background: var(--tint-faint); font
 .editor-list .admin-table th[scope="row"] { min-width: 0; font-size: .86rem; }
 .workspace-nav ~ main .register-shell { max-width: 1180px; } /* tools use the full width, aligned with the tabs */
 @media (min-width: 760px) { .climb-tabs { position: sticky; top: 64px; } } /* phones: tabs wrap, so they scroll away */
+@media (min-width: 900px) { .row-actions { flex-wrap: nowrap; } } /* short row actions on one line */
