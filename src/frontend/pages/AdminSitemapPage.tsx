@@ -3,8 +3,10 @@ import { Link } from 'react-router-dom';
 import PageHero from '../components/PageHero';
 import AdminStats from '../components/admin/AdminStats';
 import { AdminGate } from '../components/admin/RegistrationTable';
-import { STATE_LABEL, searchPages, siteMapPages, stateCounts, type MapPage, type PageFacts, type PageState } from '../data/siteMapStatus';
+import { STATE_LABEL, searchPages, todoRows, siteMapPages, stateCounts, type MapPage, type PageFacts, type PageState } from '../data/siteMapStatus';
 import { loadSiteFacts } from '../services/siteFacts';
+import { csvRows } from '../lib/csv';
+import { downloadCsv } from '../lib/download';
 
 const SiteFlow = lazy(() => import('../components/admin/SiteFlow'));
 const FILTERS: (PageState | 'all')[] = ['all', 'partial', 'sample', 'off', 'readonly', 'unverified', 'live'];
@@ -48,11 +50,13 @@ function SiteMap() {
   const counts = stateCounts(pages);
   const shown = searchPages(pages.filter((p) => filter === 'all' || p.state === filter), text);
   const areas = [...new Set(shown.map((p) => p.area))];
+  const todo = pages.length - counts.live;
   return (
     <>
       <AdminStats items={[[ 'Pages and features', String(pages.length)], ['Live', String(counts.live)], ['Partial', String(counts.partial), counts.partial > 0], ['Sample copy', String(counts.sample), counts.sample > 0], ['Off', String(counts.off)], ['Read-only', String(counts.readonly), counts.readonly > 0], ['Not verified here', String(counts.unverified), counts.unverified > 0]]} />
       {unreadable.length > 0 && <p role="alert">Couldn’t read: {unreadable.join(', ')} (permissions or network). Pages that depend on them are shown as if empty.</p>}
       <p className="climb-muted">Live shows real data. Partial is missing some data. Sample copy is placeholder text not yet confirmed by officers. Off is a feature not switched on yet. Read-only features cannot accept changes in this build. Not verified here means this browser cannot read the deployed status.</p>
+      <p><button type="button" className="btn" disabled={todo === 0} onClick={() => downloadCsv('site-to-do', csvRows(todoRows(pages)))}>Download to-do list ({todo})</button></p>
       <nav className="admin-tabs" aria-label="View">
         {(['diagram', 'table'] as const).map((v) => <button key={v} type="button" className={`chip${v === view ? ' is-active' : ''}`} onClick={() => setView(v)}>{v === 'diagram' ? 'Diagram' : 'List'}</button>)}
       </nav>

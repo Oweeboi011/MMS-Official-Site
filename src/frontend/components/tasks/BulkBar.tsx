@@ -8,7 +8,7 @@ export default function BulkBar({ picked, busy, onApply, onClear }: { picked: Ta
   if (!picked.length) return null;
   const patch: Partial<TaskInput> = { ...(status ? { status: status as TaskInput['status'] } : {}), ...(committee ? { committee: committee as TaskInput['committee'] } : {}) };
   return (
-    <div className="admin-filterbar" role="group" aria-label="Change the ticked tasks">
+    <div className="admin-filterbar bulk-bar" role="group" aria-label="Change the ticked tasks">
       <strong>{picked.length} ticked</strong>
       <div className="editor-field"><label htmlFor="bulk-status">Set status</label>
         <select id="bulk-status" value={status} onChange={(e) => setStatus(e.target.value)}><option value="">Keep</option>{STATUSES.map(([k, n]) => <option key={k} value={k}>{n}</option>)}</select></div>

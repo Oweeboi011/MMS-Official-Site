@@ -129,6 +129,12 @@ export function stateCounts(pages: MapPage[]): Record<PageState, number> {
   return counts;
 }
 
+// Officer to-do: every page not live yet, as CSV rows (header first).
+export const todoRows = (pages: MapPage[]): string[][] => [
+  ['Area', 'Page', 'Path', 'Status', 'What is missing', 'Fix at'],
+  ...pages.filter((p) => p.state !== 'live').map((p) => [p.area, p.label, p.path, STATE_LABEL[p.state], p.note, p.fix ?? '']),
+];
+
 // Site map list search: page name, path, area or what is missing.
 export const searchPages = (pages: MapPage[], text: string) => {
   const q = text.trim().toLowerCase();
