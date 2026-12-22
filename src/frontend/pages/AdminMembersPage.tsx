@@ -5,6 +5,7 @@ import { Link, useLocation, useNavigate, useParams, useSearchParams } from 'reac
 import AdminStats from '../components/admin/AdminStats';
 import BatchSummary from '../components/admin/BatchSummary';
 import { AdminGate } from '../components/admin/RegistrationTable';
+import BatchMark from '../components/BatchMark';
 import ProfileModal from '../components/members/ProfileModal';
 import PageHero from '../components/PageHero';
 import { directoryChoices, directoryCsv, filterDirectory, lastClimb, profilePath, roleBadge, type DirectoryView, type FullRow } from '../data/memberDirectory';
@@ -48,7 +49,7 @@ function Leaderboards({ rows }: { rows: FullRow[] }) {
         <section key={b.title} className="leaderboard" aria-label={b.title}>
           <h2>{b.title}</h2>
           {b.leaders.length ? (
-            <ol>{b.leaders.map((l) => <li key={l.uid}><BadgedAvatar uid={l.uid} name={l.name} badge={b.team ? null : badge(l.uid)} photo={!b.team} />{b.team ? <strong>{l.name}</strong> : <Link to={profilePath(l.uid)}>{l.name}</Link>}<span className="climb-muted">{l.label}</span></li>)}</ol>
+            <ol>{b.leaders.map((l) => <li key={l.uid}>{b.team ? <BatchMark id={l.uid} name={l.name} /> : <BadgedAvatar uid={l.uid} name={l.name} badge={badge(l.uid)} />}{b.team ? <strong>{l.name}</strong> : <Link to={profilePath(l.uid)}>{l.name}</Link>}<span className="climb-muted">{l.label}</span></li>)}</ol>
           ) : <p className="climb-muted">No one yet.</p>}
         </section>
       ))}
