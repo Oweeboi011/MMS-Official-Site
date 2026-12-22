@@ -1,4 +1,4 @@
-import { searchPages, siteMapPages, stateCounts, STATE_LABEL, type PageFacts } from '../../src/frontend/data/siteMapStatus';
+import { searchPages, siteMapPages, todoRows, stateCounts, STATE_LABEL, type PageFacts } from '../../src/frontend/data/siteMapStatus';
 
 const empty: PageFacts = { counts: {}, settings: {}, openClimbs: 0, registrationOpen: false, writesEnabled: false };
 const find = (pages: ReturnType<typeof siteMapPages>, path: string) => pages.find((p) => p.path === path);
@@ -63,5 +63,17 @@ describe('siteMapPages', () => {
     expect(hit.length).toBeGreaterThan(0);
     expect(hit.every((p) => [p.label, p.path, p.area, p.note].some((v) => v.toLowerCase().includes(pages[0].path.toLowerCase())))).toBe(true);
     expect(searchPages(pages, 'zzz-no-such-page')).toEqual([]);
+  });
+});
+
+describe('todoRows', () => {
+  it('lists only pages that are not live, header first', () => {
+    const rows = todoRows([
+      { path: '/a', label: 'A', area: 'X', state: 'live', note: '' },
+      { path: '/b', label: 'B', area: 'X', state: 'sample', note: 'Needs copy', fix: '/admin/site-content' },
+    ]);
+    expect(rows[0][0]).toBe('Area');
+    expect(rows).toHaveLength(2);
+    expect(rows[1]).toEqual(['X', 'B', '/b', STATE_LABEL.sample, 'Needs copy', '/admin/site-content']);
   });
 });

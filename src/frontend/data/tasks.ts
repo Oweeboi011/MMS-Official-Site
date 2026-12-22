@@ -83,6 +83,14 @@ export function dueNote(t: Task, today: string): string {
   return days === 1 ? 'Due tomorrow' : `Due in ${days} days`;
 }
 
+// One due chip for cards: "Due Thu, Dec 31 · in 9 days", "… · Overdue" or "No due date".
+export function dueText(t: Task, today: string): string {
+  if (!t.dueDate) return 'No due date';
+  const note = isOverdue(t, today) ? 'Overdue' : dueNote(t, today).replace(/^Due /, '');
+  const day = `Due ${dayLabel(t.dueDate, today)}`;
+  return note ? `${day} · ${note}` : day;
+}
+
 // "Mon 22 Dec" (year added when it isn't this year's); ISO calendar days, read as UTC so the day never shifts.
 const DAY_FMT = new Intl.DateTimeFormat('en-PH', { weekday: 'short', day: 'numeric', month: 'short', timeZone: 'UTC' });
 const DAY_YEAR_FMT = new Intl.DateTimeFormat('en-PH', { weekday: 'short', day: 'numeric', month: 'short', year: 'numeric', timeZone: 'UTC' });
