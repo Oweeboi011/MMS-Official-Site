@@ -10,7 +10,7 @@ vi.mock('../../src/frontend/services/sportfest', () => ({
   loadGames: async () => [{ id: 'g1', name: 'Tug of war', category: 'Sports', date: '', status: 'completed', gameClass: 'A', maxPoints: 10, year }],
   loadScores: async () => [],
   removeGame: async (g: { id: string }) => { svc.removed.push(g.id); },
-  saveGame: async () => undefined, saveResults: async () => undefined,
+  saveGame: async () => undefined, saveResults: async () => undefined, publishLive: async () => undefined,
 }));
 
 describe('sportfest admin', () => {

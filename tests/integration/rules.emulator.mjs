@@ -428,6 +428,10 @@ await no("new user cannot create a profile with canEmailMembers", () => env.auth
 await ok("admin saves a climb's contacts", () => admin().doc("climbContacts/c1").set({ title: "Mt. Apo", contacts: [{ role: "Guide", name: "Ka Ben", mobile: "0917", notes: "" }], updatedAt: TS.now() }));
 await no("an account with no membership type cannot read climb contacts", () => m1().doc("climbContacts/c1").get());
 await no("guests cannot read climb contacts", () => anon().doc("climbContacts/c1").get());
+await ok("admin publishes a Sportfest year summary", () => admin().doc("sportfestLive/2026").set({ games: [], scores: [], updatedAt: TS.now() }));
+await no("Sportfest summary takes only known fields", () => admin().doc("sportfestLive/2026").set({ games: [], scores: [], extra: 1 }));
+await no("Sportfest summary id must be a year", () => admin().doc("sportfestLive/latest").set({ games: [], scores: [] }));
+await no("guests cannot read the Sportfest summary", () => anon().doc("sportfestLive/2026").get());
 await ok("admin keeps up to 300 reference contacts", () => admin().doc("climbContacts/directory").set({ title: "Contacts page", contacts: Array.from({ length: 300 }, (_, i) => ({ role: "Guide", name: `G${i}`, mobile: "", notes: "" })), updatedAt: TS.now() }));
 await no("a climb's own contacts stay at 50", () => admin().doc("climbContacts/c3").set({ title: "X", contacts: Array.from({ length: 51 }, (_, i) => ({ role: "Guide", name: `G${i}`, mobile: "", notes: "" })) }));
 await no("climb contacts take only known fields", () => admin().doc("climbContacts/c2").set({ title: "X", contacts: [], extra: 1 }));
