@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { earlierContacts, toSheet, contactDirectory, contactsCsv, filterContacts } from '../../src/frontend/data/climbContacts';
+import { DIRECTORY_ID, earlierContacts, toSheet, contactDirectory, contactsCsv, filterContacts } from '../../src/frontend/data/climbContacts';
 
 const guide = { role: 'Guide', name: 'Ka Ben', mobile: '0917 111 2222', notes: '₱1,500/day' };
 const sheets = [
@@ -40,8 +40,21 @@ describe('contacts page', () => {
   });
   it('exports CSV with formulas defused', () => {
     const lines = contactsCsv(contactDirectory([a, b])).split('\r\n');
-    expect(lines[0]).toBe('"Role","Name","Mobile","Notes","Climbs"');
-    expect(lines[1]).toBe('"Guide","Ana","0917 111 2222","Rate 1500","Mt Pulag; Mt Ulap"');
+    expect(lines[0]).toBe('"Role","Name","Mobile","Mountain / place","Notes","Climbs"');
+    expect(lines[1]).toBe('"Guide","Ana","0917 111 2222","","Rate 1500","Mt Pulag; Mt Ulap"');
     expect(lines[2]).toContain('"\'=rate 3000"');
+  });
+});
+
+describe('reference contacts (Contacts page)', () => {
+  const dir = { climbId: DIRECTORY_ID, title: 'Contacts page', rows: [{ role: 'Tourism / LGU office', name: 'Kabayan MTO', mobile: '', place: 'Mt. Pulag', notes: '' }, { role: 'Guide', name: 'Far', mobile: '', place: 'Mt. Apo', notes: '' }] };
+  it('suggests reference contacts for a climb to the same place', () => {
+    expect(earlierContacts([dir], 'c9', 'Mt. Pulag Akiki Trail', []).map((x) => [x.from, x.row.name])).toEqual([['Contacts page', 'Kabayan MTO']]);
+  });
+  it('lists them with no climbs and their place', () => {
+    const [far, mto] = contactDirectory([dir]);
+    expect(mto).toMatchObject({ name: 'Kabayan MTO', place: 'Mt. Pulag', climbs: [] });
+    expect(far.climbs).toEqual([]);
+    expect(filterContacts([far, mto], 'pulag', '')).toEqual([mto]);
   });
 });
