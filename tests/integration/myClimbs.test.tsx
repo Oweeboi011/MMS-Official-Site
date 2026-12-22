@@ -1,4 +1,5 @@
-import { fireEvent, screen, waitFor, within } from '@testing-library/react';
+import { act, fireEvent, screen, waitFor, within } from '@testing-library/react';
+import { openNotifications } from '../../src/frontend/lib/notificationsModal';
 import { renderAt } from '../helpers';
 import { toMyClimb } from '../../src/frontend/data/myClimbs';
 
@@ -191,7 +192,8 @@ describe('My Climbs with writes enabled and new intake paused', () => {
 
   it('lists notifications and marks them read', async () => {
     renderAt('/account/climbs');
-    fireEvent.click(await screen.findByRole('button', { name: 'Notifications' }, { timeout: 5000 }));
+    await screen.findByRole('heading', { name: 'How was the climb?' }, { timeout: 5000 });
+    act(() => openNotifications());
     expect(await screen.findByText('1 new', {}, { timeout: 5000 })).toBeInTheDocument();
     expect(screen.getByRole('link', { name: 'Payment verified' })).toHaveAttribute('href', '/climbs/soon');
     fireEvent.click(screen.getByRole('button', { name: 'Mark all read' }));

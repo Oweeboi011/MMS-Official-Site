@@ -185,13 +185,13 @@ abbr[title]:focus::after { content: " (" attr(title) ")"; font-weight: 400; } /*
 .reuse-row small { flex-basis: 100%; }
 .records { display: grid; gap: 8px; }
 .records table { border-collapse: collapse; min-width: 100%; }
-.records th { text-align: left; font-size: .78rem; padding: 0 6px 4px 0; }
+.records th { text-align: left; font-size: .78rem; padding: 0 6px 4px 0; vertical-align: bottom; }
 .records td { padding: 0 6px 6px 0; vertical-align: top; }
 .records td :is(input[type="text"], select, textarea) { width: 100%; min-width: 120px; }
 .records textarea { field-sizing: content; min-height: 3em; max-height: 60vh; }
 .records .records-wrap { min-width: 180px; min-height: 0; resize: none; overflow: hidden; }
 .records :is(input, select, textarea) { font-size: .86rem; }
-.records-actions { white-space: nowrap; display: flex; gap: 12px; align-items: center; }
+.records-actions { white-space: nowrap; display: flex; gap: 12px; align-items: center; min-height: 40px; }
 .records > .chip { justify-self: start; }
 .editor-bool { grid-template-columns: auto 1fr; align-items: center; }
 .editor-bool label { order: 2; font-weight: 700; }

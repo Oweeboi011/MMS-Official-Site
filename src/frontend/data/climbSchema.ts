@@ -89,7 +89,7 @@ const SECTION_NOTES: Record<string, string> = {
 };
 
 export const climbsSpec: CollectionSpec = {
-  id: 'climbs', label: 'Climbs', titleField: 'title', check,
+  id: 'climbs', label: 'Climbs', newTitle: 'New climb', titleField: 'title', check,
   orderBy: { field: 'startDate', desc: true },
   todo: setupGaps,
   sectionNotes: SECTION_NOTES,

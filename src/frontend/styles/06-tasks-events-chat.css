@@ -76,7 +76,7 @@
 .committee-members { display: grid; gap: 4px; margin: 0 0 12px; padding: 0; list-style: none; }
 .committee-members li { display: flex; justify-content: space-between; gap: 8px; align-items: center; padding: 6px 0; border-bottom: 1px solid var(--line); }
 .committee-add { display: grid; gap: 8px; }
-.committee-add select { min-height: 40px; width: 100%; }
+.committee-add :is(select, input) { min-height: 40px; width: 100%; }
 
 /* Calendar of Activities: Facebook-style event cards (cover in the activity's colour, date tile, actions). */
 .ev-cards { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 310px), 1fr)); gap: 16px; margin: 0 0 12px; padding: 0; list-style: none; }

@@ -32,7 +32,7 @@ function check(values: FormValues): string | null {
 }
 
 export const gearSpec: CollectionSpec = {
-  id: 'gear', label: 'Gear', titleField: 'name', orderBy: { field: 'name' }, check,
+  id: 'gear', label: 'Gear', newTitle: 'New gear item', titleField: 'name', orderBy: { field: 'name' }, check,
   columns: [
     column('Gear', 'name'),
     column('Owned', 'total'),
