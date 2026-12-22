@@ -50,6 +50,8 @@ const AdminHelpPage = lazy(() => import('./pages/AdminHelpPage'));
 const MyDetailsPage = lazy(() => import('./pages/MyDetailsPage'));
 const MyActivitiesPage = lazy(() => import('./pages/MyActivitiesPage'));
 const SportfestBoard = lazy(() => import('./components/SportfestBoard'));
+const MemberLeaderboards = lazy(() => import('./components/MemberLeaderboards'));
+const LeaderboardTeaser = lazy(() => import('./components/LeaderboardTeaser'));
 const AdminSportfestPage = lazy(() => import('./pages/AdminSportfestPage'));
 const ContentEntriesPage = lazy(() => import('./pages/ContentEntriesPage'));
 const ChatPage = lazy(() => import('./pages/ChatPage'));
@@ -103,13 +105,14 @@ const fullPages: Record<string, ReactNode> = {
 const pageBodies: Record<string, ReactNode> = {
   '/about/our-story': <About />,
   '/about/mission': <Journey />,
-  '/activities/upcoming': <OpenClimbs />,
+  '/activities/upcoming': <><OpenClimbs /><Suspense fallback={null}><LeaderboardTeaser /></Suspense></>,
   '/media/photos': <Gallery />,
   '/media/videos': <Videos />,
   '/membership/join': <><JoinPaths /><GuestGuide /><HowToJoin /><Faq /><InquiryForm /></>,
   '/membership/login': <Passport />,
   '/activities/merch': <Suspense fallback={<p role="status">Loading…</p>}><MerchList /></Suspense>,
   '/activities/sportfest': <Suspense fallback={<p role="status">Loading…</p>}><SportfestBoard /></Suspense>,
+  '/community/leaderboards': <Suspense fallback={<p role="status">Loading…</p>}><MemberLeaderboards /></Suspense>,
 };
 
 // After the first page settles, fetch the on-demand public pages so moving between them doesn't flash "Loading…".
