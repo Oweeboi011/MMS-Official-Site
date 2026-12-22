@@ -79,7 +79,10 @@ Single tracker. Claude reads this before every commit and updates it in the same
 - **R4 part 3:**
   - Register → pay on one screen: after registering, the success screen loads the new registration and shows the payment form (not for waitlist, unpriced or fully paid).
   - My climbs: confirmed, not-yet-climbed cards show **Before you go** (paid in full, each required document, emergency contact on file; pickup point; packing list link).
-- **Next:** R4 (forms with sticky save + draft memory; undo toast).
+- **R4 part 4:**
+  - Post-climb report form: Save / Submit bar sticks to the bottom (above the phone bottom bar); unsaved edits survive a reload in the same tab (`lib/draftMemory.ts`, sessionStorage; cleared on save or discard; the stale-revision check still applies).
+  - Undo toast dropped: Mark claimed already toggles in place (Undo claimed); undoing Mark all read needs a rules change and deploy for a harmless action.
+- R4 complete.
 - Firestore rules still accept the dropped siteSettings keys, so old docs keep saving.
 
 **Launch readiness, January 2027 (audit 2026-12-21, read-only on production):** The code is release-ready. Batches 25–30 shipped, the stale page-file reload and the offline banner are in, and the error log noise is filtered. Gaps that only MMS can close:

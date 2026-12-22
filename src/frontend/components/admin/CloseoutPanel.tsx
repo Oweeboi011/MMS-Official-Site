@@ -1,5 +1,6 @@
-import { useCallback, useRef, useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import { Link } from 'react-router-dom';
+import { readDraft, writeDraft } from '../../lib/draftMemory';
 import type { AdminReg } from '../../data/adminRegistrations';
 import { closeoutWarning, type CloseoutPlanSnapshot, type CloseoutReport } from '../../data/climbCloseout';
 import { loadCloseout, saveCloseout } from '../../services/climbCloseouts';
@@ -92,7 +93,9 @@ function OpenClimbCloseout({ climbId, climbStatus, training, postponed, regs, cl
   const load = useCallback(() => loadCloseoutRows(climbId, climbStatus, training, postponed), [climbId, climbStatus, training, postponed]);
   const { rows, message, busy, run } = useAdminList(load);
   const report = rows?.[0] ?? null;
-  const [edited, setEdited] = useState<{ draft: CloseoutDraft; revision: number } | null>(null);
+  const memoryKey = `closeout:${climbId}`;
+  const [edited, setEdited] = useState<{ draft: CloseoutDraft; revision: number } | null>(() => readDraft(memoryKey));
+  useEffect(() => writeDraft(memoryKey, edited), [memoryKey, edited]);
   const pending = useRef<{ id: string; payload: string } | null>(null);
 
   const revision = report?.revision ?? 0;
