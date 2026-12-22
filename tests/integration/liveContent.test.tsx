@@ -21,6 +21,7 @@ vi.mock('../../src/frontend/services/publicData', () => ({
   loadCommittees: async () => null,
   loadGlossary: async () => null,
   loadMedia: async () => null,
+  loadSiteStats: async () => [{ members: 391, activeMembers: 36, batches: 27, climbsCompleted: 14 }],
   loadOfficers: async () => live.officers,
   loadCurrentOfficers: async () => [{ body: 'execom', role: 'President', name: 'Live President', current: true, order: 1 }],
 }));
@@ -39,6 +40,14 @@ describe('pages read site content from Firestore', () => {
     live.climbs = null;
     live.climb = null;
     live.officers = [{ body: 'execom', role: 'President', name: 'Live President', current: true, order: 1 }];
+  });
+
+  it('shows real member counts on the Members page, never sample numbers', async () => {
+    renderAt('/community/members');
+    expect(await screen.findByText('391')).toBeInTheDocument();
+    expect(screen.getByText('Active in the last 12 months')).toBeInTheDocument();
+    expect(screen.queryByText('480+')).not.toBeInTheDocument();
+    expect(screen.queryByText('Ana Villanueva')).not.toBeInTheDocument();
   });
 
   it('shows no sample news while Firestore has nothing', async () => {
