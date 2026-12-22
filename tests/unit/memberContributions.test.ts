@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { committeeHeads, contributions, defaultPosts, groupRoles, isFounder, leadershipPosts, postsOf } from '../../src/frontend/data/memberContributions';
 import { eventId } from '../../src/frontend/data/eventRsvp';
 import { buildDirectory } from '../../src/frontend/data/memberDirectory';
-import { leaderboards, periodStart } from '../../src/frontend/data/memberLeaderboard';
+import { boardsByPeriod, leaderboards, periodStart, toBoardsDoc } from '../../src/frontend/data/memberLeaderboard';
 import { batchSummary } from '../../src/frontend/data/memberBatches';
 import type { UserRow } from '../../src/frontend/data/users';
 import type { CalendarEvent } from '../../src/frontend/lib/monthGrid';
@@ -57,6 +57,15 @@ describe('member contributions and leaderboards', () => {
     expect(leaderboards(rows, 5, periodStart('year', at))[3].leaders).toEqual([]); // the Jan 2027 talk is last year
     expect(leaderboards(rows, 5, periodStart('12m', new Date('2027-06-01T12:00:00+08:00')))[3].leaders).toHaveLength(1);
     expect(periodStart('all', at)).toBe(0);
+  });
+
+  it('publishes every period and reads it back, ignoring junk', () => {
+    const rows = buildDirectory(users, [], [], more);
+    const periods = boardsByPeriod(rows, new Date('2028-03-01T12:00:00+08:00'));
+    expect(periods.all[3].leaders).toHaveLength(1);
+    expect(periods.year[3].leaders).toEqual([]);
+    expect(toBoardsDoc({ periods, updatedAt: { toMillis: () => 9 } })).toEqual({ periods, at: 9 });
+    expect(toBoardsDoc({ periods: { all: [null, { title: 'X', leaders: 'no' }] } })).toEqual({ periods: { all: [{ title: 'X', leaders: [] }], '12m': [], year: [] }, at: 0 });
   });
 });
 

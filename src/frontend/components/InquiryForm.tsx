@@ -5,28 +5,28 @@ import { inquiriesOpen, sendInquiry } from '../services/inquiry';
 import { useAccount } from '../services/useAccount';
 import AccountNudge from './AccountNudge';
 
-const BACK = '/membership/join#inquiry';
 
 // L2: ask the organization about membership; officers read it in Admin. An account comes first (owner 2026-12-09), so the
 // message is tied to someone officers can find; name and email start from the account. Hidden where writes are off.
-export default function InquiryForm() {
+// title/back: the Contact page asks in general and returns there after sign-in.
+export default function InquiryForm({ title = 'Ask us about membership', back = '/membership/join#inquiry' }: { title?: string; back?: string }) {
   const account = useAccount();
   if (!inquiriesOpen) return null;
   if (account.status === 'loading') return <section className="shell inquiry" id="inquiry"><p role="status">Checking your sign-in…</p></section>;
   if (account.status !== 'signedIn') {
     return (
       <section className="shell inquiry" id="inquiry">
-        <h2>Ask us about membership</h2>
+        <h2>{title}</h2>
         <p>Create a free account first (or sign in): officers reply to it, and you can join open climbs with it while you decide.</p>
-        <AccountNudge back={BACK} />
-        <p><Link to="/account/sign-in" state={{ back: BACK }}>I already have an account: sign in</Link></p>
+        <AccountNudge back={back} />
+        <p><Link to="/account/sign-in" state={{ back }}>I already have an account: sign in</Link></p>
       </section>
     );
   }
-  return <Form uid={account.account.uid} name={account.account.profileName || account.account.name || ''} email={account.account.email} />;
+  return <Form title={title} uid={account.account.uid} name={account.account.profileName || account.account.name || ''} email={account.account.email} />;
 }
 
-function Form({ uid, name, email }: { uid: string; name: string; email: string }) {
+function Form({ title, uid, name, email }: { title: string; uid: string; name: string; email: string }) {
   const [form, setForm] = useState<Form>(() => ({ ...emptyInquiry, name, email }));
   const [state, setState] = useState<{ busy: boolean; sent: boolean; message: string }>({ busy: false, sent: false, message: '' });
   const set = <K extends keyof Form>(key: K, value: Form[K]) => setForm((f) => ({ ...f, [key]: value }));
@@ -45,7 +45,7 @@ function Form({ uid, name, email }: { uid: string; name: string; email: string }
   };
   return (
     <section className="shell inquiry" id="inquiry">
-      <h2>Ask us about membership</h2>
+      <h2>{title}</h2>
       <form onSubmit={(e) => void submit(e)} noValidate>
         <label htmlFor="inq-name">Name</label>
         <input id="inq-name" maxLength={120} autoComplete="name" value={form.name} onChange={(e) => set('name', e.target.value)} />

@@ -35,6 +35,7 @@ export const sitemap: SiteSection[] = [
       { slug: 'committees', label: 'Committees', summary: 'The working teams that run our climbs, training, and programs.' },
       { slug: 'history', label: 'History', summary: 'Milestones, firsts, and expeditions from three decades of MMS.' },
       { slug: 'glossary', label: 'Glossary', summary: 'What BMCM, AMC, LNT, SART and other MMS terms mean.' },
+      { slug: 'contact', label: 'Contact Us', summary: 'Email, phone and socials, or send the officers a message.' },
     ],
   },
   {
@@ -96,6 +97,7 @@ export const sitemap: SiteSection[] = [
     accent: 'var(--gold)',
     pages: [
       { slug: 'members', label: 'Members', summary: 'Meet the people who make up the society.' },
+      { slug: 'leaderboards', label: 'Leaderboards', summary: 'Most climbs joined, climbs led, training attended and talks given. Members only.' },
       { slug: 'outreach', label: 'Outreach', summary: 'School drives, community support, and service in mountain communities.' },
       { slug: 'conservation', label: 'Conservation', summary: 'Tree planting, trail clean-ups, and responsible recreation.' },
       { slug: 'sart', label: 'MMS-SART', summary: 'The MMS Search and Rescue Team, ready to respond to trail emergencies.' },
