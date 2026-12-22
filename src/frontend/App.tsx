@@ -50,6 +50,7 @@ const AdminHelpPage = lazy(() => import('./pages/AdminHelpPage'));
 const MyDetailsPage = lazy(() => import('./pages/MyDetailsPage'));
 const MyActivitiesPage = lazy(() => import('./pages/MyActivitiesPage'));
 const SportfestBoard = lazy(() => import('./components/SportfestBoard'));
+const ContactUs = lazy(() => import('./components/ContactUs'));
 const MemberLeaderboards = lazy(() => import('./components/MemberLeaderboards'));
 const LeaderboardTeaser = lazy(() => import('./components/LeaderboardTeaser'));
 const AdminSportfestPage = lazy(() => import('./pages/AdminSportfestPage'));
@@ -112,6 +113,7 @@ const pageBodies: Record<string, ReactNode> = {
   '/membership/login': <Passport />,
   '/activities/merch': <Suspense fallback={<p role="status">Loading…</p>}><MerchList /></Suspense>,
   '/activities/sportfest': <Suspense fallback={<p role="status">Loading…</p>}><SportfestBoard /></Suspense>,
+  '/about/contact': <Suspense fallback={<p role="status">Loading…</p>}><ContactUs /></Suspense>,
   '/community/leaderboards': <Suspense fallback={<p role="status">Loading…</p>}><MemberLeaderboards /></Suspense>,
 };
 
