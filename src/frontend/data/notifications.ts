@@ -20,3 +20,21 @@ const millis = (v: unknown) => (v && typeof v === 'object' && 'toMillis' in v ? 
 export function toNotice(id: string, d: Doc): Notice {
   return { id, title: str(d.title) || 'Update', message: str(d.message), link: siteLink(str(d.link)), read: d.read === true, createdAt: millis(d.createdAt) };
 }
+
+// Newest first, grouped under a Manila day heading: "Today", "Yesterday", then "Dec 18".
+export function byDay(items: Notice[], now = Date.now()): { day: string; items: Notice[] }[] {
+  const key = (ms: number) => new Date(ms).toLocaleDateString('en-CA', { timeZone: 'Asia/Manila' });
+  const label = (ms: number) => {
+    if (!ms) return 'Earlier';
+    if (key(ms) === key(now)) return 'Today';
+    if (key(ms) === key(now - 86400000)) return 'Yesterday';
+    return new Date(ms).toLocaleDateString('en-PH', { month: 'short', day: 'numeric', timeZone: 'Asia/Manila' });
+  };
+  const groups: { day: string; items: Notice[] }[] = [];
+  for (const n of [...items].sort((a, b) => b.createdAt - a.createdAt)) {
+    const day = label(n.createdAt);
+    if (groups.at(-1)?.day === day) groups.at(-1)?.items.push(n);
+    else groups.push({ day, items: [n] });
+  }
+  return groups;
+}
