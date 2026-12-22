@@ -1010,7 +1010,8 @@ service cloud.firestore {
       allow delete: if isAdmin();
       allow create, update: if (isAdmin() || isContributor()) && request.resource.data.keys().hasOnly(['title', 'contacts', 'updatedAt']) &&
         request.resource.data.title is string && request.resource.data.title.size() <= 200 &&
-        request.resource.data.contacts is list && request.resource.data.contacts.size() <= 50;
+        request.resource.data.contacts is list &&
+        (request.resource.data.contacts.size() <= 50 || (climbId == 'directory' && request.resource.data.contacts.size() <= 300)); // directory: Contacts page's own list
     }
 
     match /climbExpenses/{climbId} {
