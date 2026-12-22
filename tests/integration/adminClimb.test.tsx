@@ -212,8 +212,8 @@ describe('admin: registrations', () => {
   it('splits the page into Registrations, Money, Logistics and Post-climb report, opening on Registrations', async () => {
     renderAt('/admin/climbs/c1');
     const tabs = await screen.findByRole('navigation', { name: 'Climb sections' }, wait);
-    expect(within(tabs).getAllByRole('link').map((l) => l.textContent)).toEqual(['Registrations', 'Money', 'Logistics', 'Post-climb report']);
-    expect(within(tabs).getByRole('link', { name: 'Registrations' })).toHaveAttribute('aria-current', 'page');
+    expect(within(tabs).getAllByRole('link').map((l) => l.textContent)).toEqual([expect.stringMatching(/^Registrations \(\d+\)$/), 'Money', 'Logistics', 'Post-climb report']);
+    expect(within(tabs).getByRole('link', { name: /^Registrations/ })).toHaveAttribute('aria-current', 'page');
     expect(screen.queryByText('Expenses and net funds')).not.toBeInTheDocument();
   }, 15000);
 
