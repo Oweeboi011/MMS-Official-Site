@@ -8,7 +8,7 @@ import { AddAccount, DeleteAccount } from '../components/admin/AccountForms';
 import { GroupsText } from '../components/admin/GroupBoxes';
 import UserDetail from '../components/admin/UserDetail';
 import { useAdminList } from '../components/admin/useAdminList';
-import { addedByLabel, missingOf, searchUsers, signInLabel, sortUsers, userFilter, usersCsv, USER_SORTS, type SignInInfo, type UserRow, type UserSort } from '../data/users';
+import { addedByLabel, batchCounts, missingOf, searchUsers, signInLabel, sortUsers, userFilter, usersCsv, USER_SORTS, type SignInInfo, type UserRow, type UserSort } from '../data/users';
 import { downloadCsv } from '../lib/download';
 import { logAudit } from '../services/auditLog';
 import { duplicateReasons } from '../data/duplicateAccounts';
@@ -18,10 +18,12 @@ import { GROUPS } from '../data/contentRights';
 import type { Account } from '../services/auth';
 import { listUsers, setRole, type SiteRole } from '../services/users';
 import { useSignIns } from '../services/useSignIns';
+import BatchCounts from '../components/admin/BatchCounts';
 
 const SHOW_MORE: [string, string][] = [
   ...GROUPS.map(([k, n]): [string, string] => [`group:${k}`, `In ${n}`]), ['nogroup', 'No committee or group'],
   ...STAGES.map(([, s]): [string, string] => [`stage:${s}`, s]), ['stage:Guest', 'Guests'], ['stage:Not set', 'Account type not set'],
+  ['nobatch', 'No batch yet'], ['nonumber', 'No membership no. yet'],
   ['disabled', 'Sign-in disabled'], ['neversigned', 'Never signed in'], ['unverified', 'Email not verified'],
 ];
 
@@ -94,14 +96,16 @@ function Users({ admin }: { admin: Account }) {
   const missing = new Map(rows.map((u) => [u.uid, missingOf(u)] as const).filter(([, m]) => m.length > 0));
   const shown = sortUsers(searchUsers(rows, q).filter(userFilter(role, dupes, missing, signIns)), sort);
   const open: UserRow | undefined = rows.find((u) => u.uid === openUid);
+  const batches = batchCounts(rows);
   return (
     <>
       <AdminStats items={[['Accounts', String(rows.length)], ['Admins', String(rows.filter((u) => u.role === 'admin').length)], ['Contributors', String(rows.filter((u) => u.role === 'contributor').length)], ['Standard', String(rows.filter((u) => u.role !== 'admin' && u.role !== 'contributor').length)], ['MMS members', String(rows.filter((u) => u.membership?.accountType === 'member').length)], ['Possible duplicates', String(dupes.size)], ['Missing details', String(missing.size), missing.size > 0], ...disabledTile(signIns)]} />
+      <BatchCounts counts={batches} onPick={setRoleFilter} />
       {dupes.size > 0 && <p className="dupe-note" role="status">{dupes.size} accounts look like duplicates (same email or same full name). Check them under Show → Possible duplicates before editing roles or membership.</p>}
       <div className="admin-filterbar">
         <div className="editor-field filter-wide"><label htmlFor="user-search">Search email, name, membership no. or batch</label><input id="user-search" type="search" value={q} onChange={(e) => setQ(e.target.value)} /></div>
         <div className="editor-field"><label htmlFor="user-role">Show</label>
-          <select id="user-role" value={role} onChange={(e) => setRoleFilter(e.target.value)}><option value="">All roles</option><option value="admin">Admins</option><option value="contributor">Contributors</option><option value="member">Standard</option><option value="dupes">Possible duplicates</option><option value="missing">Missing details</option>{SHOW_MORE.map(([v, l]) => <option key={v} value={v}>{l}</option>)}</select>
+          <select id="user-role" value={role} onChange={(e) => setRoleFilter(e.target.value)}><option value="">All roles</option><option value="admin">Admins</option><option value="contributor">Contributors</option><option value="member">Standard</option><option value="dupes">Possible duplicates</option><option value="missing">Missing details</option>{SHOW_MORE.map(([v, l]) => <option key={v} value={v}>{l}</option>)}{batches.filter((c) => c.batch).map((c) => <option key={c.batch} value={`batch:${c.batch}`}>Batch {c.batch}</option>)}</select>
         </div>
         <div className="editor-field"><label htmlFor="user-sort">Sort by</label>
           <select id="user-sort" value={sort} onChange={(e) => setSort(e.target.value as UserSort)}>{USER_SORTS.map(([v, l]) => <option key={v} value={v}>{l}</option>)}</select>
