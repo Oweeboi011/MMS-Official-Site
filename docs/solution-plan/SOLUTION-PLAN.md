@@ -86,6 +86,7 @@ Single tracker. Claude reads this before every commit and updates it in the same
 - Row action menus dropped: the tables audit found at most 3 actions per row, and they wrap on phones; a ⋯ menu would only hide them.
 - Account tabs already at 5 (Profile, My climbs, My orders, Activities, What's new); no More menu needed.
 - R4 complete (released 2026-12-22).
+- Induction and oath (owner 2026-12-22): Trainee tracker lists probationary members of every batch as ready for induction hike → inducted (where, when) → ready for oath taking → oath taken. Stored on `traineeRecords` (new `inducted`, `inductedAt`; rules deploy needed before Inducted saves). Owner's list of 12 (batches 2011–2026) to load after the deploy; Eric Ruanes's account is Enrico Ruanes (owner).
 - Firestore rules still accept the dropped siteSettings keys, so old docs keep saving.
 
 **Launch readiness, January 2027 (audit 2026-12-21, read-only on production):** The code is release-ready. Batches 25–30 shipped, the stale page-file reload and the offline banner are in, and the error log noise is filtered. Gaps that only MMS can close:
