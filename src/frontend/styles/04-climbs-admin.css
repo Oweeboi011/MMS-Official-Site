@@ -95,6 +95,7 @@ body:has(.workspace-nav) .page-hero--compact .hero-content { padding: 92px 0 18p
 .modal::backdrop { background: rgba(16, 26, 36, .55); backdrop-filter: blur(3px); }
 .modal-head { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 16px 22px; border-bottom: 1px solid var(--line); }
 .modal-head h2 { margin: 0; font-size: 1.2rem; }
+.modal-body h2 { margin: 18px 0 8px; font-size: 1.05rem; }
 .modal-body { overflow-y: auto; overscroll-behavior: contain; padding: 18px 22px 24px; }
 /* Save stays in reach on long forms. */
 .modal-body .editor-actions { position: sticky; bottom: -24px; /* flush with the edge: sticky stops at the body's padding */ margin: 0 -22px -24px; padding: 12px 22px; border-top: 1px solid var(--line); background: var(--surface); }
@@ -228,6 +229,9 @@ label.fee-row-main { cursor: pointer; }
 @media (min-width: 760px) { .admin-filterbar .filter-wide { grid-column: span 2; } } /* search and filters on one line */
 .admin-filterbar .editor-field { display: grid; gap: 6px; }
 .admin-filterbar select, .admin-filterbar input { width: 100%; }
+.admin-filterbar.bulk-bar { display: flex; flex-wrap: wrap; align-items: end; }
+.bulk-bar > strong { align-self: center; }
+.bulk-bar .filter-actions { margin-left: auto; }
 .filter-actions { grid-column: 1 / -1; display: flex; flex-wrap: wrap; gap: 10px; justify-content: flex-end; }
 .doc-missing { color: var(--red-ink); font-weight: 800; }
 

@@ -2,8 +2,7 @@ import { useEffect, useRef, useState, type CSSProperties, type ReactNode } from 
 import { checklistProgress } from '../../data/taskChecklist';
 import { NO_PROJECT, boardLanes, laneColumns, type GroupBy, type Lane } from '../../data/taskBoard';
 import Avatar from '../Avatar';
-import { COMMITTEES, STATUSES, isOverdue, type Task, type TaskInput } from '../../data/tasks';
-import DueNote from './DueNote';
+import { COMMITTEES, STATUSES, dueText, isOverdue, type Task, type TaskInput } from '../../data/tasks';
 
 const committeeLabel = (key: string) => COMMITTEES.find(([k]) => k === key)?.[1] ?? key;
 
@@ -31,9 +30,8 @@ function Card({ task, today, busy, stale, dragging, selected, onEdit, onStatus, 
         <span className="board-chip">{committeeLabel(task.committee)}</span>
         {task.priority === 'high' && <span className="board-chip dupe-tag">High priority</span>}
         {progress && <span className="board-chip">Checklist {progress}</span>}
-        <span className={`board-chip${late ? ' is-late' : ''}`}>{task.dueDate ? `Due ${task.dueDate}` : 'No due date'}{late ? ' · Overdue' : ''}</span>
+        <span className={`board-chip${late ? ' is-late' : ''}`}>{dueText(task, today)}</span>
       </span>
-      <DueNote task={task} today={today} />
       <select className="board-status" data-status={task.status} aria-label={`Move ${task.title} to`} value={task.status} disabled={busy} onChange={(e) => onStatus(task, e.target.value as Task['status'])}>
         {STATUSES.map(([key, text]) => <option key={key} value={key}>{text}</option>)}
       </select>

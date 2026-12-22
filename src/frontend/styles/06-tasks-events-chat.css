@@ -9,7 +9,7 @@
 .my-work-counts > div { min-width: 96px; padding: 6px 10px; border: 1px solid var(--line); border-radius: 10px; background: var(--surface); }
 .my-work-counts dt { color: var(--muted); font-size: .74rem; font-weight: 700; }
 .my-work-counts dd { margin: 0; font-size: 1.25rem; font-weight: 800; }
-.my-work-counts .is-late { border-color: #c4314b; }
+.my-work-counts .is-late dd { color: var(--warn-text); }
 .my-work-cards { display: grid; grid-template-columns: repeat(auto-fill, minmax(240px, 1fr)); gap: 8px; margin: 0; padding: 0; list-style: none; }
 .my-work-card { cursor: default; }
 .my-work-items { margin: 0; padding-left: 18px; font-size: .86rem; overflow-wrap: anywhere; }
@@ -228,11 +228,8 @@
 .tracker-override { margin-left: 6px; font-size: .78rem; white-space: nowrap; }
 .trainee-matches { flex-basis: 100%; margin: 0; padding: 0; list-style: none; display: grid; gap: 4px; }
 
-/* Status on a card: a small coloured pill (still a select, so keyboard and screen readers can change it). */
-.board-card .board-status { justify-self: start; width: auto; min-height: 30px; padding: 2px 30px 2px 12px; border: 0; border-radius: 999px; background-color: #c4c4c4; color: #171913; font-size: .78rem; font-weight: 800; }
-.board-card .board-status[data-status="doing"] { background-color: #fdab3d; }
-.board-card .board-status[data-status="blocked"] { background-color: #c4314b; color: #fff; }
-.board-card .board-status[data-status="done"] { background-color: #00c875; }
+/* Status on a card: a small pill (still a select, so keyboard and screen readers can change it). */
+.board-card .board-status { justify-self: start; width: auto; min-height: 30px; padding: 2px 30px 2px 12px; border-radius: 999px; font-size: .78rem; font-weight: 800; }
 /* Trainee tracker: compact grid, sticky names, done / missed cells, status badges. */
 .tracker-bar { display: flex; flex-wrap: wrap; gap: 12px; align-items: center; justify-content: space-between; margin-bottom: 14px; }
 .tracker select { max-width: 150px; }

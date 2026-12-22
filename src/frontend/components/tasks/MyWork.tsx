@@ -1,7 +1,6 @@
 import { parseChecklist, type CheckItem } from '../../data/taskChecklist';
 import { myWork, reminderText } from '../../data/taskExtras';
-import { STATUSES, isOverdue, type Task } from '../../data/tasks';
-import DueNote from './DueNote';
+import { STATUSES, dueText, isOverdue, type Task } from '../../data/tasks';
 
 const SHOWN = 6;
 const statusLabel = (s: Task['status']) => STATUSES.find(([k]) => k === s)?.[1] ?? s;
@@ -19,9 +18,8 @@ function WorkCard({ task, uid, today, onOpen }: { task: Task; uid: string; today
       <span className="board-chips">
         <span className="board-chip">{task.ownerUid === uid ? 'You own it' : 'Your checklist'}</span>
         <span className="board-chip">{statusLabel(task.status)}</span>
-        <span className={`board-chip${late ? ' is-late' : ''}`}>{task.dueDate ? `Due ${task.dueDate}` : 'No due date'}{late ? ' · Overdue' : ''}</span>
+        <span className={`board-chip${late ? ' is-late' : ''}`}>{dueText(task, today)}</span>
       </span>
-      <DueNote task={task} today={today} />
       {items.length > 0 && (
         <ul className="my-work-items" aria-label={`Open sub-tasks of ${task.title}`}>
           {items.map((i, n) => (

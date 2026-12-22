@@ -86,6 +86,7 @@ Single tracker. Claude reads this before every commit and updates it in the same
 - Row action menus dropped: the tables audit found at most 3 actions per row, and they wrap on phones; a ⋯ menu would only hide them.
 - Account tabs already at 5 (Profile, My climbs, My orders, Activities, What's new); no More menu needed.
 - R4 complete (released 2026-12-22).
+- Tasksboard review (owner 2026-12-22, live in Chrome): status column heads and card status selects are neutral (colour only as a side bar), overdue is yellow text not a red badge, one due chip per card (date · countdown), chips no longer wrap into tall pills, task dialog fields share rows evenly, checklist without a box and with short Remove links, Comments/History headings smaller than the dialog title (all dialogs), bulk bar on one line, timeline legend drops the unreadable committee edge swatches. Site map: **Download to-do list** CSV ([#454](https://github.com/Oweeboi011/MMS-Official-Site/issues/454)).
 - Induction and oath (owner 2026-12-22): Trainee tracker lists probationary members of every batch as ready for induction hike → inducted (where, when) → ready for oath taking → oath taken. Stored on `traineeRecords` (new `inducted`, `inductedAt`; rules deploy needed before Inducted saves). Owner's list of 12 (batches 2011–2026) to load after the deploy; Eric Ruanes's account is Enrico Ruanes (owner).
 - Firestore rules still accept the dropped siteSettings keys, so old docs keep saving.
 

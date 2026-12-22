@@ -24,7 +24,7 @@ export default function ChecklistEditor({ value, people, onChange }: { value: st
             <option value="">Unassigned</option>
             {choices(item).map((p) => <option key={p.uid} value={p.uid}>{p.name}</option>)}
           </select>
-          <button type="button" className="link-button" onClick={() => update(items.filter((_, i) => i !== n))}>Remove item {n + 1}</button>
+          <button type="button" className="link-button" aria-label={`Remove row ${n + 1}`} onClick={() => update(items.filter((_, i) => i !== n))}>Remove</button>
         </div>
       ))}
       <button type="button" className="chip" onClick={() => update([...items, { text: 'New item', done: false }])}>Add item</button>
