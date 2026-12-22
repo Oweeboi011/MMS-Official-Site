@@ -3,7 +3,7 @@ import { Link } from 'react-router-dom';
 import type { AdminReg } from '../../data/adminRegistrations';
 import { closeoutWarning, type CloseoutPlanSnapshot, type CloseoutReport } from '../../data/climbCloseout';
 import { loadCloseout, saveCloseout } from '../../services/climbCloseouts';
-import { EMPTY_DETAILS, detailsDraft, detailsInput } from '../../data/closeoutTemplate';
+import { EMPTY_DETAILS, detailsDraft, detailsInput, itineraryText } from '../../data/closeoutTemplate';
 import { useAdminList } from './useAdminList';
 import { CloseoutForm, CloseoutTotals, type CloseoutDraft } from './CloseoutForm';
 import { autoCloseout } from '../../data/closeoutAuto';
@@ -98,7 +98,7 @@ function OpenClimbCloseout({ climbId, climbStatus, training, postponed, regs, cl
   const revision = report?.revision ?? 0;
   const value = draftValue(edited?.draft ?? null, report ?? autoStart(climbId, rows !== null, climb, regs));
   const save = (status: 'draft' | 'submitted') => void run(async () => {
-    const payload = { climbId, status, expectedRevision: edited?.revision ?? revision, ...value, details: detailsInput(value.details) };
+    const payload = { climbId, status, expectedRevision: edited?.revision ?? revision, ...value, actualItinerary: value.actualItinerary.trim() || itineraryText(value.details), details: detailsInput(value.details) };
     const serialized = JSON.stringify(payload);
     const request = pending.current?.payload === serialized ? pending.current : { id: crypto.randomUUID(), payload: serialized };
     pending.current = request;
