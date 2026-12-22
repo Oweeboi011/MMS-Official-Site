@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { DIRECTORY_ID, earlierContacts, toSheet, contactDirectory, contactsCsv, filterContacts } from '../../src/frontend/data/climbContacts';
+import { DIRECTORY_ID, linkLabel, earlierContacts, toSheet, contactDirectory, contactsCsv, filterContacts } from '../../src/frontend/data/climbContacts';
 
 const guide = { role: 'Guide', name: 'Ka Ben', mobile: '0917 111 2222', notes: '₱1,500/day' };
 const sheets = [
@@ -57,4 +57,8 @@ describe('reference contacts (Contacts page)', () => {
     expect(far.climbs).toEqual([]);
     expect(filterContacts([far, mto], 'pulag', '')).toEqual([mto]);
   });
+});
+
+it('labels a link contact by its address', () => {
+  expect(linkLabel('https://www.facebook.com/mark.dadyaas.9#')).toBe('facebook.com/mark.dadyaas.9');
 });

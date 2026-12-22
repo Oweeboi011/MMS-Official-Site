@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useState } from 'react';
 import { Link, useSearchParams } from 'react-router-dom';
 import {
-  SCORING_TABLE, TRIBES, TRIBE_COLORS, boardYear, boardYears, computeTribeTotals, pointsFromPlacement, yearProgress, type Game, type Placement, type Score, type Tribe,
+  SCORING_TABLE, TRIBES, TRIBE_COLORS, boardYear, boardYears, computeTribeTotals, gameDate, playedOrder, pointsFromPlacement, pointsLabel, yearProgress, type Game, type Placement, type Score, type Tribe,
 } from '../data/sportfest';
 import { loadGames, loadScores } from '../services/sportfest';
 import { useAccount } from '../services/useAccount';
@@ -37,10 +37,10 @@ function GameResults({ games, scores, year }: { games: Game[]; scores: Score[]; 
         const byTribe = new Map<Tribe, Score>(scores.filter((s) => s.gameId === g.id).map((s) => [s.tribe, s]));
         return (
           <tr key={g.id}>
-            <th scope="row">{g.name}</th><td>{g.category}</td><td>{g.status === 'ongoing' ? <strong>Live now</strong> : 'Done'}</td><td>{g.date || '—'}</td>
+            <th scope="row">{g.name}</th><td>{g.category}</td><td>{g.status === 'ongoing' ? <strong>Live now</strong> : 'Done'}</td><td>{gameDate(g.date) || '—'}</td>
             {TRIBES.map((tribe) => {
               const s = byTribe.get(tribe);
-              return <td key={tribe}>{s ? `${MEDAL[s.placement]} · ${s.points} pts` : '—'}</td>;
+              return <td key={tribe}>{s ? `${MEDAL[s.placement]} · ${pointsLabel(s.points)}` : '—'}</td>;
             })}
           </tr>
         );
@@ -55,7 +55,7 @@ function Schedule({ games }: { games: Game[] }) {
     <>
       <h3>Coming up</h3>
       <DataTable caption="Games still to play" head={['Game', 'Category', 'Date', 'Points']} num={['Points']}>
-        {games.map((g) => <tr key={g.id}><th scope="row">{g.name}</th><td>{g.category}</td><td>{g.date || 'To be announced'}</td><td className="num">{g.maxPoints}</td></tr>)}
+        {games.map((g) => <tr key={g.id}><th scope="row">{g.name}</th><td>{g.category}</td><td>{gameDate(g.date) || 'To be announced'}</td><td className="num">{g.maxPoints}</td></tr>)}
       </DataTable>
     </>
   );
@@ -117,7 +117,7 @@ function Board() {
   const games = data.games.filter((g) => g.year === year);
   const ids = new Set(games.map((g) => g.id));
   const scores = data.scores.filter((s) => ids.has(s.gameId));
-  const played = games.filter((g) => g.status !== 'upcoming').sort((a, b) => Number(b.status === 'ongoing') - Number(a.status === 'ongoing'));
+  const played = games.filter((g) => g.status !== 'upcoming').sort(playedOrder);
   const latest = boardYears(data.games, thisYear).find((y) => y !== year && data.games.some((g) => g.year === y));
   return (
     <section className="section page-section"><div className="shell">
