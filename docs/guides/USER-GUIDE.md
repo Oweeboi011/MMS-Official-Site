@@ -70,6 +70,8 @@ Upload to the MMS Google Drive `Albums/YYYY-MM climb` folder, remove photos of a
 
 **Pay right after registering:** the "You're registered" screen now shows the payment form, so you can pay straight away. You can still pay later from **My climbs**. Once you're confirmed, each climb shows a **Before you go** list: paid in full, your documents, your emergency contact, plus your pickup point and the packing list.
 
+**Post-climb report starts filled in:** dates, place, trail details, officials, the itinerary, the roster and attendance (every confirmed person and guest ticked) come from the climb's own records, even when an empty report was already saved. Anything officers already wrote is kept. Officers untick no-shows, write what happened, then confirm attendance.
+
 **Post-climb report progress:** the Save and Submit buttons stay at the bottom of the screen while you scroll, and if the page reloads before you save, your unsaved changes come back (same browser tab).
 
 **Post-climb report checklist:** the report form says how many of the parts needed to submit are done and names the rest. If you filled the timed itinerary table, you don't need to retype the itinerary in the text box.

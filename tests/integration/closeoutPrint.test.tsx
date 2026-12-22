@@ -48,7 +48,7 @@ describe('printable post climb report', () => {
     expect(within(screen.getByRole('table', { name: 'Climb officials' })).getByText('Jo Lead')).toBeInTheDocument();
     expect(within(screen.getByRole('table', { name: 'Pertinent contacts' })).getByText('Haidy')).toBeInTheDocument();
     const sheet = within(screen.getByRole('table', { name: 'Attendance sheet' })).getAllByRole('row').map((r) => r.textContent);
-    expect(sheet.slice(1)).toEqual(['1Ana Cruz', '2Ben']); // confirmed party only, nothing ticked
+    expect(sheet.slice(1)).toEqual(['1Ana CruzP', '2BenP']); // confirmed party and guests ticked present by default
     expect(within(screen.getByRole('table', { name: 'Actual itinerary' })).getByText('Start trek')).toBeInTheDocument();
     expect(within(screen.getByRole('table', { name: 'Financial statement' })).getAllByRole('row').at(-1)).toHaveTextContent('Total₱1,000');
     expect(within(screen.getByRole('table', { name: 'Actual expenses' })).getAllByRole('row').at(-1)).toHaveTextContent('Total₱800');
