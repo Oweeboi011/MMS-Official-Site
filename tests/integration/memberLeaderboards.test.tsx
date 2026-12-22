@@ -10,8 +10,9 @@ vi.mock('../../src/frontend/services/memberBoards', () => ({
     periods: {
       all: [board('Most climbs joined', [{ uid: 'a', name: 'Ana Cruz', count: 30, label: '30 climbs' }])],
       '12m': [],
-      year: [board('Most climbs joined', [{ uid: 'b', name: 'Ben Reyes', count: 6, label: '6 climbs' }, { uid: 'c', name: 'Cara Lim', count: 4, label: '4 climbs' }]), board('Most talks given', [])],
+      year: [board('Most climbs joined', [{ uid: 'b', name: 'Ben Reyes', count: 6, label: '6 climbs' }, { uid: 'u1', name: 'Cara Lim', count: 4, label: '4 climbs' }]), board('Most talks given', [])],
     },
+    people: { b: { uid: 'b', name: 'Ben Reyes', stage: 'Guest', batch: '', climbs: 6, led: 0, trained: 0, talks: 0, mountains: 4, recent: [{ title: 'Mt. Pulag', date: 'Mar 1' }] } },
   }),
 }));
 const member = { status: 'signedIn', account: { uid: 'u1', email: 'a@x.com', role: 'member', emailVerified: true } };
@@ -26,7 +27,12 @@ describe('members: climb leaderboards', () => {
   it('shows this year by default and switches period', async () => {
     who.state = member;
     renderAt('/community/leaderboards');
-    expect(await screen.findByText('Ben Reyes', {}, { timeout: 5000 })).toBeInTheDocument();
+    fireEvent.click(await screen.findByRole('button', { name: 'Ben Reyes' }, { timeout: 5000 }));
+    const peek = screen.getByRole('dialog', { name: 'Ben Reyes' });
+    expect(peek).toHaveTextContent('Mt. Pulag');
+    expect(peek).toHaveTextContent('4Mountains');
+    fireEvent.click(screen.getByRole('button', { name: /close/i }));
+    expect(screen.getByText('(you)')).toBeInTheDocument();
     expect(screen.getByRole('region', { name: 'Most talks given' })).toHaveTextContent('No one yet.');
     fireEvent.change(screen.getByLabelText('Period'), { target: { value: 'all' } });
     expect(screen.getByText('Ana Cruz')).toBeInTheDocument();
