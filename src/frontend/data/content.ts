@@ -25,8 +25,8 @@ export interface OpenClimb {
   difficulty: Difficulty;
   elevation?: string;
   distance?: string; // round trip, e.g. "12 km"
-  type: 'Major' | 'Minor' | 'Special' | 'Training'; // Training: BMCM, MMS members only, listed on /training/bmcm
-  status: 'Open' | 'Closed';
+  type: 'Major' | 'Minor' | 'Special' | 'Training' | 'Open Climb'; // Training: BMCM, MMS members only; Open Climb: announced on the calendar, type not set yet
+  status: 'Open' | 'Closed' | 'Planned'; // Planned: listed, no sign-up yet (dates to follow, or only announced)
   completed?: boolean; // status is a public label; this keeps whether the record was marked Completed
 }
 

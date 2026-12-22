@@ -37,6 +37,7 @@ function notice(climb: ClimbDetail): string {
   if (climb.postponed) return 'This climb is postponed. New dates will be posted here.';
   if (climb.over) return 'This climb is completed.';
   if (climb.status === 'Closed') return 'Registration for this climb is closed.';
+  if (climb.status === 'Planned') return 'This climb is planned. Dates and registration will be posted here.';
   return climb.slotsLeft === 0 ? 'This climb is full. New registrations join the waitlist and move up if a slot opens.' : '';
 }
 
