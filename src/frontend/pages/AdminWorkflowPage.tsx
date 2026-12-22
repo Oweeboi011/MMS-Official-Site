@@ -65,7 +65,7 @@ function Walkthrough({ workflow, animate, selected, onSelect, onOpenDetails }: {
         {step ? (
           <>
             <h3>{step.title}</h3>
-            <StepCopy step={step} guide={stepGuide(workflow.id, selected ?? '')} onOpenDetails={(id) => onOpenDetails(selected ?? '', id)} />
+            <StepCopy step={step} guide={stepGuide(workflow.id, selected ?? '', step)} onOpenDetails={(id) => onOpenDetails(selected ?? '', id)} />
             {workflow.connections.some(([from]) => from === selected) ? (
               <p><strong>Next:</strong> {workflow.connections.filter(([from]) => from === selected).map(([, to, label]) => [label, workflow.steps[to].title].filter(Boolean).join(': ')).join(' · ')}</p>
             ) : <p><strong>End of this path:</strong> This diagram has no further step after this action. Follow any manual handoff described above; planned features are not live site actions.</p>}
@@ -80,7 +80,7 @@ function Walkthrough({ workflow, animate, selected, onSelect, onOpenDetails }: {
             return (
               <li key={id}>
                 <h3>{item.title}</h3>
-                <StepCopy step={item} guide={stepGuide(workflow.id, id)} onOpenDetails={(workflowId) => onOpenDetails(id, workflowId)} />
+                <StepCopy step={item} guide={stepGuide(workflow.id, id, item)} onOpenDetails={(workflowId) => onOpenDetails(id, workflowId)} />
                 {next.length > 0 ? (
                   <p><strong>Next:</strong> {next.map(([, to, label]) => [label, workflow.steps[to].title].filter(Boolean).join(': ')).join(' · ')}</p>
                 ) : <p><strong>End of this path:</strong> This diagram has no further step after this action. Follow any manual handoff described above; planned features are not live site actions.</p>}

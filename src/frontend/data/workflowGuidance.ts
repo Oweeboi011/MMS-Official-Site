@@ -1,5 +1,7 @@
 // Per-step specifics for the site workflow: where to go, what to fill in, who to ask. Keyed "workflowId/stepId".
 // Field names match the site's own labels; people are named by role, never by name.
+import type { WorkflowStep } from './workflowModel';
+
 export interface StepGuide {
   where?: string;
   data?: readonly string[];
@@ -73,7 +75,63 @@ const GUIDES: Record<string, StepGuide> = {
   'open-climb-closeout/finance': { where: 'Admin climb page → Post-climb report tab (money part) and Money → Expenses.', data: ['Actual expenses and refunds', 'MMS income kept apart'], ask: 'The Treasurer.' },
   'open-climb-closeout/handover': { where: 'Post-climb report tab → Submit both reports to ExeCom.', data: ['Amount handed over, to whom, any shortfall'], ask: 'The Treasurer and ExeCom.' },
   'reports/file': { where: 'Admin climb page → Post-climb report tab → Submit both reports to ExeCom.', data: ['Both parts complete, with the handover'], ask: 'ExeCom.' },
+  'accounts/self': { where: 'My account → My climbs, My orders, Activities, What’s new.', data: ['Nothing to enter here except payments, documents and cancellations on My climbs.'] },
+  'membership/climb': { where: 'Climbs & Events → Open Climbs/Hikes → a climb → Register; then My climbs.', data: ['Profile: Full name, Mobile, emergency contact', 'Registration form, then payment and receipt in My climbs'] },
+  'membership/training': { where: 'Training → BMCM.', data: ['Follow the BMCM steps; TCom records attendance, induction and oath.'] },
+  'calendar/climb': { where: 'Workspace → Climbs → the climb → Edit climb.', data: ['Title, dates, poster and status (the calendar copies them)'] },
+  'calendar/sample': { where: 'Activities → Calendar of Activities → the sample event → Edit event (or Workspace → Content → Page content → Publish the planned calendar events).', data: ['Confirmed title, dates and place before publishing'] },
+  'calendar/climbPage': { where: 'Activities → Calendar of Activities → the climb → its climb page.', data: ['Nothing to enter: this is a page to read.'] },
+  'calendar/eventPage': { where: 'Activities → Calendar of Activities → the event → View event page.', data: ['Nothing to enter: this is a page to read.'] },
+  'publishing/publish': { where: 'Workspace → Content → Page content → the entry → Publish, then open the public page.', data: ['Check the page shows what you expect'] },
+  'publishing/announce': { where: 'Workspace → Content → Site content → Announcements → New (release notes: Workspace → Climbs → Overview → Release notes).', data: ['Title, Summary, Category, Link on this site (optional)'] },
+  'training/climb': { where: 'Workspace → Climbs → New climb → Type: Training.', data: ['Objectives (What trainees will do, What is expected of trainees)', 'Dates, Climb officers, route, Slots, Days and activities', 'Required documents and Fees (Trainees only / Speakers pay flags)'] },
+  'training/resolve': { where: 'Workspace → People → Accounts and roles → the person (admins).', data: ['Account type → Member when MMS confirms it'] },
+  'training/enrol': { where: 'The training climb page → Register; then My climbs.', data: ['Registration form and waiver', 'Required documents', 'Payment receipt (My climbs → Pay)'] },
+  'money/fees': { where: 'Workspace → Climbs → the climb → Edit climb → Fees.', data: ['Fee, Amount (₱ or TBA), Note', 'Optional, Guest fee, Shared unit, Guests free up to age', 'Climbing fee (med cert), Trainees only, Speakers pay, MMS income'] },
+  'reports/activity': { where: 'Admin climb page → Post-climb report tab.', data: ['Attendance ticks, planned versus actual itinerary, feedback, photos'] },
+  'reports/outcome': { where: 'Workspace → Climbs → Post-climb reports → the report.', data: ['Approve, or Request corrections with what to fix'] },
+  'merchandise/correct': { where: 'My orders → the order: read the reason, then Pay again.', data: ['The corrected receipt or amount'] },
+  'releases/change': { where: 'A feature branch → pull request to development (Deployment guide).', data: ['Tests and npm run check green', 'Docs and the site workflow updated'] },
+  'releases/preview': { where: 'The preview site, after the merge to development.', data: ['Check the changed pages; writes are off on preview'] },
+  'releases/promote': { where: 'GitHub → the release pull request (development → main).', data: ['Required checks green, then a human review'] },
+  'releases/approve': { where: 'GitHub Actions → Continuous Delivery → approve production; then the live site.', data: ['Check the changed pages and signed-in journeys', 'Rules or functions: deploy them separately'] },
+  'bmcm-progress/requirements': { where: 'Trainee tracker → What S1–S14 mean (★ = required); set Required on a session in the calendar editor.', data: ['Mark each session that is Required to graduate'] },
+  'training-session-delivery/resolve': { where: 'The event page → Trainees (session officer).', data: ['Add or correct the trainee on the event’s participant list'] },
+  'training-session-delivery/attendance': { where: 'The event page → Trainees, or Training → Trainee tracker.', data: ['Report a wrong tick to the session officer; they correct the roster'] },
+  'training-session-delivery/audit': { where: 'Off site, through TCom; Workspace → Tasks for follow-ups.', data: ['Attendance, safety notes and session costs'] },
+  'training-climb-delivery/audit': { where: 'Off site, through TCom; Workspace → Tasks for follow-ups.', data: ['Objectives, attendance, safety notes and costs'] },
+  'committee-task-lifecycle/verify': { where: 'Workspace → Tasks → the task.', data: ['Status → Done when the evidence is there, or add a follow-up task'] },
 };
 
-export const stepGuide = (workflowId: string, stepId: string): StepGuide | undefined => GUIDES[`${workflowId}/${stepId}`];
+// Steps without a hand-written guide get one from their role, link and kind.
+const ASK_BY_ROLE: readonly (readonly [RegExp, string])[] = [
+  [/privacy/i, 'The data protection officer (DPO).'],
+  [/developer|release|maintainer|owner ·|^owner/i, 'The site owner and maintainers (see the Deployment guide).'],
+  [/tcom|trainee|training|applicant/i, 'TCom.'],
+  [/finance|treasurer|merch/i, 'The Treasurer.'],
+  [/execom|responsible committee/i, 'ExeCom.'],
+  [/committee|task owner/i, 'The committee’s head.'],
+  [/climb|participant|registrant|logistics|activity|organizer/i, CLIMB_OFFICERS],
+  [/editor|reviewer|contributor|content/i, 'A reviewer or admin.'],
+  [/visitor|guest|member|buyer|account/i, 'Join MMS → Ask about membership; admins reply by email.'],
+];
+
+function derived(step: WorkflowStep): StepGuide {
+  const ask = ASK_BY_ROLE.find(([re]) => re.test(step.actor))?.[1] ?? ADMINS;
+  const modes = new Set(step.substeps?.map(([m]) => m));
+  let data: string[] | undefined;
+  if (step.kind === 'automated') data = ['Nothing to enter: the site does this step.'];
+  else if (step.kind === 'planned') data = ['Not live yet: follow the manual route the step describes.'];
+  else if (modes.has('record') || modes.has('on-site')) data = ['The Manual in the site and Reflect on the site items above list what to enter.'];
+  else if (step.kind === 'decision') data = ['Decide here; the arrows show each outcome and where it goes next.'];
+  else if (step.kind === 'manual' || modes.has('manual')) data = ['Nothing in the site: do it off site and keep the records the step names.'];
+  return { where: step.link ? `${step.link.label} (${step.link.to})` : undefined, data, ask };
+}
+
+export const stepGuide = (workflowId: string, stepId: string, step?: WorkflowStep): StepGuide | undefined => {
+  const own = GUIDES[`${workflowId}/${stepId}`];
+  if (!step) return own;
+  const auto = derived(step);
+  return { where: own?.where ?? auto.where, data: own?.data ?? auto.data, ask: own?.ask ?? auto.ask };
+};
 export const guideKeys = (): string[] => Object.keys(GUIDES);
