@@ -45,6 +45,7 @@ const RULES: Record<string, Rule> = {
   '/membership/login': live,
   '/about/contact': (f) => needs(Boolean(f.settings.membershipEmail || f.settings.contactPhone) || hasSocial(f), partial('No email, phone or socials in Site settings: only the message form shows.', EDIT)),
   '/community/leaderboards': live,
+  '/activities/contacts': live,
   '/activities/sportfest': (f) => needs(has(f, 'sportfestGames'), partial('No games entered yet. The scoreboard is for signed-in members only.', '/admin/sportfest')),
   '/explore/climb-log': (f) => needs(f.openClimbs > 0, sample('No climbs published: the sample log is shown.', '/admin')),
   '/activities/calendar': (f) => needs(has(f, 'entries:calendar'), sample('No calendar entries published: the sample calendar is shown.', SUBMIT)),

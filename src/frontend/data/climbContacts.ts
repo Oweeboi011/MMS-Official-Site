@@ -4,7 +4,7 @@ import { flatCodec, type Column, type RecordRow } from './records';
 
 // Contacts per climb (climbContacts/{climbId}; admins write, MMS members read): officers, guides, LGU, homestays, transport. Kept so the next
 // climb to the same mountain starts from them. Third parties' numbers: never on the public climb doc.
-export const CONTACT_ROLES = ['Climb officer', 'Guide', 'Tourism / LGU office', 'Barangay', 'Jump-off / homestay', 'Transport', 'Park / DENR', 'Other'] as const;
+export const CONTACT_ROLES = ['Climb officer', 'Guide', 'Porter', 'Tourism / LGU office', 'Barangay', 'Jump-off / homestay', 'Transport', 'Park / DENR', 'Other'] as const;
 // climbContacts/directory: contacts kept on the Contacts page itself, not tied to one climb.
 export const DIRECTORY_ID = 'directory';
 export const DIRECTORY_MAX = 300;

@@ -66,6 +66,7 @@ export const sitemap: SiteSection[] = [
       { slug: 'calendar', label: 'Calendar of Activities', summary: 'The full-year view of climbs, trainings, and organization events.' },
       { slug: 'open-climbs', label: 'Open Climbs/Hikes', summary: 'Climbs open to members and guests alike. No membership needed.' },
       { slug: 'merch', label: 'Merch', summary: 'Climb shirts and MMS items: pre-order, pay by GCash, claim at the climb or a meet-up.' },
+      { slug: 'contacts', label: 'Climb Contacts', summary: 'LGU and tourism offices, guides, porters, transport and DENR for each mountain. Members only.' },
       { slug: 'sportfest', label: 'Sportfest Scoreboard', summary: 'Tribe standings and game results for Sportfest and Beachineering. Members only.' },
       { slug: 'special-events', label: 'Special Events', summary: 'Anniversary climbs, expeditions abroad, and signature events.' },
     ],
