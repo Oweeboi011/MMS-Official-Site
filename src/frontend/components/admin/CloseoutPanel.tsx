@@ -7,7 +7,7 @@ import { loadCloseout, saveCloseout } from '../../services/climbCloseouts';
 import { EMPTY_DETAILS, detailsDraft, detailsInput, itineraryText } from '../../data/closeoutTemplate';
 import { useAdminList } from './useAdminList';
 import { CloseoutForm, CloseoutTotals, type CloseoutDraft } from './CloseoutForm';
-import { autoCloseout } from '../../data/closeoutAuto';
+import { autoCloseout, fillBlanks } from '../../data/closeoutAuto';
 import type { ClimbDetail } from '../../data/climbDetail';
 import { useClimb } from '../../services/useClimb';
 
@@ -99,7 +99,7 @@ function OpenClimbCloseout({ climbId, climbStatus, training, postponed, regs, cl
   const pending = useRef<{ id: string; payload: string } | null>(null);
 
   const revision = report?.revision ?? 0;
-  const value = draftValue(edited?.draft ?? null, report ?? autoStart(climbId, rows !== null, climb, regs));
+  const value = draftValue(edited?.draft ?? null, startFrom(report, autoStart(climbId, rows !== null, climb, regs), regs));
   const save = (status: 'draft' | 'submitted') => void run(async () => {
     const payload = { climbId, status, expectedRevision: edited?.revision ?? revision, ...value, actualItinerary: value.actualItinerary.trim() || itineraryText(value.details), details: detailsInput(value.details) };
     const serialized = JSON.stringify(payload);
@@ -120,6 +120,8 @@ const staleEdit = (edited: { revision: number } | null, revision: number) => Boo
 function autoStart(climbId: string, loaded: boolean, climb: ClimbDetail | null | undefined, regs: AdminReg[]) {
   return loaded && climb !== undefined ? autoCloseout({ climbId, climb, regs, contacts: [], expenses: [] }) : null;
 }
+
+const startFrom = (report: CloseoutReport | null, auto: CloseoutReport | null, regs: AdminReg[]) => (report && auto ? fillBlanks(report, auto, regs) : report ?? auto);
 
 function awaitingCompletion(climbStatus: string, training: boolean, postponed: boolean, climb: ClimbDetail | null | undefined) {
   return Boolean(climb?.over) && !training && !postponed && !['completed', 'cancelled'].includes(climbStatus);
