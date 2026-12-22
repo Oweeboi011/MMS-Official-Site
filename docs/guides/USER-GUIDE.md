@@ -66,6 +66,8 @@ Upload to the MMS Google Drive `Albums/YYYY-MM climb` folder, remove photos of a
 
 **Where you stand, and what's new:** each active climb on **My climbs** shows four steps: Registered, Payment sent, Payment verified, Confirmed. A gold dot on **My account** means there's a new update on **What's new**; it clears once you open that page.
 
+**Notifications** are grouped by day: Today, Yesterday, then the date.
+
 **Pay right after registering:** the "You're registered" screen now shows the payment form, so you can pay straight away. You can still pay later from **My climbs**. Once you're confirmed, each climb shows a **Before you go** list: paid in full, your documents, your emergency contact, plus your pickup point and the packing list.
 
 **Post-climb report progress:** the Save and Submit buttons stay at the bottom of the screen while you scroll, and if the page reloads before you save, your unsaved changes come back (same browser tab).

@@ -82,6 +82,7 @@ Single tracker. Claude reads this before every commit and updates it in the same
 - **R4 part 4:**
   - Post-climb report form: Save / Submit bar sticks to the bottom (above the phone bottom bar); unsaved edits survive a reload in the same tab (`lib/draftMemory.ts`, sessionStorage; cleared on save or discard; the stale-revision check still applies).
   - Undo toast dropped: Mark claimed already toggles in place (Undo claimed); undoing Mark all read needs a rules change and deploy for a harmless action.
+- Notifications grouped by day (Today, Yesterday, then the date; Manila time).
 - R4 complete.
 - Firestore rules still accept the dropped siteSettings keys, so old docs keep saving.
 

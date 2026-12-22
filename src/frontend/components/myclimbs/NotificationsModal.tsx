@@ -1,11 +1,9 @@
 import { useCallback, useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
-import type { Notice } from '../../data/notifications';
+import { byDay, type Notice } from '../../data/notifications';
 import { markRead, myNotifications } from '../../services/notifications';
 import { useAccount } from '../../services/useAccount';
 import Modal from '../Modal';
-
-const when = (ms: number) => (ms ? new Date(ms).toLocaleDateString('en-PH', { month: 'short', day: 'numeric', timeZone: 'Asia/Manila' }) : '');
 
 function Items({ uid, onNavigate }: { uid: string; onNavigate: () => void }) {
   const [items, setItems] = useState<Notice[] | null>(null);
@@ -25,15 +23,19 @@ function Items({ uid, onNavigate }: { uid: string; onNavigate: () => void }) {
         <strong>{unread.length ? `${unread.length} new` : 'All caught up'}</strong>
         {unread.length > 0 && <button type="button" className="chip" onClick={readAll}>Mark all read</button>}
       </p>
-      <ul className="notify-list">
-        {items.map((n) => (
-          <li key={n.id} className={n.read ? undefined : 'is-unread'}>
-            <Link to={n.link} onClick={() => open(n)}>{n.title}</Link>
-            {n.message && <span>{n.message}</span>}
-            <small className="climb-muted">{when(n.createdAt)}</small>
-          </li>
-        ))}
-      </ul>
+      {byDay(items).map((g) => (
+        <section key={g.day} aria-label={g.day}>
+          <h3 className="notify-day">{g.day}</h3>
+          <ul className="notify-list">
+            {g.items.map((n) => (
+              <li key={n.id} className={n.read ? undefined : 'is-unread'}>
+                <Link to={n.link} onClick={() => open(n)}>{n.title}</Link>
+                {n.message && <span>{n.message}</span>}
+              </li>
+            ))}
+          </ul>
+        </section>
+      ))}
     </>
   );
 }
