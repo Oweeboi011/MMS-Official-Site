@@ -44,7 +44,7 @@ const GUIDES: Record<string, StepGuide> = {
   'money/proof': { where: 'My climbs (climbs) or My orders (merch) → Pay.', data: PAY_STEPS, ask: CLIMB_OFFICERS },
   'money/cash': { where: 'Admin climb page → Registrations → Record payment.', data: ['Amount received (₱)', 'Note: where and when it was received', 'Verified (untick to leave it for review)'], ask: 'The Treasurer.' },
   'bmcm-progress/batch': { where: 'Training → Trainee tracker → Batch.', ask: 'TCom.' },
-  'bmcm-progress/attended': { where: 'The session’s event page → Trainees, or the Trainee tracker.', data: ['Tick each trainee who actually attended.'], ask: 'The session’s training officer, then TCom.' },
+  'bmcm-progress/attended': { where: 'The session’s event page → Trainees, or the Trainee tracker.', data: ['Tick each trainee, officer and speaker who actually attended (officers and speakers: on the event page).'], ask: 'The session’s training officer, then TCom.' },
   'bmcm-progress/induction': { where: 'Trainee tracker → Induction and oath.', data: ['Add a person: Name, Batch → Add as ready for induction', 'After the hike: Inducted, and where/when (e.g. “Mt. G2, 2–4 May 2026”)'], ask: 'TCom confirms who qualifies.' },
   'bmcm-progress/oath': { where: 'Trainee tracker → Induction and oath → Oath (enabled once Inducted).', data: ['Oath event (an upcoming oath, induction or anniversary event)', 'Taken, only after the ceremony'], ask: 'TCom.' },
   'bmcm-progress/member': { where: 'Workspace → People → Accounts and roles → the person → Membership.', data: ['Account type → Member', 'Membership stage → Full-fledged member', 'Batch and Membership number, once MMS confirms them'], ask: ADMINS },

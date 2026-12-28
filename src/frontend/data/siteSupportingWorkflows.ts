@@ -366,7 +366,7 @@ export const supportingDiagrams = {
       }),
       roster: step([0, 3], 'Add the trainee to the session roster', 'TCom · session organizer', 'Course enrolment and session attendance are separate. Verify the trainee’s account where available and add them to this event’s roster.', {
         substeps: [
-          ['record', 'In the event’s Trainees tools, add the correct account-linked person. Keep any name-only entry distinct until identity is confirmed.'],
+          ['record', 'In the event’s Trainees tools, add the correct account-linked person. Keep any name-only entry distinct until identity is confirmed. Officers and speakers set on the event count as participants automatically; do not add them as trainees.'],
           ['automated', 'Only listed trainees and authorized editors can use private links/materials. A public event page does not grant roster access.'],
         ],
       }),
