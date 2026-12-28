@@ -21,6 +21,7 @@ export function memberStats({ users, regs, climbs, participants }, now = Date.no
 
 export async function computeMemberStats(firestore, now = Date.now()) {
   const rows = async (name) => (await firestore.collection(name).get()).docs.map((d) => ({ id: d.id, ...d.data() }));
-  const [users, regs, climbs, participants] = await Promise.all([rows("users"), rows("registrations"), rows("climbs"), rows("eventParticipants")]);
+  const [users, regs, climbs, roster, staff] = await Promise.all([rows("users"), rows("registrations"), rows("climbs"), rows("eventParticipants"), rows("eventStaffAttendance")]);
+  const participants = [...roster, ...staff]; // a staff doc exists only when attended
   return memberStats({ users, regs, climbs, participants }, now);
 }

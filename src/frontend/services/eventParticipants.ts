@@ -32,6 +32,17 @@ export function accountNames(): Promise<AccountName[]> {
   return names;
 }
 
+// Officers and speakers ticked Attended, by account: apart from the trainee roster (rules: eventStaffAttendance).
+const staffAttendance = (eventId: string, uid: string) => doc(firebase().db, 'eventStaffAttendance', `${eventId}__${uid}`);
+
+export async function loadStaffAttended(eventId: string): Promise<string[]> {
+  const snap = await getDocs(query(collection(firebase().db, 'eventStaffAttendance'), where('eventId', '==', eventId)));
+  return snap.docs.map((d) => String(d.data().uid ?? ''));
+}
+
+export const setStaffAttended = (eventId: string, uid: string, by: string, attended: boolean): Promise<void> =>
+  (attended ? setDoc(staffAttendance(eventId, uid), { eventId, uid, addedBy: by, updatedAt: serverTimestamp() }) : deleteDoc(staffAttendance(eventId, uid)));
+
 export async function removeParticipant(p: Participant): Promise<void> {
   await deleteDoc(doc(firebase().db, 'eventParticipants', p.id));
 }

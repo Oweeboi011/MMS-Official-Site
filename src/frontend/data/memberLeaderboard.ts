@@ -39,7 +39,7 @@ export const BOARD_GROUPS: { title: string; boards: Record<string, string> }[] =
     'Most mountains': 'Different mountains among the climbs joined.',
   } },
   { title: 'Training and service', boards: {
-    'Most training attended': 'Training sessions ticked Attended by the organizers.',
+    'Most training attended': 'Training sessions ticked Attended by the organizers, as trainee, officer or speaker.',
     'Most outreach joined': 'Outreach activities ticked Attended by the organizers.',
     'Most talks given': 'Speaker on a training session or activity.',
   } },

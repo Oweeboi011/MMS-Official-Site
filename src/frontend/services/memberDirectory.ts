@@ -19,21 +19,23 @@ async function experienceLevels(): Promise<Record<string, string>> {
 
 async function sources() {
   const db = firebase().db;
-  const [parts, levels, officers, committees] = await Promise.all([
+  const [parts, staff, levels, officers, committees] = await Promise.all([
     readAll(query(collection(db, 'eventParticipants'), where('attended', '==', true))),
+    readAll(query(collection(db, 'eventStaffAttendance'))),
     experienceLevels(),
     loadOfficers(),
     loadCommittees(),
   ]);
   return {
     participants: parts.docs.map((d) => ({ eventId: text(d.data().eventId), uid: text(d.data().uid), attended: true })),
+    staffAttended: staff.docs.map((d) => ({ eventId: text(d.data().eventId), uid: text(d.data().uid) })),
     experience: new Map(Object.entries(levels)),
     posts: [
       ...leadershipPosts(officers, { incoming: true }),
       ...(committees ?? []).filter((c) => text(c.headName) || text(c.headUid))
         .map((c): Post => ({ name: text(c.headName), role: text(c.headTitle), body: text(c.title), term: '', current: true, uid: text(c.headUid) })),
     ],
-    capped: parts.capped,
+    capped: parts.capped || staff.capped,
   };
 }
 

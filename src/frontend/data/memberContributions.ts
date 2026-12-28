@@ -2,6 +2,7 @@
 // and talks given. Plain data: the page loads each source, this joins them per account.
 import type { CalendarEvent } from '../lib/monthGrid';
 import { dateLabel } from './entryBlocks';
+import { eventStaff } from './eventPage';
 import { eventId } from './eventRsvp';
 import { eventPath } from './eventPaths';
 import { LEVELS } from './memberDetails';
@@ -16,6 +17,7 @@ export interface Post { name: string; role: string; body: string; term: string; 
 export interface ContributionSources {
   events: CalendarEvent[]; // the calendar: titles, dates and speakers
   participants: { eventId: string; uid: string; attended: boolean }[];
+  staffAttended?: { eventId: string; uid: string }[]; // officers and speakers ticked on a training
   experience: Map<string, string>; // uid → level the member gave on My details
   posts: Post[]; // Leadership (current and past) and committee heads, linked only by account ID
 }
@@ -65,10 +67,23 @@ function attendance(participants: ContributionSources['participants'], events: M
   return { trained, outreach };
 }
 
+// Trainee sessions plus those attended as an officer or speaker still listed on the event; one session counts once.
+function withStaff(roster: Map<string, EventItem[]>, ticks: { eventId: string; uid: string }[], events: Map<string, CalendarEvent>) {
+  const all = new Map(roster);
+  for (const t of ticks) {
+    const e = events.get(t.eventId);
+    if (!e || isOutreach(e.kind) || all.get(t.uid)?.some((x) => x.id === t.eventId)) continue;
+    const role = eventStaff(e).find((p) => p.uid === t.uid)?.role;
+    if (role) push(all, t.uid, item(e, role));
+  }
+  return all;
+}
+
 // Per account: who attended which session (TCom's tick), joined which outreach, and spoke where.
 function byEvent(s: ContributionSources) {
   const events = new Map(s.events.filter((e) => !e.removed).map((e) => [eventId(e), e]));
-  const { trained, outreach } = attendance(s.participants, events);
+  const { trained: asTrainee, outreach } = attendance(s.participants, events);
+  const trained = withStaff(asTrainee, s.staffAttended ?? [], events);
   const speaker = new Map<string, EventItem[]>();
   for (const e of events.values()) {
     for (const r of rowsFromForm(e.speakers)) if (typeof r.uid === 'string' && r.uid) push(speaker, r.uid, item(e, String(r.topic ?? '')));
@@ -76,7 +91,7 @@ function byEvent(s: ContributionSources) {
   // All history newest first (owner ask 2026-12-17).
   const startOf = (id: string) => events.get(id)?.start ?? '';
   for (const m of [trained, outreach, speaker]) for (const list of m.values()) list.sort((a, b) => startOf(b.id).localeCompare(startOf(a.id)));
-  return { trained, outreach, speaker };
+  return { asTrainee, trained, outreach, speaker };
 }
 
 // Trainees: the required BMCM sessions of their batch year (this year if unset) not yet attended, soonest first.
@@ -89,7 +104,7 @@ function remainingFor(m: Membership | undefined, events: CalendarEvent[], attend
 }
 
 export function contributions(users: { uid: string; name: string; membership?: Membership }[], s: ContributionSources, now = new Date()): Map<string, Contributions> {
-  const { trained, outreach, speaker } = byEvent(s);
+  const { asTrainee, trained, outreach, speaker } = byEvent(s);
   const linked = new Map<string, string[]>();
   const roles = new Map<string, RoleItem[]>();
   for (const p of s.posts) {
@@ -101,7 +116,7 @@ export function contributions(users: { uid: string; name: string; membership?: M
   return new Map(users.map((u) => [u.uid, {
     posts: linked.get(u.uid) ?? [], roles: roles.get(u.uid) ?? [], experience: LEVEL.get(s.experience.get(u.uid) ?? '') ?? '—',
     trained: trained.get(u.uid) ?? [], outreach: outreach.get(u.uid) ?? [], speaker: speaker.get(u.uid) ?? [],
-    remaining: remainingFor(u.membership, s.events, trained.get(u.uid) ?? [], now),
+    remaining: remainingFor(u.membership, s.events, asTrainee.get(u.uid) ?? [], now),
   }]));
 }
 

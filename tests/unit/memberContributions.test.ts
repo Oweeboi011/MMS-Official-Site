@@ -149,6 +149,26 @@ describe('trainings left', () => {
   });
 });
 
+describe('training credit for officers and speakers', () => {
+  const event: CalendarEvent = { start: '2026-02-01', title: 'Navigation', kind: 'Training', course: 'bmcm', required: true,
+    officers: JSON.stringify([{ role: 'Training officer', name: 'Ana', uid: 'ana' }, { role: 'Assistant', name: 'Tina', uid: 't' }]), speakers: JSON.stringify([{ name: 'Ben', uid: 'ben' }]) };
+  const id = eventId(event);
+  const trainee = { ...user('t', 'Tina'), membership: { accountType: 'member' as const, stage: 'trainee' as const, memberSince: 2026, memberNo: '' } };
+  const got = contributions([user('ana', 'Ana'), user('ben', 'Ben'), user('gone', 'Gone'), trainee], { events: [event], experience: new Map(), posts: [],
+    participants: [{ eventId: id, uid: 'ben', attended: true }], staffAttended: ['ana', 'ben', 'gone', 't'].map((uid) => ({ eventId: id, uid })) }, new Date('2026-12-17T00:00:00Z'));
+
+  it('counts a session once, only while the person is listed on it', () => {
+    expect(got.get('ana')?.trained).toEqual([expect.objectContaining({ title: 'Navigation', note: 'Training officer' })]);
+    expect(got.get('ben')?.trained).toHaveLength(1);
+    expect(got.get('gone')?.trained).toEqual([]);
+  });
+
+  it('does not complete a required session for a trainee who only helped run it', () => {
+    expect(got.get('t')?.trained).toHaveLength(1);
+    expect(got.get('t')?.remaining.map((e) => e.title)).toEqual(['Navigation']);
+  });
+});
+
 describe('members by batch', () => {
   it('counts members, active and what they did per batch, newest first, unset last', () => {
     const member = (uid: string, memberSince?: number) => ({ ...user(uid, uid), membership: { accountType: 'member', stage: 'trainee', memberSince, memberNo: '' } as never });
