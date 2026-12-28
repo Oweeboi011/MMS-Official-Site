@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { eventOfficers, eventPageBlocks } from '../../src/frontend/data/eventPage';
+import { eventOfficers, eventPageBlocks, eventStaff } from '../../src/frontend/data/eventPage';
 import { SAMPLE_SESSION_DETAILS } from '../../src/frontend/data/sampleSessionDetails';
 import { eventPath } from '../../src/frontend/data/eventPaths';
 import { completedBlock, completedSessions, seasonBlock, seasonSessions, sessionsBlocks, upcomingSessions } from '../../src/frontend/data/trainingSessions';
@@ -99,6 +99,24 @@ describe('training sessions from the calendar', () => {
     const event = ev('Rope work', '2026-12-06', { course: 'bmcm', officers });
     expect(eventOfficers(event)).toEqual({ climb: [], training: [{ role: 'Training officer', name: 'Ana Cruz', uid: 'u1' }] });
     expect(eventPageBlocks(event).some((b) => b.eyebrow === 'Officers')).toBe(false);
+  });
+
+  it('lists officers and speakers once each, with roles joined', () => {
+    const event = ev('Hike', '2026-02-01', {
+      officers: JSON.stringify([{ role: 'Training officer', name: 'Ana Cruz', uid: 'u1' }]),
+      speakers: JSON.stringify([{ name: 'Ana Cruz', uid: 'u1', topic: 'LNT' }, { name: 'Dan', uid: '', topic: 'Knots' }, { name: 'dan', uid: '', topic: 'Ropes' }, { name: 'ana cruz', uid: '', topic: 'First aid' }]),
+    });
+    expect(eventStaff(event)).toEqual([{ role: 'Training officer, Speaker', name: 'Ana Cruz', uid: 'u1' }, { role: 'Speaker', name: 'Dan', uid: '' }]);
+  });
+
+  it('keeps the account when the typed name comes first, and two accounts with one name apart', () => {
+    const event = ev('Hike', '2026-02-01', {
+      officers: JSON.stringify([{ role: 'Training officer', name: 'Ana Cruz', uid: '' }]),
+      speakers: JSON.stringify([{ name: 'Ana Cruz', uid: 'u1' }]),
+    });
+    expect(eventStaff(event)).toEqual([{ role: 'Speaker, Training officer', name: 'Ana Cruz', uid: 'u1' }]);
+    const twins = ev('Hike', '2026-02-01', { speakers: JSON.stringify([{ name: 'Ana Cruz', uid: 'u1' }, { name: 'Ana Cruz', uid: 'u2' }]) });
+    expect(eventStaff(twins)).toHaveLength(2);
   });
 
   it('has a program page for every training subpage but BMCM, and a calendar course for every training page', () => {
