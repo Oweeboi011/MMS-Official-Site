@@ -5,7 +5,7 @@ import Modal from '../components/Modal';
 import PageHero from '../components/PageHero';
 import EventAside from '../components/EventAside';
 import { pageTrail } from '../data/breadcrumbs';
-import { eventPageBlocks } from '../data/eventPage';
+import { eventPageBlocks, eventStaff } from '../data/eventPage';
 import { eventId } from '../data/eventRsvp';
 import { SAMPLE_SESSION_DETAILS } from '../data/sampleSessionDetails';
 import { subpageContent } from '../data/subpages';
@@ -46,7 +46,7 @@ function Event({ event: given }: { event: CalendarEvent }) {
             <div className="climb-main">
               {!event.entryId && <p className="climb-notice" role="note">Sample event: the organizers will post the real details.</p>}
               <div className="climb-profile"><ContentBlocks blocks={eventPageBlocks(event)} /></div>
-              {(event.kind === 'Training' || Boolean(event.course)) && <Suspense fallback={null}><TraineeArea eventId={id} /><TrainingParticipants eventId={id} /></Suspense>}
+              {(event.kind === 'Training' || Boolean(event.course)) && <Suspense fallback={null}><TraineeArea eventId={id} /><TrainingParticipants eventId={id} staff={eventStaff(event)} /></Suspense>}
               {isOutreach(event.kind) && <Suspense fallback={null}><TrainingParticipants eventId={id} outreach /></Suspense>}
             </div>
           </div>

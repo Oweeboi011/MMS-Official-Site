@@ -2,6 +2,7 @@ import Avatar from './Avatar';
 import ProfileButton from './members/ProfileButton';
 import { useCallback, useEffect, useState } from 'react';
 import { rightsFor } from '../data/contentRights';
+import { samePerson, type EventOfficer } from '../data/eventPage';
 import type { Account } from '../services/auth';
 import { addParticipant, loadParticipants, removeParticipant, type Participant } from '../services/eventParticipants';
 import { setAttended } from '../services/traineeTracker';
@@ -31,9 +32,27 @@ function List({ list, editor, run, role, empty }: { list: Participant[]; editor:
   );
 }
 
+// From the event's own officer and speaker lists; someone also listed as a trainee shows once, there.
+function Staff({ people }: { people: EventOfficer[] }) {
+  if (!people.length) return null;
+  return (
+    <>
+      <h3>Officers and speakers ({people.length})</h3>
+      <ul className="participant-list">
+        {people.map((p) => (
+          <li key={p.uid || p.name}><Avatar uid={p.uid} name={p.name} photo={Boolean(p.uid)} /> {p.uid ? <ProfileButton uid={p.uid} name={p.name} here={{ role: p.role }} /> : p.name}<span className="climb-muted"> · {p.role}</span></li>
+        ))}
+      </ul>
+    </>
+  );
+}
+
 const WORDS = { training: { title: 'Trainees', noun: 'trainees', role: 'Trainee' }, outreach: { title: 'Volunteers', noun: 'volunteers', role: 'Volunteer' } };
 
-function Roster({ account, eventId, outreach }: { account: Account; eventId: string; outreach: boolean }) {
+// No count until the list loads.
+const sized = (label: string, list: Participant[] | null, extra = 0) => (list ? `${label} (${list.length + extra})` : label);
+
+function Roster({ account, eventId, outreach, staff }: { account: Account; eventId: string; outreach: boolean; staff: EventOfficer[] }) {
   const w = WORDS[outreach ? 'outreach' : 'training'];
   const [list, setList] = useState<Participant[] | null>(null);
   const [error, setError] = useState('');
@@ -45,11 +64,14 @@ function Roster({ account, eventId, outreach }: { account: Account; eventId: str
     setError('');
     return addParticipant(eventId, name, account.uid, uid).then(() => { void reload(); return true; }, () => { setError('Could not save. Try again.'); return false; });
   };
+  const others = staff.filter((p) => !list?.some((t) => samePerson(t, p)));
   return (
     <section className="section page-section" id="trainees"><div className="shell">
       <div className="eyebrow">Participants</div>
-      <h2>{w.title}{list ? ` (${list.length})` : ''}.</h2>
+      <h2>{sized(outreach ? w.title : 'Participants', list, others.length)}.</h2>
       <p className="climb-muted">Organizers add {w.noun}{editor ? ': search for an account or add a name below, then tick Attended' : ''}. Only MMS members see the names.</p>
+      {list && <Staff people={others} />}
+      {!outreach && <h3>{sized(w.title, list)}</h3>}
       {list === null ? !error && <p role="status">Loading…</p> : <List list={list} editor={editor} run={run} role={w.role} empty={`No ${w.noun} yet.`} />}
       {editor && <TraineeSearch taken={(list ?? []).map((p) => p.uid).filter(Boolean)} onAdd={add} />}
       {error && <p role="alert">{error}</p>}
@@ -57,9 +79,11 @@ function Roster({ account, eventId, outreach }: { account: Account; eventId: str
   );
 }
 
+const NO_STAFF: EventOfficer[] = [];
+
 // A training session's or outreach's participants and who attended: names for MMS members and admins; editors tick attendance.
-export default function TrainingParticipants({ eventId, outreach = false }: { eventId: string; outreach?: boolean }) {
+export default function TrainingParticipants({ eventId, outreach = false, staff = NO_STAFF }: { eventId: string; outreach?: boolean; staff?: EventOfficer[] }) {
   const state = useAccount();
   if (state.status !== 'signedIn' || !sees(state.account)) return null;
-  return <Roster account={state.account} eventId={eventId} outreach={outreach} />;
+  return <Roster account={state.account} eventId={eventId} outreach={outreach} staff={staff} />;
 }

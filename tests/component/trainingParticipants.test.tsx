@@ -19,6 +19,16 @@ describe('training session roster', () => {
     expect(screen.queryByRole('checkbox')).not.toBeInTheDocument();
   });
 
+  it('counts officers and speakers as participants, once each', async () => {
+    const staff = [{ uid: 'u1', name: 'Ana', role: 'Speaker' }, { uid: 'u5', name: 'Cora', role: 'Team Leader, Speaker' }, { uid: '', name: 'Dan', role: 'Speaker' }, { uid: 'u9', name: 'ben', role: 'Speaker' }];
+    render(<TrainingParticipants eventId="2026-01-03-m--orientation" staff={staff} />);
+    expect(await screen.findByRole('heading', { name: 'Participants (4).' })).toBeInTheDocument();
+    expect(screen.getByRole('heading', { name: 'Officers and speakers (2)' })).toBeInTheDocument();
+    expect(screen.getByRole('heading', { name: 'Trainees (2)' })).toBeInTheDocument();
+    expect(screen.getAllByText('Ana')).toHaveLength(1);
+    expect(screen.getByText('· Team Leader, Speaker')).toBeInTheDocument();
+  });
+
   it('lets TCom tick attendance', async () => {
     svc.groups = ['tcom'];
     render(<TrainingParticipants eventId="2026-01-03-m--orientation" />);

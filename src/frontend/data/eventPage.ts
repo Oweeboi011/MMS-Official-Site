@@ -56,13 +56,33 @@ function programBlocks(e: CalendarEvent): ContentBlock[] {
   return blocks;
 }
 
-// Officers show in the side panel (like a climb's), never in the trainee list. On a hike, climb roles get their own card.
-type EventOfficer = { role: string; name: string; uid: string };
+// Officers show in the side panel (like a climb's) and count as participants, but are never stored as trainees. On a hike, climb roles get their own card.
+export type EventOfficer = { role: string; name: string; uid: string };
 const CLIMB_ROLES = new Set(OFFICER_ROLES.map((r) => r.toLowerCase()));
 export function eventOfficers(e: CalendarEvent): { climb: EventOfficer[]; training: EventOfficer[] } {
   const all = rowsFromForm(e.officers).filter((r) => cell(r, 'name')).map((r) => ({ role: cell(r, 'role') || 'Officer', name: cell(r, 'name'), uid: cell(r, 'uid') }));
   const onClimb = (o: EventOfficer) => Boolean(e.hike) && CLIMB_ROLES.has(o.role.toLowerCase());
   return { climb: all.filter(onClimb), training: all.filter((o) => !onClimb(o)) };
+}
+
+type Person = { uid: string; name: string };
+// Two linked accounts match by account; if either is only a typed name, by name.
+export const samePerson = (a: Person, b: Person) =>
+  (a.uid && b.uid ? a.uid === b.uid : a.name.trim().toLowerCase() === b.name.trim().toLowerCase());
+
+// Officers and speakers take part too (owner 2026-12-29): one row per person, roles joined.
+export function eventStaff(e: CalendarEvent): EventOfficer[] {
+  const { climb, training } = eventOfficers(e);
+  const speakers = rowsFromForm(e.speakers).filter((r) => cell(r, 'name')).map((r) => ({ role: 'Speaker', name: cell(r, 'name'), uid: cell(r, 'uid') }));
+  // Linked rows first, so a typed name joins its account whichever list came first.
+  const all = [...climb, ...training, ...speakers].sort((a, b) => Number(!a.uid) - Number(!b.uid));
+  const people: EventOfficer[] = [];
+  for (const p of all) {
+    const at = people.findIndex((x) => samePerson(x, p));
+    if (at < 0) people.push(p);
+    else if (!people[at].role.split(', ').includes(p.role)) people[at] = { ...people[at], role: `${people[at].role}, ${p.role}` };
+  }
+  return people;
 }
 
 // Training on a trail: the itinerary is "posted soon" until filled in.

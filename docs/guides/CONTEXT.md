@@ -40,7 +40,8 @@ _Avoid_: treating a calendar training session as the payment record
 
 **Training staff fees**:
 Some Trainings charge officers and speakers too (transport, climb, food). They register on the Training record and pay like trainees. Officers listed on the record skip trainees-only lines; speakers (role Speaker) pay only the lines marked for speakers.
-_Avoid_: assuming officers and speakers never pay
+Officers and speakers are participants of the Training, counted with the trainees, but they are not trainees.
+_Avoid_: assuming officers and speakers never pay; adding them to the trainee list
 
 **MMS income**:
 The organization's own funds from fees: new members' registration fee and the Open Climb guest fee. Separate from money that runs a climb or training and from donations for a drive's beneficiary.
