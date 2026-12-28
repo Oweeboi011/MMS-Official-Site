@@ -497,6 +497,16 @@ service cloud.firestore {
         (resource == null || (resource.data.addedBy == request.auth.uid && resource.data.get('attended', false) == false)));
       // A member takes off only what their Going added: not an organizer's entry, not an attended session.
     }
+    // Officers and speakers who attended a training: a doc = attended. Apart from eventParticipants on purpose:
+    // that roster also opens private materials, session fees and later-course eligibility.
+    match /eventStaffAttendance/{id} {
+      allow read: if isMemberAccount() || isCalendarEditor();
+      allow create, update: if isCalendarEditor() && request.resource.data.keys().hasOnly(['eventId', 'uid', 'addedBy', 'updatedAt']) &&
+        text(request.resource.data, 'uid', 1, 128) && request.resource.data.eventId is string &&
+        id == request.resource.data.eventId + '__' + request.resource.data.uid && activeRoster(request.resource.data.eventId) &&
+        request.resource.data.addedBy == request.auth.uid && request.resource.data.updatedAt == request.time;
+      allow delete: if isCalendarEditor();
+    }
     // Training session meeting links and materials: the session's trainees (on its roster) and calendar editors read; editors write.
     match /eventPrivate/{eventId} {
       allow read: if isCalendarEditor() ||

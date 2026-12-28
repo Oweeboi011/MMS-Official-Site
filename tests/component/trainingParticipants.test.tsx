@@ -1,16 +1,17 @@
-import { fireEvent, render, screen } from '@testing-library/react';
+import { fireEvent, render, screen, within } from '@testing-library/react';
 import TrainingParticipants from '../../src/frontend/components/TrainingParticipants';
 
-const svc = vi.hoisted(() => ({ groups: [] as string[], ticks: [] as [string, boolean][] }));
+const svc = vi.hoisted(() => ({ groups: [] as string[], ticks: [] as [string, boolean][], staff: [] as unknown[][], attended: ['u5'] }));
 vi.mock('../../src/frontend/services/useAccount', () => ({ useAccount: () => ({ status: 'signedIn', account: { uid: 'u0', role: 'member', groups: svc.groups, membership: { accountType: 'member' } } }) }));
 vi.mock('../../src/frontend/services/eventParticipants', () => ({
   loadParticipants: async () => [{ id: 'p1', uid: 'u1', name: 'Ana', attended: true }, { id: 'p2', uid: '', name: 'Ben', attended: false }],
   addParticipant: async () => undefined, removeParticipant: async () => undefined, accountNames: async () => [],
+  loadStaffAttended: async () => svc.attended, setStaffAttended: async (...args: unknown[]) => { svc.staff.push(args); },
 }));
 vi.mock('../../src/frontend/services/traineeTracker', () => ({ setAttended: async (id: string, on: boolean) => { svc.ticks.push([id, on]); } }));
 
 describe('training session roster', () => {
-  beforeEach(() => Object.assign(svc, { groups: [], ticks: [] }));
+  beforeEach(() => Object.assign(svc, { groups: [], ticks: [], staff: [], attended: ['u5'] }));
 
   it('shows members who attended', async () => {
     render(<TrainingParticipants eventId="2026-01-03-m--orientation" />);
@@ -23,13 +24,36 @@ describe('training session roster', () => {
     const staff = [{ uid: 'u1', name: 'Ana', role: 'Speaker' }, { uid: 'u5', name: 'Cora', role: 'Team Leader, Speaker' }, { uid: '', name: 'Dan', role: 'Speaker' }, { uid: 'u9', name: 'ben', role: 'Speaker' }];
     render(<TrainingParticipants eventId="2026-01-03-m--orientation" staff={staff} />);
     expect(await screen.findByRole('heading', { name: 'Participants (4).' })).toBeInTheDocument();
-    expect(screen.getByRole('heading', { name: 'Officers and speakers (2)' })).toBeInTheDocument();
+    expect(screen.getByRole('heading', { name: 'Officers and speakers (3)' })).toBeInTheDocument(); // linked ben: his typed trainee entry can't be credited
     expect(screen.getByRole('heading', { name: 'Trainees (2)' })).toBeInTheDocument();
     expect(screen.getAllByText('Ana')).toHaveLength(1);
     expect(screen.getByText('· Team Leader, Speaker')).toBeInTheDocument();
   });
 
-  it('lets TCom tick attendance', async () => {
+  it('lets TCom tick officers and speakers with an account', async () => {
+    svc.groups = ['tcom'];
+    render(<TrainingParticipants eventId="e1" staff={[{ uid: 'u5', name: 'Cora', role: 'Speaker' }, { uid: 'u6', name: 'Eli', role: 'Officer' }, { uid: '', name: 'Dan', role: 'Speaker' }]} />);
+    await screen.findByRole('heading', { name: 'Officers and speakers (3)' });
+    const row = (name: string) => within(screen.getAllByRole('listitem').find((li) => li.textContent?.includes(name))!);
+    expect(await row('Cora').findByRole('checkbox', { checked: true })).toBeInTheDocument();
+    fireEvent.click(row('Eli').getByRole('checkbox', { checked: false }));
+    fireEvent.click(row('Cora').getByRole('checkbox'));
+    expect(svc.staff).toEqual([['e1', 'u6', 'u0', true], ['e1', 'u5', 'u0', false]]);
+    expect(row('Dan').queryByRole('checkbox')).not.toBeInTheDocument();
+  });
+
+  it('keeps the staff tick reachable for someone also on the trainee list, counted once', async () => {
+    svc.groups = ['tcom'];
+    svc.attended = ['u1'];
+    render(<TrainingParticipants eventId="e1" staff={[{ uid: 'u1', name: 'Ana', role: 'Officer' }, { uid: 'u8', name: 'Ben', role: 'Speaker' }]} />);
+    expect(await screen.findByRole('heading', { name: 'Officers and speakers (2)' })).toBeInTheDocument();
+    expect(screen.getByRole('heading', { name: 'Participants (2).' })).toBeInTheDocument();
+    const staffRow = screen.getByText('· Officer').closest('li')!;
+    fireEvent.click(within(staffRow).getByRole('checkbox', { checked: true }));
+    expect(svc.staff).toEqual([['e1', 'u1', 'u0', false]]);
+  });
+
+  it('lets TCom tick attendance tick attendance', async () => {
     svc.groups = ['tcom'];
     render(<TrainingParticipants eventId="2026-01-03-m--orientation" />);
     fireEvent.click(await screen.findByRole('checkbox', { name: /Attended/, checked: false }));

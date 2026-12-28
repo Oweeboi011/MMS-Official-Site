@@ -1099,6 +1099,19 @@ await no("signed-out visitors can't read the names", () => anon().collection("ev
 await ok("a member leaves even with no entry", () => m1().doc(`eventParticipants/${EV}__m1`).delete());
 await no("a member can't remove someone else", () => m2().doc(`eventParticipants/${EV}__o-1`).delete());
 await ok("TCom adds a member by account", () => as("tcom1").doc(`eventParticipants/${EV}__m1`).set(part("m1", "tcom1", { name: "Juan" })));
+const staffTick = (uid, by, extra = {}) => ({ eventId: EV, uid, addedBy: by, updatedAt: FV.serverTimestamp(), ...extra });
+const staffDoc = (db, uid, ev = EV) => db.doc(`eventStaffAttendance/${ev}__${uid}`);
+await ok("TCom ticks an officer or speaker as attended", () => staffDoc(as("tcom1"), "s1").set(staffTick("s1", "tcom1")));
+await ok("ticking again is harmless", () => staffDoc(as("exec1"), "s1").set(staffTick("s1", "exec1")));
+await no("staff attendance needs the matching id", () => staffDoc(as("tcom1"), "s2").set(staffTick("s1", "tcom1")));
+await no("staff attendance rejects extra fields", () => staffDoc(as("tcom1"), "s2").set(staffTick("s2", "tcom1", { name: "x" })));
+await no("staff attendance records who ticked it", () => staffDoc(as("tcom1"), "s2").set(staffTick("s2", "exec1")));
+await no("no staff attendance on a retired roster", () => staffDoc(as("tcom1"), "s2", RETIRED).set(staffTick("s2", "tcom1", { eventId: RETIRED })));
+await no("a member cannot tick themselves as staff", () => staffDoc(m2(), "m2").set(staffTick("m2", "m2")));
+await no("a member cannot untick staff", () => staffDoc(m2(), "s1").delete());
+await ok("an MMS member reads staff attendance", () => m2().collection("eventStaffAttendance").where("eventId", "==", EV).get());
+await no("a guest account cannot read staff attendance", () => m1().collection("eventStaffAttendance").where("eventId", "==", EV).get());
+await ok("TCom unticks staff", () => staffDoc(as("tcom1"), "s1").delete());
 await no("an editor cannot create an account participant under a different id", () => as("tcom1").doc(`eventParticipants/${EV}__o-forged`).set(part("m1", "tcom1")));
 await env.withSecurityRulesDisabled((c) => c.firestore().doc(`eventParticipants/${EV}__o-mismatch`).set({
   eventId: EV, uid: "m1", name: "Mismatch", addedBy: "tcom1", updatedAt: new Date(), attended: false,

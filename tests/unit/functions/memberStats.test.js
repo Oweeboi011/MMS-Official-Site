@@ -1,6 +1,6 @@
 // @vitest-environment node
 import { describe, expect, it } from "vitest";
-import { memberStats } from "../../../src/backend/functions/src/scheduled/memberStats.js";
+import { computeMemberStats, memberStats } from "../../../src/backend/functions/src/scheduled/memberStats.js";
 
 const now = Date.UTC(2026, 11, 22);
 const day = 86400000;
@@ -23,5 +23,11 @@ describe("memberStats", () => {
     ];
     const participants = [{ uid: "ben", eventId: "2026-06-01-bmcm", attended: true }];
     expect(memberStats({ users, regs, climbs, participants }, now)).toEqual({ members: 3, activeMembers: 2, batches: 2 });
+  });
+
+  it("counts a member whose only activity was attending a training as officer or speaker", async () => {
+    const data = { users: [{ id: "ana", memberNo: "18-000001" }, { id: "ben", memberNo: "18-000002" }], eventStaffAttendance: [{ id: "a", uid: "ana", eventId: "2026-06-01-bmcm" }, { id: "b", uid: "ben", eventId: "2025-01-01-bmcm" }] };
+    const firestore = { collection: (name) => ({ get: async () => ({ docs: (data[name] ?? []).map(({ id, ...d }) => ({ id, data: () => d })) }) }) };
+    expect(await computeMemberStats(firestore, now)).toMatchObject({ members: 2, activeMembers: 1 });
   });
 });
