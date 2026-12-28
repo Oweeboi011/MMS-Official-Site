@@ -9,6 +9,7 @@ import PosterField from './admin/PosterField';
 import ReuseSelect from './admin/ReuseSelect';
 import RecordsInput from './RecordsInput';
 import Modal from './Modal';
+import type { Uploader } from './useUpload';
 import { useCollectionRows } from './useCollectionRows';
 import RichTextArea from './admin/RichTextArea';
 import EditorSections from './admin/EditorSections';
@@ -60,14 +61,15 @@ function AccountControl({ field, value, disabled, onChange }: InputProps) {
   return <AccountSelect id={`field-${field.key}`} label={field.label} value={String(value)} disabled={disabled} onChange={(uid, name) => onChange(uid, field.fills && name ? { [field.fills]: name } : undefined)} />;
 }
 
-// Poster: the editor's banner; QR: a plain image field.
-const imageKind = (upload: Field['upload']) => (upload === 'qr' ? { noun: 'QR code' } : { banner: true });
+// Poster: the editor's banner; QR and photo: a plain image field.
+const IMAGE_NOUNS: Partial<Record<NonNullable<Field['upload']>, string>> = { qr: 'QR code', photo: 'photo' };
+const imageKind = (upload: NonNullable<Field['upload']>) => (IMAGE_NOUNS[upload] ? { noun: IMAGE_NOUNS[upload] } : { banner: true });
 
-function FieldInput({ field, value, readOnly, locked, onChange }: { field: Field; value: string | boolean; readOnly: boolean; locked: boolean; onChange: OnField }) {
+function FieldInput({ field, value, readOnly, locked, onChange, onUpload }: { field: Field; value: string | boolean; readOnly: boolean; locked: boolean; onChange: OnField; onUpload: Uploader }) {
   if (field.upload && !readOnly && !locked) {
     return field.upload === 'photos'
-      ? <PhotosField id={`field-${field.key}`} label={field.label} hint={field.hint} value={String(value)} onChange={onChange} onUpload={uploadMyPoster} />
-      : <PosterField def={{ key: field.key, label: field.label, type: 'image', max: 500 }} value={String(value)} onChange={onChange} onUpload={uploadMyPoster} {...imageKind(field.upload)} />;
+      ? <PhotosField id={`field-${field.key}`} label={field.label} hint={field.hint} value={String(value)} onChange={onChange} onUpload={onUpload} />
+      : <PosterField def={{ key: field.key, label: field.label, type: 'image', max: 500 }} value={String(value)} onChange={onChange} onUpload={onUpload} {...imageKind(field.upload)} />;
   }
   const Input = field.kind === 'account' ? AccountControl : Control;
   return (
@@ -87,6 +89,14 @@ function RowLink({ spec, selected }: { spec: CollectionSpec; selected: string | 
   return <p><Link className="btn" to={to}>{label}</Link></p>;
 }
 
+// Decorative: the row's name sits beside it. A link that no longer opens shows nothing.
+function RowPhoto({ spec, row }: { spec: CollectionSpec; row: Row }) {
+  const [broken, setBroken] = useState('');
+  const src = spec.photoField && row.data[spec.photoField];
+  if (typeof src !== 'string' || !src || src === broken) return null;
+  return <img className="row-photo" src={src} alt="" width={48} height={48} loading="lazy" onError={() => setBroken(src)} />;
+}
+
 function RowList({ spec, rows, selected, busy, onPick }: { spec: CollectionSpec; rows: Row[]; selected: string | null; busy: boolean; onPick: (id: string | null) => void }) {
   const columns = listColumns(spec);
   return (
@@ -103,7 +113,7 @@ function RowList({ spec, rows, selected, busy, onPick }: { spec: CollectionSpec;
                   {columns.map((c, i) => {
                     const text = c.get(r.data) || (i === 0 ? r.id : '');
                     return i === 0
-                      ? <th key={c.label} scope="row"><button type="button" className="link-button" aria-current={r.id === selected} disabled={busy} onClick={() => onPick(r.id)}>{text}</button></th>
+                      ? <th key={c.label} scope="row"><button type="button" className="link-button" aria-current={r.id === selected} disabled={busy} onClick={() => onPick(r.id)}><RowPhoto spec={spec} row={r} />{text}</button></th>
                       : <td key={c.label}>{text}</td>;
                   })}
                 </tr>
@@ -126,7 +136,7 @@ interface FormProps {
   busy: boolean;
   canDelete: boolean;
   confirmDelete: boolean;
-  onChange: (values: FormValues) => void;
+  onChange: (changed: FormValues) => void; // only the changed fields
   onSave: () => void;
   onDelete: () => void;
 }
@@ -147,13 +157,18 @@ function Todo({ items }: { items: string[] }) {
 function EditorForm({ spec, values, others, locked, busy, canDelete, confirmDelete, onChange, onSave, onDelete }: FormProps) {
   const fixed = fixedFields(spec);
   const readOnly = fixed.length === spec.fields.length;
+  const [uploads, setUploads] = useState(0); // Save waits for these
+  const upload: Uploader = async (file, onProgress) => {
+    setUploads((n) => n + 1);
+    try { return await uploadMyPoster(file, onProgress); } finally { setUploads((n) => n - 1); }
+  };
   const fieldRow = (f: Field, heading: boolean) => (
     <Fragment key={f.key}>
       {heading && f.section && <h3 className="editor-section">{f.section}</h3>}
       <FieldInput field={f} value={values[f.key]} readOnly={fixed.includes(f.key)} locked={locked.includes(f.key)}
-        onChange={(v, also) => onChange({ ...values, [f.key]: v, ...also })} />
+        onChange={(v, also) => onChange({ [f.key]: v, ...also })} onUpload={upload} />
       {f.reuse && !readOnly && !locked.includes(f.key) && (
-        <ReuseSelect id={`reuse-${f.key}`} options={f.reuse(values, others)} disabled={busy} onPick={(v) => onChange({ ...values, [f.key]: v })} />
+        <ReuseSelect id={`reuse-${f.key}`} options={f.reuse(values, others)} disabled={busy} onPick={(v) => onChange({ [f.key]: v })} />
       )}
     </Fragment>
   );
@@ -164,7 +179,7 @@ function EditorForm({ spec, values, others, locked, busy, canDelete, confirmDele
         ? <EditorSections spec={spec} values={values} renderField={(f) => fieldRow(f, false)} />
         : spec.fields.filter((f) => !f.showIf || f.showIf(values)).map((f) => fieldRow(f, true))}
       <div className="editor-actions">
-        {!readOnly && <button type="submit" className="btn btn-primary" disabled={busy}>Save</button>}
+        {!readOnly && <button type="submit" className="btn btn-primary" disabled={busy || uploads > 0}>Save</button>}
         {canDelete && <button type="button" className="btn btn-dark" disabled={busy} onClick={onDelete}>{confirmDelete ? 'Confirm delete' : 'Delete'}</button>}
       </div>
     </form>
@@ -271,10 +286,12 @@ export default function CollectionEditor({ spec, onBusyChange, initialId, only =
   const reuses = spec.fields.some((f) => f.reuse);
   const others = useMemo(() => (reuses ? rows.filter((r) => r.id !== selected).map((r) => toForm(spec, r.data)) : []), [reuses, rows, selected, spec]);
   const pick = (id: string | null) => { open(id, rows); setStatus(null); clearError(); };
+  // A late upload merges into the latest values, and is dropped once another row is open.
+  const change = (changed: FormValues) => { if (current.current === selected) setValues((v) => ({ ...v, ...changed })); };
   const form = selected && (
     <OpenedForm opening={opening} onRetry={() => pick(selected)}>
       <EditorForm key={selected} spec={spec} values={values} others={others} locked={locked} busy={busy} confirmDelete={confirmDelete}
-        canDelete={selected !== NEW && !spec.singleton && !only} onChange={setValues} onSave={save} onDelete={remove} />
+        canDelete={selected !== NEW && !spec.singleton && !only} onChange={change} onSave={save} onDelete={remove} />
     </OpenedForm>
   );
   const close = () => { ++openRequest.current; current.current = null; setSelected(null); setStatus(null); };

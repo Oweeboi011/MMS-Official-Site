@@ -179,6 +179,7 @@ abbr[title]:focus::after { content: " (" attr(title) ")"; font-weight: 400; } /*
 .editor-list .admin-table { width: 100%; }
 .editor-list tr.is-active { background: rgba(37, 43, 115, .08); }
 .editor-list th[scope="row"] { text-align: left; }
+.row-photo { display: inline-block; width: 48px; height: 48px; margin-right: 10px; border-radius: 8px; object-fit: cover; vertical-align: middle; }
 .editor-form { display: grid; gap: 14px; max-width: 640px; }
 .editor-field { display: grid; gap: 6px; }
 .reuse-row { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin-top: 8px; }

@@ -32,7 +32,7 @@ function check(values: FormValues): string | null {
 }
 
 export const gearSpec: CollectionSpec = {
-  id: 'gear', label: 'Gear', newTitle: 'New gear item', titleField: 'name', orderBy: { field: 'name' }, check,
+  id: 'gear', label: 'Gear', newTitle: 'New gear item', titleField: 'name', photoField: 'photo', orderBy: { field: 'name' }, check,
   columns: [
     column('Gear', 'name'),
     column('Owned', 'total'),
@@ -42,6 +42,7 @@ export const gearSpec: CollectionSpec = {
   ],
   fields: [
     { key: 'name', label: 'Gear', kind: 'text', required: true, max: 120, hint: 'e.g. 4-person tent, rope 50 m, radio.' },
+    { key: 'photo', label: 'Photo', kind: 'link', upload: 'photo' },
     { key: 'total', label: 'Total owned', kind: 'int', required: true, range: [0, MAX_GEAR] },
     { key: 'holders', label: 'Who has it now', kind: 'records', columns: holderColumns, codec: flatCodec(holderColumns), hint: 'One row per person holding some. Remove the row when it is returned to storage.' },
     { key: 'notes', label: 'Notes (condition, where stored)', kind: 'longText', max: 1000 },
