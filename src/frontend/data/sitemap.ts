@@ -98,7 +98,7 @@ export const sitemap: SiteSection[] = [
     accent: 'var(--gold)',
     pages: [
       { slug: 'members', label: 'Members', summary: 'Meet the people who make up the society.' },
-      { slug: 'leaderboards', label: 'Leaderboards', summary: 'Most climbs joined, climbs led, training attended and talks given. Members only.' },
+      { slug: 'leaderboards', label: 'Leaderboards', summary: 'Top climbers, leaders, trainees, volunteers, guests and batches. Members only.' },
       { slug: 'outreach', label: 'Outreach', summary: 'School drives, community support, and service in mountain communities.' },
       { slug: 'conservation', label: 'Conservation', summary: 'Tree planting, trail clean-ups, and responsible recreation.' },
       { slug: 'sart', label: 'MMS-SART', summary: 'The MMS Search and Rescue Team, ready to respond to trail emergencies.' },

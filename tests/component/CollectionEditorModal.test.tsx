@@ -1,20 +1,25 @@
-import { fireEvent, render, screen, waitFor, within } from '@testing-library/react';
+import { act, fireEvent, render, screen, waitFor, within } from '@testing-library/react';
 import { MemoryRouter } from 'react-router-dom';
 import CollectionEditor from '../../src/frontend/components/CollectionEditor';
 import { siteCollections } from '../../src/frontend/data/siteSchemas';
+import { gearSpec } from '../../src/frontend/data/gear';
 import { climbsSpec } from '../../src/frontend/data/climbSchema';
+import { uploadMyPoster } from '../../src/frontend/services/uploads';
 import { loadEditableRow } from '../../src/frontend/services/siteData';
 
 const saved = vi.hoisted(() => ({ calls: [] as unknown[][] }));
 vi.mock('../../src/frontend/services/siteData', () => ({
   MAX_ROWS: 100,
-  listRows: async (spec: { id: string }) => spec.id === 'climbs' ? [{ id: 't1', data: { title: 'Training batch', type: 'training' } }]
-    : [{ id: 'f1', data: { q: 'What is BMCM?', a: 'Basic course.', order: 1 } }],
+  listRows: async (spec: { id: string }) => ({
+    climbs: [{ id: 't1', data: { title: 'Training batch', type: 'training' } }],
+    gear: [{ id: 'g1', data: { name: 'Tent 4p', total: 3, photo: 'https://example.com/tent.webp' } }, { id: 'g2', data: { name: 'Rope', total: 1 } }],
+    faqs: [{ id: 'f1', data: { q: 'What is BMCM?', a: 'Basic course.', order: 1 } }],
+  })[spec.id],
   loadEditableRow: vi.fn(),
   saveRow: async (...args: unknown[]) => { saved.calls.push(args); return 'f1'; },
   removeRow: async () => {},
 }));
-vi.mock('../../src/frontend/services/uploads', () => ({ uploadMyPoster: async () => '' }));
+vi.mock('../../src/frontend/services/uploads', () => ({ uploadMyPoster: vi.fn(async () => '') }));
 
 const faqs = siteCollections.find((c) => c.id === 'faqs')!;
 
@@ -35,6 +40,50 @@ describe('collection editor', () => {
     render(<MemoryRouter><CollectionEditor spec={faqs} /></MemoryRouter>);
     fireEvent.click(await screen.findByRole('button', { name: 'New' }));
     expect(screen.getByRole('dialog', { name: 'New FAQ' })).toBeInTheDocument();
+  });
+
+  it('shows gear photos in the list, hides broken ones, and edits the photo in the form', async () => {
+    const { container } = render(<MemoryRouter><CollectionEditor spec={gearSpec} /></MemoryRouter>);
+    const tent = await screen.findByRole('button', { name: 'Tent 4p' });
+    const photos = container.querySelectorAll('img.row-photo');
+    expect(photos).toHaveLength(1);
+    expect(photos[0]).toHaveAttribute('src', 'https://example.com/tent.webp');
+    fireEvent.error(photos[0]);
+    expect(photos[0]).not.toBeInTheDocument();
+    fireEvent.click(tent);
+    const dialog = within(screen.getByRole('dialog', { name: 'Tent 4p' }));
+    expect(dialog.getByRole('img', { name: 'Photo preview' })).toBeInTheDocument();
+    expect(dialog.getByText('Replace photo')).toBeInTheDocument();
+  });
+
+  const startUpload = async () => {
+    let finish: (url: string) => void = () => {};
+    vi.mocked(uploadMyPoster).mockReturnValueOnce(new Promise((resolve) => { finish = resolve; }));
+    const { container } = render(<MemoryRouter><CollectionEditor spec={gearSpec} /></MemoryRouter>);
+    fireEvent.click(await screen.findByRole('button', { name: 'Tent 4p' }));
+    fireEvent.change(container.ownerDocument.querySelector('input[type="file"]')!, { target: { files: [new File(['x'], 'tent.png', { type: 'image/png' })] } });
+    return async () => act(async () => finish('https://example.com/new.webp'));
+  };
+
+  it('keeps what is typed during a photo upload, and Save waits for it', async () => {
+    const finish = await startUpload();
+    const dialog = within(screen.getByRole('dialog', { name: 'Tent 4p' }));
+    fireEvent.change(dialog.getByLabelText(/Total owned/), { target: { value: '7' } });
+    expect(dialog.getByRole('button', { name: 'Save' })).toBeDisabled();
+    await finish();
+    expect(dialog.getByLabelText(/Total owned/)).toHaveValue(7);
+    expect(dialog.getByRole('img', { name: 'Photo preview' })).toHaveAttribute('src', 'https://example.com/new.webp');
+    expect(dialog.getByRole('button', { name: 'Save' })).toBeEnabled();
+  });
+
+  it('drops a photo that finishes after another item is opened', async () => {
+    const finish = await startUpload();
+    fireEvent.click(screen.getByRole('button', { name: 'Close' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Rope' }));
+    await finish();
+    const dialog = within(screen.getByRole('dialog', { name: 'Rope' }));
+    expect(dialog.getByLabelText(/^Gear/)).toHaveValue('Rope');
+    expect(dialog.queryByRole('img')).not.toBeInTheDocument();
   });
 
   it('blocks editing when private Training fees fail to load and allows retry', async () => {
