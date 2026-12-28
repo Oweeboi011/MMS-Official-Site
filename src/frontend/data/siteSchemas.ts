@@ -22,7 +22,7 @@ export interface Field {
   columns?: Column[]; // records
   codec?: RecordsCodec; // records: stored shape <-> rows
   hint?: string;
-  upload?: 'poster' | 'qr' | 'photos'; // link: Upload button (public image; poster = editor banner); lines: several photos
+  upload?: 'poster' | 'qr' | 'photo' | 'photos'; // link: Upload button (public image; poster = editor banner); lines: several photos
   section?: string; // editor heading (with a divider) before the first field of each section
   groupBy?: string; // records: rows grouped under this column (itinerary days)
   cards?: boolean; // records: each row as a card of labelled fields (many columns)
@@ -38,6 +38,7 @@ export interface CollectionSpec {
   label: string;
   fields: Field[];
   titleField: string; // shown in the list
+  photoField?: string; // image link shown as a thumbnail beside the title in the list
   singleton?: string; // fixed doc id (siteSettings/site)
   readOnly?: boolean; // admins read and delete only (inquiries)…
   editable?: string[]; // …except these fields (follow-up)
