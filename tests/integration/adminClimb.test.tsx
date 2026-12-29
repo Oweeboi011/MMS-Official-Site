@@ -203,6 +203,9 @@ describe('admin: registrations', () => {
     expect(screen.getByDisplayValue('300')).toBeInTheDocument();
     act(() => announceExpenses('climbExpenses', 'c1', [{ label: 'Boat', amount: 450 }])); // saved in Edit climb
     expect(screen.getByDisplayValue('Boat')).toBeInTheDocument();
+    fireEvent.change(screen.getByDisplayValue('Boat'), { target: { value: 'Boat hire' } });
+    act(() => announceExpenses('climbExpenses', 'c1', []));
+    expect(screen.getByDisplayValue('Boat hire')).toBeInTheDocument(); // typed rows aren't lost
   });
 
   it('rejects a negative cost instead of saving it as positive', async () => {

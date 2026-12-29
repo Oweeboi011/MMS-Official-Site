@@ -20,7 +20,9 @@ export default function ExpensesPanel({ climbId, regs, run, busy, training = tru
     }, (error: Error) => {
       if (live) setLoad({ status: 'failed', message: `Could not load expenses: ${error.message}` });
     });
-    const stop = onExpensesSaved('climbExpenses', climbId, (items) => setLoad({ status: 'ready', value: expenseForm(items), saved: items }));
+    const stop = onExpensesSaved('climbExpenses', climbId, (items) => setLoad((now) => (
+      // Rows being typed stay; saving them then reports the conflict.
+      now.status === 'ready' && now.value !== expenseForm(now.saved) && now.value !== expenseForm(items) ? now : { status: 'ready', value: expenseForm(items), saved: items })));
     return () => { live = false; stop(); };
   }, [climbId, attempt]);
   if (load.status !== 'ready') return (
