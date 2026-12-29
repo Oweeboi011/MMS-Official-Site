@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { eventOfficers, eventPageBlocks, eventStaff } from '../../src/frontend/data/eventPage';
 import { SAMPLE_SESSION_DETAILS } from '../../src/frontend/data/sampleSessionDetails';
+import { entryBlocks } from '../../src/frontend/data/entryBlocks';
 import { eventPath } from '../../src/frontend/data/eventPaths';
 import { completedBlock, completedSessions, seasonBlock, seasonSessions, sessionsBlocks, upcomingSessions } from '../../src/frontend/data/trainingSessions';
 import { trainingPages } from '../../src/frontend/data/trainingPages';
@@ -71,11 +72,10 @@ describe('training sessions from the calendar', () => {
     expect(eventPageBlocks(ev('Sportsfest', '2026-12-06', { kind: 'Organization' })).map((b) => b.title)).toEqual(['Details.']);
   });
 
-  it('lists what trainees spend on their own with the estimated total, and nothing when none is given', () => {
-    const expenses = JSON.stringify([{ item: 'Bus fare', amount: '600', note: 'one way' }, { item: 'Guide', amount: '' }, { item: '' }]);
-    const blocks = eventPageBlocks(ev('Major', '2027-04-03', { course: 'bmcm', expenses }));
-    expect(blocks.find((b) => b.title === 'Expected expenses.')).toMatchObject({ rows: [['Bus fare', '₱600', 'one way'], ['Guide', 'TBA', ''], ['Total (estimate)', '₱600', '']] });
-    expect(eventPageBlocks(ev('Major', '2027-04-03', { course: 'bmcm' })).some((b) => b.title === 'Expected expenses.')).toBe(false);
+  it('keeps officers’ expenses off the public event, even ones saved there before', () => {
+    const [block] = entryBlocks('/activities/calendar', [{ id: 'e1', title: 'Major', data: { date: '2027-04-03', kind: 'training', expenses: '[{"item":"Manuals","amount":"3000"}]' } }]);
+    expect(JSON.stringify(block)).toContain('Major');
+    expect(JSON.stringify(block)).not.toContain('Manuals');
   });
 
   it('names each day once in a multi-day agenda and itinerary', () => {

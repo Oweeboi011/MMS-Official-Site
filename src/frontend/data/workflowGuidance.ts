@@ -67,7 +67,7 @@ const GUIDES: Record<string, StepGuide> = {
   'merchandise/fulfil': { where: 'Site content → Merch → the item → Orders, sizes, CSV → Show: Paid, not claimed.', data: ['Mark claimed when the buyer picks it up'], ask: ADMINS },
   'money/review': { where: 'Admin climb page → Registrations → Payments (All registrations → Payment: Awaiting review for every climb).', data: ['Verify or reject each receipt, with a reason when rejecting'], ask: 'The Treasurer.' },
   'money/correction': { where: 'My climbs → the climb’s card: read the note, then Pay again.', data: ['The corrected receipt or amount'], ask: CLIMB_OFFICERS },
-  'money/expense': { where: 'Admin climb page → Money → Expenses.', data: ['Cost (permit, guide, van…)', 'Spent (₱) and/or Budget (₱, planned)', 'Training session (trainings only)'], ask: 'The Treasurer.' },
+  'money/expense': { where: 'Climb or event page → Expenses → Edit expenses (also in Edit climb, Edit event and Admin climb page → Money).', data: ['Cost (permit, guide, van…)', 'Spent (₱) and/or Budget (₱, planned)', 'Training session (trainings only)', 'Note'], ask: 'The Treasurer.' },
   'bmcm-enrollment/account': { where: 'My account → Sign in, then Profile.', data: ['Full name, Mobile, emergency contact'], ask: 'TCom.' },
   'training-climb-delivery/payment': { where: 'My climbs → the training climb’s card → Pay.', data: PAY_STEPS, ask: 'TCom or the climb’s officers.' },
   'open-climb-closeout/status': { where: 'Automatic at 9 a.m. the day after; or Edit climb → Status.', data: ['Completed, Cancelled or Postponed'], ask: CLIMB_OFFICERS },

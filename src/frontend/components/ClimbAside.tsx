@@ -155,8 +155,8 @@ function Requirements({ climb }: { climb: ClimbDetail }) {
 }
 
 // BOT, ExeCom and TCom only; contributors keep the admin page.
-function Expenses({ id }: { id: string }) {
-  return useSignedIn().editor ? <Suspense fallback={null}><ExpensesCard key={id} id={id} store="climbExpenses" /></Suspense> : null;
+function Expenses({ id, training }: { id: string; training: boolean }) {
+  return useSignedIn().editor ? <Suspense fallback={null}><ExpensesCard key={id} id={id} store="climbExpenses" training={training} /></Suspense> : null;
 }
 
 // The climb's summary card column: what to do, the numbers that matter, the cost and who to ask.
@@ -171,7 +171,7 @@ export default function ClimbAside({ climb, id, registered }: { climb: ClimbDeta
       </div>
       <Facts climb={climb} />
       {isTraining(climb) ? <TrainingFees climb={climb} id={id} /> : <Fees climb={climb} />}
-      <Expenses id={id} />
+      <Expenses id={id} training={isTraining(climb)} />
       {!climb.over && <Requirements climb={climb} />}
       <ClimbOfficers officers={climb.officers} title={climb.title} dates={climb.dates} />
       <MemberContacts id={id} />

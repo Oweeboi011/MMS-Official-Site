@@ -16,7 +16,7 @@ vi.mock('../../src/frontend/services/auditLog', () => ({ logAudit: async () => u
 beforeEach(() => { db.docs = {}; });
 
 it('saves over the lines it started from, but never over someone else’s newer ones', async () => {
-  const mine = [{ label: 'Van', amount: 500, session: 'Day 1', budget: 400 }];
+  const mine = [{ label: 'Van', amount: 500, session: 'Day 1', budget: 400, note: '10 pcs' }];
   await saveExpenses('e1', mine, [], 'eventExpenses'); // first save: nothing stored yet
   expect(await loadExpenses('e1', 'eventExpenses')).toEqual(mine);
   const theirs = [...mine, { label: 'Permit', amount: 50 }];

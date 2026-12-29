@@ -307,7 +307,7 @@ export const supportingDiagrams = {
         link: { to: '/finance', label: 'Finance' },
         substeps: [
           ['record', 'List verified collections, recorded refunds, actual expenses and collected MMS income separately. Review receipts and expenses on the climb record.'],
-          ['manual', 'Compare site totals with receiving-account transactions and receipts. Unpaid balances and unverified proofs are not cash; expected expenses are not actual expenses.'],
+          ['manual', 'Compare site totals with receiving-account transactions and receipts. Unpaid balances and unverified proofs are not cash; budgets are not actual expenses.'],
           ['manual', 'Report a shortfall explicitly. If a surplus remains, state the amount actually handed over to ExeCom and keep its handover evidence.'],
         ],
       }),
@@ -340,7 +340,7 @@ export const supportingDiagrams = {
   }),
   sessionDelivery: workflow({
     id: 'training-session-delivery', title: 'Calendar training session, roster and attendance',
-    intro: 'A BMCM calendar session can be a class or a training hike. The calendar event holds its session fee and expected-expense schedule; its trainee roster records session access and attendance. A linked Training record handles the batch record, payment receipts and actual costs. It does not become a Training Climb registration.',
+    intro: 'A BMCM calendar session can be a class or a training hike. The calendar event holds its session fee schedule; its trainee roster records session access and attendance. A linked Training record handles the batch record, payment receipts and actual costs. It does not become a Training Climb registration.',
     audience: 'Trainees, training officers, event editors and TCom',
     startHere: 'Trainees start at the course schedule and event page. Officers start with the correct published event, then verify the roster before sharing private materials or marking attendance.',
     steps: {
@@ -354,7 +354,7 @@ export const supportingDiagrams = {
       publish: step([0, 1], 'Create and publish the session', 'Event editor · reviewer', 'Create the source calendar event with its course, schedule, location, content, speaker and officers. For hikes, add climb roles and the ITI. Use the source event page to correct it.', {
         link: { to: '/activities/calendar', label: 'Calendar of Activities' },
         substeps: [
-          ['record', 'Enter session-specific fee lines and expected attendee expenses in Edit event. The unreleased editor stores fee lines separately from the public event; expected expenses stay public estimates, not actual costs.'],
+          ['record', 'Enter session-specific fee lines in Edit event. Fee lines and Expenses are stored apart from the public event; only BOT, ExeCom and TCom see Expenses.'],
           ['manual', 'Check the agenda, materials, location and fee instructions before publishing; correct sample details rather than treating them as confirmed.'],
         ],
       }),
@@ -379,7 +379,7 @@ export const supportingDiagrams = {
         ],
       }),
       attendance: step([0, 6], 'Check the attendance record', 'Trainee · TCom', 'Use the event roster or the BMCM Trainee tracker to review recorded attendance. If it is wrong, ask the session officer to verify and correct the source event roster.'),
-      finance: step([1, 6], 'Review related course/session money', 'TCom · finance officer', 'The event editor holds session fee lines and expected attendee expenses. When linked, the Training record holds the related receipt/payment and actual-expense records; do not enter the same charge or cost twice.', { link: { to: '/finance', label: 'Finance' }, detailWorkflow: 'money' }),
+      finance: step([1, 6], 'Review related course/session money', 'TCom · finance officer', 'The event editor holds session fee lines and, without a Training record, the officers’ expenses. When linked, the Training record holds the related receipt/payment and actual-expense records; do not enter the same charge or cost twice.', { link: { to: '/finance', label: 'Finance' }, detailWorkflow: 'money' }),
       audit: step([0, 7], 'Carry evidence into TCom review', 'Training officers · TCom', 'TCom reviews delivery, attendance, safety and costs. Send findings and agreed follow-up through the current committee process; structured in-site review outcomes are not available.'),
     },
     connections: [['schedule', 'publish', 'Officer route'], ['schedule', 'roster', 'Trainee route'], ['publish', 'record'], ['record', 'roster'], ['roster', 'access'], ['access', 'resolve', 'Not on roster'], ['resolve', 'roster', 'After correction'], ['access', 'attend', 'Roster access'], ['attend', 'attendance'], ['attend', 'finance'], ['attendance', 'audit'], ['finance', 'audit']],

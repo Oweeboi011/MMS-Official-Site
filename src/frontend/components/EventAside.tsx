@@ -14,7 +14,7 @@ import type { Who } from '../services/useSignedIn';
 import PrivateTrainingFees, { cancelledTrainingNotice, trainingFeeNotice } from './PrivateTrainingFees';
 import type { ClimbDetail } from '../data/climbDetail';
 
-const ExpensesCard = lazy(() => import('./ExpensesCard')); // committees only
+const EventExpenses = lazy(() => import('./EventExpenses')); // committees only
 
 interface Props { event: CalendarEvent; course: string; who: Who; onEdit: () => void }
 
@@ -128,21 +128,14 @@ function TrainingMoney({ event, who, record }: { event: CalendarEvent; who: Who;
     <section className="aside-card" aria-labelledby="event-fees-title">
       <h2 id="event-fees-title">Fees</h2>
       {body}
-      {who.uid && who.trainingManager && event.trainingRecordId && record?.type === 'Training' && <Link className="btn" to={`/admin/climbs/${encodeURIComponent(event.trainingRecordId)}`}>Record session expenses</Link>}
+      {who.uid && who.trainingManager && !who.editor && event.trainingRecordId && record?.type === 'Training' && <Link className="btn" to={`/admin/climbs/${encodeURIComponent(event.trainingRecordId)}`}>Record session expenses</Link>}
     </section>
   );
 }
 
-// A linked session's costs live on its Training record; every other event keeps its own. Lines entered before linking still show.
 function Expenses({ event, record }: { event: CalendarEvent; record: ClimbDetail | null | undefined }) {
   if (event.trainingRecordId && record === undefined) return null;
-  const linked = record?.type === 'Training' ? event.trainingRecordId : undefined;
-  return (
-    <Suspense fallback={null}>
-      {linked && <ExpensesCard key={linked} id={linked} store="climbExpenses" session={event.title} />}
-      {event.entryId && <ExpensesCard key={event.entryId} id={event.entryId} store="eventExpenses" onlyIfAny={Boolean(linked)} />}
-    </Suspense>
-  );
+  return <Suspense fallback={null}><EventExpenses entryId={event.entryId} recordId={record?.type === 'Training' ? event.trainingRecordId : undefined} title={event.title} /></Suspense>;
 }
 
 // A training hike has climb officers like an open climb, plus its training officers.

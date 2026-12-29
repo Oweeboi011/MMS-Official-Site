@@ -29,7 +29,7 @@ const ITINERARY_COLUMNS: Column[] = [
   { key: 'time', label: 'Time', max: 40 },
   { key: 'activity', label: 'Activity', required: true, max: 200 },
 ];
-// Training money: fees trainees pay (like a climb's fee lines) and what they spend on their own.
+// Training money: fees trainees pay (like a climb's fee lines).
 const FEE_COLUMNS: Column[] = [
   { key: 'label', label: 'Fee', required: true, max: 120 },
   { key: 'amount', label: 'Amount (₱)', max: 12 },
@@ -38,12 +38,7 @@ const FEE_COLUMNS: Column[] = [
   { key: 'speakersPay', label: 'Speakers pay', kind: 'bool' },
   { key: 'note', label: 'Note', max: 200 },
 ];
-const EXPENSE_COLUMNS: Column[] = [
-  { key: 'item', label: 'Expense', required: true, max: 120 },
-  { key: 'amount', label: 'Estimate (₱)', max: 12 },
-  { key: 'note', label: 'Note', max: 200 },
-];
-export const RECORD_COLUMNS: Record<RecordsKey, Column[]> = { agenda: AGENDA_COLUMNS, speakers: SPEAKER_COLUMNS, officers: OFFICER_COLUMNS, itinerary: ITINERARY_COLUMNS, fees: FEE_COLUMNS, expenses: EXPENSE_COLUMNS };
+export const RECORD_COLUMNS: Record<RecordsKey, Column[]> = { agenda: AGENDA_COLUMNS, speakers: SPEAKER_COLUMNS, officers: OFFICER_COLUMNS, itinerary: ITINERARY_COLUMNS, fees: FEE_COLUMNS };
 // Multi-day sessions: agenda and itinerary rows are edited under their day (+ Add day).
 export const RECORD_GROUP_BY: Partial<Record<RecordsKey, string>> = { agenda: 'day', itinerary: 'day' };
 // Many columns with tick boxes: each row edits as a labelled card instead of a wide table.

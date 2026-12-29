@@ -7,9 +7,6 @@ const amountOf = (text: string): number | null => {
   return Number.isNaN(n) ? null : n;
 };
 
-// Sum of estimates such as expected expenses; blank or TBA amounts add nothing.
-export const amountTotal = (amounts: string[]): number => amounts.reduce((sum, a) => sum + (amountOf(a) ?? 0), 0);
-
 export const pesoLabel = (text: string): string => {
   const n = amountOf(text);
   return n === null ? text || 'TBA' : `₱${n.toLocaleString('en-PH')}`;
