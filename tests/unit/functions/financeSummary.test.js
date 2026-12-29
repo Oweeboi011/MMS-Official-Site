@@ -54,7 +54,7 @@ describe("summarizeFinance", () => {
     const rows = {
       climbs: [doc("b1", { type: "training" }), doc("b2", { fees: [{ label: "Guide", amount: "100" }] })],
       registrations: [doc("a", { climbId: "b1", status: "confirmed" }), doc("b", { climbId: "b1", status: "confirmed" })],
-      climbExpenses: [], merch: [], merchOrders: [], merchCosts: [], climbCloseouts: [],
+      climbExpenses: [], merch: [], merchOrders: [], merchCosts: [], climbCloseouts: [], eventExpenses: [],
     };
     const reads = [];
     const privateData = {
@@ -71,6 +71,26 @@ describe("summarizeFinance", () => {
     const result = await computeFinance(firestore);
     expect(reads).toEqual(["trainingClimbFees/b1", "climbPrivate/b1"]);
     expect(result.climbs[0]).toMatchObject({ expected: 600, sessions: [{ session: "Session 1", fees: 600, expenses: 0 }] });
+  });
+
+  it("adds costs of events that aren't climbs, deleted events included, to the totals", async () => {
+    const saved = { toDate: () => new Date("2026-12-31T23:00:00Z") }; // already Jan 1 in Manila
+    const rows = { climbExpenses: [["c1", { items: [{ amount: 100 }] }]], eventExpenses: [["gone", { items: [{ amount: 50 }], updatedAt: saved }], ["e1", { items: [{ amount: 700, budget: 500 }], updatedAt: saved }], ["empty", { items: [] }]] };
+    const firestore = {
+      collection: (name) => ({ get: async () => ({ docs: (rows[name] ?? []).map(([id, value]) => ({ id, data: () => value })) }) }),
+      doc: (path) => ({ get: async () => ({ id: path.split("/")[1], exists: path === "contentEntries/e1", data: () => ({ title: "Tree planting", status: "published", data: { date: "2026-12-09" }, submittedByName: "Ana" }) }) }),
+    };
+    const { events, totals } = await computeFinance(firestore);
+    expect(events).toEqual([
+      { entryId: "gone", title: "Deleted event", date: "2027-01-01", live: false, expenses: 50, budget: 0 },
+      { entryId: "e1", title: "Tree planting", date: "2026-12-09", live: true, expenses: 700, budget: 500 },
+    ]);
+    expect(totals).toMatchObject({ expenses: 850, net: -850 });
+  });
+
+  it.each([[{ status: "published", data: { removed: "1" } }], [{ status: "draft", data: {} }]])("marks an event without a public page (%#)", async (entry) => {
+    const { summarizeEvents } = await import("../../../src/backend/functions/src/scheduled/financeSummary.js");
+    expect(summarizeEvents(new Map([["e1", { items: [{ amount: 5 }] }]]), new Map([["e1", { title: "Outing", ...entry }]]))[0]).toMatchObject({ title: "Outing", live: false });
   });
 
   it("totals money per climb with no personal data", () => {
