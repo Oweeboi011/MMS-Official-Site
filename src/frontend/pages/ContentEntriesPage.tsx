@@ -1,6 +1,8 @@
 import { useCallback, useState } from 'react';
 import ContentEntryForm from '../components/admin/ContentEntryForm';
+import ConfirmForm from '../components/ConfirmForm';
 import DataTable from '../components/DataTable';
+import ModalButton from '../components/ModalButton';
 import { useAdminList } from '../components/admin/useAdminList';
 import PageHero from '../components/PageHero';
 import SignInForm from '../components/SignInForm';
@@ -17,6 +19,17 @@ import { useAccount } from '../services/useAccount';
 
 const pageLabel = (page: string) => CONTENT_PAGES.find(([p]) => p === page)?.[1] ?? page;
 
+type Run = (a: () => Promise<void>) => Promise<boolean>;
+
+function RejectForm({ id, busy, run, close, reject }: { id: string; busy: boolean; run: Run; close: () => void; reject: (why: string) => Promise<void> }) {
+  const [why, setWhy] = useState('');
+  return (
+    <ConfirmForm label="Reject entry" busy={busy} run={run} action={() => reject(why)} close={close}>
+      <div className="editor-field"><label htmlFor={`why-${id}`}>Why is it rejected? The submitter sees this.</label><textarea id={`why-${id}`} rows={3} maxLength={500} value={why} onChange={(e) => setWhy(e.target.value)} /></div>
+    </ConfirmForm>
+  );
+}
+
 function Row({ entry, account, busy, canReview, onEdit, run }: { entry: Entry; account: Account; busy: boolean; canReview: boolean; onEdit: () => void; run: (a: () => Promise<void>) => Promise<boolean> }) {
   const person = { role: account.role, groups: account.groups ?? [] };
   const can = entryActions(entry.status, { mine: entry.submittedBy === account.uid, canReview, canPublish: rightsFor(person, entry.page).publish });
@@ -29,9 +42,13 @@ function Row({ entry, account, busy, canReview, onEdit, run }: { entry: Entry; a
       <td><div className="editor-actions row-actions">
         {can.edit && <button type="button" className="chip" disabled={busy} onClick={onEdit}>Edit</button>}
         {can.publish && <button type="button" className="chip" disabled={busy} onClick={() => void run(() => reviewEntry(account, entry, 'published', canReview))}>Publish</button>}
-        {can.reject && <button type="button" className="chip" disabled={busy} onClick={() => { const why = window.prompt('Why is it rejected? The submitter sees this.'); if (why !== null) void run(() => reviewEntry(account, entry, 'rejected', canReview, why)); }}>Reject</button>}
+        {can.reject && <ModalButton label="Reject" title={`Reject ${entry.title}?`} disabled={busy} busy={busy}>{(close) => <RejectForm id={entry.id} busy={busy} run={run} close={close} reject={(why) => reviewEntry(account, entry, 'rejected', canReview, why)} />}</ModalButton>}
         {can.unpublish && <button type="button" className="chip" disabled={busy} onClick={() => void run(() => reviewEntry(account, entry, 'draft', canReview))}>Unpublish</button>}
-        {can.remove && <button type="button" className="chip" disabled={busy} onClick={() => void run(() => removeEntry(entry))}>Delete</button>}
+        {can.remove && <ModalButton label="Delete" title={`Delete ${entry.title}?`} disabled={busy} busy={busy}>{(close) => (
+          <ConfirmForm label="Delete entry" keep="Keep entry" busy={busy} run={run} action={() => removeEntry(entry)} close={close}>
+            <p>This removes the {pageLabel(entry.page)} entry for good. It can’t be undone.</p>
+          </ConfirmForm>
+        )}</ModalButton>}
       </div></td>
     </tr>
   );

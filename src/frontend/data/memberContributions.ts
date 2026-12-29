@@ -158,6 +158,7 @@ export function committeeHeads(docs: Record<string, unknown>[] | null | undefine
 
 const founders = (subpageContent['/about/our-story'] ?? []).flatMap((b) =>
   b.type === 'people' && b.eyebrow === 'Founding members' ? b.items : []);
+export const FOUNDER: RoleItem = { org: 'MMS', title: 'Founding member', term: '1994', current: false };
 export const isFounder = (name: string, uid = '') =>
   founders.some((person) => uid ? person.uid === uid : nameKey(person.name) === nameKey(name));
 
