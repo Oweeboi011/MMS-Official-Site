@@ -13,8 +13,8 @@ describe('finance report', () => {
 
   it('reads the stored summary and drops junk', () => {
     const f = toFinance({ climbs: [{ ...row, net: 'x', extra: 1 }], updatedAt: { toMillis: () => 5 } });
-    expect(f).toEqual({ updatedAt: 5, climbs: [{ ...row, net: 0 }], merch: [] });
-    expect(toFinance(undefined)).toEqual({ updatedAt: 0, climbs: [], merch: [] });
+    expect(f).toEqual({ updatedAt: 5, climbs: [{ ...row, net: 0 }], merch: [], events: [] });
+    expect(toFinance(undefined)).toEqual({ updatedAt: 0, climbs: [], merch: [], events: [] });
   });
 
   it('flags what needs a look', () => {
@@ -33,7 +33,7 @@ describe('finance report', () => {
   });
 
   it('totals and lists years newest first', () => {
-    const f = { updatedAt: 0, climbs: [row, { ...row, climbId: 'c2', date: '2025-03-01' }], merch: [] };
+    const f = { updatedAt: 0, climbs: [row, { ...row, climbId: 'c2', date: '2025-03-01' }], merch: [], events: [] };
     expect(financeYears(f)).toEqual(['2026', '2025']);
     expect(totalsOf(f.climbs)).toMatchObject({ verified: 3000, outstanding: 1000, people: 4 });
     expect(totalsOf([row, { ...row, cancelled: true }]).outstanding).toBe(500); // cancelled climbs owe nothing
@@ -95,7 +95,7 @@ describe('finance report', () => {
   it('exports months, counts climbs not handed over, and counts merch costs year on year', () => {
     expect(monthsCsv([{ month: '2026-12', collected: 10, refunds: 0, expenses: 4, net: 6, balance: 6 }]).split('\r\n')[1]).toBe('"2026-12","10","0","4","6","6"');
     expect(notHandedOverCount([{ ...row, handover: 'approved' }, { ...row, handover: 'handed over' }], '2026-12-31')).toBe(1);
-    const data = { updatedAt: 0, climbs: [row, { ...row, date: '2025-12-05' }], merch: [{ ...shirt, date: '2026-11-20', costs: 400 }] };
+    const data = { updatedAt: 0, climbs: [row, { ...row, date: '2025-12-05' }], merch: [{ ...shirt, date: '2026-11-20', costs: 400 }], events: [] };
     expect(compareYears(data, '2026', '2027-01-01')?.lines.find((l) => l.label === 'Net funds')).toEqual({ label: 'Net funds', now: 1500 + 900 - 400, before: 1500 });
   });
 
@@ -113,7 +113,7 @@ describe('running balance', () => {
 });
 
 describe('year against the year before', () => {
-  const data = { updatedAt: 0, merch: [], climbs: [
+  const data = { updatedAt: 0, merch: [], events: [], climbs: [
     { ...row, climbId: 'a', date: '2026-03-01', verified: 1000, net: 1000 },
     { ...row, climbId: 'b', date: '2025-02-01', verified: 400, net: 400 },
     { ...row, climbId: 'c', date: '2025-11-01', verified: 900, net: 900 },
@@ -145,5 +145,21 @@ describe('climb order and refresh gap', () => {
     expect(refreshTooSoon(1_000_000, 1_000_000 + 4 * 60_000)).toBe(true);
     expect(refreshTooSoon(1_000_000, 1_000_000 + 6 * 60_000)).toBe(false);
     expect(refreshTooSoon(0, 5)).toBe(false);
+  });
+});
+
+describe('events that are not climbs', () => {
+  const outing = { entryId: 'e1', title: 'Tree planting', date: '2026-12-09', deleted: false, expenses: 700, budget: 500 };
+  it('counts their expenses by month, by year and in the CSV', () => {
+    const f = toFinance({ climbs: [row], events: [{ ...outing, expenses: 700, extra: 1 }, { entryId: 'old', date: '2024-01-01' }] });
+    expect(f.events[0]).toEqual(outing);
+    expect(financeYears(f)).toEqual(['2026', '2024']);
+    const without = monthly([row], [])[0];
+    expect(monthly([row], [], undefined, [outing])[0]).toMatchObject({ expenses: without.expenses + 700, net: without.net - 700 });
+    const data = { ...f, events: [outing, { ...outing, date: '2025-02-01', expenses: 50 }] };
+    expect(compareYears(data, '2026', '2027-01-01')?.lines.find((l) => l.label === 'Expenses')).toEqual({ label: 'Expenses', now: row.expenses + 700, before: 50 });
+    const [head, , line] = financeCsv([row], [], [outing]).split('\r\n').map((l) => l.split(','));
+    expect(line).toHaveLength(head.length);
+    expect(line.join()).toContain('Tree planting');
   });
 });

@@ -134,9 +134,17 @@ export function summarizeMerch(items, orders, costs = new Map()) {
   return [...rows.values()].map((x) => ({ ...x, outstanding: Math.max(x.expected - x.verified, 0), net: x.verified - x.costs })).sort((a, b) => b.date.localeCompare(a.date));
 }
 
+// Costs of calendar events that aren't climbs (eventExpenses). A deleted event keeps its costs, dated by their last save.
+export function summarizeEvents(costs, entries) {
+  return [...costs].map(([entryId, { items, updatedAt }]) => {
+    const entry = entries.get(entryId);
+    return { entryId, title: String(entry?.title || (entry ? "Untitled event" : "Deleted event")), date: String(entry?.data?.date || dayOf(updatedAt)), deleted: !entry, expenses: costOf(items), budget: costOf(items, "budget") };
+  }).filter((x) => x.expenses || x.budget).sort((a, b) => b.date.localeCompare(a.date));
+}
+
 // ponytail: reads every registration once a day; filter by climb year if reads near the free quota.
 export async function computeFinance(firestore) {
-  const [climbsSnap, regsSnap, costsSnap, merchSnap, ordersSnap, merchCostsSnap, closeoutsSnap] = await Promise.all([
+  const [climbsSnap, regsSnap, costsSnap, merchSnap, ordersSnap, merchCostsSnap, closeoutsSnap, eventCostsSnap] = await Promise.all([
     firestore.collection("climbs").get(),
     firestore.collection("registrations").get(),
     firestore.collection("climbExpenses").get(),
@@ -144,6 +152,7 @@ export async function computeFinance(firestore) {
     firestore.collection("merchOrders").get(),
     firestore.collection("merchCosts").get(),
     firestore.collection("climbCloseouts").get(),
+    firestore.collection("eventExpenses").get(),
   ]);
   const liveClimbIds = new Set(regsSnap.docs.map((d) => d.data()).filter((r) => LIVE.has(r.status)).map((r) => r.climbId));
   const priced = await Promise.all(climbsSnap.docs.map(async (d) => {
@@ -159,13 +168,17 @@ export async function computeFinance(firestore) {
     new Map(privateSnaps.filter((d) => d.exists).map((d) => [d.id, d.data()])),
     new Map(closeoutsSnap.docs.map((d) => [d.id, d.data()])),
   );
-  return { ...climbs, merch: summarizeMerch(new Map(merchSnap.docs.map((d) => [d.id, d.data()])), ordersSnap.docs.map((d) => d.data()), new Map(merchCostsSnap.docs.map((d) => [d.id, d.data().items]))) };
+  const entrySnaps = await Promise.all(eventCostsSnap.docs.map((d) => firestore.doc(`contentEntries/${d.id}`).get()));
+  const events = summarizeEvents(new Map(eventCostsSnap.docs.map((d) => [d.id, d.data()])), new Map(entrySnaps.filter((d) => d.exists).map((d) => [d.id, d.data()])));
+  const eventCosts = events.reduce((s, x) => s + x.expenses, 0);
+  const totals = { ...climbs.totals, expenses: climbs.totals.expenses + eventCosts, net: climbs.totals.net - eventCosts };
+  return { climbs: climbs.climbs, totals, events, merch: summarizeMerch(new Map(merchSnap.docs.map((d) => [d.id, d.data()])), ordersSnap.docs.map((d) => d.data()), new Map(merchCostsSnap.docs.map((d) => [d.id, d.data().items]))) };
 }
 
 async function refresh() {
   const summary = await computeFinance(db);
   await db.doc("financeSummary/current").set({ ...summary, updatedAt: FieldValue.serverTimestamp() });
-  logger.info("financeSummary refreshed", { climbs: summary.climbs.length, merch: summary.merch.length });
+  logger.info("financeSummary refreshed", { climbs: summary.climbs.length, events: summary.events.length, merch: summary.merch.length });
 }
 
 export const refreshFinanceSummary = onSchedule({ schedule: "every day 03:15", timeZone: "Asia/Manila" }, refresh);
