@@ -84,7 +84,8 @@ describe('validateTask extras', () => {
   });
   it('rejects other link schemes, protocol-relative links, a long checklist and an unknown repeat', () => {
     for (const link of ['javascript:alert(1)', 'http://example.com', '//evil.example', 'data:text/html,x']) expect(validateTask({ ...base, link })).toMatch(/link/i);
-    expect(validateTask({ ...base, checklist: 'x'.repeat(2001) })).toMatch(/checklist/i);
+    expect(validateTask({ ...base, checklist: 'x'.repeat(10_001) })).toMatch(/checklist is too long/i);
+    expect(validateTask({ ...base, checklist: 'x'.repeat(10_000) })).toBe('');
     expect(validateTask({ ...base, repeat: 'daily' as never })).toMatch(/repeats/i);
   });
 });
