@@ -16,8 +16,11 @@ describe('training session roster', () => {
   it('shows members who attended', async () => {
     render(<TrainingParticipants eventId="2026-01-03-m--orientation" />);
     expect(await screen.findByText('✓ 1 attended')).toBeInTheDocument();
-    expect(screen.getByText('✓ Attended')).toBeInTheDocument();
+    expect(screen.getByText('✓ Yes')).toBeInTheDocument();
     expect(screen.queryByRole('checkbox')).not.toBeInTheDocument();
+    const table = within(screen.getByRole('table', { name: 'Trainees' }));
+    expect(table.getAllByRole('columnheader').map((h) => h.textContent)).toEqual(['Name', 'Account', 'Attended']);
+    expect(table.getByRole('row', { name: /Ben/ })).toHaveTextContent('Added by organizers');
   });
 
   it('counts officers and speakers as participants, once each', async () => {
@@ -27,14 +30,14 @@ describe('training session roster', () => {
     expect(screen.getByRole('heading', { name: 'Officers and speakers (3)' })).toBeInTheDocument(); // linked ben: his typed trainee entry can't be credited
     expect(screen.getByRole('heading', { name: 'Trainees (2)' })).toBeInTheDocument();
     expect(screen.getAllByText('Ana')).toHaveLength(1);
-    expect(screen.getByText('· Team Leader, Speaker')).toBeInTheDocument();
+    expect(screen.getByRole('cell', { name: 'Team Leader, Speaker' })).toBeInTheDocument();
   });
 
   it('lets TCom tick officers and speakers with an account', async () => {
     svc.groups = ['tcom'];
     render(<TrainingParticipants eventId="e1" staff={[{ uid: 'u5', name: 'Cora', role: 'Speaker' }, { uid: 'u6', name: 'Eli', role: 'Officer' }, { uid: '', name: 'Dan', role: 'Speaker' }]} />);
     await screen.findByRole('heading', { name: 'Officers and speakers (3)' });
-    const row = (name: string) => within(screen.getAllByRole('listitem').find((li) => li.textContent?.includes(name))!);
+    const row = (name: string) => within(screen.getAllByRole('row').find((li) => li.textContent?.includes(name))!);
     expect(await row('Cora').findByRole('checkbox', { checked: true })).toBeInTheDocument();
     fireEvent.click(row('Eli').getByRole('checkbox', { checked: false }));
     fireEvent.click(row('Cora').getByRole('checkbox'));
@@ -48,12 +51,12 @@ describe('training session roster', () => {
     render(<TrainingParticipants eventId="e1" staff={[{ uid: 'u1', name: 'Ana', role: 'Officer' }, { uid: 'u8', name: 'Ben', role: 'Speaker' }]} />);
     expect(await screen.findByRole('heading', { name: 'Officers and speakers (2)' })).toBeInTheDocument();
     expect(screen.getByRole('heading', { name: 'Participants (2).' })).toBeInTheDocument();
-    const staffRow = screen.getByText('· Officer').closest('li')!;
+    const staffRow = screen.getByRole('cell', { name: 'Officer' }).closest('tr')!;
     fireEvent.click(within(staffRow).getByRole('checkbox', { checked: true }));
     expect(svc.staff).toEqual([['e1', 'u1', 'u0', false]]);
   });
 
-  it('lets TCom tick attendance tick attendance', async () => {
+  it('lets TCom tick attendance', async () => {
     svc.groups = ['tcom'];
     render(<TrainingParticipants eventId="2026-01-03-m--orientation" />);
     fireEvent.click(await screen.findByRole('checkbox', { name: /Attended/, checked: false }));
