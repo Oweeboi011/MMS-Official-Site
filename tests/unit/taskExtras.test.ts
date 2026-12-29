@@ -1,6 +1,6 @@
 import type { Task, TaskInput } from '../../src/frontend/data/tasks';
 import { reminderText, myWork, changeSummary, climbChoices, parseStoredView, dragDays, todayMarker, linkify, nextOccurrence, shiftDates, summaryOf, repeatNote, overdueByOwner } from '../../src/frontend/data/taskExtras';
-import { checklistProgress, formatChecklist, parseChecklist } from '../../src/frontend/data/taskChecklist';
+import { CHECKLIST_MAX, checklistProgress, checklistRoom, formatChecklist, parseChecklist } from '../../src/frontend/data/taskChecklist';
 
 const input = (extra: Partial<TaskInput> = {}): TaskInput => ({
   title: 'Prep meeting', committee: 'execom', status: 'done', ownerUid: '', ownerName: '', startDate: '', dueDate: '', notes: '', checklist: '', repeat: '', link: '', priority: 'normal', ...extra,
@@ -8,6 +8,18 @@ const input = (extra: Partial<TaskInput> = {}): TaskInput => ({
 const mk = (id: string, extra: Partial<Task> = {}): Task => ({ ...input(), id, updatedAt: 0, updatedByName: '', ...extra });
 
 describe('checklist', () => {
+  it('fits far more than ten items with a remark and an assignee', () => {
+    const item = { text: 'Call the venue owner to confirm the date', remark: 'Waiting for the quotation. '.repeat(3), done: false, assignee: { uid: 'A'.repeat(28), name: 'Juan Dela Cruz' } };
+    expect(formatChecklist(Array(40).fill(item)).length).toBeLessThanOrEqual(CHECKLIST_MAX);
+  });
+
+  it('warns near the limit and says how much is over', () => {
+    expect(checklistRoom('x'.repeat(7999))).toBe('');
+    expect(checklistRoom('x'.repeat(8000))).toBe('Checklist is almost full: 2,000 characters left.');
+    expect(checklistRoom('x'.repeat(10_000))).toMatch(/ 0 characters left/);
+    expect(checklistRoom('x'.repeat(10_025))).toMatch(/too long by 25 characters/);
+  });
+
   it('round-trips lines with a done mark and ignores blank lines', () => {
     const items = parseChecklist('[x] Book hall\n[ ] Print forms\n\nplain line');
     expect(items).toEqual([{ text: 'Book hall', done: true }, { text: 'Print forms', done: false }, { text: 'plain line', done: false }]);

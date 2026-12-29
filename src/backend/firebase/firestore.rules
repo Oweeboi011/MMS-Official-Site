@@ -387,7 +387,7 @@ service cloud.firestore {
       return d.keys().hasOnly(['title', 'committee', 'status', 'ownerUid', 'ownerName', 'startDate', 'dueDate', 'notes', 'checklist', 'repeat', 'link', 'priority', 'updatedByName', 'updatedBy', 'createdBy', 'createdAt', 'updatedAt']) &&
         d.committee in ['execom', 'tcom', 'bot'] && d.get('repeat', '') in ['', 'weekly', 'monthly'] && d.get('priority', 'normal') in ['normal', 'high', 'low'] && d.status in ['todo', 'doing', 'blocked', 'done'] &&
         text(d, 'title', 1, 200) && shortText(d, 'ownerUid', 128) && shortText(d, 'ownerName', 200) && shortText(d, 'notes', 2000) &&
-        shortText(d, 'checklist', 2000) && shortText(d, 'updatedByName', 200) && shortText(d, 'link', 300) &&
+        shortText(d, 'checklist', 10000) && shortText(d, 'updatedByName', 200) && shortText(d, 'link', 300) &&
         (!('updatedBy' in d) || d.updatedBy == request.auth.uid) &&
         (d.get('link', '') == '' || d.link.matches('^(https://[^ ]+|/[^/ ][^ ]*|/)$')) &&
         isoDate(d, 'startDate') && isoDate(d, 'dueDate') &&
