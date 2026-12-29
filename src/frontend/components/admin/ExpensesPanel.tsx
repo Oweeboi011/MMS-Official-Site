@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react';
 import { budgetTotal, expensesBySession, expensesTotal, receiptTotal, refundedTotal, type AdminReg, type Expense } from '../../data/adminRegistrations';
 import { EXPENSE_LINE_COLUMNS as columns, expenseForm, parseExpenses } from '../../data/expenseRows';
+import { announceExpenses, onExpensesSaved } from '../../data/expensesSaved';
 import { loadExpenses, saveExpenses } from '../../services/expenses';
 import RecordsInput from '../RecordsInput';
 import { peso } from '../../lib/peso';
@@ -19,7 +20,10 @@ export default function ExpensesPanel({ climbId, regs, run, busy, training = tru
     }, (error: Error) => {
       if (live) setLoad({ status: 'failed', message: `Could not load expenses: ${error.message}` });
     });
-    return () => { live = false; };
+    const stop = onExpensesSaved('climbExpenses', climbId, (items) => setLoad((now) => (
+      // Rows being typed stay; saving them then reports the conflict.
+      now.status === 'ready' && now.value !== expenseForm(now.saved) && now.value !== expenseForm(items) ? now : { status: 'ready', value: expenseForm(items), saved: items })));
+    return () => { live = false; stop(); };
   }, [climbId, attempt]);
   if (load.status !== 'ready') return (
     <details className="register-section">
@@ -42,7 +46,7 @@ export default function ExpensesPanel({ climbId, regs, run, busy, training = tru
     const { items, problem: bad } = parseExpenses(value, columns);
     setProblem(bad);
     if (bad) return;
-    void run(async () => { await saveExpenses(climbId, items, saved); setLoad({ status: 'ready', value: expenseForm(items), saved: items }); });
+    void run(async () => { await saveExpenses(climbId, items, saved); setLoad({ status: 'ready', value: expenseForm(items), saved: items }); announceExpenses('climbExpenses', climbId, items); });
   };
   return (
     <details className="register-section">
