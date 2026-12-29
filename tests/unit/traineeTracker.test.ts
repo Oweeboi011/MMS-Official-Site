@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { filterTrainees, personKey, sessionTotals, trackerCsvRows, trainees, viewTrainees, yearSessions } from '../../src/frontend/data/traineeTracker';
+import { filterTrainees, personKey, recordIds, sessionTotals, trackerCsvRows, trainees, viewTrainees, withDues, yearSessions } from '../../src/frontend/data/traineeTracker';
 
 const s = (title: string, start: string, extra = {}) => ({ title, start, kind: 'Training', course: 'bmcm', ...extra });
 const sessions = yearSessions([s('Night trek', '2027-02-10'), s('Orientation', '2027-01-03', { required: true }), s('Wall', '2027-02-01', { required: true }),
@@ -74,6 +74,20 @@ describe('trainee tracker views', () => {
   it('exports names and attendance only', () => {
     const csv = trackerCsvRows(sessions, viewTrainees(rows, '', 'name'));
     expect(csv[0].slice(0, 4)).toEqual(['Trainee', 'Status', 'Attended', '2027-01-03 Orientation (required)']);
-    expect(csv[2]).toEqual(['Ben', 'Behind', '0/4', 'No', 'No', '', '', 'Orientation; Wall', '']);
+    expect(csv[2]).toEqual(['Ben', 'Behind', '0/4', 'No', 'No', '', '', 'Orientation; Wall', '', '']);
+  });
+
+  it('adds what each account still owes on the batch’s Training records, and what is still required', () => {
+    const linked = yearSessions([s('Orientation', '2027-01-03', { trainingRecordId: 'bmcm27' }), s('Wall', '2027-02-01', { trainingRecordId: 'bmcm27' }), s('Hike', '2027-03-27', { course: undefined, climbId: 'c1' })], '2027');
+    expect(recordIds(linked)).toEqual(['bmcm27', 'c1']);
+    const due = (uid: string, recordId: string, amount: number) => ({ uid, recordId, record: recordId, amount });
+    const early = trainees(sessions, [...regs, at('d1', '2027-01-03-m--orientation', '', 'Dan')], [], '2027-01-20');
+    const owed = withDues(early, [due('u2', 'bmcm27', 1500.5), due('u2', 'c1', 300.25), due('u3', 'bmcm27', 200), due('', 'bmcm27', 900)]);
+    expect(owed.map((r) => [r.name, r.balance])).toEqual([['Ána Cruz', 0], ['Ben', 1800.75], ['Cara', 200], ['Dan', 0]]);
+    expect(filterTrainees(owed, 'owing').map((r) => r.name)).toEqual(['Ben', 'Cara']);
+    expect(viewTrainees(owed, '', 'balance').map((r) => r.name)).toEqual(['Ben', 'Cara', 'Ána Cruz', 'Dan']);
+    const csv = trackerCsvRows(sessions, owed, true);
+    expect(csv[0].slice(-3)).toEqual(['Required to go', 'Oath taken', 'Balance']);
+    expect(csv[3].slice(-4)).toEqual(['', 'Wall', '', '200']);
   });
 });

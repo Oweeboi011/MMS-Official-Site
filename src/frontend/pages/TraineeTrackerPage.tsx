@@ -9,14 +9,15 @@ import { dateLabel } from '../data/entryBlocks';
 import { eventId } from '../data/eventRsvp';
 import { subpageContent } from '../data/subpages';
 import { eventPath } from '../data/eventPaths';
-import { filterTrainees, sessionTotals, trackerCsvRows, trainees, viewTrainees, yearSessions, type Attendance, type TraineeFilter, type TraineeRecord, type TraineeRow, type TraineeSort } from '../data/traineeTracker';
+import { filterTrainees, recordIds, sessionTotals, trackerCsvRows, trainees, viewTrainees, withDues, yearSessions, type Attendance, type Due, type TraineeFilter, type TraineeRecord, type TraineeRow, type TraineeSort } from '../data/traineeTracker';
 import { csvRows } from '../lib/csv';
 import { downloadCsv } from '../lib/download';
+import { peso } from '../lib/peso';
 import type { CalendarEvent } from '../lib/monthGrid';
 import type { Account } from '../services/auth';
 import { nicknames } from '../services/memberDetails';
 import InductionList from '../components/admin/InductionList';
-import { loadAttendance, loadRecords, saveRecord, setAttended } from '../services/traineeTracker';
+import { loadAttendance, loadDues, loadRecords, saveRecord, setAttended } from '../services/traineeTracker';
 import { useAccount } from '../services/useAccount';
 import { useCalendarEvents, useLiveBlocks } from '../services/useSiteData';
 
@@ -52,12 +53,28 @@ function useTracker(sessions: CalendarEvent[], year: string) {
   return { data: data?.key === key ? data : null, error, setError, reload }; // another year's data never shows
 }
 
+// What trainees still owe on the batch's Training records; money is false while loading or when the read fails.
+function useDues(sessions: CalendarEvent[]) {
+  const ids = recordIds(sessions).join('|');
+  const [state, setState] = useState<{ ids: string; dues: Due[]; money: boolean; failed: boolean } | null>(null);
+  useEffect(() => {
+    let live = true;
+    loadDues(ids ? ids.split('|') : []).then(
+      (dues) => { if (live) setState({ ids, dues, money: true, failed: false }); },
+      () => { if (live) setState({ ids, dues: [], money: false, failed: true }); },
+    );
+    return () => { live = false; };
+  }, [ids]);
+  return state?.ids === ids ? state : { ids, dues: [], money: false, failed: false };
+}
+
 const code = (sessions: CalendarEvent[], e: CalendarEvent) => `S${sessions.indexOf(e) + 1}`;
 const FILTERS: [TraineeFilter, string][] = [['all', 'All'], ['behind', 'Behind'], ['on-track', 'On track'], ['complete', 'Graduated']];
+const OWING: [TraineeFilter, string] = ['owing', 'With balance'];
 
 // Complete / Behind (names the required sessions already missed) / On track (only future required sessions left).
 function Status({ row, sessions }: { row: TraineeRow; sessions: CalendarEvent[] }) {
-  return <>{badge(row, sessions)} <span className="climb-muted">{row.attended.length}/{sessions.length}</span></>;
+  return <>{badge(row, sessions)} <span className="climb-muted">{row.attended.length}/{sessions.length}</span>{row.balance > 0 && <> <span className="trainee-badge is-behind" title={row.dues.map((d) => `${d.record}: ${peso(d.amount)}`).join(', ')}>⚠ {peso(row.balance)} balance</span></>}</>;
 }
 
 function badge(row: TraineeRow, sessions: CalendarEvent[]) {
@@ -71,7 +88,8 @@ function badge(row: TraineeRow, sessions: CalendarEvent[]) {
       </span>
     );
   }
-  return <span className="trainee-badge">{row.missing.length ? `${row.missing.length} required to go` : 'In progress'}</span>;
+  if (!row.missing.length) return <span className="trainee-badge">In progress</span>;
+  return <span className="trainee-badge" title={row.missing.map((m) => m.title).join(', ')}>{row.missing.length} required to go: {row.missing.map((m) => code(sessions, m)).join(', ')}</span>;
 }
 
 function Cell({ row, s, busy, onTick }: { row: TraineeRow; s: CalendarEvent; busy: boolean; onTick: (entry: string, on: boolean) => void }) {
@@ -151,11 +169,11 @@ function Table({ rows, nicks, sessions, oaths, busy, onTick, onRecord, onOpen }:
   );
 }
 
-function Tools({ q, sort, onQ, onSort, onCsv }: { q: string; sort: TraineeSort; onQ: (v: string) => void; onSort: (v: TraineeSort) => void; onCsv: () => void }) {
+function Tools({ q, sort, money, onQ, onSort, onCsv }: { q: string; sort: TraineeSort; money: boolean; onQ: (v: string) => void; onSort: (v: TraineeSort) => void; onCsv: () => void }) {
   return (
     <div className="editor-actions">
       <input type="search" aria-label="Search trainees" placeholder="Search a name" value={q} onChange={(e) => onQ(e.target.value)} />
-      <label>Sort{' '}<select value={sort} onChange={(e) => onSort(e.target.value as TraineeSort)}><option value="name">Name</option><option value="status">Behind first</option><option value="attended">Most attended</option></select></label>
+      <label>Sort{' '}<select value={sort} onChange={(e) => onSort(e.target.value as TraineeSort)}><option value="name">Name</option><option value="status">Behind first</option><option value="attended">Most attended</option>{money && <option value="balance">Biggest balance</option>}</select></label>
       <button type="button" className="btn" onClick={onCsv}>Download CSV</button>
     </div>
   );
@@ -171,12 +189,13 @@ function Detail({ row, nick, sessions, admin, onClose }: { row: TraineeRow | und
   return row ? <TraineeDetail row={row} nick={nick} sessions={sessions} status={<Status row={row} sessions={sessions} />} admin={admin} onClose={onClose} /> : null;
 }
 
-function Filters({ filter, count, onPick }: { filter: TraineeFilter; count: (f: TraineeFilter) => number; onPick: (f: TraineeFilter) => void }) {
-  return <div className="chips trail-tabs" role="group" aria-label="Show">{FILTERS.map(([f, label]) => <button key={f} type="button" className={`chip${filter === f ? ' is-active' : ''}`} aria-pressed={filter === f} onClick={() => onPick(f)}>{label} ({count(f)})</button>)}</div>;
+function Filters({ filter, money, count, onPick }: { filter: TraineeFilter; money: boolean; count: (f: TraineeFilter) => number; onPick: (f: TraineeFilter) => void }) {
+  return <div className="chips trail-tabs" role="group" aria-label="Show">{(money ? [...FILTERS, OWING] : FILTERS).map(([f, label]) => <button key={f} type="button" className={`chip${filter === f ? ' is-active' : ''}`} aria-pressed={filter === f} onClick={() => onPick(f)}>{label} ({count(f)})</button>)}</div>;
 }
 
-function Stats({ rows, count }: { rows: TraineeRow[]; count: (f: TraineeFilter) => number }) {
-  return <AdminStats items={[['Trainees', String(rows.length)], ['Graduated', String(count('complete'))], ['Behind', String(count('behind')), count('behind') > 0], ['On track', String(count('on-track'))], ['Oath taken', String(rows.filter((r) => r.oathTaken).length)]]} />;
+function Stats({ rows, money, count }: { rows: TraineeRow[]; money: boolean; count: (f: TraineeFilter) => number }) {
+  const owing: [string, string, boolean][] = money ? [['With balance', String(count('owing')), count('owing') > 0]] : [];
+  return <AdminStats items={[['Trainees', String(rows.length)], ['Graduated', String(count('complete'))], ['Behind', String(count('behind')), count('behind') > 0], ['On track', String(count('on-track'))], ['Oath taken', String(rows.filter((r) => r.oathTaken).length)], ...owing]} />;
 }
 
 // Admins only (nicknames sit with private details): one load per batch.
@@ -201,8 +220,8 @@ function useBatchYear(events: CalendarEvent[]) {
 }
 
 // Search, sort, CSV, the table and the trainee window.
-function Roster({ rows, all, year, admin, sessions, oaths, busy, onTick, onRecord }: {
-  rows: TraineeRow[]; all: TraineeRow[]; year: string; admin: boolean; sessions: CalendarEvent[]; oaths: CalendarEvent[]; busy: boolean;
+function Roster({ rows, all, year, admin, money, sessions, oaths, busy, onTick, onRecord }: {
+  rows: TraineeRow[]; all: TraineeRow[]; year: string; admin: boolean; money: boolean; sessions: CalendarEvent[]; oaths: CalendarEvent[]; busy: boolean;
   onTick: (entry: string, on: boolean) => void; onRecord: (row: TraineeRow) => (r: TraineeRecord) => void;
 }) {
   const [openKey, setOpenKey] = useState('');
@@ -212,7 +231,7 @@ function Roster({ rows, all, year, admin, sessions, oaths, busy, onTick, onRecor
   const open = all.find((r) => r.key === openKey);
   return (
     <>
-      <Tools q={q} sort={sort} onQ={setQ} onSort={setSort} onCsv={() => downloadCsv(`trainees-${year}`, csvRows(trackerCsvRows(sessions, viewTrainees(all, '', 'name'))))} />
+      <Tools q={q} sort={sort} money={money} onQ={setQ} onSort={setSort} onCsv={() => downloadCsv(`trainees-${year}`, csvRows(trackerCsvRows(sessions, viewTrainees(all, '', 'name'), money)))} />
       <Table rows={viewTrainees(rows, q, sort, nicks)} nicks={nicks} sessions={sessions} oaths={oaths} busy={busy} onTick={onTick} onRecord={onRecord} onOpen={(r) => setOpenKey(r.key)} />
       <Detail row={open} nick={open ? nicks[open.uid] ?? '' : ''} sessions={sessions} admin={admin} onClose={() => setOpenKey('')} />
     </>
@@ -225,7 +244,8 @@ function Tracker({ account, events }: { account: Account; events: CalendarEvent[
   const sessions = useMemo(() => yearSessions(events, year), [events, year]);
   const { data, error, setError, reload } = useTracker(sessions, year);
   const [busy, setBusy] = useState(false);
-  const rows = data ? trainees(sessions, data.rows, data.records) : [];
+  const { dues, money, failed } = useDues(sessions);
+  const rows = data ? withDues(trainees(sessions, data.rows, data.records), dues) : [];
   const count = (f: TraineeFilter) => filterTrainees(rows, f).length;
   const run = (job: () => Promise<unknown>) => {
     setBusy(true);
@@ -239,10 +259,11 @@ function Tracker({ account, events }: { account: Account; events: CalendarEvent[
         <label className="tracker-year">Batch{' '}
           <select value={year} onChange={(e) => setYear(e.target.value)}>{years.map((y) => <option key={y}>{y}</option>)}</select>
         </label>
-        {rows.length > 0 && <Filters filter={filter} count={count} onPick={setFilter} />}
+        {rows.length > 0 && <Filters filter={filter} money={money} count={count} onPick={setFilter} />}
       </div>
-      {data && <Stats rows={rows} count={count} />}
+      {data && <Stats rows={rows} money={money} count={count} />}
       {error && <p role="alert">{error}</p>}
+      {failed && <p role="alert">Could not load balances. Only admins and TCom can read Training payments.</p>}
       {!data && !error && <p role="status">Loading…</p>}
       {data && rows.length === 0 && <p>No trainees on {year} sessions yet. Organizers add trainees on each session’s page.</p>}
       <RequiredHint sessions={sessions} />
@@ -252,8 +273,8 @@ function Tracker({ account, events }: { account: Account; events: CalendarEvent[
           <SessionKey sessions={sessions} />
         </details>
       )}
-      {rows.length > 0 && <Roster rows={filterTrainees(rows, filter)} all={rows} year={year} admin={account.role === 'admin'} sessions={sessions} oaths={oathChoices(events, year)} busy={busy} onTick={(entry, on) => run(() => setAttended(entry, on))} onRecord={record} />}
-      <p className="climb-muted">Tick attendance here or on each session’s page. ★ = required to graduate (set on the session). <strong>!</strong> = a required session already held that the trainee missed. Graduated = every required session attended, or tick it yourself; then pick the oath taking and tick Taken once done.</p>
+      {rows.length > 0 && <Roster rows={filterTrainees(rows, filter)} all={rows} year={year} admin={account.role === 'admin'} money={money} sessions={sessions} oaths={oathChoices(events, year)} busy={busy} onTick={(entry, on) => run(() => setAttended(entry, on))} onRecord={record} />}
+      <p className="climb-muted">Tick attendance here or on each session’s page. ★ = required to graduate (set on the session). <strong>!</strong> = a required session already held that the trainee missed. Graduated = every required session attended, or tick it yourself; then pick the oath taking and tick Taken once done. Balance = still unpaid on the batch’s Training records after verified payments and refunds.</p>
       <InductionList by={account.uid} events={events} />
     </div></section>
   );

@@ -1,7 +1,9 @@
 // TCom tracker reads and writes (rules: firestore.rules eventParticipants, traineeRecords).
 import { collection, doc, getDocs, query, serverTimestamp, setDoc, updateDoc, where } from 'firebase/firestore/lite';
 import type { InductionRecord } from '../data/induction';
-import type { Attendance, TraineeRecord } from '../data/traineeTracker';
+import { outstandingAfterVerification } from '../data/adminRegistrations';
+import type { Attendance, Due, TraineeRecord } from '../data/traineeTracker';
+import { climbRegistrations } from './adminRegistrations';
 import { firebase } from './firebase';
 
 const IN_LIMIT = 30; // Firestore "in" takes at most 30 values
@@ -15,6 +17,14 @@ export async function loadAttendance(eventIds: readonly string[]): Promise<Atten
     const v = d.data();
     return { id: d.id, eventId: String(v.eventId ?? ''), uid: String(v.uid ?? ''), name: String(v.name ?? ''), attended: v.attended === true };
   }));
+}
+
+// Rules let admins and TCom read a Training record's registrations; pending and confirmed ones can owe.
+export async function loadDues(recordIds: readonly string[]): Promise<Due[]> {
+  const regs = (await Promise.all(recordIds.map(climbRegistrations))).flat();
+  return regs.filter((r) => r.status === 'pending' || r.status === 'confirmed')
+    .map((r) => ({ uid: String(r.raw.userId ?? ''), recordId: r.climbId, record: r.title, amount: outstandingAfterVerification(r) }))
+    .filter((d) => d.uid && d.amount > 0);
 }
 
 export const setAttended = (entryId: string, attended: boolean) =>

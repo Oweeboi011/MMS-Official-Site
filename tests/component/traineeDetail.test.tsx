@@ -24,6 +24,11 @@ describe('trainee detail', () => {
     expect(screen.getByText('Contact, emergency and health details')).toBeInTheDocument();
   });
 
+  it('lists the unpaid balance per Training record, linked to its money tab', () => {
+    render(<MemoryRouter><TraineeDetail row={{ ...row, balance: 1500, dues: [{ uid: 'u1', recordId: 'bmcm26', record: 'BMCM 2026', amount: 1500 }] }} sessions={sessions} status="Behind" admin={false} onClose={() => undefined} /></MemoryRouter>);
+    expect(screen.getByRole('link', { name: 'BMCM 2026 · ₱1,500' })).toHaveAttribute('href', '/admin/climbs/bmcm26?tab=money');
+  });
+
   it('keeps the account from officers who are not admins', () => {
     show(false);
     expect(screen.getByText('Account and contact details: admins only.')).toBeInTheDocument();
