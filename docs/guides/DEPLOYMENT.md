@@ -20,7 +20,7 @@ npm run deploy:prod       # check → build → perf → production → prod par
 - Headers (`public/_headers`): CSP, HSTS (1 year, no subdomains), cache rules. The post-deploy smoke run asserts HSTS and cache headers on the live site.
 - Search: `public/robots.txt` (blocks `/account`, `/admin`); `sitemap.xml` is generated at build from the route data (`tools/sitemap-plugin.ts`, public pages only). Each page sets a canonical link; any host but `www.metropolitanms.org` gets `noindex`.
 - Headers/cache: `public/_headers` (security headers, CSP enforced, `/assets` 1 yr immutable, `/images` 1 week).
-- Guards (`scripts/deploy.mjs`): check → build → bundle budget → deploy → prod parity → smoke (`main`). Smoke = the signed-out `tests/e2e/smoke.spec.ts` run against the live site (`npm run test:smoke`, `SMOKE_URL` to aim elsewhere); a failure fails the release run.
+- Guards (`scripts/deploy.mjs`): check → build → bundle budget → deploy → prod parity → smoke (`main`). Smoke = the signed-out `tests/e2e/smoke.spec.ts` run against the live site (`npm run test:smoke`, `SMOKE_URL` to aim elsewhere); a failure fails the release run. Parity waits up to 5 min for the edge to serve the new page and every JS/CSS chunk, so smoke never starts on a half-updated site.
 - CI/CD per branch: [below](#branches--environments).
 - New account only: create the project once with `npx wrangler pages project create mms-official-site --production-branch main --force`. `--force` keeps it on classic Pages; without it wrangler delegates to Workers, rewrites `vite.config.ts`/`package.json`, adds `wrangler.jsonc`, and (4.151–4.157) crashes. Never pass `--force` again after. New `*.pages.dev` hostnames take a few minutes to get TLS.
 
