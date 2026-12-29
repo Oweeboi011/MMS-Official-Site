@@ -16,6 +16,7 @@ import { useSignedIn } from '../services/useSignedIn';
 import PrivateTrainingFees, { cancelledTrainingNotice } from './PrivateTrainingFees';
 
 const ClimbEditModal = lazy(() => import('./ClimbEditModal')); // admin only: keeps the editor out of the climb page
+const ExpensesCard = lazy(() => import('./ExpensesCard')); // committees only
 const ClimbContacts = lazy(() => import('./ClimbContacts')); // admins and members: needs the Firebase SDK
 
 const SCHEDULE = '/activities/open-climbs';
@@ -153,6 +154,11 @@ function Requirements({ climb }: { climb: ClimbDetail }) {
   );
 }
 
+// BOT, ExeCom and TCom only; contributors keep the admin page.
+function Expenses({ id }: { id: string }) {
+  return useSignedIn().editor ? <Suspense fallback={null}><ExpensesCard key={id} id={id} store="climbExpenses" /></Suspense> : null;
+}
+
 // The climb's summary card column: what to do, the numbers that matter, the cost and who to ask.
 export default function ClimbAside({ climb, id, registered }: { climb: ClimbDetail; id: string; registered: MyClimb | null }) {
   return (
@@ -165,6 +171,7 @@ export default function ClimbAside({ climb, id, registered }: { climb: ClimbDeta
       </div>
       <Facts climb={climb} />
       {isTraining(climb) ? <TrainingFees climb={climb} id={id} /> : <Fees climb={climb} />}
+      <Expenses id={id} />
       {!climb.over && <Requirements climb={climb} />}
       <ClimbOfficers officers={climb.officers} title={climb.title} dates={climb.dates} />
       <MemberContacts id={id} />

@@ -24,10 +24,12 @@ vi.mock('../../src/frontend/services/adminRegistrations', () => ({
   recordRefund,
   recordManualPayment: async (reg: { id: string }, amount: number, note: string, verified: boolean) => { svc.notes.push(['manual', reg.id, String(amount), note, String(verified)]); },
   setNoShow: async (reg: { id: string }, v: boolean) => { svc.notes.push(['noshow', reg.id, String(v)]); },
-  loadExpenses,
   splitPayment: async (payer: { id: string }, _index: number, shares: { reg: { id: string }; amount: number }[]) => { svc.notes.push(['split', payer.id, shares[0].reg.id, String(shares[0].amount)]); },
-  saveExpenses: async (id: string, items: unknown[]) => { svc.notes.push(['expenses', id, JSON.stringify(items)]); },
   applyBulk: async (steps: { reg: { id: string } }[], action: string) => { svc.statuses.push(...steps.map((st) => [st.reg.id, action])); },
+}));
+vi.mock('../../src/frontend/services/expenses', () => ({
+  loadExpenses,
+  saveExpenses: async (id: string, items: unknown[]) => { svc.notes.push(['expenses', id, JSON.stringify(items)]); },
 }));
 vi.mock('../../src/frontend/services/climbPrivate', () => ({ loadClimbPrivateRaw: async () => ({}), saveClimbPrivate: async () => undefined }));
 vi.mock('../../src/frontend/services/reviewsFromFeedback', () => ({
@@ -217,11 +219,20 @@ describe('admin: registrations', () => {
     expect(screen.queryByText('Expenses and net funds')).not.toBeInTheDocument();
   }, 15000);
 
+  it('asks in a dialog before rejecting a payment', async () => {
+    renderAt('/admin/climbs/c1');
+    fireEvent.click((await screen.findAllByRole('button', { name: 'Reject' }, wait))[0]);
+    expect(svc.reviews).toEqual([]);
+    expect(screen.getByRole('dialog', { name: /^Reject payment/ })).toHaveTextContent('won’t count as paid');
+    fireEvent.click(screen.getByRole('button', { name: 'Reject payment' }));
+    await vi.waitFor(() => expect(svc.reviews).toEqual([['r1', 0, 'rejected']]));
+  });
+
   it('splits a payment onto another registrant', async () => {
     renderAt('/admin/climbs/c1');
     fireEvent.click((await screen.findAllByRole('button', { name: 'Split' }, wait))[0]);
     fireEvent.change(screen.getByLabelText('Split to'), { target: { value: 'r3' } });
-    fireEvent.change(screen.getByLabelText('Split amount'), { target: { value: '400' } });
+    fireEvent.change(screen.getByLabelText('Split amount (₱)'), { target: { value: '400' } });
     fireEvent.click(screen.getByRole('button', { name: 'Move share' }));
     await vi.waitFor(() => expect(svc.notes).toContainEqual(['split', 'r1', 'r3', '400']));
   });

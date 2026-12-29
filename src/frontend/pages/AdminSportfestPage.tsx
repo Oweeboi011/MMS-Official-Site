@@ -1,4 +1,6 @@
 import { useState } from 'react';
+import ConfirmForm from '../components/ConfirmForm';
+import ModalButton from '../components/ModalButton';
 import Modal from '../components/Modal';
 import PageHero from '../components/PageHero';
 import { AdminGate } from '../components/admin/RegistrationTable';
@@ -26,15 +28,15 @@ function Toolbar({ copy, from, busy, onAdd, onCopy }: { copy: GameFields[]; from
   );
 }
 
-// Deleting a game also deletes its results, so a second click confirms.
-function DeleteGame({ game, busy, onDelete }: { game: Game; busy: boolean; onDelete: () => void }) {
-  const [confirm, setConfirm] = useState(false);
-  if (!confirm) return <button type="button" className="chip" disabled={busy} onClick={() => setConfirm(true)}>Delete</button>;
+type Run = (a: () => Promise<void>) => Promise<boolean>;
+
+function DeleteGame({ game, busy, run }: { game: Game; busy: boolean; run: Run }) {
   return (
-    <>
-      <button type="button" className="chip" disabled={busy} onClick={onDelete}>Yes, delete {game.name} and its results</button>{' '}
-      <button type="button" className="chip" disabled={busy} onClick={() => setConfirm(false)}>Keep</button>
-    </>
+    <ModalButton label="Delete" title={`Delete ${game.name}?`} disabled={busy} busy={busy}>{(close) => (
+      <ConfirmForm label="Delete game" keep="Keep game" busy={busy} run={run} action={() => removeGame(game)} close={close}>
+        <p>Its results are deleted too. This can’t be undone.</p>
+      </ConfirmForm>
+    )}</ModalButton>
   );
 }
 
@@ -43,7 +45,7 @@ function resultsLabel(game: Game, placed: number) {
   return placed ? `${placed} of 4 placed` : 'None yet';
 }
 
-function GameRow({ game, placed, dupe, busy, onResults, onEdit, onDelete }: { game: Game; placed: number; dupe: boolean; busy: boolean; onResults: () => void; onEdit: () => void; onDelete: () => void }) {
+function GameRow({ game, placed, dupe, busy, run, onResults, onEdit }: { game: Game; placed: number; dupe: boolean; busy: boolean; run: Run; onResults: () => void; onEdit: () => void }) {
   return (
     <tr>
       <td data-label="Game"><strong>{game.name}</strong><small className="cell-note">{game.category}{game.date && ` · ${gameDate(game.date)}`}</small></td>
@@ -54,7 +56,7 @@ function GameRow({ game, placed, dupe, busy, onResults, onEdit, onDelete }: { ga
         <div className="editor-actions">
           <button type="button" className="chip" disabled={busy} onClick={onResults}>Results</button>
           <button type="button" className="chip" disabled={busy} onClick={onEdit}>Edit</button>
-          <DeleteGame game={game} busy={busy} onDelete={onDelete} />
+          <DeleteGame game={game} busy={busy} run={run} />
         </div>
       </td>
     </tr>
@@ -95,7 +97,7 @@ function Games() {
         <div className="admin-table card-table"><table>
           <thead><tr><th scope="col">Game</th><th scope="col">Class</th><th scope="col">Status</th><th scope="col">Results</th><th scope="col"><span className="sr-only">Actions</span></th></tr></thead>
           <tbody>
-            {shown.map(({ game, scores }) => <GameRow key={game.id} game={game} placed={scores.length} dupe={dupes.has(game.id)} busy={busy} onResults={() => setEditing({ kind: 'results', game })} onEdit={() => setEditing({ kind: 'game', game })} onDelete={() => void run(() => removeGame(game))} />)}
+            {shown.map(({ game, scores }) => <GameRow key={game.id} game={game} placed={scores.length} dupe={dupes.has(game.id)} busy={busy} run={run} onResults={() => setEditing({ kind: 'results', game })} onEdit={() => setEditing({ kind: 'game', game })} />)}
           </tbody>
         </table></div>
       )}

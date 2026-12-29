@@ -228,6 +228,25 @@ await no("TCom can't add someone to a climb", () => registrationForRuleTest(tc()
 await no("TCom can't delete a registration", () => tc().doc("registrations/t_reg").delete());
 await ok("TCom records training expenses", () => tc().doc("climbExpenses/train1").set({ items: [{ label: "Venue", amount: 1500, session: "Session 1" }] }));
 await no("TCom can't read climb expenses", () => tc().doc("climbExpenses/c1").get());
+await env.withSecurityRulesDisabled(async (c) => {
+  await c.firestore().doc("contentEntries/outing").set({ page: "calendar", status: "published", data: { kind: "outreach" } });
+  await c.firestore().doc("contentEntries/article").set({ page: "media", status: "published", data: {} });
+});
+const eventCosts = (extra = {}) => ({ items: [{ label: "Venue", amount: 1500 }], updatedAt: FV.serverTimestamp(), ...extra });
+for (const uid of ["bot1", "exec1", "tcom1", "admin"]) {
+  await ok(`${uid} records an event's expenses`, () => as(uid).doc("eventExpenses/outing").set(eventCosts(), { merge: true }));
+  await ok(`${uid} reads an event's expenses`, () => as(uid).doc("eventExpenses/outing").get());
+}
+for (const uid of ["m1", "con1"]) {
+  await no(`${uid} can't read an event's expenses`, () => as(uid).doc("eventExpenses/outing").get());
+  await no(`${uid} can't write an event's expenses`, () => as(uid).doc("eventExpenses/outing").set(eventCosts()));
+}
+await no("signed-out visitor can't read an event's expenses", () => anon().doc("eventExpenses/outing").get());
+await no("expenses need a calendar entry", () => as("bot1").doc("eventExpenses/article").set(eventCosts()));
+await no("expenses need an existing entry", () => as("bot1").doc("eventExpenses/missing").set(eventCosts()));
+await no("event expenses take no other fields", () => as("bot1").doc("eventExpenses/outing").set(eventCosts({ note: "x" })));
+await no("event expenses are capped at 200 lines", () => as("bot1").doc("eventExpenses/outing").set(eventCosts({ items: Array.from({ length: 201 }, () => ({ label: "x", amount: 1 })) })));
+await no("event expenses can't be deleted", () => as("bot1").doc("eventExpenses/outing").delete());
 await ok("TCom edits training meetings", () => tc().doc("climbPrivate/train1").set({ resources: [] }, { merge: true }));
 await no("TCom can't edit climb meetings", () => tc().doc("climbPrivate/c1").set({ resources: [] }, { merge: true }));
 const trainingSchedule = { fees: [{ label: "Course", amount: "3500", session: "Session 1", traineesOnly: true }] };

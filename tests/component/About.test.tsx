@@ -1,6 +1,7 @@
 import { act, cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { MemoryRouter } from 'react-router-dom';
+import { MemberSummary } from '../../src/frontend/components/members/ProfileButton';
 import About from '../../src/frontend/components/About';
 import { officers } from '../../src/frontend/data/officers';
 import { subpageContent } from '../../src/frontend/data/subpages';
@@ -83,6 +84,19 @@ describe('About member cards', () => {
     expect(within(profile).getByText('2021–2023 · Past')).toBeInTheDocument();
     expect(within(profile).getByText('2022 · Past')).toBeInTheDocument();
     expect(within(profile).getByText('Incoming Public Relations Officer (PRO)')).toBeInTheDocument();
+  });
+
+  it('names a founder under their name, by linked account or typed name, but not twice on their own card', async () => {
+    setSignedInHint(true);
+    const { rerender } = render(<MemberSummary uid="QBIPNT85d9fMPZWfoX8EhtqNCBR2" name="Long Henson" />);
+    expect(await screen.findByText('Founding member · MMS · 1994')).toBeInTheDocument();
+    rerender(<MemberSummary uid="" name="Long Henson" />);
+    expect(await screen.findByText('Founding member · MMS · 1994')).toBeInTheDocument();
+    rerender(<MemberSummary uid="" name="Long Henson" shownRole="Founding member" />);
+    expect(screen.queryByText(/Founding member/)).toBeNull();
+    rerender(<MemberSummary uid="other" name="Long Henson" />);
+    await waitFor(() => expect(profileFacts.load).toHaveBeenCalledWith('other'));
+    expect(screen.queryByText(/Founding member/)).toBeNull(); // another account with the same name
   });
 
   it('removes account batch and roles from cards after sign-out', async () => {

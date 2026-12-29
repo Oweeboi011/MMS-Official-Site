@@ -15,7 +15,8 @@ vi.mock('../../src/frontend/services/climbPrivate', () => ({
   loadClimbPrivateRaw: async () => ({ preClimbMeetings: [{ date: '2026-11-18', time: '7 PM' }], resources: [], participants: [{ name: 'X' }] }),
   saveClimbPrivate: async (...args: unknown[]) => { svc.saved.push(args); },
 }));
-vi.mock('../../src/frontend/services/adminRegistrations', () => ({ climbRegistrations: async () => [], loadExpenses: async () => [], saveExpenses: async () => undefined }));
+vi.mock('../../src/frontend/services/adminRegistrations', () => ({ climbRegistrations: async () => [] }));
+vi.mock('../../src/frontend/services/expenses', () => ({ loadExpenses: async () => [], saveExpenses: async () => undefined }));
 vi.mock('../../src/frontend/services/publicData', () => ({
   publicReadsEnabled: true,
   loadMerch: async () => [],

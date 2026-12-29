@@ -217,6 +217,7 @@ test('a calendar editor publishes and deletes an event without releasing its ros
   const owner = await fetch(ownerUrl, { headers: { Authorization: 'Bearer owner' } });
   expect((await owner.json()).fields.entryId.stringValue).toBe(id);
   await row.getByRole('button', { name: 'Delete' }).click();
+  await page.getByRole('dialog').getByRole('button', { name: 'Delete entry' }).click();
   await expect(row).toHaveCount(0);
   const retiredOwner = await fetch(ownerUrl, { headers: { Authorization: 'Bearer owner' } });
   expect((await retiredOwner.json()).fields.retired.booleanValue).toBe(true);

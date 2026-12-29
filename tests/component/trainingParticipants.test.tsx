@@ -1,11 +1,14 @@
 import { fireEvent, render, screen, within } from '@testing-library/react';
 import TrainingParticipants from '../../src/frontend/components/TrainingParticipants';
 
-const svc = vi.hoisted(() => ({ groups: [] as string[], ticks: [] as [string, boolean][], staff: [] as unknown[][], attended: ['u5'] }));
+const svc = vi.hoisted(() => ({ groups: [] as string[], ticks: [] as [string, boolean][], staff: [] as unknown[][], attended: ['u5'], removed: [] as string[], gate: undefined as Promise<void> | undefined }));
 vi.mock('../../src/frontend/services/useAccount', () => ({ useAccount: () => ({ status: 'signedIn', account: { uid: 'u0', role: 'member', groups: svc.groups, membership: { accountType: 'member' } } }) }));
 vi.mock('../../src/frontend/services/eventParticipants', () => ({
   loadParticipants: async () => [{ id: 'p1', uid: 'u1', name: 'Ana', attended: true }, { id: 'p2', uid: '', name: 'Ben', attended: false }],
-  addParticipant: async () => undefined, removeParticipant: async () => undefined, accountNames: async () => [],
+  addParticipant: async () => undefined, removeParticipant: async (p: { id: string }) => {
+    await svc.gate;
+    svc.removed.push(p.id);
+  }, accountNames: async () => [],
   loadStaffAttended: async () => svc.attended, setStaffAttended: async (...args: unknown[]) => { svc.staff.push(args); },
 }));
 vi.mock('../../src/frontend/services/traineeTracker', () => ({ setAttended: async (id: string, on: boolean) => { svc.ticks.push([id, on]); } }));
@@ -54,6 +57,24 @@ describe('training session roster', () => {
     const staffRow = screen.getByRole('cell', { name: 'Officer' }).closest('tr')!;
     fireEvent.click(within(staffRow).getByRole('checkbox', { checked: true }));
     expect(svc.staff).toEqual([['e1', 'u1', 'u0', false]]);
+  });
+
+  it('asks in a dialog before removing someone', async () => {
+    Object.assign(svc, { groups: ['tcom'], removed: [] });
+    render(<TrainingParticipants eventId="e1" />);
+    fireEvent.click(await screen.findByRole('button', { name: 'Remove Ana' }));
+    const dialog = within(screen.getByRole('dialog', { name: 'Remove Ana?' }));
+    expect(dialog.getByText(/their attendance here is lost/)).toBeInTheDocument();
+    expect(svc.removed).toEqual([]);
+    svc.gate = new Promise<void>((_, reject) => { setTimeout(() => reject(new Error('Offline')), 50); });
+    fireEvent.click(dialog.getByRole('button', { name: 'Remove' }));
+    expect(dialog.getByRole('button', { name: 'Close' })).toBeDisabled(); // a failure can't be missed
+    expect(await dialog.findByRole('alert')).toHaveTextContent('Not done: Offline');
+    svc.gate = undefined;
+    await vi.waitFor(() => expect(dialog.getByRole('button', { name: 'Remove' })).toBeEnabled());
+    fireEvent.click(dialog.getByRole('button', { name: 'Remove' }));
+    await vi.waitFor(() => expect(svc.removed).toEqual(['p1']));
+    await vi.waitFor(() => expect(screen.queryByRole('dialog')).toBeNull());
   });
 
   it('lets TCom tick attendance', async () => {
