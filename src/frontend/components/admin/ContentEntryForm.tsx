@@ -6,6 +6,7 @@ import PosterField from './PosterField';
 import RichTextArea from './RichTextArea';
 import RecordsInput from '../RecordsInput';
 import { RECORD_CARDS, RECORD_COLUMNS, RECORD_GROUP_BY } from '../../data/recordColumns';
+import EventExpenses from '../EventExpenses';
 import FeesSummary from './FeesSummary';
 import type { Uploader } from '../useUpload';
 import { EditorSteps, type EditorStep } from './EditorSections';
@@ -20,7 +21,7 @@ const EVENT_SECTIONS = [
   { title: 'Training', keys: ['activities', 'expectations', 'needs', 'officers'] },
   { title: 'Program', keys: ['agenda', 'speakers'] },
   { title: 'Hike', keys: ['itinerary'] },
-  { title: 'Fees and expenses', keys: ['fees', 'expenses'] },
+  { title: 'Fees', keys: ['fees'] },
   { title: 'Details', keys: ['details', 'url', 'poster'] },
 ];
 
@@ -85,6 +86,11 @@ function Actions({ locked, canPublish, submit, onCancel }: { locked: boolean; ca
   );
 }
 
+// Officers' costs save on their own, apart from the public entry.
+function Expenses({ entry, recordId, title }: { entry?: Entry; recordId?: string; title: string }) {
+  return entry ? <EventExpenses entryId={entry.id} recordId={recordId || undefined} title={title} /> : <p className="climb-muted">Expenses: save the event first, then add them here or on its page.</p>;
+}
+
 // New or edited entry. Anyone with rights can save for review; publishing needs the publish right (BOT, ExeCom, admins, TCom on its pages).
 export default function ContentEntryForm({ person, entry, draft, busy, onSave, onCancel, onUpload }: {
   person: Person; entry?: Entry; draft?: { page: ContentPage; title: string; data: Record<string, string> } | null; busy: boolean; onSave: (input: EntryInput) => Promise<boolean>; onCancel: () => void; onUpload: Uploader;
@@ -112,7 +118,7 @@ export default function ContentEntryForm({ person, entry, draft, busy, onSave, o
   const field = (def: FieldDef) => {
     const props = { def, value: data[def.key] ?? '', onChange: (v: string) => setData((d) => ({ ...d, [def.key]: v })) };
     if (def.key === 'trainingRecordId') return <TrainingRecordField key={def.key} value={props.value} onChange={props.onChange} />;
-    if (def.key === 'expenses') return <Fragment key={def.key}><Field {...props} /><FeesSummary fees={data.fees ?? ''} expenses={props.value} /></Fragment>;
+    if (def.key === 'fees') return <Fragment key={def.key}><Field {...props} /><FeesSummary fees={props.value} /></Fragment>;
     return def.type === 'image' ? <PosterField key={def.key} {...props} onUpload={upload} /> : <Field key={def.key} {...props} />;
   };
   return (
@@ -125,7 +131,7 @@ export default function ContentEntryForm({ person, entry, draft, busy, onSave, o
       </div>
       <div className="editor-field"><label htmlFor="ce-title">Title *</label><input id="ce-title" maxLength={200} value={title} onChange={(e) => setTitle(e.target.value)} /></div>
       {page === 'calendar'
-        ? <div className="editor-span"><EditorSteps steps={eventSteps(data)} renderField={field} disabled={locked} /></div>
+        ? <div className="editor-span"><EditorSteps steps={eventSteps(data)} renderField={field} disabled={locked} /><Expenses entry={entry} recordId={data.trainingRecordId} title={title} /></div>
         : FIELDS[page].filter((def) => !def.shows || def.shows(data)).map(field)}
       {error && <p role="alert" className="field-error">{error}</p>}
       <Actions locked={locked} canPublish={rightsFor(person, page).publish} submit={(status) => void submit(status)} onCancel={onCancel} />

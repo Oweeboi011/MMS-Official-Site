@@ -24,6 +24,7 @@ vi.mock('../../src/frontend/services/contentEntries', () => ({
   removeCalendarEvent: async (_a: unknown, e: { title: string }, _d: unknown, planned: boolean) => { edits.removed.push(`${e.title}:${planned}`); },
 }));
 vi.mock('../../src/frontend/services/auth', () => ({ currentAccount: async () => ({ uid: 'a1', email: 'a@x.com', role: 'admin', emailVerified: true, name: 'Admin' }) }));
+vi.mock('../../src/frontend/services/expenses', () => ({ loadExpenses: async () => [], saveExpenses: async () => undefined }));
 vi.mock('../../src/frontend/services/uploads', () => ({ uploadPoster: edits.upload }));
 
 const events: CalendarEvent[] = [
@@ -191,6 +192,7 @@ describe('ActivityCalendar', () => {
     fireEvent.click(screen.getByRole('button', { name: 'Details' }));
     fireEvent.click(screen.getByRole('button', { name: 'Edit event' }));
     fireEvent.change(await screen.findByLabelText('Place'), { target: { value: 'New hall' } });
+    expect(await screen.findByRole('button', { name: 'Add expenses' })).toBeInTheDocument(); // any kind of event
     const sections = screen.getByRole('navigation', { name: 'Form sections' });
     fireEvent.click(within(sections).getByRole('button', { name: /Training/ }));
     fireEvent.change(screen.getByLabelText('What trainees will do'), { target: { value: 'Practice knots' } });

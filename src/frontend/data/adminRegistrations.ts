@@ -170,7 +170,7 @@ export const noShowPatch = (noShow: boolean, markedBy: string, now: unknown) => 
 });
 
 // session: training batches (ADR 0020); budget: the planned amount (Finance #12), amount 0 until it's spent.
-export interface Expense { label: string; amount: number; session?: string; budget?: number }
+export interface Expense { label: string; amount: number; session?: string; budget?: number; note?: string }
 export const expensesTotal = (items: Expense[]) => items.reduce((t, e) => t + e.amount, 0);
 export const budgetTotal = (items: Expense[]) => items.reduce((t, e) => t + (e.budget ?? 0), 0);
 

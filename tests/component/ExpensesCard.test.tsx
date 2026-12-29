@@ -46,7 +46,7 @@ describe('Expenses on event pages', () => {
     expect(screen.getByText('Total budget').parentElement).toHaveTextContent('₱4,800');
     expect((await screen.findByText('Total fees')).parentElement).toHaveTextContent('₱9,000');
     expect(screen.getByText('Fees collected').parentElement).toHaveTextContent('₱6,000');
-    expect(screen.getByRole('link', { name: 'Record expenses' })).toHaveAttribute('href', '/admin/climbs/c1');
+    expect(screen.getByRole('button', { name: 'Edit expenses' })).toBeInTheDocument();
     expect(svc.load).toHaveBeenCalledWith('c1', 'climbExpenses');
   });
 
@@ -74,6 +74,22 @@ describe('Expenses on event pages', () => {
     expect((await card.findByText('Total fees')).parentElement).toHaveTextContent('₱2,500'); // this session only
     expect(await screen.findByRole('heading', { name: 'Other expenses' })).toBeInTheDocument();
     expect(screen.getByText('Snacks')).toBeInTheDocument();
+  });
+
+  it('edits a climb in place with a note, and updates every copy on screen', async () => {
+    svc.load.mockResolvedValue([]);
+    showClimb();
+    showClimb();
+    const [add] = await screen.findAllByRole('button', { name: 'Add expenses' });
+    fireEvent.click(add);
+    const dialog = within(screen.getByRole('dialog', { name: 'Edit expenses' }));
+    if (!dialog.queryByLabelText(/^Cost/)) fireEvent.click(dialog.getByRole('button', { name: /Add/ }));
+    fireEvent.change(dialog.getByLabelText(/^Cost/), { target: { value: 'Manuals' } });
+    fireEvent.change(dialog.getByLabelText(/^Spent/), { target: { value: '3000' } });
+    fireEvent.change(dialog.getByLabelText(/^Note/), { target: { value: '10 pcs' } });
+    fireEvent.click(dialog.getByRole('button', { name: 'Save expenses' }));
+    await vi.waitFor(() => expect(screen.getAllByRole('row', { name: /Manuals.*10 pcs.*₱3,000/ })).toHaveLength(2));
+    expect(svc.save).toHaveBeenCalledWith('c1', [{ label: 'Manuals', amount: 3000, note: '10 pcs' }], [], 'climbExpenses');
   });
 
   it('keeps the expenses when fee totals fail to load', async () => {

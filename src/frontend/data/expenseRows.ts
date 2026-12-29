@@ -7,9 +7,9 @@ import { sessionKey } from './feeModel';
 export const EXPENSE_LINE_COLUMNS: Column[] = [
   { key: 'label', label: 'Cost (permit, guide, van…)', required: true, max: 120 }, { key: 'amount', label: 'Spent (₱)', max: 12 },
   { key: 'budget', label: 'Budget (₱, planned)', max: 12 },
-  { key: 'session', label: 'Training session (trainings only)', max: 80 },
+  { key: 'session', label: 'Training session (trainings only)', max: 80 }, { key: 'note', label: 'Note', max: 200 },
 ];
-export const expenseForm = (items: Expense[]) => rowsToForm(items.map((i) => ({ label: i.label, amount: i.amount ? String(i.amount) : '', budget: i.budget ? String(i.budget) : '', session: i.session ?? '' })));
+export const expenseForm = (items: Expense[]) => rowsToForm(items.map((i) => ({ label: i.label, amount: i.amount ? String(i.amount) : '', budget: i.budget ? String(i.budget) : '', session: i.session ?? '', note: i.note ?? '' })));
 export const sessionExpenses = (items: Expense[], session: string) => items.filter((e) => e.session && sessionKey(e.session) === sessionKey(session));
 
 const PESOS = /^₱?\s*(?:\d+|\d{1,3}(?:,\d{3})+)(?:\.\d{1,2})?$/;
@@ -30,7 +30,8 @@ function lineOf(r: RecordRow): Expense | null | undefined {
   const budget = money(field(r, 'budget'));
   if (amount === null || budget === null || (!amount && !budget)) return null;
   const session = field(r, 'session');
-  return { label, amount, ...(session && { session }), ...(budget && { budget }) };
+  const note = field(r, 'note');
+  return { label, amount, ...(session && { session }), ...(budget && { budget }), ...(note && { note }) };
 }
 
 export function expenseItems(rows: RecordRow[]): { items: Expense[]; problem: string } {
