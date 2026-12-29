@@ -1,4 +1,4 @@
-import { screen } from '@testing-library/react';
+import { screen, within } from '@testing-library/react';
 import { renderAt } from '../helpers';
 
 const settings = vi.hoisted(() => ({ value: {} as Record<string, unknown> }));
@@ -13,11 +13,12 @@ describe('contact page', () => {
   it('shows the contact details admins set, and the message form', async () => {
     settings.value = { membershipEmail: 'hello@mms.test', contactName: 'Ana', contactPhone: '0917 000 0000', socials: [{ label: 'Facebook', href: 'https://facebook.com/mms' }] };
     renderAt('/about/contact');
-    expect(await screen.findByRole('link', { name: 'hello@mms.test' }, { timeout: 5000 })).toHaveAttribute('href', 'mailto:hello@mms.test');
-    expect(screen.getByRole('link', { name: 'Ana · 0917 000 0000' })).toHaveAttribute('href', 'tel:09170000000');
-    expect(screen.getAllByRole('link', { name: 'Facebook' })[0]).toHaveAttribute('href', 'https://facebook.com/mms');
-    expect(await screen.findByRole('heading', { name: 'Send us a message' })).toBeInTheDocument();
-    expect(screen.getAllByRole('link', { name: 'Contact us' }).length).toBeGreaterThan(0); // footer
+    await screen.findByRole('heading', { name: 'Send us a message' }, { timeout: 5000 });
+    const page = within(screen.getByRole('main')); // the footer repeats these links
+    expect(page.getByRole('link', { name: 'hello@mms.test' })).toHaveAttribute('href', 'mailto:hello@mms.test');
+    expect(page.getByRole('link', { name: 'Ana · 0917 000 0000' })).toHaveAttribute('href', 'tel:09170000000');
+    expect(page.getByRole('link', { name: 'Facebook' })).toHaveAttribute('href', 'https://facebook.com/mms');
+    expect((await screen.findAllByRole('link', { name: 'Contact us' })).length).toBeGreaterThan(0); // footer
   });
 
   it('still offers the message form when no details are set', async () => {
