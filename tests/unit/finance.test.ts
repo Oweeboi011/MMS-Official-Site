@@ -149,7 +149,7 @@ describe('climb order and refresh gap', () => {
 });
 
 describe('events that are not climbs', () => {
-  const outing = { entryId: 'e1', title: 'Tree planting', date: '2026-12-09', deleted: false, expenses: 700, budget: 500 };
+  const outing = { entryId: 'e1', title: 'Tree planting', date: '2026-12-09', live: true, expenses: 700, budget: 500 };
   it('counts their expenses by month, by year and in the CSV', () => {
     const f = toFinance({ climbs: [row], events: [{ ...outing, expenses: 700, extra: 1 }, { entryId: 'old', date: '2024-01-01' }] });
     expect(f.events[0]).toEqual(outing);

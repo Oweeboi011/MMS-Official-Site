@@ -108,7 +108,7 @@ function EventTable({ rows: all, flaggedOnly }: { rows: EventFinance[]; flaggedO
       <DataTable caption="Expenses per event" className="finance-table" head={['Event', 'Expenses', 'Budget', 'Needs a look']} num={['Expenses', 'Budget']}>
         {rows.map((e) => (
           <tr key={e.entryId}>
-            <th scope="row">{e.deleted ? e.title : <Link to={`/events/${e.entryId}`}>{e.title}</Link>}<small className="cell-note">{e.date}</small></th>
+            <th scope="row">{e.live ? <Link to={`/events/${e.entryId}`}>{e.title}</Link> : e.title}<small className="cell-note">{e.date}</small></th>
             <td className="num">{peso(e.expenses)}</td><td className="num">{e.budget ? peso(e.budget) : '—'}</td><td>{eventOverBudget(e) ? 'Over budget' : '—'}</td>
           </tr>
         ))}

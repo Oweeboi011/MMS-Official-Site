@@ -15,7 +15,7 @@ const MERCH_MONEY = ['orders', 'pieces', 'expected', 'verified', 'inReview', 'ou
 type MerchMoney = Record<(typeof MERCH_MONEY)[number], number>;
 export interface MerchFinance extends MerchMoney { merchId: string; title: string; date: string; paidByMonth: Record<string, number> }
 // Costs of calendar events that aren't climbs; they collect no payments, so net is minus the expenses.
-export interface EventFinance { entryId: string; title: string; date: string; deleted: boolean; expenses: number; budget: number }
+export interface EventFinance { entryId: string; title: string; date: string; live: boolean; expenses: number; budget: number }
 export interface Finance { climbs: ClimbFinance[]; merch: MerchFinance[]; events: EventFinance[]; updatedAt: number }
 
 const num = (v: unknown) => (typeof v === 'number' && Number.isFinite(v) ? v : 0);
@@ -37,7 +37,7 @@ export function toFinance(d: Record<string, unknown> | undefined): Finance {
       merchId: String(r.merchId ?? ''), title: String(r.title ?? ''), date: String(r.date ?? ''), paidByMonth: byMonth(r.paidByMonth),
       ...(Object.fromEntries(MERCH_MONEY.map((k) => [k, num(r[k])])) as MerchMoney),
     })),
-    events: list(d?.events).map((r) => ({ entryId: String(r.entryId ?? ''), title: String(r.title ?? ''), date: String(r.date ?? ''), deleted: r.deleted === true, expenses: num(r.expenses), budget: num(r.budget) })),
+    events: list(d?.events).map((r) => ({ entryId: String(r.entryId ?? ''), title: String(r.title ?? ''), date: String(r.date ?? ''), live: r.live === true, expenses: num(r.expenses), budget: num(r.budget) })),
   };
 }
 

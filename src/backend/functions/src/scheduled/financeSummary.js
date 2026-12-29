@@ -135,10 +135,11 @@ export function summarizeMerch(items, orders, costs = new Map()) {
 }
 
 // Costs of calendar events that aren't climbs (eventExpenses). A deleted event keeps its costs, dated by their last save.
+// live: the event has a public page to link to.
 export function summarizeEvents(costs, entries) {
   return [...costs].map(([entryId, { items, updatedAt }]) => {
     const entry = entries.get(entryId);
-    return { entryId, title: String(entry?.title || (entry ? "Untitled event" : "Deleted event")), date: String(entry?.data?.date || dayOf(updatedAt)), deleted: !entry, expenses: costOf(items), budget: costOf(items, "budget") };
+    return { entryId, title: String(entry?.title || (entry ? "Untitled event" : "Deleted event")), date: String(entry?.data?.date || dayOf(updatedAt)), live: entry?.status === "published" && entry.data?.removed !== "1", expenses: costOf(items), budget: costOf(items, "budget") };
   }).filter((x) => x.expenses || x.budget).sort((a, b) => b.date.localeCompare(a.date));
 }
 
