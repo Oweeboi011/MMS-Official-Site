@@ -1,7 +1,16 @@
 // Climb expense editor rows → stored lines. A line needs a spent amount, a budget (Finance #12), or both.
 import type { Expense } from './adminRegistrations';
 import { parseAmount } from './requiredDocs';
-import type { RecordRow } from './records';
+import { rowsFromForm, rowsProblem, rowsToForm, type Column, type RecordRow } from './records';
+import { sessionKey } from './feeModel';
+
+export const EXPENSE_LINE_COLUMNS: Column[] = [
+  { key: 'label', label: 'Cost (permit, guide, van…)', required: true, max: 120 }, { key: 'amount', label: 'Spent (₱)', max: 12 },
+  { key: 'budget', label: 'Budget (₱, planned)', max: 12 },
+  { key: 'session', label: 'Training session (trainings only)', max: 80 },
+];
+export const expenseForm = (items: Expense[]) => rowsToForm(items.map((i) => ({ label: i.label, amount: i.amount ? String(i.amount) : '', budget: i.budget ? String(i.budget) : '', session: i.session ?? '' })));
+export const sessionExpenses = (items: Expense[], session: string) => items.filter((e) => e.session && sessionKey(e.session) === sessionKey(session));
 
 const PESOS = /^₱?\s*(?:\d+|\d{1,3}(?:,\d{3})+)(?:\.\d{1,2})?$/;
 // '' → 0 (not given); a malformed or zero amount → null.
@@ -32,4 +41,11 @@ export function expenseItems(rows: RecordRow[]): { items: Expense[]; problem: st
     if (line) items.push(line);
   }
   return { items, problem: '' };
+}
+
+// The editor's text → lines to store, or the first problem to show.
+export function parseExpenses(value: string, columns: Column[]): { items: Expense[]; problem: string } {
+  const rows = rowsFromForm(value);
+  const problem = rowsProblem('Expenses', columns, rows);
+  return problem ? { items: [], problem } : expenseItems(rows);
 }

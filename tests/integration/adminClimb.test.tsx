@@ -24,10 +24,12 @@ vi.mock('../../src/frontend/services/adminRegistrations', () => ({
   recordRefund,
   recordManualPayment: async (reg: { id: string }, amount: number, note: string, verified: boolean) => { svc.notes.push(['manual', reg.id, String(amount), note, String(verified)]); },
   setNoShow: async (reg: { id: string }, v: boolean) => { svc.notes.push(['noshow', reg.id, String(v)]); },
-  loadExpenses,
   splitPayment: async (payer: { id: string }, _index: number, shares: { reg: { id: string }; amount: number }[]) => { svc.notes.push(['split', payer.id, shares[0].reg.id, String(shares[0].amount)]); },
-  saveExpenses: async (id: string, items: unknown[]) => { svc.notes.push(['expenses', id, JSON.stringify(items)]); },
   applyBulk: async (steps: { reg: { id: string } }[], action: string) => { svc.statuses.push(...steps.map((st) => [st.reg.id, action])); },
+}));
+vi.mock('../../src/frontend/services/expenses', () => ({
+  loadExpenses,
+  saveExpenses: async (id: string, items: unknown[]) => { svc.notes.push(['expenses', id, JSON.stringify(items)]); },
 }));
 vi.mock('../../src/frontend/services/climbPrivate', () => ({ loadClimbPrivateRaw: async () => ({}), saveClimbPrivate: async () => undefined }));
 vi.mock('../../src/frontend/services/reviewsFromFeedback', () => ({

@@ -1,9 +1,9 @@
-import { useEffect, useState } from 'react';
+import { lazy, Suspense, useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { eventEntry } from '../data/calendar';
 import { dateLabel } from '../data/entryBlocks';
 import { eventOfficers } from '../data/eventPage';
-import { feeItemsFromDoc, feeModel, sessionFees } from '../data/feeModel';
+import { feeItemsFromDoc, feeModel, pesoLabel, sessionFees } from '../data/feeModel';
 import { rowsFromForm } from '../data/records';
 import AddToCalendar from './AddToCalendar';
 import ClimbOfficers from './ClimbOfficers';
@@ -13,6 +13,8 @@ import { useClimb } from '../services/useClimb';
 import type { Who } from '../services/useSignedIn';
 import PrivateTrainingFees, { cancelledTrainingNotice, trainingFeeNotice } from './PrivateTrainingFees';
 import type { ClimbDetail } from '../data/climbDetail';
+
+const ExpensesCard = lazy(() => import('./ExpensesCard')); // committees only
 
 interface Props { event: CalendarEvent; course: string; who: Who; onEdit: () => void }
 
@@ -62,16 +64,19 @@ function RecordFees({ id, title, who }: { id: string; title: string; who: Who })
   );
 }
 
-// Same table as a climb's fees, without totals: these amounts are estimates.
+// Same table as a climb's fees; totals are labelled as estimates.
 function InformationalAmounts({ fees }: { fees: string }) {
   const items = feeItemsFromDoc(rowsFromForm(fees));
   if (!items.length) return null;
-  const { required, optional } = feeModel(items);
+  const { required, optional, total, memberTotal, hasTraineesOnly, hasTba, hasAmount } = feeModel(items);
+  const tba = hasTba && <small> (excl. TBA items)</small>;
   const guests = items.filter((f) => f.isGuestFee).map((f) => (f.optional ? { ...f, note: ['Optional, only if availed', f.note].filter(Boolean).join(' · ') } : f));
   return (
     <>
       <p className="fee-help">Calendar amounts are estimates, not payable fee totals.</p>
       {required.length > 0 && <FeeList items={required} caption="Estimated fees" />}
+      {hasAmount && <p className="fee-total"><span>{hasTraineesOnly ? 'Estimated trainee total' : 'Estimated total'}{tba}</span><strong>{pesoLabel(String(total))}</strong></p>}
+      {hasAmount && hasTraineesOnly && <p className="fee-total"><span>Members joining, estimated{tba}</span><strong>{pesoLabel(String(memberTotal))}</strong></p>}
       {optional.length > 0 && <><h3 className="fee-group">Optional, only if availed</h3><FeeList items={optional} caption="Estimated optional fees" /></>}
       {guests.length > 0 && <><h3 className="fee-group">Guests only</h3><FeeList items={guests} caption="Estimated guest fees" /></>}
     </>
@@ -128,6 +133,18 @@ function TrainingMoney({ event, who, record }: { event: CalendarEvent; who: Who;
   );
 }
 
+// A linked session's costs live on its Training record; every other event keeps its own. Lines entered before linking still show.
+function Expenses({ event, record }: { event: CalendarEvent; record: ClimbDetail | null | undefined }) {
+  if (event.trainingRecordId && record === undefined) return null;
+  const linked = record?.type === 'Training' ? event.trainingRecordId : undefined;
+  return (
+    <Suspense fallback={null}>
+      {linked && <ExpensesCard key={linked} id={linked} store="climbExpenses" session={event.title} />}
+      {event.entryId && <ExpensesCard key={event.entryId} id={event.entryId} store="eventExpenses" onlyIfAny={Boolean(linked)} />}
+    </Suspense>
+  );
+}
+
 // A training hike has climb officers like an open climb, plus its training officers.
 function Officers({ event, when }: { event: CalendarEvent; when: string }) {
   const { climb, training } = eventOfficers(event);
@@ -155,6 +172,7 @@ function EventAsideContent({ event, course, who, onEdit, record }: Props & { rec
       </div>
       <Glance event={event} />
       {(event.kind === 'Training' || Boolean(event.course)) && <TrainingMoney event={event} who={who} record={record} />}
+      {who.editor && <Expenses event={event} record={record} />}
       {(event.kind === 'Training' || Boolean(event.course)) && <Officers event={event} when={when} />}
     </aside>
   );

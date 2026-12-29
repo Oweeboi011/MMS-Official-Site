@@ -1,6 +1,7 @@
 // financeSummary/current (refreshFinanceSummary, daily): money per climb and its team leader, per merch item; no registrant names. Plain data: no Firebase here. Mirrors firestore.rules.
 import { csvRows } from '../lib/csv';
 import { isOfficer } from './contentRights';
+import { sessionKey as sessionName } from './feeModel';
 import type { CalendarEvent } from '../lib/monthGrid';
 
 export const canSeeFinance = isOfficer; // admins and every group: BOT, ExeCom, TCom
@@ -35,6 +36,14 @@ export function toFinance(d: Record<string, unknown> | undefined): Finance {
       ...(Object.fromEntries(MERCH_MONEY.map((k) => [k, num(r[k])])) as MerchMoney),
     })),
   };
+}
+
+// What registrations owe and have paid on one climb, or what one training session's fees add up to.
+export function feeTotals(f: Finance, climbId: string, session?: string): { fees: number; collected?: number } {
+  const row = f.climbs.find((c) => c.climbId === climbId);
+  // Tags differing only in case or spacing are separate rows in the summary.
+  if (session) return { fees: (row?.sessions ?? []).filter((s) => sessionName(s.session) === sessionName(session)).reduce((sum, s) => sum + s.fees, 0) };
+  return { fees: row?.expected ?? 0, collected: row?.verified ?? 0 };
 }
 
 export const financeYears = (f: Finance) => [...new Set([...f.climbs, ...f.merch].map((c) => c.date.slice(0, 4)).filter(Boolean))].sort().reverse();

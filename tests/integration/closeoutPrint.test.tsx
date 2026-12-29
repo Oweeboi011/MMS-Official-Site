@@ -17,9 +17,9 @@ vi.mock('../../src/frontend/services/adminRegistrations', async () => {
       toAdminReg('r1', { name: 'Ana Cruz', status: 'confirmed', memberType: 'member', guests: [{ name: 'Ben' }], feeBreakdown: [{ label: 'Guide', amount: '1000', selected: true }], payments: [{ amount: 1000, status: 'verified' }] }),
       toAdminReg('r2', { name: 'Cy Lim', status: 'cancelled' }),
     ],
-    loadExpenses: async () => [{ label: 'Guide fee', amount: 800 }],
   };
 });
+vi.mock('../../src/frontend/services/expenses', () => ({ loadExpenses: async () => [{ label: 'Guide fee', amount: 800 }] }));
 vi.mock('../../src/frontend/services/climbContacts', () => ({ loadContacts: async () => ({ climbId: 'c1', title: 'Mt. Apo', rows: [{ role: 'Guide', name: 'Haidy', mobile: '0956', notes: '' }] }) }));
 vi.mock('../../src/frontend/services/climbCloseouts', () => ({
   loadCloseout: async () => (!state.filed ? null : toCloseoutReport('c1', {

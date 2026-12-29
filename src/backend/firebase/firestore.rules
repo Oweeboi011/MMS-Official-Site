@@ -1051,6 +1051,17 @@ service cloud.firestore {
       allow read, write: if isAdmin() || isClimbManager(climbId);
     }
 
+    // Actual costs of a calendar event that isn't a climb; committees only. Kept when the event is deleted.
+    match /eventExpenses/{entryId} {
+      allow read: if isOfficer();
+      allow create, update: if isOfficer() &&
+        exists(/databases/$(database)/documents/contentEntries/$(entryId)) &&
+        get(/databases/$(database)/documents/contentEntries/$(entryId)).data.page == 'calendar' &&
+        request.resource.data.keys().hasOnly(['items', 'updatedAt']) &&
+        request.resource.data.items is list && request.resource.data.items.size() <= 200 &&
+        request.resource.data.updatedAt == request.time;
+    }
+
     function canReadCloseout(climbId) {
       let path = /databases/$(database)/documents/climbs/$(climbId);
       return isAdmin() || hasGroup('execom') ||
