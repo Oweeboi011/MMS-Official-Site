@@ -10,6 +10,14 @@ export const EXPENSE_LINE_COLUMNS: Column[] = [
   { key: 'session', label: 'Training session (trainings only)', max: 80 }, { key: 'note', label: 'Note', max: 200 },
 ];
 export const expenseForm = (items: Expense[]) => rowsToForm(items.map((i) => ({ label: i.label, amount: i.amount ? String(i.amount) : '', budget: i.budget ? String(i.budget) : '', session: i.session ?? '', note: i.note ?? '' })));
+// Lines from the old public Expected expenses field (item, amount, note): estimates, so budgets.
+export function legacyExpenses(text?: string): Expense[] {
+  return rowsFromForm(text).filter((r) => field(r, 'item')).map((r) => {
+    const budget = parseAmount(field(r, 'amount'));
+    const note = field(r, 'note');
+    return { label: field(r, 'item'), amount: 0, ...(budget > 0 && { budget }), ...(note && { note }) };
+  });
+}
 export const sessionExpenses = (items: Expense[], session: string) => items.filter((e) => e.session && sessionKey(e.session) === sessionKey(session));
 
 const PESOS = /^₱?\s*(?:\d+|\d{1,3}(?:,\d{3})+)(?:\.\d{1,2})?$/;

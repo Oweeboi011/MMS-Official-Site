@@ -87,8 +87,8 @@ function Actions({ locked, canPublish, submit, onCancel }: { locked: boolean; ca
 }
 
 // Officers' costs save on their own, apart from the public entry.
-function Expenses({ entry, recordId, title }: { entry?: Entry; recordId?: string; title: string }) {
-  return entry ? <EventExpenses entryId={entry.id} recordId={recordId || undefined} title={title} /> : <p className="climb-muted">Expenses: save the event first, then add them here or on its page.</p>;
+function Expenses({ entry, recordId }: { entry?: Entry; recordId?: string }) {
+  return entry ? <EventExpenses entryId={entry.id} recordId={recordId || undefined} title={entry.title} /> : <p className="climb-muted">Expenses: save the event first, then add them here or on its page.</p>;
 }
 
 // New or edited entry. Anyone with rights can save for review; publishing needs the publish right (BOT, ExeCom, admins, TCom on its pages).
@@ -131,7 +131,7 @@ export default function ContentEntryForm({ person, entry, draft, busy, onSave, o
       </div>
       <div className="editor-field"><label htmlFor="ce-title">Title *</label><input id="ce-title" maxLength={200} value={title} onChange={(e) => setTitle(e.target.value)} /></div>
       {page === 'calendar'
-        ? <div className="editor-span"><EditorSteps steps={eventSteps(data)} renderField={field} disabled={locked} /><Expenses entry={entry} recordId={data.trainingRecordId} title={title} /></div>
+        ? <div className="editor-span"><EditorSteps steps={eventSteps(data)} renderField={field} disabled={locked} /><Expenses entry={entry} recordId={data.trainingRecordId} /></div>
         : FIELDS[page].filter((def) => !def.shows || def.shows(data)).map(field)}
       {error && <p role="alert" className="field-error">{error}</p>}
       <Actions locked={locked} canPublish={rightsFor(person, page).publish} submit={(status) => void submit(status)} onCancel={onCancel} />

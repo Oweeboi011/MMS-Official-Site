@@ -3,6 +3,7 @@ import { createPortal } from 'react-dom';
 import { Link } from 'react-router-dom';
 import { budgetTotal, expensesTotal, type Expense } from '../data/adminRegistrations';
 import { EXPENSE_LINE_COLUMNS, expenseForm, parseExpenses, sessionExpenses } from '../data/expenseRows';
+import { announceExpenses, onExpensesSaved } from '../data/expensesSaved';
 import { feeTotals, type Finance } from '../data/finance';
 import { peso } from '../lib/peso';
 import { loadFinance } from '../services/finance';
@@ -70,7 +71,7 @@ function EditForm({ id, store, training, items, busy, onBusy, onDone }: Target &
     onBusy(true);
     try {
       await saveExpenses(id, next, items, store);
-      window.dispatchEvent(new CustomEvent<Saved>(SAVED, { detail: { id, store, items: next } }));
+      announceExpenses(store, id, next);
       onDone();
     } catch (e) {
       setProblem(`Not saved: ${reason(e)}`);
@@ -87,10 +88,6 @@ function EditForm({ id, store, training, items, busy, onBusy, onDone }: Target &
   );
 }
 
-// The same list can be on screen twice (page and edit form): a save updates both.
-const SAVED = 'expenses-saved';
-interface Saved { id: string; store: ExpenseStore; items: Expense[] }
-
 type Result = { items: Expense[] } | { error: string };
 
 const itemsOf = (result: Result | undefined) => (result && 'items' in result ? result.items : undefined);
@@ -101,12 +98,8 @@ function useExpenses(id: string, store: ExpenseStore) {
   useEffect(() => {
     let live = true;
     loadExpenses(id, store).then((items) => { if (live) setResult({ items }); }, (e: unknown) => { if (live) setResult({ error: reason(e) }); });
-    const saved = (e: Event) => {
-      const { detail } = e as CustomEvent<Saved>;
-      if (detail.id === id && detail.store === store) setResult({ items: detail.items });
-    };
-    window.addEventListener(SAVED, saved);
-    return () => { live = false; window.removeEventListener(SAVED, saved); };
+    const stop = onExpensesSaved(store, id, (items) => setResult({ items }));
+    return () => { live = false; stop(); };
   }, [id, store, attempt]);
   return { result, retry: () => { setResult(undefined); setAttempt(attempt + 1); } };
 }

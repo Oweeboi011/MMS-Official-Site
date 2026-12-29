@@ -1,5 +1,6 @@
-import { fireEvent, render, screen, within } from '@testing-library/react';
+import { act, fireEvent, render, screen, within } from '@testing-library/react';
 import { Link, MemoryRouter } from 'react-router-dom';
+import { announceExpenses } from '../../src/frontend/data/expensesSaved';
 import { renderAt } from '../helpers';
 import App from '../../src/frontend/App';
 import { toAdminReg } from '../../src/frontend/data/adminRegistrations';
@@ -200,6 +201,8 @@ describe('admin: registrations', () => {
     fireEvent.click(screen.getByRole('button', { name: 'Retry loading expenses' }));
     expect(await screen.findByDisplayValue('Permit')).toBeInTheDocument();
     expect(screen.getByDisplayValue('300')).toBeInTheDocument();
+    act(() => announceExpenses('climbExpenses', 'c1', [{ label: 'Boat', amount: 450 }])); // saved in Edit climb
+    expect(screen.getByDisplayValue('Boat')).toBeInTheDocument();
   });
 
   it('rejects a negative cost instead of saving it as positive', async () => {
