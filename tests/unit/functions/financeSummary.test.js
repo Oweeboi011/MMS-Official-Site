@@ -74,7 +74,7 @@ describe("summarizeFinance", () => {
   });
 
   it("adds costs of events that aren't climbs, deleted events included, to the totals", async () => {
-    const saved = { toDate: () => new Date("2026-11-02T00:00:00Z") };
+    const saved = { toDate: () => new Date("2026-12-31T23:00:00Z") }; // already Jan 1 in Manila
     const rows = { climbExpenses: [["c1", { items: [{ amount: 100 }] }]], eventExpenses: [["gone", { items: [{ amount: 50 }], updatedAt: saved }], ["e1", { items: [{ amount: 700, budget: 500 }], updatedAt: saved }], ["empty", { items: [] }]] };
     const firestore = {
       collection: (name) => ({ get: async () => ({ docs: (rows[name] ?? []).map(([id, value]) => ({ id, data: () => value })) }) }),
@@ -82,8 +82,8 @@ describe("summarizeFinance", () => {
     };
     const { events, totals } = await computeFinance(firestore);
     expect(events).toEqual([
+      { entryId: "gone", title: "Deleted event", date: "2027-01-01", live: false, expenses: 50, budget: 0 },
       { entryId: "e1", title: "Tree planting", date: "2026-12-09", live: true, expenses: 700, budget: 500 },
-      { entryId: "gone", title: "Deleted event", date: "2026-11-02", live: false, expenses: 50, budget: 0 },
     ]);
     expect(totals).toMatchObject({ expenses: 850, net: -850 });
   });
