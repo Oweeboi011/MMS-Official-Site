@@ -20,7 +20,7 @@ export default function ClimbContacts({ id }: { id: string }) {
   }, [id, allowed]);
   if (!allowed || !rows) return null;
   return (
-    <section className="aside-card" aria-labelledby="climb-contacts">
+    <section className="aside-card no-print" aria-labelledby="climb-contacts">
       <h2 id="climb-contacts">Contacts (members only)</h2>
       {rows.length ? (
         <dl className="fact-list">

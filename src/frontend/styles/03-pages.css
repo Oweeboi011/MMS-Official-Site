@@ -214,13 +214,16 @@ abbr[title]:focus::after { content: " (" attr(title) ")"; font-weight: 400; } /*
 @media print {
   .nav, .preview-banner, footer, .bottom-nav, .page-hero, .no-print { display: none !important; }
   .print-only { display: block; }
-  .climb-page :is(button, .btn, iframe) { display: none !important; }
-  .climb-page, .climb-page :is(.aside-card, .climb-block) { background: #fff !important; color: #000 !important; box-shadow: none !important; }
-  .climb-page { padding: 0; }
-  .climb-layout { display: block; }
-  .climb-aside { position: static; }
-  .waiver-print { max-width: none; font-size: 11pt; }
-  .day-sheet-page { max-width: none; }
+  .climb-page :is(button:not(.link-button), .btn) { display: none !important; } /* names are link-buttons */
+  .climb-page, .climb-page :is(.aside-card, .aside-tag) { background: #fff !important; color: #000 !important; box-shadow: none !important; }
+  @page sheet { size: portrait; } /* Finance prints landscape */
+  body:has(.climb-page) { page: sheet; }
+  .climb-page, .climb-page :is(.climb-layout, .climb-aside, .climb-main, .climb-profile) { display: block; position: static; padding: 0 !important; } /* grids overlap at page breaks */
+  .climb-page :is(.climb-aside, .climb-main, .climb-profile) > * { margin-bottom: 16px !important; }
+  :is(li, .aside-card, summary, .section-head) { break-inside: avoid; }
+  :is(h2, summary, .section-head) { break-after: avoid; }
+  .waiver-print, .day-sheet-page { max-width: none; }
+  .waiver-print { font-size: 11pt; }
   .day-sheet { font-size: 9pt; }
   .table-wrap { border: 0; }
 }

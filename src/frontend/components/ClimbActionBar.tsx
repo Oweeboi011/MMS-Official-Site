@@ -26,7 +26,7 @@ export default function ClimbActionBar({ climb, id, registered }: { climb: Climb
   const signedIn = useSyncExternalStore(subscribeSignedInHint, readSignedInHint, () => false);
   if (registered || !canAskToNotify(climb)) return null;
   return (
-    <div className="climb-bar" role="region" aria-label="Join this climb">
+    <div className="climb-bar no-print" role="region" aria-label="Join this climb">
       <span>{barFacts(climb) || climb.dates}</span>
       {signedIn
         ? <Link className="btn btn-primary" to={`/climbs/${id}/register`}>Register</Link>

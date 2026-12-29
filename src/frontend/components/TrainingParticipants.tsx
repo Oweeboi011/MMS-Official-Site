@@ -103,7 +103,7 @@ function Roster({ account, eventId, outreach, staff }: { account: Account; event
   const others = staff.filter((p) => !list?.some((t) => samePerson(t, p)));
   const shown = staff.filter((p) => others.includes(p) || needsOwnTick(p, list ?? [], staffAttended));
   return (
-    <section className="section page-section" id="trainees"><div className="shell">
+    <section className="section page-section no-print" id="trainees"><div className="shell">
       <div className="eyebrow">Participants</div>
       <h2>{sized(outreach ? w.title : 'Participants', list, others.length)}.</h2>
       <p className="climb-muted">Organizers add {w.noun}{editor ? ': search for an account or add a name below, then tick Attended' : ''}. Only MMS members see the names.</p>
