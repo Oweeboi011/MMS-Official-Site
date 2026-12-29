@@ -14,7 +14,7 @@ export const expenseForm = (items: Expense[]) => rowsToForm(items.map((i) => ({ 
 export function legacyExpenses(text?: string): Expense[] {
   return rowsFromForm(text).filter((r) => field(r, 'item')).map((r) => {
     const budget = parseAmount(field(r, 'amount'));
-    const note = field(r, 'note');
+    const note = [budget > 0 ? '' : field(r, 'amount'), field(r, 'note')].filter(Boolean).join(' · '); // "500/pax" stays readable
     return { label: field(r, 'item'), amount: 0, ...(budget > 0 && { budget }), ...(note && { note }) };
   });
 }

@@ -62,10 +62,10 @@ it('moves session fees off the public entry and keeps them when editing another 
 });
 
 it('moves old public expense lines to the private list once, after the ones already there', async () => {
-  const expenses = JSON.stringify([{ item: 'Manual', amount: '3,000', note: '10 pcs' }, { item: 'Rope', amount: 'TBA' }, { item: '' }]);
+  const expenses = JSON.stringify([{ item: 'Manual', amount: '3,000', note: '10 pcs' }, { item: 'Rope', amount: '170/pc', note: '1m' }, { item: '' }]);
   fake.docs.set('contentEntries/event', { ...original, data: { ...original.data, expenses } });
   fake.docs.set('eventExpenses/event', { items: [{ label: 'Van', amount: 500 }] });
-  const moved = { items: [{ label: 'Van', amount: 500 }, { label: 'Manual', amount: 0, budget: 3000, note: '10 pcs' }, { label: 'Rope', amount: 0 }], updatedAt: 'now' };
+  const moved = { items: [{ label: 'Van', amount: 500 }, { label: 'Manual', amount: 0, budget: 3000, note: '10 pcs' }, { label: 'Rope', amount: 0, note: '170/pc · 1m' }], updatedAt: 'now' };
   await saveCalendar(ref, next, {}, true);
   expect(fake.docs.get('contentEntries/event')?.data).not.toHaveProperty('expenses');
   expect(fake.docs.get('eventExpenses/event')).toEqual(moved);

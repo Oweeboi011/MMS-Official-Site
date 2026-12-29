@@ -46,7 +46,7 @@ export default function ExpensesPanel({ climbId, regs, run, busy, training = tru
     const { items, problem: bad } = parseExpenses(value, columns);
     setProblem(bad);
     if (bad) return;
-    void run(async () => { await saveExpenses(climbId, items, saved); announceExpenses('climbExpenses', climbId, items); });
+    void run(async () => { await saveExpenses(climbId, items, saved); setLoad({ status: 'ready', value: expenseForm(items), saved: items }); announceExpenses('climbExpenses', climbId, items); });
   };
   return (
     <details className="register-section">

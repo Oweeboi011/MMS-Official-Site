@@ -208,6 +208,15 @@ describe('admin: registrations', () => {
     expect(screen.getByDisplayValue('Boat hire')).toBeInTheDocument(); // typed rows aren't lost
   });
 
+  it('shows the saved amounts after its own save, however they were typed', async () => {
+    renderAt('/admin/climbs/c1?tab=money');
+    fireEvent.click(await screen.findByText('Expenses and net funds', {}, wait));
+    fireEvent.change(await screen.findByLabelText('Spent (₱), row 1'), { target: { value: '1,250' } });
+    fireEvent.click(screen.getByRole('button', { name: 'Save expenses' }));
+    expect(await screen.findByDisplayValue('1250')).toBeInTheDocument();
+    expect(screen.getByText(/− expenses ₱1,250/)).toBeInTheDocument();
+  });
+
   it('rejects a negative cost instead of saving it as positive', async () => {
     renderAt('/admin/climbs/c1?tab=money');
     fireEvent.click(await screen.findByText('Expenses and net funds', {}, wait));
