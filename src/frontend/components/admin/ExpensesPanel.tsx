@@ -1,19 +1,11 @@
 import { useEffect, useState } from 'react';
 import { budgetTotal, expensesBySession, expensesTotal, receiptTotal, refundedTotal, type AdminReg, type Expense } from '../../data/adminRegistrations';
-import { rowsFromForm, rowsProblem, rowsToForm, type Column } from '../../data/records';
-import { expenseItems } from '../../data/expenseRows';
-import { loadExpenses, saveExpenses } from '../../services/adminRegistrations';
+import { EXPENSE_LINE_COLUMNS as columns, expenseForm, parseExpenses } from '../../data/expenseRows';
+import { loadExpenses, saveExpenses } from '../../services/expenses';
 import RecordsInput from '../RecordsInput';
 import { peso } from '../../lib/peso';
 
-const columns: Column[] = [
-  { key: 'label', label: 'Cost (permit, guide, van…)', required: true, max: 120 }, { key: 'amount', label: 'Spent (₱)', max: 12 },
-  { key: 'budget', label: 'Budget (₱, planned)', max: 12 },
-  { key: 'session', label: 'Training session (trainings only)', max: 80 },
-];
-
 type ExpenseLoad = { status: 'loading' } | { status: 'failed'; message: string } | { status: 'ready'; value: string; saved: Expense[] };
-const expenseForm = (items: Expense[]) => rowsToForm(items.map((i) => ({ label: i.label, amount: i.amount ? String(i.amount) : '', budget: i.budget ? String(i.budget) : '', session: i.session ?? '' })));
 
 // #80 / #153: post-climb expenses and net funds = verified payments − refunds − expenses (admin-only climbExpenses).
 export default function ExpensesPanel({ climbId, regs, run, busy, training = true }: { climbId: string; regs: AdminReg[]; run: (a: () => Promise<void>) => Promise<boolean>; busy: boolean; training?: boolean }) {
@@ -47,13 +39,10 @@ export default function ExpensesPanel({ climbId, regs, run, busy, training = tru
   const budget = budgetTotal(saved);
   const perSession = expensesBySession(saved);
   const save = () => {
-    const rows = rowsFromForm(value);
-    const issue = rowsProblem('Expenses', columns, rows);
-    if (issue) { setProblem(issue); return; }
-    const { items, problem: bad } = expenseItems(rows);
-    if (bad) { setProblem(bad); return; }
-    setProblem('');
-    void run(async () => { await saveExpenses(climbId, items); setLoad({ status: 'ready', value: expenseForm(items), saved: items }); });
+    const { items, problem: bad } = parseExpenses(value, columns);
+    setProblem(bad);
+    if (bad) return;
+    void run(async () => { await saveExpenses(climbId, items, saved); setLoad({ status: 'ready', value: expenseForm(items), saved: items }); });
   };
   return (
     <details className="register-section">

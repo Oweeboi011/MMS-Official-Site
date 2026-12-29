@@ -77,7 +77,8 @@ it('lists the session own fee lines, with optional extras apart, before any trai
   expect(screen.getByRole('table', { name: 'Estimated guest fees' })).toHaveTextContent('TBA');
   expect(screen.getByRole('row', { name: /Guest van/ })).toHaveTextContent('Optional, only if availed · One way');
   expect(screen.getAllByText('Guest van')).toHaveLength(1);
-  expect(card).not.toHaveTextContent('total₱');
+  expect(card).toHaveTextContent('Estimated trainee total₱350');
+  expect(card).toHaveTextContent('Members joining, estimated₱0');
   expect(card).toHaveTextContent('Optional, only if availed');
   expect(card).toHaveTextContent('Trainees only; officers and members joining don’t pay');
   expect(card).toHaveTextContent('Calendar amounts are estimates, not payable fee totals.');
