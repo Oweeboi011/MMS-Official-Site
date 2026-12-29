@@ -169,6 +169,22 @@ describe('task tracker table', () => {
     expect(calls.saved[0]).toMatchObject({ input: { title: 'Prep meeting', checklist: '[ ] Call venue\t\tu2 Ben', repeat: 'weekly', link: '/activities/open-climbs' } });
   });
 
+  it('warns in the form when a checklist is nearly full or too long, and does not save the latter', async () => {
+    calls.saved = [];
+    renderAt('/admin/tasks');
+    fireEvent.click(await screen.findByRole('button', { name: 'New task' }, { timeout: 5000 }));
+    fireEvent.change(screen.getByLabelText('Title *'), { target: { value: 'Long list' } });
+    fireEvent.click(screen.getByRole('button', { name: 'Add item' }));
+    expect(screen.queryByText(/Checklist is/)).toBeNull();
+    fireEvent.change(screen.getByLabelText('Item 1'), { target: { value: 'x'.repeat(9000) } });
+    expect(screen.getByText(/Checklist is almost full/)).toBeInTheDocument();
+    fireEvent.change(screen.getByLabelText('Item 1'), { target: { value: 'x'.repeat(10_000) } });
+    expect(screen.getByText(/Checklist is too long/)).toBeInTheDocument();
+    fireEvent.click(screen.getByRole('button', { name: 'Save task' }));
+    expect(await screen.findByRole('alert')).toHaveTextContent('Checklist is too long');
+    expect(calls.saved).toEqual([]);
+  });
+
   it('links a task to a climb chosen from the list', async () => {
     calls.saved = [];
     renderAt('/admin/tasks');

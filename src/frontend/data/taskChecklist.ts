@@ -1,6 +1,9 @@
 // Committee task checklist stored as text: one line per item. No imports, so tasks.ts and taskExtras.ts can both use it.
 export interface CheckItem { text: string; done: boolean; remark?: string; assignee?: { uid: string; name: string } }
 
+// The whole stored text, assignee ids included. Mirrors firestore.rules (taskIsValid).
+export const CHECKLIST_MAX = 10_000;
+
 // Tabs split item, remark and assignee ("uid name"); inputs cannot type one. Remark line breaks are stored as U+2028.
 const LS = '\u2028';
 const split = (rest: string, done: boolean): CheckItem => {
@@ -33,6 +36,13 @@ export const formatChecklist = (items: CheckItem[]): string =>
 export function checklistProgress(s: string): string {
   const items = parseChecklist(s);
   return items.length ? `${items.filter((i) => i.done).length}/${items.length}` : '';
+}
+
+// Shown while editing, from 80% of the limit, so it never first appears as a refused save.
+export function checklistRoom(s: string): string {
+  const left = CHECKLIST_MAX - s.length;
+  if (left < 0) return `Checklist is too long by ${(-left).toLocaleString('en')} characters. Shorten it or split the task.`;
+  return left <= CHECKLIST_MAX * 0.2 ? `Checklist is almost full: ${left.toLocaleString('en')} characters left.` : '';
 }
 
 export const openItemsFor = (s: string, uid: string) => parseChecklist(s).filter((i) => !i.done && i.assignee?.uid === uid);

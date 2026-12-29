@@ -3,11 +3,11 @@ import { Link } from 'react-router-dom';
 import { eventEntry } from '../data/calendar';
 import { dateLabel } from '../data/entryBlocks';
 import { eventOfficers } from '../data/eventPage';
-import { feeItemsFromDoc, pesoLabel, sessionFees } from '../data/feeModel';
+import { feeItemsFromDoc, feeModel, sessionFees } from '../data/feeModel';
 import { rowsFromForm } from '../data/records';
 import AddToCalendar from './AddToCalendar';
 import ClimbOfficers from './ClimbOfficers';
-import FeeSchedule from './FeeSchedule';
+import FeeSchedule, { FeeList } from './FeeSchedule';
 import type { CalendarEvent } from '../lib/monthGrid';
 import { useClimb } from '../services/useClimb';
 import type { Who } from '../services/useSignedIn';
@@ -62,22 +62,18 @@ function RecordFees({ id, title, who }: { id: string; title: string; who: Who })
   );
 }
 
+// Same table as a climb's fees, without totals: these amounts are estimates.
 function InformationalAmounts({ fees }: { fees: string }) {
   const items = feeItemsFromDoc(rowsFromForm(fees));
   if (!items.length) return null;
+  const { required, optional } = feeModel(items);
+  const guests = items.filter((f) => f.isGuestFee).map((f) => (f.optional ? { ...f, note: ['Optional, only if availed', f.note].filter(Boolean).join(' · ') } : f));
   return (
     <>
       <p className="fee-help">Calendar amounts are estimates, not payable fee totals.</p>
-      <ul>{items.map((item, index) => {
-        const note = [
-          item.isGuestFee ? 'Guests only' : '',
-          item.optional ? 'Optional, only if availed' : '',
-          item.traineesOnly ? 'Trainees only; officers and members joining don’t pay' : '',
-          item.speakersPay ? 'Speakers pay too' : '',
-          item.note,
-        ].filter(Boolean).join(' · ');
-        return <li key={`${item.label}-${index}`}>{item.label}: {pesoLabel(item.amount)}{note && <> — {note}</>}</li>;
-      })}</ul>
+      {required.length > 0 && <FeeList items={required} caption="Estimated fees" />}
+      {optional.length > 0 && <><h3 className="fee-group">Optional, only if availed</h3><FeeList items={optional} caption="Estimated optional fees" /></>}
+      {guests.length > 0 && <><h3 className="fee-group">Guests only</h3><FeeList items={guests} caption="Estimated guest fees" /></>}
     </>
   );
 }
