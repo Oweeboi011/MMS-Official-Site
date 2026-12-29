@@ -217,11 +217,20 @@ describe('admin: registrations', () => {
     expect(screen.queryByText('Expenses and net funds')).not.toBeInTheDocument();
   }, 15000);
 
+  it('asks in a dialog before rejecting a payment', async () => {
+    renderAt('/admin/climbs/c1');
+    fireEvent.click((await screen.findAllByRole('button', { name: 'Reject' }, wait))[0]);
+    expect(svc.reviews).toEqual([]);
+    expect(screen.getByRole('dialog', { name: /^Reject payment/ })).toHaveTextContent('won’t count as paid');
+    fireEvent.click(screen.getByRole('button', { name: 'Reject payment' }));
+    await vi.waitFor(() => expect(svc.reviews).toEqual([['r1', 0, 'rejected']]));
+  });
+
   it('splits a payment onto another registrant', async () => {
     renderAt('/admin/climbs/c1');
     fireEvent.click((await screen.findAllByRole('button', { name: 'Split' }, wait))[0]);
     fireEvent.change(screen.getByLabelText('Split to'), { target: { value: 'r3' } });
-    fireEvent.change(screen.getByLabelText('Split amount'), { target: { value: '400' } });
+    fireEvent.change(screen.getByLabelText('Split amount (₱)'), { target: { value: '400' } });
     fireEvent.click(screen.getByRole('button', { name: 'Move share' }));
     await vi.waitFor(() => expect(svc.notes).toContainEqual(['split', 'r1', 'r3', '400']));
   });

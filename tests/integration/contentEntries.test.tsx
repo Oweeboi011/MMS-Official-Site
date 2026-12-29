@@ -1,4 +1,4 @@
-import { fireEvent, screen } from '@testing-library/react';
+import { fireEvent, screen, within } from '@testing-library/react';
 import { renderAt } from '../helpers';
 
 const calls = vi.hoisted(() => ({ saved: [] as unknown[], reviewed: [] as string[], failure: undefined as Error | undefined }));
@@ -13,8 +13,8 @@ vi.mock('../../src/frontend/services/contentEntries', () => ({
     if (calls.failure) throw calls.failure;
     calls.saved.push(input);
   },
-  reviewEntry: async (_a: unknown, e: { id: string }, status: string, reviewer: boolean) => { calls.reviewed.push(`${e.id}:${status}:${reviewer}`); },
-  removeEntry: async () => undefined,
+  reviewEntry: async (_a: unknown, e: { id: string }, status: string, reviewer: boolean, why?: string) => { calls.reviewed.push([e.id, status, reviewer, why].filter((v) => v !== undefined).join(':')); },
+  removeEntry: async (e: { id: string }) => { calls.reviewed.push(`${e.id}:deleted`); },
   ENTRY_LIMIT: 300,
 }));
 
@@ -41,6 +41,25 @@ describe('page content', () => {
     expect(await screen.findByText('1 waiting for review.', {}, { timeout: 5000 })).toBeInTheDocument();
     fireEvent.click(screen.getByRole('button', { name: 'Publish' }));
     await vi.waitFor(() => expect(calls.reviewed).toEqual(['e1:published:true']));
+  });
+
+  it('asks in a dialog before rejecting (with the reason) or deleting an entry', async () => {
+    calls.reviewed = [];
+    who.account = { ...who.account, uid: 'x1', role: 'admin', groups: ['execom'] };
+    renderAt('/content');
+    fireEvent.click(await screen.findByRole('button', { name: 'Reject' }, { timeout: 5000 }));
+    const reject = within(screen.getByRole('dialog', { name: 'Reject Pulag climb?' }));
+    fireEvent.change(reject.getByLabelText(/Why is it rejected/), { target: { value: 'Wrong date' } });
+    fireEvent.click(reject.getByRole('button', { name: 'Reject entry' }));
+    await vi.waitFor(() => expect(calls.reviewed).toEqual(['e1:rejected:true:Wrong date']));
+    await vi.waitFor(() => expect(screen.queryByRole('dialog')).toBeNull());
+    await vi.waitFor(() => expect(screen.getAllByRole('button', { name: 'Delete' })[0]).toBeEnabled());
+    fireEvent.click(screen.getAllByRole('button', { name: 'Delete' })[0]);
+    expect(calls.reviewed).toHaveLength(1);
+    fireEvent.click(screen.getByRole('button', { name: 'Delete entry' }));
+    await vi.waitFor(() => expect(calls.reviewed).toHaveLength(2));
+    expect(calls.reviewed[1]).toMatch(/:deleted$/);
+    who.account = { ...who.account, role: 'member' };
   });
 
   it('shows why a calendar entry could not be saved and keeps the form open', async () => {

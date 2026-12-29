@@ -1,4 +1,4 @@
-import { fireEvent, render, screen } from '@testing-library/react';
+import { fireEvent, render, screen, within } from '@testing-library/react';
 import { MemoryRouter } from 'react-router-dom';
 import AdminSportfestPage from '../../src/frontend/pages/AdminSportfestPage';
 import { manilaYear } from '../../src/frontend/lib/manila';
@@ -20,7 +20,9 @@ describe('sportfest admin', () => {
     expect(screen.getByText('Completed, no results').closest('li')).toHaveTextContent('1');
     fireEvent.click(screen.getByRole('button', { name: 'Delete' }));
     expect(svc.removed).toEqual([]);
-    fireEvent.click(screen.getByRole('button', { name: 'Yes, delete Tug of war and its results' }));
+    const dialog = within(screen.getByRole('dialog', { name: 'Delete Tug of war?' }));
+    expect(dialog.getByText(/results are deleted too/)).toBeInTheDocument();
+    fireEvent.click(dialog.getByRole('button', { name: 'Delete game' }));
     await vi.waitFor(() => expect(svc.removed).toEqual(['g1']));
   });
 });

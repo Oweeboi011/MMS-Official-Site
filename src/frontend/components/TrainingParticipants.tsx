@@ -1,6 +1,8 @@
 import Avatar from './Avatar';
+import ConfirmForm from './ConfirmForm';
 import DataTable from './DataTable';
-import ProfileButton from './members/ProfileButton';
+import ModalButton from './ModalButton';
+import ProfileButton, { MemberSummary } from './members/ProfileButton';
 import { useCallback, useEffect, useState } from 'react';
 import { rightsFor } from '../data/contentRights';
 import { samePerson, type EventOfficer } from '../data/eventPage';
@@ -17,7 +19,7 @@ const edits = (a: Account) => rightsFor({ role: a.role, groups: a.groups ?? [] }
 function Person({ uid, name, role }: { uid: string; name: string; role: string }) {
   return (
     <th scope="row">
-      <Avatar uid={uid} name={name} photo={Boolean(uid)} /> {uid ? <ProfileButton uid={uid} name={name} here={{ role }} /> : name}
+      <Avatar uid={uid} name={name} photo={Boolean(uid)} /> {uid ? <ProfileButton uid={uid} name={name} here={{ role }} /> : <span className="profile-button">{name}<MemberSummary uid="" name={name} /></span>}
     </th>
   );
 }
@@ -27,7 +29,9 @@ function Tick({ name, on, editor, onTick }: { name: string; on: boolean; editor:
   return <input type="checkbox" aria-label={`Attended: ${name}`} checked={on} onChange={(e) => onTick(e.target.checked)} />;
 }
 
-function List({ list, editor, run, title, role, empty }: { list: Participant[]; editor: boolean; run: (job: Promise<unknown>) => void; title: string; role: string; empty: string }) {
+function List({ list, editor, run, reload, title, role, empty }: { list: Participant[]; editor: boolean; run: (job: Promise<unknown>) => void; reload: () => Promise<unknown>; title: string; role: string; empty: string }) {
+  const [removing, setRemoving] = useState(false); // keeps the dialog open until the result is known
+  const remove = (job: () => Promise<void>) => { setRemoving(true); return job().then(reload, () => undefined).finally(() => setRemoving(false)); };
   if (!list.length) return <p>{empty}</p>;
   const attended = list.filter((p) => p.attended).length;
   return (
@@ -39,7 +43,11 @@ function List({ list, editor, run, title, role, empty }: { list: Participant[]; 
             <Person uid={p.uid} name={p.name} role={role} />
             <td>{p.uid ? 'Linked' : 'Added by organizers'}</td>
             <td><Tick name={p.name} on={p.attended} editor={editor} onTick={(on) => run(setAttended(p.id, on))} /></td>
-            {editor && <td><button type="button" className="link-button" aria-label={`Remove ${p.name}`} onClick={() => run(removeParticipant(p))}>Remove</button></td>}
+            {editor && <td><ModalButton label="Remove" name={`Remove ${p.name}`} title={`Remove ${p.name}?`} busy={removing}>{(close) => (
+              <ConfirmForm label="Remove" busy={removing} run={remove} action={() => removeParticipant(p)} close={close}>
+                <p>{p.name} comes off this list{p.attended ? ', and their attendance here is lost' : ''}. You can add them again.</p>
+              </ConfirmForm>
+            )}</ModalButton></td>}
           </tr>
         ))}
       </DataTable>
@@ -101,7 +109,7 @@ function Roster({ account, eventId, outreach, staff }: { account: Account; event
       <p className="climb-muted">Organizers add {w.noun}{editor ? ': search for an account or add a name below, then tick Attended' : ''}. Only MMS members see the names.</p>
       {list && <Staff people={shown} attended={staffAttended} editor={editor} onTick={(uid, on) => run(setStaffAttended(eventId, uid, account.uid, on))} />}
       {!outreach && <h3>{sized(w.title, list)}</h3>}
-      {list === null ? !error && <p role="status">Loading…</p> : <List list={list} editor={editor} run={run} title={w.title} role={w.role} empty={`No ${w.noun} yet.`} />}
+      {list === null ? !error && <p role="status">Loading…</p> : <List list={list} editor={editor} run={run} reload={reload} title={w.title} role={w.role} empty={`No ${w.noun} yet.`} />}
       {editor && <TraineeSearch taken={(list ?? []).map((p) => p.uid).filter(Boolean)} onAdd={add} />}
       {error && <p role="alert">{error}</p>}
     </div></section>
