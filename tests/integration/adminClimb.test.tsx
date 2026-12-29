@@ -221,7 +221,7 @@ describe('admin: registrations', () => {
     renderAt('/admin/climbs/c1');
     fireEvent.click((await screen.findAllByRole('button', { name: 'Split' }, wait))[0]);
     fireEvent.change(screen.getByLabelText('Split to'), { target: { value: 'r3' } });
-    fireEvent.change(screen.getByLabelText('Split amount'), { target: { value: '400' } });
+    fireEvent.change(screen.getByLabelText('Split amount (₱)'), { target: { value: '400' } });
     fireEvent.click(screen.getByRole('button', { name: 'Move share' }));
     await vi.waitFor(() => expect(svc.notes).toContainEqual(['split', 'r1', 'r3', '400']));
   });
