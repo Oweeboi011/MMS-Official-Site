@@ -18,7 +18,7 @@ Problems already hit on this project.
 | `.wrangler/` files locked (Windows) | stop wrangler/dev processes; folder is gitignored |
 | Firebase: `… is outside of project directory` | `firebase.json` must sit above the functions source; keep it in `src/backend` |
 | First functions deploy: IAM binding error | retry once |
-| `parity FAIL` right after deploy | edge cache lag; re-run `npm run test:parity`; still failing → redeploy |
+| `parity FAIL` right after deploy | edge cache lag beyond the 5 min the check waits; re-run `npm run test:parity`; still failing → redeploy |
 | LF/CRLF warnings | `.editorconfig` = LF; hooks forced LF by `.gitattributes` |
 | Merged to `main` but site unchanged; CD green | CD skipped (no `CLOUDFLARE_API_TOKEN`): `npm run deploy:prod` |
 | `firebase deploy --only storage`: "Storage has not been set up" | console → Storage → Get started (once) |

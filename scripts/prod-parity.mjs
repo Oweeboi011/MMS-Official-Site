@@ -17,7 +17,7 @@ async function assetsServed() {
 }
 
 let live = '';
-for (let attempt = 1; attempt <= 10; attempt++) {
+for (let attempt = 1; attempt <= 30; attempt++) {
   try {
     const res = await fetch(url, { cache: 'no-store' });
     live = res.ok ? assets(await res.text()) : '';
@@ -25,7 +25,7 @@ for (let attempt = 1; attempt <= 10; attempt++) {
     live = ''; // transient DNS/TLS error right after deploy: retry
   }
   if (live === local && (await assetsServed())) break;
-  await new Promise((r) => setTimeout(r, 6000)); // edge cache can lag up to ~1 min after deploy
+  await new Promise((r) => setTimeout(r, 10000)); // edge cache lagged past 1 min on 2026-12-28: wait up to 5 min
 }
 if (live !== local || !(await assetsServed())) {
   console.error(`parity FAIL ${url}\n  local: ${local}\n  live:  ${live || '(none)'}`);
