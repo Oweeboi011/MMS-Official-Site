@@ -53,14 +53,14 @@ function useTracker(sessions: CalendarEvent[], year: string) {
   return { data: data?.key === key ? data : null, error, setError, reload }; // another year's data never shows
 }
 
-// What trainees still owe on the batch's Training records; money is false while loading or when the read fails.
+// What trainees still owe on the batch's Training records; money is false while loading, on a failed read, or with no record.
 function useDues(sessions: CalendarEvent[]) {
   const ids = recordIds(sessions).join('|');
   const [state, setState] = useState<{ ids: string; dues: Due[]; money: boolean; failed: boolean } | null>(null);
   useEffect(() => {
     let live = true;
     loadDues(ids ? ids.split('|') : []).then(
-      (dues) => { if (live) setState({ ids, dues, money: true, failed: false }); },
+      (dues) => { if (live) setState({ ids, dues, money: ids !== '', failed: false }); },
       () => { if (live) setState({ ids, dues: [], money: false, failed: true }); },
     );
     return () => { live = false; };
@@ -71,6 +71,8 @@ function useDues(sessions: CalendarEvent[]) {
 const code = (sessions: CalendarEvent[], e: CalendarEvent) => `S${sessions.indexOf(e) + 1}`;
 const FILTERS: [TraineeFilter, string][] = [['all', 'All'], ['behind', 'Behind'], ['on-track', 'On track'], ['complete', 'Graduated']];
 const OWING: [TraineeFilter, string] = ['owing', 'With balance'];
+// With balance falls back to All when balances are not loaded (another batch, or a failed read).
+const activeFilter = (f: TraineeFilter, money: boolean): TraineeFilter => (f === 'owing' && !money ? 'all' : f);
 
 // Complete / Behind (names the required sessions already missed) / On track (only future required sessions left).
 function Status({ row, sessions }: { row: TraineeRow; sessions: CalendarEvent[] }) {
@@ -240,11 +242,12 @@ function Roster({ rows, all, year, admin, money, sessions, oaths, busy, onTick, 
 
 function Tracker({ account, events }: { account: Account; events: CalendarEvent[] }) {
   const { years, year, setYear } = useBatchYear(events);
-  const [filter, setFilter] = useState<TraineeFilter>('all');
+  const [picked, setFilter] = useState<TraineeFilter>('all');
   const sessions = useMemo(() => yearSessions(events, year), [events, year]);
   const { data, error, setError, reload } = useTracker(sessions, year);
   const [busy, setBusy] = useState(false);
   const { dues, money, failed } = useDues(sessions);
+  const filter = activeFilter(picked, money);
   const rows = data ? withDues(trainees(sessions, data.rows, data.records), dues) : [];
   const count = (f: TraineeFilter) => filterTrainees(rows, f).length;
   const run = (job: () => Promise<unknown>) => {

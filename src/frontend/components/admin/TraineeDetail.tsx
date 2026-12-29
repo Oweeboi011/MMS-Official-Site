@@ -45,7 +45,7 @@ function Balance({ row }: { row: TraineeRow }) {
   if (!row.balance) return null;
   return (
     <p role="note"><strong>⚠ Balance {peso(row.balance)}:</strong>{' '}
-      <span className="trainee-chips">{row.dues.map((d) => <Link key={d.recordId} className="trainee-badge is-behind" to={`/admin/climbs/${encodeURIComponent(d.recordId)}?tab=money`}>{d.record} · {peso(d.amount)}</Link>)}</span>
+      <span className="trainee-chips">{row.dues.map((d, i) => <Link key={`${d.recordId}-${i}`} className="trainee-badge is-behind" to={`/admin/climbs/${encodeURIComponent(d.recordId)}?tab=money`}>{d.record} · {peso(d.amount)}</Link>)}</span>
     </p>
   );
 }
