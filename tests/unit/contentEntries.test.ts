@@ -23,7 +23,7 @@ describe('entryActions', () => {
     expect(entryActions('published', { ...none, canReview: true })).toMatchObject({ edit: true, unpublish: true, remove: true });
   });
   it('lets a submitter manage their own entry, publishing only with the right', () => {
-    expect(entryActions('draft', { mine: true, canReview: false, canPublish: false })).toEqual({ edit: true, publish: false, reject: false, unpublish: false, remove: true });
+    expect(entryActions('draft', { mine: true, canReview: false, canPublish: false })).toEqual({ edit: false, publish: false, reject: false, unpublish: false, remove: true });
     expect(entryActions('draft', { mine: true, canReview: false, canPublish: true }).publish).toBe(true);
     expect(entryActions('published', { mine: true, canReview: false, canPublish: true })).toMatchObject({ edit: true, unpublish: true, remove: false });
   });

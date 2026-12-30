@@ -12,11 +12,16 @@ export default function ConfirmButton({ label, title, confirm, keep, name, class
   action: () => Promise<void>; run?: (a: () => Promise<void>) => unknown; children: ReactNode;
 }) {
   const [open, setOpen] = useState(false);
+  const [working, setWorking] = useState(false); // Close waits, so a failure is always seen
   const close = () => setOpen(false);
+  const act = async () => {
+    setWorking(true);
+    try { await action(); } finally { setWorking(false); }
+  };
   return (
     <>
       <button type="button" className={className} aria-label={name} disabled={disabled} onClick={() => setOpen(true)}>{label}</button>
-      {open && createPortal(<Modal narrow title={title} onClose={close}><ConfirmForm label={confirm} keep={keep} run={run} action={action} close={close}>{children}</ConfirmForm></Modal>, document.body)}
+      {open && createPortal(<Modal narrow title={title} onClose={close} busy={working}><ConfirmForm label={confirm} keep={keep} run={run} action={act} close={close}>{children}</ConfirmForm></Modal>, document.body)}
     </>
   );
 }

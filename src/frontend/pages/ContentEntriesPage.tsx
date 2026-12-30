@@ -31,9 +31,10 @@ function RejectForm({ id, busy, run, close, reject }: { id: string; busy: boolea
   );
 }
 
-function Row({ entry, account, busy, canReview, onEdit, run }: { entry: Entry; account: Account; busy: boolean; canReview: boolean; onEdit: () => void; run: (a: () => Promise<void>) => Promise<boolean> }) {
-  const person = { role: account.role, groups: account.groups ?? [] };
-  const can = entryActions(entry.status, { mine: entry.submittedBy === account.uid, canReview, canPublish: rightsFor(person, entry.page).publish });
+const mayPublish = (a: Account, page: Entry['page']) => rightsFor({ role: a.role, groups: a.groups ?? [] }, page).publish;
+
+function Row({ entry, account, busy, editing, canReview, onEdit, run }: { entry: Entry; account: Account; busy: boolean; editing: boolean; canReview: boolean; onEdit: () => void; run: (a: () => Promise<void>) => Promise<boolean> }) {
+  const can = entryActions(entry.status, { mine: entry.submittedBy === account.uid, canReview, canPublish: mayPublish(account, entry.page) });
   return (
     <tr>
       <th scope="row">{entry.title}{entry.note && <small className="cell-note">Reviewer note: {entry.note}</small>}</th>
@@ -41,7 +42,7 @@ function Row({ entry, account, busy, canReview, onEdit, run }: { entry: Entry; a
       <td>{STATUS_LABEL[entry.status]}</td>
       <td>{entrySummary(entry)}{entry.submittedByName && ` · by ${entry.submittedByName}`}</td>
       <td><div className="editor-actions row-actions">
-        {can.edit && <button type="button" className="chip" disabled={busy} onClick={onEdit}>Edit</button>}
+        {can.edit && <button type="button" className="chip" disabled={busy || editing} onClick={onEdit}>Edit</button>}
         {can.publish && <button type="button" className="chip" disabled={busy} onClick={() => void run(() => reviewEntry(account, entry, 'published', canReview))}>Publish</button>}
         {can.reject && <ModalButton label="Reject" title={`Reject ${entry.title}?`} disabled={busy} busy={busy}>{(close) => <RejectForm id={entry.id} busy={busy} run={run} close={close} reject={(why) => reviewEntry(account, entry, 'rejected', canReview, why)} />}</ModalButton>}
         {can.unpublish && <ConfirmButton label="Unpublish" title={`Unpublish ${entry.title}?`} confirm="Take it off the site" keep="Keep it public" disabled={busy} run={run} action={() => reviewEntry(account, entry, 'draft', canReview)}><p>Visitors stop seeing it on {pageLabel(entry.page)}. Nothing is deleted: publish it again any time.</p></ConfirmButton>}
@@ -102,14 +103,13 @@ function Entries({ account }: { account: Account }) {
   const close = () => setEditing(null);
   const edit = async (entry: Entry) => {
     setOpenError('');
-    if (entry.page !== 'calendar') { setEditing(entry); return; }
     setOpening(true);
     try {
       const current = await loadEntry(entry.id, account);
-      if (current && entryActions(current.status, { mine: current.submittedBy === account.uid, canReview, canPublish: true }).edit) setEditing(current);
-      else setOpenError('This event was removed or can no longer be edited here.');
+      if (current && entryActions(current.status, { mine: current.submittedBy === account.uid, canReview, canPublish: mayPublish(account, current.page) }).edit) setEditing(current);
+      else setOpenError('This entry was removed or can no longer be edited here.');
     } catch (e) {
-      setOpenError(`Could not open this event: ${e instanceof Error ? e.message : 'Try again.'}`);
+      setOpenError(`Could not open this entry: ${e instanceof Error ? e.message : 'Try again.'}`);
     } finally {
       setOpening(false);
     }
@@ -123,13 +123,13 @@ function Entries({ account }: { account: Account }) {
       ) : (
         <p><button type="button" className="btn btn-primary" disabled={opening} onClick={() => setEditing('new')}>New entry</button></p>
       )}
-      {opening && <p role="status">Opening event…</p>}
+      {opening && <p role="status">Opening entry…</p>}
       {openError && <p role="alert">{openError}</p>}
       {canReview && <PublishPlanned account={account} rows={rows} busy={busy || opening} run={run} />}
       <ListNotes message={message} canReview={canReview} rows={rows} />
       {rows.length === 0 ? <p>No entries yet.</p> : (
         <DataTable caption="Your page content entries" head={['Entry', 'Page', 'Status', 'Details', 'Actions']}>
-          {rows.map((e) => <Row key={e.id} entry={e} account={account} busy={busy || opening} canReview={canReview} onEdit={() => void edit(e)} run={run} />)}
+          {rows.map((e) => <Row key={e.id} entry={e} account={account} busy={busy || opening} editing={Boolean(open)} canReview={canReview} onEdit={() => void edit(e)} run={run} />)}
         </DataTable>
       )}
       <p className="climb-muted">Publish puts your changes on the public page. Only published entries show there; Unpublish takes one off without deleting it.</p>

@@ -57,3 +57,10 @@ it('explains when training records cannot be loaded', async () => {
   expect(await screen.findByRole('alert')).toHaveTextContent('Training records unavailable.');
   expect(screen.getByLabelText('Training record')).toBeDisabled();
 });
+
+it('does not publish when Enter submits the form', () => {
+  const onSave = vi.fn().mockResolvedValue(true);
+  render(<ContentEntryForm person={{ role: 'admin', groups: [] }} draft={{ page: 'calendar', title: 'Session', data: { date: '2026-12-06' } }} busy={false} onSave={onSave} onCancel={vi.fn()} onUpload={vi.fn()} />);
+  fireEvent.submit(screen.getByLabelText('Title *').closest('form')!);
+  expect(onSave).not.toHaveBeenCalled();
+});
