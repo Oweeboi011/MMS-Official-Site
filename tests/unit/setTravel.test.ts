@@ -7,6 +7,7 @@ vi.mock('firebase/firestore/lite', async (original) => ({
   ...(await original<object>()), doc: () => ({}), serverTimestamp: () => 'now',
   runTransaction: (_: unknown, job: (tx: unknown) => Promise<void>) => job({ get: async () => ({ data: () => db.now }), update: (_ref: unknown, v: Record<string, unknown>) => { db.saved = v; } }),
 }));
+vi.mock('../../src/frontend/services/firebaseEnv', async (original) => ({ ...(await original<object>()), writesEnabled: true })); // preview checks run read-only
 vi.mock('../../src/frontend/services/firebase', () => ({ firebase: () => ({ db: {} }) }));
 vi.mock('../../src/frontend/services/auditLog', () => ({ logAudit: async () => undefined }));
 
