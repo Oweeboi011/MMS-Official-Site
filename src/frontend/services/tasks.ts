@@ -1,6 +1,7 @@
 // tasks: BOT, ExeCom and TCom tracker; groupMembers: who can own a task (rules: firestore.rules, ADR 0012).
-import { addDoc, collection, deleteDoc, doc, getDocs, limit, orderBy, query, serverTimestamp, updateDoc, where } from 'firebase/firestore/lite';
+import { addDoc, collection, deleteDoc, doc, getDoc, getDocs, limit, orderBy, query, serverTimestamp, updateDoc, where, writeBatch } from 'firebase/firestore/lite';
 import { NO_CHANGE, changeSummary, nextOccurrence } from '../data/taskExtras';
+import { within } from '../lib/within';
 import { climbLinks, openTasksFor, taskInput, toTask, validateTask, type Task, type TaskInput } from '../data/tasks';
 import { toTemplate, type TaskTemplate, type TemplateRow } from '../data/taskTemplates';
 import { logAudit } from './auditLog';
@@ -11,6 +12,7 @@ import { readOnlyMessage, writesEnabled } from './firebaseEnv';
 
 const tasks = () => collection(firebase().db, 'tasks');
 export const TASK_LIMIT = 500;
+export const TASK_WAIT_MS = 15_000;
 
 // Newest changes first, so the limit drops the oldest tasks. Only when it bites, a second read adds every open task,
 // so old unfinished work never drops off (no extra reads in the usual case).
@@ -104,23 +106,57 @@ export async function loadHistory(taskId: string): Promise<TaskEvent[]> {
   });
 }
 
+const LATE = 'no answer from the server. It may still go through: check your connection and the list before trying again.';
+
+// One id per open form, so saving again after a lost answer can't add the task (or a repeating task's next copy) twice.
+export const newTaskId = () => doc(tasks()).id;
+
+interface Write { taskId: string; isNew: boolean; body: Record<string, unknown>; copy: { id: string; body: Record<string, unknown> } | null; createdBy: string }
+
+// The task and its next copy land together or not at all.
+async function store({ taskId, isNew, body, copy, createdBy }: Write, live: () => boolean): Promise<void> {
+  const exists = (id: string) => getDoc(doc(tasks(), id)).then((d) => d.exists(), () => false);
+  const commit = (newTask: boolean, newCopy: boolean) => {
+    const batch = writeBatch(firebase().db);
+    const put = (id: string, data: Record<string, unknown>, create: boolean) =>
+      (create ? batch.set(doc(tasks(), id), { ...data, createdBy, createdAt: serverTimestamp() }) : batch.update(doc(tasks(), id), data));
+    put(taskId, body, newTask);
+    if (copy) put(copy.id, copy.body, newCopy);
+    return batch.commit();
+  };
+  try {
+    await commit(isNew, true);
+  } catch (e) {
+    // The rules refuse a second create: what an earlier try already added is updated instead.
+    const [hasTask, hasCopy] = await Promise.all([isNew && exists(taskId), copy !== null && exists(copy.id)]);
+    if (!live() || !(hasTask || hasCopy)) throw e; // not live: the person was told there was no answer, and may have saved again
+    await commit(isNew && !hasTask, !hasCopy);
+  }
+}
+
 // previous: the task as it was, for the history line, and so a repeating task already Done does not spawn another copy.
-export async function saveTask(account: Account, input: TaskInput, id?: string, previous?: Task): Promise<void> {
+export async function saveTask(account: Account, input: TaskInput, id?: string, previous?: Task, newId = newTaskId()): Promise<void> {
   if (!writesEnabled) throw new Error(readOnlyMessage);
   const problem = validateTask(input);
   if (problem) throw new Error(problem);
-  const body = stored(account, input);
-  let taskId = id ?? '';
-  if (id) await updateDoc(doc(firebase().db, 'tasks', id), body);
-  else taskId = (await addDoc(tasks(), { ...body, createdBy: account.uid, createdAt: serverTimestamp() })).id;
-  await logAudit({ action: id ? 'task edited' : 'task added', targetType: 'task', targetId: taskId, targetLabel: input.title, details: `${input.committee} · ${input.status}` });
+  const taskId = id ?? newId;
+  const next = previous?.status === 'done' ? null : nextOccurrence(input);
+  const copy = next && !validateTask(next) && { id: `${newId}-next`, body: stored(account, next) }; // none past the last allowed year
+  let live = true;
+  const write = store({ taskId, isNew: !id, body: stored(account, input), copy: copy || null, createdBy: account.uid }, () => live);
+  const noted = write.then(() => noteSave(account, taskId, input, id ? previous : undefined, copy ? copy.id : '', !id)); // a late write still logs itself
+  noted.catch(() => undefined);
+  try { await within(write, TASK_WAIT_MS, LATE); } finally { live = false; }
+  await within(noted, 5000, '').catch(() => undefined); // already stored: slow notes don't hold up the form
+}
+
+async function noteSave(account: Account, taskId: string, input: TaskInput, previous: Task | undefined, copyId: string, isNew: boolean): Promise<void> {
+  await logAudit({ action: isNew ? 'task added' : 'task edited', targetType: 'task', targetId: taskId, targetLabel: input.title, details: `${input.committee} · ${input.status}` });
   const saved = { ...input, title: input.title.trim(), notes: input.notes.trim() }; // compare what was stored, not what was typed
   await logHistory(account, taskId, changeSummary(previous ? taskInput(previous) : null, saved));
-  const next = previous?.status === 'done' ? null : nextOccurrence(input);
-  if (!next) return;
-  const copy = await addDoc(tasks(), { ...stored(account, next), createdBy: account.uid, createdAt: serverTimestamp() });
-  await logAudit({ action: 'task added', targetType: 'task', targetId: copy.id, targetLabel: next.title, details: `${next.committee} · repeat of ${taskId}` });
-  await logHistory(account, copy.id, `Created as the next copy of “${input.title.trim()}”`);
+  if (!copyId) return;
+  await logAudit({ action: 'task added', targetType: 'task', targetId: copyId, targetLabel: input.title, details: `${input.committee} · repeat of ${taskId}` });
+  await logHistory(account, copyId, `Created as the next copy of “${input.title.trim()}”`);
 }
 
 export async function removeTask(task: Task): Promise<void> {
