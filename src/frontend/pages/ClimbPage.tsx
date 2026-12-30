@@ -1,4 +1,3 @@
-import { SITE_ORIGIN } from '../lib/siteUrl';
 import { Suspense, lazy, useState, useSyncExternalStore } from 'react';
 import { Link, useParams } from 'react-router-dom';
 import ClimbActionBar from '../components/ClimbActionBar';
@@ -9,6 +8,7 @@ import ClimbPhotos from '../components/ClimbPhotos';
 import ClimbWeather from '../components/ClimbWeather';
 import ContentBlocks from '../components/ContentBlocks';
 import ClimbMerch from '../components/merch/ClimbMerch';
+import PrintHead from '../components/PrintHead';
 import PageHero from '../components/PageHero';
 import RichText from '../components/RichText';
 import TrailMaps from '../components/TrailMaps';
@@ -142,11 +142,11 @@ export default function ClimbPage() {
       <main>
         <section className="section page-section climb-page">
           <div className="shell climb-layout">
+            <PrintHead title={climb.title} dates={climb.dates} place={climb.location} path={`/climbs/${id}`} />
             <ClimbAside climb={climb} id={id} registered={registered} />
             <ClimbActionBar climb={climb} id={id} registered={Boolean(registered)} />
             {signedIn && !climb.cancelled && !climb.over && <Suspense fallback={null}><RegistrationProbe climbId={id} onFound={setRegistered} /></Suspense>}
             <div className="climb-main">
-              <p className="print-only" aria-hidden="true"><strong>{climb.title}</strong><br />{[climb.dates, climb.location, `${SITE_ORIGIN}/climbs/${id}`].filter(Boolean).join(' · ')}</p>
               {note && <p className="climb-notice" role="note">{note}</p>}
               <ClimbNotices climb={climb} />
               <div className="climb-profile"><ContentBlocks blocks={profile(climb)} /></div>
