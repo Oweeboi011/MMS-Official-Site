@@ -1,4 +1,5 @@
 import { render, screen } from '@testing-library/react';
+import { useEffect } from 'react';
 import { MemoryRouter } from 'react-router-dom';
 import EventAside from '../../src/frontend/components/EventAside';
 import { toClimbDetail } from '../../src/frontend/data/climbDetail';
@@ -8,6 +9,11 @@ import { useClimb } from '../../src/frontend/services/useClimb';
 import { feeItemsFromDoc } from '../../src/frontend/data/feeModel';
 
 vi.mock('../../src/frontend/services/useClimb', () => ({ useClimb: vi.fn() }));
+const probe = vi.hoisted(() => ({ row: null as unknown }));
+vi.mock('../../src/frontend/components/RegistrationProbe', () => ({ default: function Probe({ onFound }: { onFound: (r: unknown) => void }) {
+  useEffect(() => onFound(probe.row), [onFound]);
+  return null;
+} }));
 vi.mock('../../src/frontend/services/trainingSessionFees', () => ({ loadSessionFees: vi.fn() }));
 vi.mock('../../src/frontend/services/trainingClimbFees', () => ({ loadTrainingFeeItems: vi.fn() }));
 
@@ -16,9 +22,26 @@ const who = { uid: null, admin: false, member: false, editor: false };
 const member = { ...who, uid: 'member', member: true };
 const show = () => render(<MemoryRouter><EventAside event={event} course="BMCM" who={who} onEdit={vi.fn()} /></MemoryRouter>);
 
+it('offers registration on the open Training record, or says you are registered', async () => {
+  vi.mocked(useClimb).mockReturnValue(toClimbDetail({ status: 'open', type: 'training' }, new Date()));
+  vi.mocked(loadTrainingFeeItems).mockResolvedValue([]);
+  const page = (uid: string | null) => <MemoryRouter><EventAside event={event} course="BMCM" who={{ ...member, uid }} onEdit={vi.fn()} /></MemoryRouter>;
+  const { unmount } = render(page(null));
+  expect(screen.getByRole('link', { name: /Sign in to register/ })).toHaveAttribute('href', '/climbs/batch-1/register');
+  unmount();
+  const signedIn = render(page('member'));
+  expect(screen.getByRole('link', { name: /^Register/ })).toHaveAttribute('href', '/climbs/batch-1/register');
+  signedIn.unmount();
+  probe.row = { statusLabel: 'Confirmed', paymentLabel: 'Not paid yet' };
+  render(page('member'));
+  expect(await screen.findByText('You’re registered')).toBeInTheDocument();
+  expect(screen.queryByRole('link', { name: /^Register/ })).not.toBeInTheDocument();
+});
+
 it('links to a cancelled Training record for details without directing visitors to pay', () => {
   vi.mocked(useClimb).mockReturnValue(toClimbDetail({ status: 'cancelled', type: 'training' }, new Date()));
   show();
+  expect(screen.queryByRole('link', { name: /register/i })).not.toBeInTheDocument();
   expect(screen.getByRole('link', { name: 'Training record' })).toHaveAttribute('href', '/climbs/batch-1');
   expect(screen.getByRole('region', { name: 'Fees' })).toHaveTextContent(/cancelled.*do not pay/i);
 });

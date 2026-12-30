@@ -86,6 +86,7 @@ console.log("Firestore: unique account registrations");
 await seed();
 await ok("member registers with an atomic claim", () => claimedRegistration(m1(), baseReg, "first-unique"));
 await no("member cannot create another registration for the same climb", () => claimedRegistration(m1(), baseReg, "second-unique"));
+await no("member cannot price their own registration as staff", () => m1().doc("registrations/staff-forged").set({ ...baseReg, staffRole: "speaker" }));
 await no("member cannot bypass a claim using a new document ID", () => m1().doc("registrations/bypass-unique").set(baseReg));
 await no("admin cannot create another account registration without a claim", () => admin().doc("registrations/admin-bypass").set(baseReg));
 await no("admin cannot move a registration to another climb even when moving its claim", () => {

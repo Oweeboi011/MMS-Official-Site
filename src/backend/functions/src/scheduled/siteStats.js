@@ -21,7 +21,7 @@ export async function computeSiteStats(firestore, now = Date.now()) {
   const done = new Set(climbs.filter((d) => isClimbOver(d.data(), now)).map((d) => d.id));
   // Distinct people who went on a finished climb (no-shows excluded).
   const climbers = new Set(
-    regsSnap.docs.map((d) => d.data()).filter((r) => done.has(r.climbId) && !r.noShow && r.userId).map((r) => r.userId),
+    regsSnap.docs.map((d) => d.data()).filter((r) => done.has(r.climbId) && !r.noShow && !r.autoRegistered && r.userId).map((r) => r.userId),
   );
   return { accounts: accounts.data().count - placeholders.data().count, climbers: climbers.size, climbs: climbs.length, climbsCompleted: done.size };
 }

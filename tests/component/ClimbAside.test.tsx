@@ -35,6 +35,20 @@ describe('ClimbAside join button', () => {
   });
 });
 
+describe('ClimbAside on an open training', () => {
+  afterEach(() => setSignedInHint(false));
+
+  it('offers Register, or Sign in to register, and nothing once closed', () => {
+    const training = (status: string) => toClimbDetail({ title: 'BMCM 2027', status, type: 'training' }, new Date('2026-12-30T00:00:00Z'))!;
+    const { rerender } = render(<MemoryRouter><ClimbAside climb={training('open')} id="b27" registered={null} /></MemoryRouter>);
+    expect(screen.getByRole('link', { name: /Sign in to register/ })).toHaveAttribute('href', '/climbs/b27/register');
+    act(() => setSignedInHint(true, 'member'));
+    expect(screen.getByRole('link', { name: /^Register/ })).toHaveAttribute('href', '/climbs/b27/register');
+    rerender(<MemoryRouter><ClimbAside climb={training('closed')} id="b27" registered={null} /></MemoryRouter>);
+    expect(screen.queryByRole('link', { name: /^Register/ })).toBeNull();
+  });
+});
+
 describe('ClimbAside poster', () => {
   it('links the full poster instead of a side thumbnail (the poster is the page banner)', () => {
     const withPoster = toClimbDetail({ title: 'Mt. Pulag', status: 'open', type: 'major', poster: 'https://x.test/p.jpg' }, new Date('2026-11-01T00:00:00Z'))!;

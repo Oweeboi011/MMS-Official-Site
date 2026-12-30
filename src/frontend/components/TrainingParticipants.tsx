@@ -2,6 +2,7 @@ import Avatar from './Avatar';
 import ConfirmForm from './ConfirmForm';
 import DataTable from './DataTable';
 import ModalButton from './ModalButton';
+import PaymentDue, { PaymentNote, usePaymentDues, type Dues } from './PaymentDue';
 import ProfileButton, { MemberSummary } from './members/ProfileButton';
 import { useCallback, useEffect, useState } from 'react';
 import { rightsFor } from '../data/contentRights';
@@ -29,7 +30,7 @@ function Tick({ name, on, editor, onTick }: { name: string; on: boolean; editor:
   return <input type="checkbox" aria-label={`Attended: ${name}`} checked={on} onChange={(e) => onTick(e.target.checked)} />;
 }
 
-function List({ list, editor, run, reload, title, role, empty }: { list: Participant[]; editor: boolean; run: (job: Promise<unknown>) => void; reload: () => Promise<unknown>; title: string; role: string; empty: string }) {
+function List({ list, dues, editor, run, reload, title, role, empty }: { list: Participant[]; dues: Dues; editor: boolean; run: (job: Promise<unknown>) => void; reload: () => Promise<unknown>; title: string; role: string; empty: string }) {
   const [removing, setRemoving] = useState(false); // keeps the dialog open until the result is known
   const remove = (job: () => Promise<void>) => { setRemoving(true); return job().then(reload, () => undefined).finally(() => setRemoving(false)); };
   if (!list.length) return <p>{empty}</p>;
@@ -37,11 +38,12 @@ function List({ list, editor, run, reload, title, role, empty }: { list: Partici
   return (
     <>
       <p role="status"><span className="trainee-badge is-done">✓ {attended} attended</span> <span className="trainee-badge">{list.length - attended} not marked</span></p>
-      <DataTable caption={title} className="participant-table" head={['Name', 'Account', 'Attended', ...(editor ? ['Action'] : [])]}>
+      <DataTable caption={title} className="participant-table" head={['Name', 'Account', ...(Array.isArray(dues) ? ['Payment'] : []), 'Attended', ...(editor ? ['Action'] : [])]}>
         {list.map((p) => (
           <tr key={p.id}>
             <Person uid={p.uid} name={p.name} role={role} />
             <td>{p.uid ? 'Linked' : 'Added by organizers'}</td>
+            {Array.isArray(dues) && <td><PaymentDue uid={p.uid} dues={dues} /></td>}
             <td><Tick name={p.name} on={p.attended} editor={editor} onTick={(on) => run(setAttended(p.id, on))} /></td>
             {editor && <td><ModalButton label="Remove" name={`Remove ${p.name}`} title={`Remove ${p.name}?`} busy={removing}>{(close) => (
               <ConfirmForm label="Remove" busy={removing} run={remove} action={() => removeParticipant(p)} close={close}>
@@ -60,16 +62,17 @@ const needsOwnTick = (p: EventOfficer, list: Participant[], attended: string[]) 
   Boolean(p.uid) && (attended.includes(p.uid) || !list.some((t) => t.uid === p.uid));
 
 // From the event's own officer and speaker lists; someone also listed as a trainee normally shows once, there.
-function Staff({ people, attended, editor, onTick }: { people: EventOfficer[]; attended: string[]; editor: boolean; onTick: (uid: string, on: boolean) => void }) {
+function Staff({ people, dues, attended, editor, onTick }: { people: EventOfficer[]; dues: Dues; attended: string[]; editor: boolean; onTick: (uid: string, on: boolean) => void }) {
   if (!people.length) return null;
   return (
     <>
       <h3>Officers and speakers ({people.length})</h3>
-      <DataTable caption="Officers and speakers" className="participant-table" head={['Name', 'Role', 'Attended']}>
+      <DataTable caption="Officers and speakers" className="participant-table" head={['Name', 'Role', ...(Array.isArray(dues) ? ['Payment'] : []), 'Attended']}>
         {people.map((p) => (
           <tr key={p.uid || p.name}>
             <Person uid={p.uid} name={p.name} role={p.role} />
             <td>{p.role}</td>
+            {Array.isArray(dues) && <td><PaymentDue uid={p.uid} dues={dues} /></td>}
             {/* Credit needs an account: a typed name can't be ticked. */}
             <td>{editor && !p.uid ? <span className="climb-muted">Link an account to tick</span> : <Tick name={p.name} on={attended.includes(p.uid)} editor={editor} onTick={(on) => onTick(p.uid, on)} />}</td>
           </tr>
@@ -84,12 +87,13 @@ const WORDS = { training: { title: 'Trainees', noun: 'trainees', role: 'Trainee'
 // No count until the list loads.
 const sized = (label: string, list: Participant[] | null, extra = 0) => (list ? `${label} (${list.length + extra})` : label);
 
-function Roster({ account, eventId, outreach, staff }: { account: Account; eventId: string; outreach: boolean; staff: EventOfficer[] }) {
+function Roster({ account, eventId, outreach, staff, recordId }: { account: Account; eventId: string; outreach: boolean; staff: EventOfficer[]; recordId?: string }) {
   const w = WORDS[outreach ? 'outreach' : 'training'];
   const [list, setList] = useState<Participant[] | null>(null);
   const [staffAttended, setStaff] = useState<string[]>([]);
   const [error, setError] = useState('');
   const editor = edits(account);
+  const dues = usePaymentDues(recordId, account);
   const reload = useCallback(() => Promise.all([
     loadParticipants(eventId).then(setList),
     outreach ? undefined : loadStaffAttended(eventId).then(setStaff),
@@ -107,9 +111,10 @@ function Roster({ account, eventId, outreach, staff }: { account: Account; event
       <div className="eyebrow">Participants</div>
       <h2>{sized(outreach ? w.title : 'Participants', list, others.length)}.</h2>
       <p className="climb-muted">Organizers add {w.noun}{editor ? ': search for an account or add a name below, then tick Attended' : ''}. Only MMS members see the names.</p>
-      {list && <Staff people={shown} attended={staffAttended} editor={editor} onTick={(uid, on) => run(setStaffAttended(eventId, uid, account.uid, on))} />}
+      <PaymentNote dues={dues} />
+      {list && <Staff people={shown} dues={dues} attended={staffAttended} editor={editor} onTick={(uid, on) => run(setStaffAttended(eventId, uid, account.uid, on))} />}
       {!outreach && <h3>{sized(w.title, list)}</h3>}
-      {list === null ? !error && <p role="status">Loading…</p> : <List list={list} editor={editor} run={run} reload={reload} title={w.title} role={w.role} empty={`No ${w.noun} yet.`} />}
+      {list === null ? !error && <p role="status">Loading…</p> : <List list={list} dues={dues} editor={editor} run={run} reload={reload} title={w.title} role={w.role} empty={`No ${w.noun} yet.`} />}
       {editor && <TraineeSearch taken={(list ?? []).map((p) => p.uid).filter(Boolean)} onAdd={add} />}
       {error && <p role="alert">{error}</p>}
     </div></section>
@@ -119,8 +124,8 @@ function Roster({ account, eventId, outreach, staff }: { account: Account; event
 const NO_STAFF: EventOfficer[] = [];
 
 // A training session's or outreach's participants and who attended: names for MMS members and admins; editors tick attendance.
-export default function TrainingParticipants({ eventId, outreach = false, staff = NO_STAFF }: { eventId: string; outreach?: boolean; staff?: EventOfficer[] }) {
+export default function TrainingParticipants({ eventId, outreach = false, staff = NO_STAFF, recordId }: { eventId: string; outreach?: boolean; staff?: EventOfficer[]; recordId?: string }) {
   const state = useAccount();
   if (state.status !== 'signedIn' || !sees(state.account)) return null;
-  return <Roster account={state.account} eventId={eventId} outreach={outreach} staff={staff} />;
+  return <Roster account={state.account} eventId={eventId} outreach={outreach} staff={staff} recordId={recordId} />;
 }

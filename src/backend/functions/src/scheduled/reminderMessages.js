@@ -1,5 +1,5 @@
 // Pure builders for the daily reminders (scheduled/reminders.js): what to say, to whom, or null for nothing.
-import { getOutstanding, getCountedTotal } from "../paymentMath.js";
+import { getOutstanding, getCountedTotal, staffOwesNothing } from "../paymentMath.js";
 import { REQUIRED_DOC_TYPES } from "../requiredDocTypes.js";
 import { NO_SHOW_GRACE_MS, formatDueDate, getPaymentDueDate } from "../shared/registrationOps.js";
 import { isClimbCancelled, isClimbOver, isClimbPostponed } from "../shared/climbStatus.js";
@@ -9,12 +9,12 @@ const DAY_MS = 86400000;
 const peso = (n) => `₱${n.toLocaleString("en-PH")}`;
 const plural = (n, word) => `${n} ${word}${n === 1 ? "" : "s"}`;
 
-const isUnpaid = (reg) => reg.paymentStatus === "unpaid" || reg.paymentStatus === "rejected";
+const isUnpaid = (reg, climb, priv) => (reg.paymentStatus === "unpaid" || reg.paymentStatus === "rejected") && !staffOwesNothing(reg, climb, priv);
 
 // Members may pay in batches, so chase the outstanding amount, not just the status.
 export function paymentReminder(reg, climb, priv) {
   const outstanding = getOutstanding(reg, climb, priv);
-  if (!isUnpaid(reg) && outstanding <= 0) return null;
+  if (!isUnpaid(reg, climb, priv) && outstanding <= 0) return null;
   const paidSoFar = getCountedTotal(reg);
   const due = formatDueDate(getPaymentDueDate(climb));
   const title = reg.climbTitle || "your climb";
@@ -56,7 +56,7 @@ export function upcomingReminder(reg, climb, priv, now) {
   const climbTitle = reg.climbTitle || climb.title;
   let message = `${climbTitle} — ${reg.climbDate || climb.dateLabel || ""}. Check the event page for the itinerary, what to bring, and what to pay.`;
   message += nextMeetingText(priv, now);
-  if (isUnpaid(reg)) message += " You haven't submitted payment yet — please do so from My Climbs.";
+  if (isUnpaid(reg, climb, priv)) message += " You haven't submitted payment yet — please do so from My Climbs.";
   return {
     userId: reg.userId,
     type: "upcoming_climb",
@@ -69,7 +69,7 @@ export function upcomingReminder(reg, climb, priv, now) {
 
 export function officerSummary(climb, climbRegs, now) {
   if (!climb?.officers?.length || isClimbCancelled(climb) || isClimbOver(climb, now)) return null;
-  const unpaidCount = climbRegs.filter(isUnpaid).length;
+  const unpaidCount = climbRegs.filter((r) => isUnpaid(r, climb)).length;
   const missingDocsCount = climbRegs.filter((r) =>
     REQUIRED_DOC_TYPES.some((t) => climb[t.requiresField] && !r[t.uploadField]),
   ).length;

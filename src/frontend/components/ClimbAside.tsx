@@ -11,7 +11,8 @@ import FeeSchedule from './FeeSchedule';
 import PrintButton from './PrintButton';
 import ShareClimb from './ShareClimb';
 import AccountNudge from './AccountNudge';
-import { canAskToNotify } from '../data/eventRsvp';
+import { canRegister } from '../data/eventRsvp';
+import { Registered, RegisterTrainingLink } from './RegisterTraining';
 import { CLIMB_FIRST } from '../data/joinLinks';
 import { useSignedIn } from '../services/useSignedIn';
 import PrivateTrainingFees, { cancelledTrainingNotice } from './PrivateTrainingFees';
@@ -48,24 +49,12 @@ function Tags({ climb }: { climb: ClimbDetail }) {
   );
 }
 
-// Already registered: say so, with where it stands, and point at My Climbs instead of offering to register again.
-function Registered({ row }: { row: MyClimb }) {
-  return (
-    <>
-      <div className="aside-registered" role="status">
-        <strong>You’re registered</strong>
-        <span>{[row.statusLabel, row.paymentLabel].filter(Boolean).join(' · ')}</span>
-      </div>
-      <Link className="btn btn-primary" to="/account/climbs">View in My Climbs</Link>
-    </>
-  );
-}
-
 // Signed in → Register (the form, or Notify me while online registration is off); signed out → how to join,
 // plus why a free account helps (back to this climb after sign-up).
 function JoinButton({ climb, id }: { climb: ClimbDetail; id: string }) {
   const signedIn = useSyncExternalStore(subscribeSignedInHint, readSignedInHint, () => false);
-  if (!canAskToNotify(climb)) return null;
+  if (!canRegister(climb)) return null;
+  if (isTraining(climb)) return <RegisterTrainingLink id={id} signedIn={signedIn} />;
   if (signedIn) return <Link className="btn btn-primary" to={`/climbs/${id}/register`}>Register <span aria-hidden="true">→</span></Link>;
   return <><Link className="btn btn-primary" to={CLIMB_FIRST}>How to join this climb <span aria-hidden="true">→</span></Link><AccountNudge back={`/climbs/${id}`} /></>;
 }

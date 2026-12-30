@@ -78,11 +78,18 @@ function sharedFee(fee, reg, priv) {
 
 // Training officers (listed on the record by account) skip trainees-only lines;
 // speakers (role naming "speaker") pay only speakersPay lines. Mirrors feeEngine.ts.
+// reg.staffRole: listed on a linked session, not on the record itself (shared/staffRegistration.js).
 function staffRole(reg, climb) {
-  if (!climb || climb.type !== "training" || !reg?.userId || !Array.isArray(climb.officers)) return null;
-  const roles = climb.officers.filter((o) => o && o.uid === reg.userId).map((o) => (/speaker/i.test(String(o.role ?? "")) ? "speaker" : "officer"));
-  if (!roles.length) return null;
+  if (!climb || climb.type !== "training" || !reg?.userId) return null;
+  const listed = Array.isArray(climb.officers) ? climb.officers : [];
+  const roles = listed.filter((o) => o && o.uid === reg.userId).map((o) => (/speaker/i.test(String(o.role ?? "")) ? "speaker" : "officer"));
+  if (!roles.length) return ["officer", "speaker"].includes(reg.staffRole) ? reg.staffRole : null;
   return roles.includes("officer") ? "officer" : "speaker";
+}
+
+// An officer or speaker with no fee line to pay: never reminded, never counted as unpaid.
+function staffOwesNothing(reg, climb, priv) {
+  return staffRole(reg, climb) !== null && Array.isArray(climb.fees) && climb.fees.length > 0 && getFeeItems(reg, climb, priv).length === 0;
 }
 
 function staffOwes(fee, role) {
@@ -96,7 +103,7 @@ function getFeeItems(reg, climb, priv) {
   const role = staffRole(reg, climb);
   const fees = hasFees
     ? climb.fees.filter((fee) => {
-        if (fee.isGuestFee) return reg.memberType === "joiner";
+        if (fee.isGuestFee) return reg.memberType === "joiner" && !role;
         if (!staffOwes(fee, role)) return false;
         if (!fee.optional) return true;
         const stored = (reg.feeBreakdown || []).find((f) => f.label === fee.label);
@@ -165,4 +172,5 @@ export {
   getOutstanding,
   getRefundedTotal,
   outstandingAfterVerification,
+  staffOwesNothing,
 };

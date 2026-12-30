@@ -82,6 +82,13 @@ function owed(id: string, d: Doc, ctx?: FeeContext) {
   return { ...sumFeeAmounts(items), list: items.map(asLine), self: selfPaidItems(reg, ctx).map(asLine) };
 }
 
+// Training speakers can owe nothing: no line, no pledge.
+function paymentLabelOf(d: Doc, owes: boolean, ctx?: FeeContext): string {
+  const status = str(d.paymentStatus) || 'unpaid'; // 'none': registered automatically with nothing to pay
+  const free = (status === 'none' || Boolean(ctx?.training && ctx.fees.length)) && !owes;
+  return free && ['unpaid', 'none'].includes(status) ? 'Nothing to pay' : PAYMENT[str(d.paymentStatus)] ?? 'Not paid yet';
+}
+
 export function toMyClimb(id: string, d: Doc, ctx?: FeeContext): MyClimb {
   const status = str(d.status) || 'pending';
   const money = owed(id, d, ctx);
@@ -90,7 +97,7 @@ export function toMyClimb(id: string, d: Doc, ctx?: FeeContext): MyClimb {
   const total = fees + pledgeInBalance(pledge);
   return {
     id, climbId: str(d.climbId), title: str(d.climbTitle) || 'Climb', date: str(d.climbDate),
-    status, statusLabel: STATUS[status] ?? status, paymentLabel: PAYMENT[str(d.paymentStatus)] ?? 'Not paid yet',
+    status, statusLabel: STATUS[status] ?? status, paymentLabel: paymentLabelOf(d, money.list.length + total > 0, ctx),
     paymentStatus: str(d.paymentStatus) || 'unpaid', fees: money.list, selfPaid: money.self, headcount: getHeadcount(d), participant: d.memberType === 'member' ? 'member' : 'joiner',
     choices: lines(d.feeBreakdown).filter((l) => l.optional && l.selected).map((l) => l.label), verifiedAt: millis(d.verifiedAt),
     refunded: (Array.isArray(d.refunds) ? d.refunds : []).reduce((t: number, r) => t + (Number(((r ?? {}) as Doc).amount) || 0), 0),
