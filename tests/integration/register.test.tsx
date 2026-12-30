@@ -22,6 +22,7 @@ vi.mock('../../src/frontend/services/registrations', () => ({
 }));
 vi.mock('../../src/frontend/services/publicData', () => ({
   publicReadsEnabled: true,
+  loadClimbAddresses: async () => null,
   climbLoader: async () => ({ id: 'c1', title: 'Mt. Pulag', status: 'open', type: reg.type, location: 'Benguet', startDate: new Date(Date.now() + 864e6),
     fees: [{ label: 'Guide Fee', amount: '1500' }, { label: 'Guest Fee', amount: '450', optional: true, isGuestFee: true }] }),
   climbsLoader: () => async () => null, announcementsLoader: () => async () => null, loadSettings: async () => null,

@@ -1,4 +1,5 @@
 import { act, fireEvent, render, screen } from '@testing-library/react';
+import { MemoryRouter } from 'react-router-dom';
 import ShareClimb from '../../src/frontend/components/ShareClimb';
 import type { ClimbDetail } from '../../src/frontend/data/climbDetail';
 
@@ -23,7 +24,7 @@ afterEach(() => {
 describe('ShareClimb Instagram story', () => {
   it('shares the ready image on the tap itself, file only', async () => {
     stubShare(async () => undefined);
-    render(<ShareClimb climb={climb} />);
+    render(<ShareClimb climb={climb} />, { wrapper: MemoryRouter });
     await vi.waitFor(() => expect(storyImage).toHaveBeenCalled());
     await imageSettled();
     fireEvent.click(screen.getByRole('button', { name: 'Instagram story' }));
@@ -36,7 +37,7 @@ describe('ShareClimb Instagram story', () => {
     URL.createObjectURL = vi.fn(() => 'blob:x');
     URL.revokeObjectURL = vi.fn();
     stubShare(async () => { throw Object.assign(new Error('gesture'), { name: 'NotAllowedError' }); });
-    render(<ShareClimb climb={climb} />);
+    render(<ShareClimb climb={climb} />, { wrapper: MemoryRouter });
     await vi.waitFor(() => expect(storyImage).toHaveBeenCalled());
     await imageSettled();
     fireEvent.click(screen.getByRole('button', { name: 'Instagram story' }));
@@ -49,7 +50,7 @@ describe('ShareClimb Instagram story', () => {
     const click = vi.spyOn(HTMLAnchorElement.prototype, 'click').mockImplementation(() => undefined);
     URL.createObjectURL = vi.fn(() => 'blob:x');
     URL.revokeObjectURL = vi.fn();
-    render(<ShareClimb climb={climb} />);
+    render(<ShareClimb climb={climb} />, { wrapper: MemoryRouter });
     await vi.waitFor(() => expect(storyImage).toHaveBeenCalled());
     await imageSettled();
     fireEvent.click(screen.getByRole('button', { name: 'Story image' }));
@@ -60,7 +61,7 @@ describe('ShareClimb Instagram story', () => {
   it('says so when the image cannot be drawn', async () => {
     storyImage.mockRejectedValueOnce(new Error('no canvas'));
     stubShare(async () => undefined);
-    render(<ShareClimb climb={climb} />);
+    render(<ShareClimb climb={climb} />, { wrapper: MemoryRouter });
     await vi.waitFor(() => expect(storyImage).toHaveBeenCalled());
     await imageSettled();
     fireEvent.click(screen.getByRole('button', { name: 'Instagram story' }));
