@@ -17,6 +17,7 @@ import type { CalendarEvent } from '../lib/monthGrid';
 import type { Account } from '../services/auth';
 import { nicknames } from '../services/memberDetails';
 import InductionList from '../components/admin/InductionList';
+import StageUpdates from '../components/admin/StageUpdates';
 import { loadAttendance, loadDues, loadRecords, saveRecord, setAttended, type Balances } from '../services/traineeTracker';
 import { useAccount } from '../services/useAccount';
 import { useCalendarEvents, useLiveBlocks } from '../services/useSiteData';
@@ -292,6 +293,7 @@ function Tracker({ account, events }: { account: Account; events: CalendarEvent[
       )}
       {rows.length > 0 && <Roster rows={filterTrainees(rows, filter)} all={rows} year={year} admin={account.role === 'admin'} loading={loading} balanceHeading={heading} sessions={sessions} oaths={oathChoices(events, year)} busy={busy} onTick={(entry, on) => run(() => setAttended(entry, on))} onRecord={record} />}
       <p className="climb-muted">Tick attendance here or on each session’s page. ★ = required to graduate (set on the session). <strong>!</strong> = a required session already held that the trainee missed. Graduated = every required session attended, or tick it yourself; then pick the oath taking and tick Taken once done. Balance = still unpaid on the batch’s Training records after verified payments and refunds.</p>
+      <StageUpdates admin={account.role === 'admin'} rows={rows} year={year} />
       <InductionList by={account.uid} events={events} />
     </div></section>
   );
