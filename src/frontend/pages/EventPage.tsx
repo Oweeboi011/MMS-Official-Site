@@ -1,5 +1,5 @@
 import { lazy, Suspense, useState } from 'react';
-import { Link, useParams } from 'react-router-dom';
+import { Link, Navigate, useLocation, useParams } from 'react-router-dom';
 import ContentBlocks from '../components/ContentBlocks';
 import Modal from '../components/Modal';
 import PrintHead from '../components/PrintHead';
@@ -11,7 +11,7 @@ import { eventId } from '../data/eventRsvp';
 import { SAMPLE_SESSION_DETAILS } from '../data/sampleSessionDetails';
 import { subpageContent } from '../data/subpages';
 import { TRAINING_COURSES } from '../data/trainingCourses';
-import { eventKey, eventPath } from '../data/eventPaths';
+import { eventPath, isEventPage } from '../data/eventPaths';
 import { eventWhen } from '../data/trainingSessions';
 import type { CalendarEvent } from '../lib/monthGrid';
 import { useSignedIn } from '../services/useSignedIn';
@@ -67,8 +67,10 @@ function Event({ event: given }: { event: CalendarEvent }) {
 // the calendar read the other pages already make: no extra query.
 export default function EventPage() {
   const { id = '' } = useParams();
+  const { search, hash } = useLocation();
   const blocks = useLiveBlocks(CALENDAR, subpageContent[CALENDAR]);
-  const event = blocks?.flatMap((b) => (b.type === 'calendar' ? b.events : [])).find((e) => !e.climbId && !e.removed && (eventKey(e) === id || eventId(e) === id)); // old sample links keep working
+  const event = blocks?.flatMap((b) => (b.type === 'calendar' ? b.events : [])).find((e) => !e.climbId && !e.removed && isEventPage(e, id));
+  if (event && eventPath(event) !== `/events/${id}`) return <Navigate replace to={{ pathname: eventPath(event), search, hash }} />;
   if (event) return <Event event={event} />;
   const loading = blocks === undefined;
   return (
