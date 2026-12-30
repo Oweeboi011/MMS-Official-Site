@@ -16,16 +16,19 @@ it('is trainee, then probationary once graduated, then full once inducted and th
 it('suggests a change only where the account differs', () => {
   expect(stageChange(row(), '2026', member({}), now)).toBeNull();
   expect(stageChange(row({ ready: true }), '2026', member({}), now)).toMatchObject({ stage: 'probationary', memberSince: 2026 });
-  expect(stageChange(row(), '2026', member({ stage: 'probationary' }), now)).toMatchObject({ stage: 'trainee' });
+  expect(stageChange(row(), '2026', member({ accountType: '' }), now)).toMatchObject({ accountType: 'member', stage: 'trainee' });
 });
 
 it('makes a new account a trainee, adding the batch only once that year has started', () => {
   expect(stageChange(row(), '2027', { ...NO_MEMBERSHIP, accountType: 'guest' }, now)).toEqual({ accountType: 'member', stage: 'trainee', memberSince: null, memberNo: '' });
   expect(stageChange(row(), '2027', member({ memberSince: null }), now)).toBeNull();
-  expect(stageChange(row(), '2027', member({ memberSince: null }), new Date('2026-12-31T16:30:00Z'))).toMatchObject({ memberSince: 2027 });
+  expect(stageChange(row(), '2027', member({ memberSince: null }), new Date('2026-12-31T16:30:00Z'))).toBeNull(); // Manila's new year, not yet the rules'
+  expect(stageChange(row(), '2027', member({ memberSince: null }), new Date('2027-01-01T00:30:00Z'))).toMatchObject({ memberSince: 2027 });
 });
 
-it('leaves full members and other batches alone', () => {
+it('never lowers anyone, and leaves full members and other or unknown batches alone', () => {
+  expect(stageChange(row(), '2026', member({ stage: 'probationary' }), now)).toBeNull();
+  expect(stageChange(row({ ready: true }), '2026', member({ stage: 'probationary', memberSince: null }), now)).toBeNull();
   expect(stageChange(row(), '2026', member({ stage: 'full' }), now)).toBeNull();
   expect(stageChange(row(), '2027', member({ stage: 'probationary', memberSince: 2026 }), now)).toBeNull();
 });

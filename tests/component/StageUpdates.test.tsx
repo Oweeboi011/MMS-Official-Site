@@ -13,9 +13,18 @@ it('lets an admin confirm a stage change, then drops it from the list', async ()
   fireEvent.click(await screen.findByRole('button', { name: 'Update Ana' }));
   expect(setMembership).not.toHaveBeenCalled();
   fireEvent.click(within(screen.getByRole('dialog')).getByRole('button', { name: 'Yes, update' }));
-  expect(await screen.findByText('Every account on this batch fits its training.')).toBeInTheDocument();
+  expect(await screen.findByText('No updates to suggest for this batch.')).toBeInTheDocument();
   expect(setMembership).toHaveBeenCalledWith('u1', { ...trainee, stage: 'probationary' }, 'Ana');
-  expect(loadUser).toHaveBeenCalledTimes(1);
+});
+
+it('stops when another admin changed the account meanwhile', async () => {
+  vi.mocked(setMembership).mockClear();
+  render(<StageUpdates admin rows={rows} year="2026" />);
+  fireEvent.click(await screen.findByRole('button', { name: 'Update Ana' }));
+  vi.mocked(loadUser).mockResolvedValue({ uid: 'u1', membership: { ...trainee, stage: 'full', memberNo: '26-000400' } } as never);
+  fireEvent.click(within(screen.getByRole('dialog')).getByRole('button', { name: 'Yes, update' }));
+  expect(await screen.findByRole('alert')).toHaveTextContent('This account changed since the page opened');
+  expect(setMembership).not.toHaveBeenCalled();
 });
 
 it('loads nothing for other officers, and says when it could not check', async () => {

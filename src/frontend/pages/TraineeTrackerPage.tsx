@@ -294,7 +294,7 @@ function Tracker({ account, events }: { account: Account; events: CalendarEvent[
       {rows.length > 0 && <Roster rows={filterTrainees(rows, filter)} all={rows} year={year} admin={account.role === 'admin'} loading={loading} balanceHeading={heading} sessions={sessions} oaths={oathChoices(events, year)} busy={busy} onTick={(entry, on) => run(() => setAttended(entry, on))} onRecord={record} />}
       <p className="climb-muted">Tick attendance here or on each session’s page. ★ = required to graduate (set on the session). <strong>!</strong> = a required session already held that the trainee missed. Graduated = every required session attended, or tick it yourself; then pick the oath taking and tick Taken once done. Balance = still unpaid on the batch’s Training records after verified payments and refunds.</p>
       <StageUpdates admin={account.role === 'admin'} rows={rows} year={year} />
-      <InductionList by={account.uid} events={events} />
+      <InductionList by={account.uid} events={events} trainees={rows} year={year} onSaved={() => void reload()} />
     </div></section>
   );
 }

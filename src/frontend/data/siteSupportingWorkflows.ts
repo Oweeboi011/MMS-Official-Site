@@ -50,7 +50,7 @@ export const supportingDiagrams = {
           ['record', 'In Trainee tracker, select the Oath taking event and tick Taken only after the trainee takes the oath.'],
         ],
       }),
-      membership: step([0, 6], 'Become a full-fledged member', 'Admin', 'Once MMS confirms membership, an admin updates the account. Graduation and the oath-taking record do not automatically change Membership stage. Trainee tracker lists accounts whose stage no longer fits (Trainee until graduated, Probationary after, Full-fledged once also inducted and the oath is taken), and an admin confirms each update.', {
+      membership: step([0, 6], 'Become a full-fledged member', 'Admin', 'Once MMS confirms membership, an admin updates the account. Graduation and the oath-taking record do not automatically change Membership stage. Trainee tracker lists accounts whose training is ahead of their stage (Trainee until graduated, Probationary after, Full-fledged once also inducted and the oath is taken), and an admin confirms each update.', {
         link: { to: '/admin/users', label: 'User accounts' },
         substeps: [
           ['record', 'In Trainee tracker → Membership stage, press Update and confirm. Or, in User accounts under Membership, set Account type to Member and Membership stage to Full-fledged member. Record the confirmed Batch and Membership number when available.'],

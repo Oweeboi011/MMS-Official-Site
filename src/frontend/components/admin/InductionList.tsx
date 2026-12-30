@@ -1,9 +1,10 @@
 import { useEffect, useState } from 'react';
 import { dateLabel } from '../../data/entryBlocks';
 import { eventId } from '../../data/eventRsvp';
-import { STEP_LABEL, inductionList, newInduction, oathEvents, stepCounts, stepOf, validYear, type InductionRecord } from '../../data/induction';
+import { STEP_LABEL, inductionList, newInduction, oathEvents, stepCounts, stepOf, validYear, withGraduates, type InductionRecord } from '../../data/induction';
 import type { CalendarEvent } from '../../lib/monthGrid';
 import { manilaDay } from '../../lib/manila';
+import type { TraineeRow } from '../../data/traineeTracker';
 import { loadInduction, saveRecord } from '../../services/traineeTracker';
 import AdminStats from './AdminStats';
 
@@ -46,23 +47,25 @@ function AddPerson({ busy, onAdd }: { busy: boolean; onAdd: Save }) {
 }
 
 // TCom: probationary members ready for an induction hike, then inducted and ready for the oath (every batch).
-export default function InductionList({ by, events }: { by: string; events: CalendarEvent[] }) {
-  const [rows, setRows] = useState<InductionRecord[] | null>(null);
+// `trainees`: the open batch, so people who graduated by attendance are listed. `onSaved`: the page reloads them.
+export default function InductionList({ by, events, trainees, year, onSaved }: { by: string; events: CalendarEvent[]; trainees: TraineeRow[]; year: string; onSaved: () => void }) {
+  const [stored, setStored] = useState<InductionRecord[] | null>(null);
   const [error, setError] = useState('');
   const [busy, setBusy] = useState(false);
-  const reload = () => loadInduction().then((r) => setRows(inductionList(r)), () => setError('Couldn’t load the induction list.'));
+  const reload = () => loadInduction().then((r) => setStored(r), () => setError('Couldn’t load the induction list.'));
   useEffect(() => { void reload(); }, []);
   const save: Save = (r) => {
     setBusy(true);
     setError('');
-    saveRecord(r.year, by, r).then(reload, () => setError('Could not save. Try again.')).finally(() => setBusy(false));
+    saveRecord(r.year, by, r).then(() => { onSaved(); return reload(); }, () => setError('Could not save. Try again.')).finally(() => setBusy(false));
   };
+  const rows = stored && inductionList(withGraduates(stored, trainees, year));
   const oaths = oathEvents(events, manilaDay(new Date()));
   const counts = rows ? stepCounts(rows) : null;
   return (
     <section className="register-section" aria-label="Induction and oath">
       <h2>Induction and oath</h2>
-      <p className="climb-muted">Probationary members of any batch: ready for an induction hike, then inducted and ready for oath taking. Tick Inducted and note where and when; pick the oath taking, then tick Taken. Set the account to Full-fledged under User accounts once the oath is taken.</p>
+      <p className="climb-muted">Probationary members of any batch: ready for an induction hike, then inducted and ready for oath taking. Tick Inducted and note where and when; pick the oath taking, then tick Taken. An admin then updates the account under Membership stage.</p>
       {counts && <AdminStats items={[['Ready for induction hike', String(counts.induction), counts.induction > 0], ['Ready for oath taking', String(counts.oath), counts.oath > 0]]} />}
       {error && <p role="alert">{error}</p>}
       {!rows && !error && <p role="status">Loading…</p>}
