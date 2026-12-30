@@ -2,6 +2,7 @@ import { useCallback, useEffect, useState, type KeyboardEvent } from 'react';
 import type { Account } from '../../services/auth';
 import { addComment, loadComments, removeComment, type TaskComment } from '../../services/tasks';
 import { manilaStamp } from '../../lib/manila';
+import ConfirmButton from '../ConfirmButton';
 
 const when = (ms: number) => manilaStamp(ms);
 
@@ -26,7 +27,7 @@ export default function TaskComments({ taskId, account }: { taskId: string; acco
         {list.map((c) => (
           <li key={c.id}>
             <strong>{c.byName}</strong> <small className="climb-muted">{when(c.at)}</small>: {c.text}
-            {(c.byUid === account.uid || account.role === 'admin') && <> <button type="button" className="link-button" disabled={state.busy} onClick={() => act(() => removeComment(taskId, c.id))}>Remove</button></>}
+            {(c.byUid === account.uid || account.role === 'admin') && <> <ConfirmButton className="link-button" label="Remove" title="Remove this comment?" confirm="Remove comment" disabled={state.busy} action={async () => { await removeComment(taskId, c.id); await reload(); }}><p>“{c.text}”</p></ConfirmButton></>}
           </li>
         ))}
       </ul>

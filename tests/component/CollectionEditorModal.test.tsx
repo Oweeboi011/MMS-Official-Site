@@ -5,7 +5,7 @@ import { siteCollections } from '../../src/frontend/data/siteSchemas';
 import { gearSpec } from '../../src/frontend/data/gear';
 import { climbsSpec } from '../../src/frontend/data/climbSchema';
 import { uploadMyPoster } from '../../src/frontend/services/uploads';
-import { loadEditableRow } from '../../src/frontend/services/siteData';
+import { loadEditableRow, removeRow } from '../../src/frontend/services/siteData';
 
 const saved = vi.hoisted(() => ({ calls: [] as unknown[][] }));
 vi.mock('../../src/frontend/services/siteData', () => ({
@@ -17,7 +17,7 @@ vi.mock('../../src/frontend/services/siteData', () => ({
   })[spec.id],
   loadEditableRow: vi.fn(),
   saveRow: async (...args: unknown[]) => { saved.calls.push(args); return 'f1'; },
-  removeRow: async () => {},
+  removeRow: vi.fn(async () => {}),
 }));
 vi.mock('../../src/frontend/services/uploads', () => ({ uploadMyPoster: vi.fn(async () => '') }));
 
@@ -34,6 +34,20 @@ describe('collection editor', () => {
     fireEvent.click(within(dialog).getByRole('button', { name: 'Close' }));
     expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
     expect(screen.getByRole('button', { name: 'What is BMCM?' })).toBeInTheDocument();
+  });
+
+  it('asks before deleting, keeps the reason in the dialog when it fails, then deletes', async () => {
+    vi.mocked(removeRow).mockRejectedValueOnce(new Error('Offline'));
+    render(<MemoryRouter><CollectionEditor spec={faqs} /></MemoryRouter>);
+    fireEvent.click(await screen.findByRole('button', { name: 'What is BMCM?' }));
+    fireEvent.click(within(screen.getByRole('dialog', { name: 'What is BMCM?' })).getByRole('button', { name: 'Delete' }));
+    const ask = within(screen.getByRole('dialog', { name: 'Delete What is BMCM??' }));
+    expect(removeRow).not.toHaveBeenCalled();
+    fireEvent.click(ask.getByRole('button', { name: 'Delete for good' }));
+    expect(await ask.findByRole('alert')).toHaveTextContent('Offline');
+    fireEvent.click(ask.getByRole('button', { name: 'Delete for good' }));
+    await waitFor(() => expect(screen.queryByRole('dialog')).not.toBeInTheDocument());
+    expect(removeRow).toHaveBeenCalledTimes(2);
   });
 
   it('opens New in a modal too', async () => {

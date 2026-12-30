@@ -4,6 +4,7 @@ import { COMMITTEES, PRIORITIES, REPEATS, STATUSES, blankTaskInput, taskInput, v
 import type { TaskOwner } from '../../services/tasks';
 import ChecklistEditor from './ChecklistEditor';
 import TaskComments from './TaskComments';
+import TaskDelete from './TaskDelete';
 import type { Account } from '../../services/auth';
 import TaskHistory from './TaskHistory';
 
@@ -38,12 +39,12 @@ function CommentsFor({ task, account }: { task?: Task; account?: Account }) {
 
 function DeleteButton({ task, busy, onDelete }: { task?: Task; busy: boolean; onDelete?: (t: Task) => void }) {
   if (!task || !onDelete) return null;
-  return <button type="button" className="chip" disabled={busy} onClick={() => onDelete(task)}>Delete task</button>;
+  return <TaskDelete task={task} label="Delete task" busy={busy} onDelete={onDelete} />;
 }
 
 export default function TaskForm({ task, initial, owners, climbs, busy, onSave, onCancel, onDelete, account }: {
   task?: Task; initial?: Partial<TaskInput>; owners: TaskOwner[]; climbs: ClimbChoice[]; busy: boolean; onSave: (input: TaskInput, id?: string) => Promise<boolean>; onCancel: () => void;
-  onDelete?: (t: Task) => void; // undoable on the page, so no confirm here
+  onDelete?: (t: Task) => void;
   account?: Account; // shows the comments of a saved task
 }) {
   const [v, setV] = useState<TaskInput>(task ? taskInput(task) : { ...blankTaskInput(), ...initial });

@@ -13,7 +13,7 @@ it('keeps the poster upload visible and blocks navigation and saving until it fi
   fireEvent.click(within(sections).getByRole('button', { name: /Details/ }));
   fireEvent.change(screen.getByLabelText('Upload poster'), { target: { files: [new File(['image'], 'poster.png', { type: 'image/png' })] } });
   expect(within(sections).getByRole('button', { name: /Basics/ })).toBeDisabled();
-  expect(screen.getByRole('button', { name: 'Save draft' })).toBeDisabled();
+  expect(screen.getByRole('button', { name: 'Publish' })).toBeDisabled();
   rejectUpload(new Error('Upload unavailable'));
   expect(await screen.findByRole('alert')).toHaveTextContent('Upload unavailable');
   expect(within(sections).getByRole('button', { name: /Basics/ })).toBeEnabled();
@@ -23,7 +23,7 @@ it('lets an editor identify a BMCM training session as BMC Proper', () => {
   const onSave = vi.fn().mockResolvedValue(false);
   render(<ContentEntryForm person={{ role: 'admin', groups: [] }} draft={{ page: 'calendar', title: 'Proper', data: { date: '2026-12-06', kind: 'training', course: 'bmcm' } }} busy={false} onSave={onSave} onCancel={vi.fn()} onUpload={vi.fn()} />);
   fireEvent.change(screen.getByLabelText('This session is BMC Proper'), { target: { value: '1' } });
-  fireEvent.click(screen.getByRole('button', { name: 'Save draft' }));
+  fireEvent.click(screen.getByRole('button', { name: 'Publish' }));
   expect(onSave).toHaveBeenCalledWith(expect.objectContaining({ data: expect.objectContaining({ bmcProper: '1' }) }));
 });
 
@@ -32,7 +32,7 @@ it('lets an editor link a session to an existing training record', async () => {
   render(<ContentEntryForm person={{ role: 'admin', groups: [] }} draft={{ page: 'calendar', title: 'Session', data: { date: '2026-12-06', kind: 'training', course: 'amc' } }} busy={false} onSave={onSave} onCancel={vi.fn()} onUpload={vi.fn()} />);
   await screen.findByRole('option', { name: /AMC batch/ });
   fireEvent.change(screen.getByLabelText('Training record'), { target: { value: 'amc-2027' } });
-  fireEvent.click(screen.getByRole('button', { name: 'Save draft' }));
+  fireEvent.click(screen.getByRole('button', { name: 'Publish' }));
   expect(onSave).toHaveBeenCalledWith(expect.objectContaining({ data: expect.objectContaining({ trainingRecordId: 'amc-2027' }) }));
 });
 
@@ -44,9 +44,10 @@ it('retains the originally loaded event for concurrent-edit checks', () => {
   };
   render(<ContentEntryForm person={{ role: 'admin', groups: [] }} entry={entry} busy={false} onSave={onSave} onCancel={vi.fn()} onUpload={vi.fn()} />);
   fireEvent.change(screen.getByLabelText('Title *'), { target: { value: 'Changed' } });
-  fireEvent.click(screen.getByRole('button', { name: 'Save draft' }));
+  fireEvent.click(screen.getByRole('button', { name: 'Publish' }));
+  expect(screen.queryByRole('button', { name: /Save draft|Send for review/ })).not.toBeInTheDocument();
   expect(onSave).toHaveBeenCalledWith(expect.objectContaining({
-    title: 'Changed', original: { title: 'Original', data: entry.data, status: 'draft' },
+    title: 'Changed', status: 'published', original: { title: 'Original', data: entry.data, status: 'draft' },
   }));
 });
 

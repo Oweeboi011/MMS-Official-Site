@@ -3,6 +3,7 @@ import { COMMITTEES, STATUSES, dayLabel, isOverdue, type Task, type TaskInput } 
 import BulkBar from './BulkBar';
 import DataTable from '../DataTable';
 import DueNote from './DueNote';
+import TaskDelete from './TaskDelete';
 import TaskDetails from './TaskDetails';
 
 const label = (options: readonly (readonly [string, string])[], key: string) => options.find(([k]) => k === key)?.[1] ?? key;
@@ -13,7 +14,7 @@ interface Props {
   onBulk: (tasks: Task[], patch: Partial<TaskInput>) => void;
 }
 
-// Delete is undoable (the page offers Undo for a few seconds), so there is no confirm step here.
+// After a confirmed delete the page still offers Undo for a few seconds.
 export default function TaskTable({ tasks, today, busy, staleOwner, onEdit, onDelete, onStatus, onBulk }: Props) {
   const [ticked, setTicked] = useState<Set<string>>(new Set());
   const picked = tasks.filter((t) => ticked.has(t.id));
@@ -41,7 +42,7 @@ export default function TaskTable({ tasks, today, busy, staleOwner, onEdit, onDe
           <td data-label="Due">{t.dueDate ? <time dateTime={t.dueDate}>{dayLabel(t.dueDate, today)}</time> : '—'}{isOverdue(t, today) && <> <span className="task-overdue">Overdue</span></>}<DueNote task={t} today={today} /></td>
           <td data-label="Actions">
             <button type="button" className="chip" disabled={busy} onClick={() => onEdit(t)}>Edit</button>
-            <button type="button" className="chip" disabled={busy} onClick={() => onDelete(t)}>Delete</button>
+            <TaskDelete task={t} label="Delete" busy={busy} onDelete={onDelete} />
           </td>
         </tr>
       ))}

@@ -2,6 +2,7 @@ import { useState, type FormEvent } from 'react';
 import { toPledge, type Drive, type Pledge } from '../../data/donations';
 import type { MyClimb } from '../../data/myClimbs';
 import { setMyPledge } from '../../services/registrations';
+import ConfirmButton from '../ConfirmButton';
 
 function describe(p: Pledge): string {
   const when = p.payWithFees ? '(with your fees)' : '(on climb day)';
@@ -38,7 +39,7 @@ function Editor({ row, drive, onClose, onDone }: { row: MyClimb; drive: Drive; o
       {state.message && <p role="alert" className="field-error">{state.message}</p>}
       <div className="editor-actions">
         <button type="submit" className="btn btn-primary" disabled={state.busy}>Save pledge</button>
-        {p && <button type="button" className="btn" disabled={state.busy} onClick={(e) => void save(e, null)}>Withdraw pledge</button>}
+        {p && <ConfirmButton className="btn" label="Withdraw pledge" title="Withdraw your pledge?" confirm="Withdraw pledge" keep="Keep it" disabled={state.busy} action={async () => { await setMyPledge(row.id, null); onClose(); onDone(); }}><p>Your cash and in-kind pledge for this climb is removed. You can pledge again before the climb.</p></ConfirmButton>}
         <button type="button" className="btn" onClick={onClose}>Cancel</button>
       </div>
     </form>

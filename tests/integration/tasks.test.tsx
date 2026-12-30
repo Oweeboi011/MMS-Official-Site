@@ -367,11 +367,13 @@ describe('task tracker table', () => {
   });
 
   describe('delete with undo', () => {
+    const confirmDelete = () => fireEvent.click(within(screen.getByRole('dialog', { name: 'Delete Old chore?' })).getByRole('button', { name: 'Yes, delete' }));
     it('brings the task back on Undo and deletes nothing', async () => {
       calls.removed = [];
       renderAt('/admin/tasks');
       await screen.findByText('Old chore', {}, { timeout: 5000 });
       fireEvent.click(within(rowFor('Old chore')).getByRole('button', { name: 'Delete' }));
+      confirmDelete();
       expect(screen.queryByRole('row', { name: /Old chore/ })).not.toBeInTheDocument();
       fireEvent.click(screen.getByRole('button', { name: 'Undo' }));
       expect(rowFor('Old chore')).toBeInTheDocument();
@@ -384,6 +386,7 @@ describe('task tracker table', () => {
       await screen.findByText('Old chore', {}, { timeout: 5000 });
       fireEvent.click(within(rowFor('Old chore')).getByRole('button', { name: 'Edit' }));
       fireEvent.click(within(screen.getByRole('dialog', { name: 'Edit Old chore' })).getByRole('button', { name: 'Delete task' }));
+      confirmDelete();
       expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
       fireEvent.click(screen.getByRole('button', { name: 'Undo' }));
       expect(rowFor('Old chore')).toBeInTheDocument();
@@ -397,6 +400,7 @@ describe('task tracker table', () => {
       vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout'] });
       try {
         fireEvent.click(within(rowFor('Old chore')).getByRole('button', { name: 'Delete' }));
+      confirmDelete();
         expect(calls.removed).toEqual([]);
         await act(async () => { vi.advanceTimersByTime(6100); });
       } finally { vi.useRealTimers(); }
