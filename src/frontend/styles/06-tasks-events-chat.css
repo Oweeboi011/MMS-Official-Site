@@ -248,6 +248,8 @@
 .tracker th:first-child, .admin-table .tracker th[scope="row"] { text-align: left; white-space: nowrap; font-size: .82rem; border-top: 1px solid var(--line); }
 .tracker-who { display: grid; grid-template-columns: 24px auto; gap: 1px 8px; align-items: center; }
 .tracker-who > :first-child { grid-row: span 2; }
+.tracker-who > :last-child { max-width: 200px; white-space: normal; }
+.tracker-who .trainee-badge { display: inline-block; border-radius: 12px; }
 .tracker input[type="checkbox"] { margin: 0; vertical-align: middle; }
 .trainee-chips { display: flex; flex-wrap: wrap; gap: 6px 8px; align-items: center; margin: 6px 0; }
 .cal-add[open] { flex-basis: 100%; }
