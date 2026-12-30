@@ -1,7 +1,7 @@
 import { fireEvent, render, screen, within } from '@testing-library/react';
 import TrainingParticipants from '../../src/frontend/components/TrainingParticipants';
 
-const svc = vi.hoisted(() => ({ groups: [] as string[], ticks: [] as [string, boolean][], staff: [] as unknown[][], attended: ['u5'], removed: [] as string[], gate: undefined as Promise<void> | undefined }));
+const svc = vi.hoisted(() => ({ groups: [] as string[], ticks: [] as [string, boolean][], staff: [] as unknown[][], attended: ['u5'], removed: [] as string[], dues: null as unknown[] | null, gate: undefined as Promise<void> | undefined }));
 vi.mock('../../src/frontend/services/useAccount', () => ({ useAccount: () => ({ status: 'signedIn', account: { uid: 'u0', role: 'member', groups: svc.groups, membership: { accountType: 'member' } } }) }));
 vi.mock('../../src/frontend/services/eventParticipants', () => ({
   loadParticipants: async () => [{ id: 'p1', uid: 'u1', name: 'Ana', attended: true }, { id: 'p2', uid: '', name: 'Ben', attended: false }],
@@ -11,7 +11,7 @@ vi.mock('../../src/frontend/services/eventParticipants', () => ({
   }, accountNames: async () => [],
   loadStaffAttended: async () => svc.attended, setStaffAttended: async (...args: unknown[]) => { svc.staff.push(args); },
 }));
-vi.mock('../../src/frontend/services/traineeTracker', () => ({ setAttended: async (id: string, on: boolean) => { svc.ticks.push([id, on]); } }));
+vi.mock('../../src/frontend/services/traineeTracker', () => ({ setAttended: async (id: string, on: boolean) => { svc.ticks.push([id, on]); }, recordDues: () => (svc.dues ? Promise.resolve(svc.dues) : Promise.reject(new Error('denied'))) }));
 
 describe('training session roster', () => {
   beforeEach(() => Object.assign(svc, { groups: [], ticks: [], staff: [], attended: ['u5'] }));
@@ -24,6 +24,31 @@ describe('training session roster', () => {
     const table = within(screen.getByRole('table', { name: 'Trainees' }));
     expect(table.getAllByRole('columnheader').map((h) => h.textContent)).toEqual(['Name', 'Account', 'Attended']);
     expect(table.getByRole('row', { name: /Ben/ })).toHaveTextContent('Added by organizers');
+  });
+
+  it('warns TCom who has not paid, without blocking the Attended tick', async () => {
+    svc.groups = ['tcom'];
+    const due = { recordId: 'b27', record: 'BMCM 2027', tba: false, waitlisted: false };
+    svc.dues = [{ ...due, uid: 'u1', amount: 4880 }, { ...due, uid: 'u5', amount: 0 }];
+    const staff = [{ uid: 'u5', name: 'Cora', role: 'Speaker' }, { uid: 'u9', name: 'Eve', role: 'Training officer' }];
+    render(<TrainingParticipants eventId="2027-01-16-m--bmc" staff={staff} recordId="b27" />);
+    expect(await screen.findByText('⚠ ₱4,880 unpaid')).toBeInTheDocument();
+    expect(screen.getByRole('row', { name: /Cora/ })).toHaveTextContent('✓ Settled');
+    expect(screen.getByRole('row', { name: /Eve/ })).toHaveTextContent('Not registered');
+    expect(screen.getByRole('checkbox', { name: 'Attended: Ana' })).toBeEnabled();
+  });
+
+  it('says when payments fail to load, and hides them from members', async () => {
+    svc.groups = ['tcom'];
+    svc.dues = null;
+    const { unmount } = render(<TrainingParticipants eventId="e1" recordId="b27" />);
+    expect(await screen.findByRole('alert')).toHaveTextContent('Could not load payments');
+    unmount();
+    svc.groups = [];
+    svc.dues = [];
+    render(<TrainingParticipants eventId="e1" recordId="b27" />);
+    expect(await screen.findByText('✓ 1 attended')).toBeInTheDocument();
+    expect(screen.queryByRole('columnheader', { name: 'Payment' })).not.toBeInTheDocument();
   });
 
   it('counts officers and speakers as participants, once each', async () => {

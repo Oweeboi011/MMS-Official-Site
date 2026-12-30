@@ -15,6 +15,14 @@ describe("daily reminder messages", () => {
     expect(paymentReminder({ ...reg, paymentStatus: "verified" }, {})).toBeNull();
   });
 
+  it("never asks an officer or speaker with nothing to pay", () => {
+    const climb = { type: "training", title: "BMCM", officers: [{ role: "Lead", uid: "o1" }], fees: [{ label: "Registration", amount: "4500", traineesOnly: true }, { label: "Entrance", amount: "190" }] };
+    const reg = { id: "s", userId: "s1", climbId: "c1", status: "confirmed", paymentStatus: "unpaid", staffRole: "speaker" };
+    expect(paymentReminder(reg, climb)).toBeNull();
+    expect(officerSummary(climb, [reg], NOW)).toBeNull();
+    expect(paymentReminder({ ...reg, staffRole: "officer" }, climb)).toMatchObject({ title: "Payment still pending" });
+  });
+
   it("does not chase a participant who paid their shared-service share", () => {
     const reg = { id: "a", userId: "u1", paymentStatus: "verified", payments: [{ amount: 333.34, status: "verified" }] };
     const climb = { fees: [{ label: "Porter", amount: "1000", shareable: true }] };

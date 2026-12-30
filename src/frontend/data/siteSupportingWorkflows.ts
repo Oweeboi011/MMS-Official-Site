@@ -361,6 +361,7 @@ export const supportingDiagrams = {
       record: step([0, 2], 'Link the batch Training record', 'Event editor · TCom', 'When registration or payment is managed through a Training record, link the correct existing record to the event. A fee shown on the calendar does not create an enrolment/payment record.', {
         substeps: [
           ['record', 'Use the event editor’s Training record field when the record exists and is confirmed.'],
+          ['automated', 'Officers and speakers with an account on the published event are registered on the linked record and told what to pay before the event. An Attended tick registers anyone missed.'],
           ['manual', 'If there is no suitable record, ask TCom/admin to confirm the batch record. Do not create a duplicate record or charge a second fee.'],
         ],
       }),

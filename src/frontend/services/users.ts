@@ -135,7 +135,8 @@ export async function memberActivity(): Promise<{ regs: { userId: string; climb:
     readAll(collection(db, 'registrations')),
     readAll(collection(db, 'climbs')),
   ]);
-  const regs = regSnap.docs.flatMap((d) => (text(d.data().userId) ? [{ userId: text(d.data().userId), climb: toMyClimb(d.id, d.data()) }] : []));
+  // Staff the site registered get credit from their Attended tick instead.
+  const regs = regSnap.docs.filter((d) => d.data().autoRegistered !== true).flatMap((d) => (text(d.data().userId) ? [{ userId: text(d.data().userId), climb: toMyClimb(d.id, d.data()) }] : []));
   const climbs = climbSnap.docs.map((d) => {
     const v = d.data();
     const officers = (Array.isArray(v.officers) ? v.officers : []).map((raw: unknown) => {
