@@ -1,4 +1,5 @@
 import { fireEvent, screen, within } from '@testing-library/react';
+import { setSignedInHint } from '../../src/frontend/lib/signedInHint';
 import { renderAt } from '../helpers';
 
 const who = vi.hoisted(() => ({ account: { uid: 'a1', email: 'me@x.com', role: 'contributor', emailVerified: true } as Record<string, unknown> }));
@@ -44,6 +45,20 @@ describe('climb contacts page', () => {
     renderAt('/admin/contacts');
     expect(await screen.findByRole('heading', { name: 'Climb Contacts', level: 1 }, { timeout: 5000 })).toBeInTheDocument();
     expect(await screen.findByRole('button', { name: 'Save contacts' }, { timeout: 5000 })).toBeInTheDocument();
+  });
+
+  it('keeps the admin tabs for admins only', async () => {
+    setSignedInHint(true, 'admin');
+    const { unmount } = renderAt('/activities/contacts');
+    const tabs = await screen.findByRole('navigation', { name: 'Officer and admin tools' }, { timeout: 5000 });
+    expect(within(tabs).getByRole('link', { name: 'Contacts' })).toHaveAttribute('aria-current', 'page');
+    expect(within(tabs).getByRole('link', { name: 'Treasurer' })).toBeInTheDocument();
+    unmount();
+    setSignedInHint(true, 'member', false, false, true);
+    renderAt('/activities/contacts');
+    await screen.findByRole('table', { name: 'Guide contacts' }, { timeout: 5000 });
+    expect(screen.queryByRole('navigation', { name: 'Officer and admin tools' })).toBeNull();
+    setSignedInHint(false);
   });
 
   it('lets MMS members read them on Activities → Climb Contacts, without editing', async () => {
