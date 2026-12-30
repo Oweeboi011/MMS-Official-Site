@@ -16,7 +16,8 @@ export default function ClimbEditModal({ id, title, preset, onClose }: { id?: st
   let body = <p role="status">Opening…</p>;
   if (state.status === 'signedIn' && !canManageClimb({ role: state.account.role, groups: state.account.groups ?? [] }, true)) body = <p>Only admins and contributors can add or edit climbs.</p>;
   else if (state.status === 'signedIn') {
-    const saved = (newId: string) => (id ? window.location.reload() : window.location.assign(`/admin?edit=${encodeURIComponent(newId)}`));
+    // By id, not reload: a new name or date changes the readable address.
+    const saved = (newId: string) => (id ? window.location.replace(`/climbs/${encodeURIComponent(id)}`) : window.location.assign(`/admin?edit=${encodeURIComponent(newId)}`));
     body = <><CollectionEditor spec={climbsSpec} initialId={id} preset={preset} only onSaved={saved} />{id && officer && <ExpensesCard id={id} store="climbExpenses" training />}</>;
   } else if (state.status !== 'loading') body = <p>Sign in as an admin to edit climbs.</p>;
   return createPortal(<Modal title={id ? `Edit ${title}` : title} onClose={onClose} wide>{body}</Modal>, document.body);

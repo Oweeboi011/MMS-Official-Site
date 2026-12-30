@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react';
+import { useLocation } from 'react-router-dom';
 import type { ClimbDetail } from '../data/climbDetail';
 import { climbAudience, isTraining } from '../data/climbs';
 import { asset } from '../lib/asset';
@@ -31,7 +32,7 @@ function download(file: File) {
 // #185: phones get the share sheet (Messenger, Instagram story, Viber…); desktop gets Facebook + Copy link (no FB App ID).
 export default function ShareClimb({ climb }: { climb: ClimbDetail }) {
   const [status, setStatus] = useState('');
-  const url = `${window.location.origin}/climbs/${climb.id ?? ''}`;
+  const url = window.location.origin + useLocation().pathname; // the climb page's own readable address
   const text = `${climb.title} · ${climb.dates} · ${climbAudience(climb)}`;
   const canShare = typeof navigator.share === 'function';
   const file = useStoryFile(climb, url);

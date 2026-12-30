@@ -4,6 +4,7 @@ import ContentBlocks from '../components/ContentBlocks';
 import Modal from '../components/Modal';
 import PrintHead from '../components/PrintHead';
 import PageHero from '../components/PageHero';
+import ClimbNotices from '../components/ClimbNotices';
 import EventAside from '../components/EventAside';
 import { pageTrail } from '../data/breadcrumbs';
 import { eventPageBlocks, eventStaff } from '../data/eventPage';
@@ -14,12 +15,14 @@ import { TRAINING_COURSES } from '../data/trainingCourses';
 import { eventPath, isEventPage } from '../data/eventPaths';
 import { eventWhen } from '../data/trainingSessions';
 import type { CalendarEvent } from '../lib/monthGrid';
+import { useClimb } from '../services/useClimb';
 import { useSignedIn } from '../services/useSignedIn';
 import { useLiveBlocks } from '../services/useSiteData';
 
 const EventEditor = lazy(() => import('../components/EventEditor'));
 import { isOutreach } from '../data/memberContributions';
 const TrainingParticipants = lazy(() => import('../components/TrainingParticipants'));
+const RegistrantArea = lazy(() => import('../components/RegistrantArea'));
 const TraineeArea = lazy(() => import('../components/TraineeArea'));
 
 const CALENDAR = '/activities/calendar';
@@ -29,6 +32,13 @@ const courseName = (key?: string) => TRAINING_COURSES.find(([k]) => k === key)?.
 
 // Planned (sample) events borrow sample details until officers publish the real ones.
 const withSample = (e: CalendarEvent): CalendarEvent => (e.entryId ? e : { ...SAMPLE_SESSION_DETAILS[e.title], ...e });
+
+// What the linked Training record holds for registrants: updates, meeting link, resources, who's joining.
+function RecordArea({ id, signedIn }: { id: string; signedIn: boolean }) {
+  const record = useClimb(id);
+  if (record?.type !== 'Training' || record.cancelled) return null;
+  return <><ClimbNotices climb={record} />{signedIn && <Suspense fallback={null}><RegistrantArea climb={record} /></Suspense>}</>;
+}
 
 function Event({ event: given }: { event: CalendarEvent }) {
   const event = withSample(given);
@@ -48,6 +58,7 @@ function Event({ event: given }: { event: CalendarEvent }) {
             <div className="climb-main">
               {!event.entryId && <p className="climb-notice" role="note">Sample event: the organizers will post the real details.</p>}
               <div className="climb-profile"><ContentBlocks blocks={eventPageBlocks(event)} /></div>
+              {event.trainingRecordId && <RecordArea id={event.trainingRecordId} signedIn={Boolean(who.uid)} />}
               {(event.kind === 'Training' || Boolean(event.course)) && <Suspense fallback={null}><TraineeArea eventId={id} /><TrainingParticipants eventId={id} staff={eventStaff(event)} recordId={event.trainingRecordId} /></Suspense>}
               {isOutreach(event.kind) && <Suspense fallback={null}><TrainingParticipants eventId={id} outreach /></Suspense>}
             </div>

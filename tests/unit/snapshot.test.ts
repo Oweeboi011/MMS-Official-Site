@@ -16,6 +16,7 @@ describe('static fallback snapshot', () => {
     expect(snapshotFor('settings', snap)).toEqual({ motto: 'Once an MMS' });
     expect((snapshotFor('climbs:2026:false', snap) as { title: string }[]).map((c) => c.title)).toEqual(['Pulag', 'Apo']);
     expect((snapshotFor('climbs:2026:true', snap) as { title: string }[]).map((c) => c.title)).toEqual(['Pulag']);
+    expect(snapshotFor('climbs:log', snap) as unknown[]).toHaveLength(2);
     expect(snapshotFor('climb:c2', snap)).toMatchObject({ id: 'c2', title: 'Apo' });
     expect(snapshotFor('climb:zz', snap)).toBeNull();
     expect(snapshotFor('surveys', {} as Parameters<typeof snapshotFor>[1])).toBeUndefined();

@@ -1,9 +1,10 @@
 import { isTraining } from '../data/climbs';
-import { lazy, Suspense, useState, useSyncExternalStore } from 'react';
+import { lazy, Suspense, useSyncExternalStore } from 'react';
 import { Link } from 'react-router-dom';
 import { dueLabel, type ClimbDetail } from '../data/climbDetail';
 import type { MyClimb } from '../data/myClimbs';
-import { readClimbsHint, readOfficerHint, readSignedInHint, subscribeSignedInHint } from '../lib/signedInHint';
+import { readSignedInHint, subscribeSignedInHint } from '../lib/signedInHint';
+import { AdminLinks, MemberContacts, Requirements } from './ClimbAsideCards';
 import AddToCalendar from './AddToCalendar';
 import { climbEntry } from '../data/calendar';
 import ClimbOfficers from './ClimbOfficers';
@@ -17,9 +18,7 @@ import { CLIMB_FIRST } from '../data/joinLinks';
 import { useSignedIn } from '../services/useSignedIn';
 import PrivateTrainingFees, { cancelledTrainingNotice } from './PrivateTrainingFees';
 
-const ClimbEditModal = lazy(() => import('./ClimbEditModal')); // admin only: keeps the editor out of the climb page
 const ExpensesCard = lazy(() => import('./ExpensesCard')); // committees only
-const ClimbContacts = lazy(() => import('./ClimbContacts')); // admins and members: needs the Firebase SDK
 
 const SCHEDULE = '/activities/open-climbs';
 
@@ -57,27 +56,6 @@ function JoinButton({ climb, id }: { climb: ClimbDetail; id: string }) {
   if (isTraining(climb)) return <RegisterTrainingLink id={id} signedIn={signedIn} />;
   if (signedIn) return <Link className="btn btn-primary" to={`/climbs/${id}/register`}>Register <span aria-hidden="true">→</span></Link>;
   return <><Link className="btn btn-primary" to={CLIMB_FIRST}>How to join this climb <span aria-hidden="true">→</span></Link><AccountNudge back={`/climbs/${id}`} /></>;
-}
-
-// Admins and contributors, and officers on a Training record (TCom; session hint, the pages and rules check the real role).
-function AdminLinks({ id, title, training }: { id: string; title: string; training: boolean }) {
-  const admin = useSyncExternalStore(subscribeSignedInHint, readClimbsHint, () => false);
-  const officer = useSyncExternalStore(subscribeSignedInHint, readOfficerHint, () => false);
-  const [editing, setEditing] = useState(false);
-  if (!admin && !(training && officer)) return null;
-  return (
-    <>
-      <Link className="btn" to={`/admin/climbs/${id}`}>Registrants</Link>
-      <button type="button" className="btn" aria-haspopup="dialog" onClick={() => setEditing(true)}>Edit climb</button>
-      {editing && <Suspense fallback={<p role="status">Opening the editor…</p>}><ClimbEditModal id={id} title={title} onClose={() => setEditing(false)} /></Suspense>}
-    </>
-  );
-}
-
-// Signed in only (hint): the card itself checks admin or MMS member before reading.
-function MemberContacts({ id }: { id: string }) {
-  const signedIn = useSyncExternalStore(subscribeSignedInHint, readSignedInHint, () => false);
-  return signedIn ? <Suspense fallback={null}><ClimbContacts id={id} /></Suspense> : null;
 }
 
 function Actions({ climb, id, registered }: { climb: ClimbDetail; id: string; registered: MyClimb | null }) {
@@ -127,20 +105,6 @@ function TrainingFees({ climb, id }: { climb: ClimbDetail; id: string }) {
           <p className="fee-due"><strong>Payment due by:</strong> {climb.paymentDue ? dueLabel(climb.paymentDue) : 'to be announced'}</p>
         </>
       )}</PrivateTrainingFees>}
-    </section>
-  );
-}
-
-function Requirements({ climb }: { climb: ClimbDetail }) {
-  return (
-    <section className="aside-card" aria-labelledby="requirements-title">
-      <h2 id="requirements-title">Requirements</h2>
-      {!climb.requiredDocs.length && <p className="climb-muted">No documents required.</p>}
-      <ul className="requirement-list">
-        {climb.requiredDocs.map((d) => (
-          <li key={d.key}>{d.label}{d.sampleUrl && <> · <a href={d.sampleUrl} target="_blank" rel="noopener noreferrer">Download template</a></>}</li>
-        ))}
-      </ul>
     </section>
   );
 }
