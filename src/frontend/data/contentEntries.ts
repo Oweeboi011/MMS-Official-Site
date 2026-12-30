@@ -36,7 +36,7 @@ export const FIELDS: Record<ContentPage, FieldDef[]> = {
     { key: 'itinerary', label: 'Itinerary', type: 'records', max: 6000, records: 'itinerary', shows: isHike },
     { key: 'fees', label: 'Fees', type: 'records', max: 4000, records: 'fees', shows: isTrainingEntry, hint: 'What this session costs. Blank amount = TBA. Optional: only those who avail pay (e.g. a rental). Trainees only: officers and members joining the session don’t pay it. Speakers pay: speakers pay it too (otherwise they don’t).' },
     { ...DETAILS, type: 'rich' },
-    LINK,
+    { ...LINK, hint: 'For a hike, paste the AllTrails link of its trail: the event page shows the map. More routes? Link each one in Details.' },
     { key: 'poster', label: 'Poster', type: 'image', max: 500 },
   ],
   media: [

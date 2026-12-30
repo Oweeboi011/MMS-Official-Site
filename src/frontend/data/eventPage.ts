@@ -1,5 +1,7 @@
 // An event's own page: its blocks load only with that page (lazy), not with the calendar.
 import type { CalendarEvent } from '../lib/monthGrid';
+import { allTrailsEmbed } from '../lib/trailEmbeds';
+import type { TrailMap } from './climbDetail';
 import { needsTable } from './needsTable';
 import { OFFICER_ROLES } from './recordColumns';
 import { rowsFromForm } from './records';
@@ -80,6 +82,13 @@ function hikeBlocks(e: CalendarEvent): ContentBlock[] {
       ? { type: 'table', eyebrow: 'Itinerary', title: 'The plan.', columns: ['Day', 'Time', 'Activity'], rows: plan.map((r, i) => [days[i], cell(r, 'time'), cell(r, 'activity')]) }
       : rich('Itinerary', 'The plan.'),
   ];
+}
+
+// A hike's AllTrails pages, one map each: the Link field, then the [label](link)s in its details.
+export function eventTrailMaps({ url, details = '' }: Pick<CalendarEvent, 'url' | 'details'>): TrailMap[] {
+  const listed = [...details.matchAll(/\[([^\][\n]{1,80})\]\((https:[^()\s]{1,500})\)/g)].map(([, label, link]) => ({ label, link }));
+  const all = [...(url && !listed.some((l) => l.link === url) ? [{ label: '', link: url }] : []), ...listed];
+  return all.filter((l) => allTrailsEmbed(l.link)).map((l) => ({ label: l.label, allTrailsUrl: l.link, googleMapsUrl: '', komootUrl: '' }));
 }
 
 // Details first; training sessions (tagged with a course) add their sections, "posted soon" until filled in.
