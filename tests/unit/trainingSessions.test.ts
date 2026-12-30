@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { eventOfficers, eventPageBlocks, eventStaff } from '../../src/frontend/data/eventPage';
 import { SAMPLE_SESSION_DETAILS } from '../../src/frontend/data/sampleSessionDetails';
 import { entryBlocks } from '../../src/frontend/data/entryBlocks';
-import { eventPath } from '../../src/frontend/data/eventPaths';
+import { eventPath, isEventPage } from '../../src/frontend/data/eventPaths';
 import { completedBlock, completedSessions, seasonBlock, seasonSessions, sessionsBlocks, upcomingSessions } from '../../src/frontend/data/trainingSessions';
 import { trainingPages } from '../../src/frontend/data/trainingPages';
 import { PLANNED_EVENTS } from '../../src/frontend/data/plannedEvents';
@@ -29,7 +29,7 @@ describe('training sessions from the calendar', () => {
 
   it('lists sessions as a table linking to their pages, or says none are on the calendar yet', () => {
     expect(sessionsBlocks([ev('BLS', '2026-12-06', { detail: 'Members', details: 'Bring ID', entryId: 'e1' })]))
-      .toMatchObject([{ type: 'table', columns: ['Date', 'Session', 'Venue'], rows: [['Dec 6, 2026', 'BLS', 'Members']], links: ['/events/e1'] }]);
+      .toMatchObject([{ type: 'table', columns: ['Date', 'Session', 'Venue'], rows: [['Dec 6, 2026', 'BLS', 'Members']], links: ['/events/2026-12-06-bls'] }]);
     expect(sessionsBlocks([])).toMatchObject([{ type: 'text' }]);
   });
 
@@ -48,10 +48,15 @@ describe('training sessions from the calendar', () => {
     expect(ahead.filter((e) => !SAMPLE_SESSION_DETAILS[e.title]).map((e) => e.title)).toEqual([]);
   });
 
-  it('gives every event a page: climbs theirs, published by entry id, planned samples by event id', () => {
-    expect(eventPath(ev('Rope work', '2026-12-06', { entryId: 'e1', course: 'amc' }))).toBe('/events/e1');
+  it('gives every event a page: climbs theirs, others at one readable address', () => {
+    expect(eventPath(ev('Rope work', '2026-12-06', { entryId: 'e1', course: 'amc' }))).toBe('/events/2026-12-06-rope-work');
+    expect(eventPath(ev('Renamed', '2026-12-07', { entryId: 'e1', rosterId: '2026-12-06-rope-work' }))).toBe('/events/2026-12-06-rope-work');
     expect(eventPath(ev('Sportsfest', '2026-12-06', { kind: 'Organization' }))).toBe('/events/2026-12-06-sportsfest');
     expect(eventPath(ev('Pulag', '2026-12-06', { climbId: 'c1' }))).toBe('/climbs/c1');
+    const fresh = ev('General Assembly', '2027-01-08', { entryId: 'Ab1', rosterId: '2027-01-08-event--ab1' });
+    expect(eventPath(fresh)).toBe('/events/2027-01-08-general-assembly--ab1');
+    for (const id of ['Ab1', '2027-01-08-event--ab1', '2027-01-08-old-title--ab1']) expect(isEventPage(fresh, id)).toBe(true);
+    expect(isEventPage(fresh, '2027-01-08-general-assembly--zz9')).toBe(false);
     const blocks = eventPageBlocks(ev('Rope work', '2026-12-06', { course: 'amc', details: 'Intro', activities: 'Knots', needs: 'Harness\n\nGloves ' }));
     expect(blocks.map((b) => b.title)).toEqual(['Course details.', 'What trainees will do.', 'What is expected of trainees.', 'What trainees need.']);
     expect(blocks[2]).toMatchObject({ type: 'rich', text: 'Posted soon by the organizers.' });

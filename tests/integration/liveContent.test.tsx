@@ -1,4 +1,6 @@
-import { fireEvent, screen, within } from '@testing-library/react';
+import { fireEvent, render, screen, within } from '@testing-library/react';
+import { MemoryRouter, useLocation } from 'react-router-dom';
+import App from '../../src/frontend/App';
 import { renderAt } from '../helpers';
 import { setSignedInHint } from '../../src/frontend/lib/signedInHint';
 
@@ -86,9 +88,11 @@ describe('pages read site content from Firestore', () => {
     const day = new Date(Date.now() + 5 * 86400_000).toISOString().slice(0, 10);
     live.entries = [{ id: 'e1', title: 'Rope work', data: { date: day, kind: 'training', course: 'bmcm', place: 'Marikina wall', activities: 'Knots and belay', expectations: 'Be on time', needs: 'Harness\nGloves' } }];
     renderAt('/training/bmcm');
-    expect((await screen.findAllByRole('link', { name: 'Rope work' }))[0]).toHaveAttribute('href', '/events/e1');
-    renderAt('/events/e1');
+    expect((await screen.findAllByRole('link', { name: 'Rope work' }))[0]).toHaveAttribute('href', `/events/${day}-m--rope-work`);
+    const At = () => { const l = useLocation(); return <p data-testid="at">{l.pathname + l.search + l.hash}</p>; };
+    render(<MemoryRouter initialEntries={['/events/e1?from=mail#trainees']}><App /><At /></MemoryRouter>); // an entry-id link forwards
     expect(await screen.findByRole('heading', { level: 1, name: 'Rope work' })).toBeInTheDocument();
+    expect(screen.getByTestId('at')).toHaveTextContent(`/events/${day}-m--rope-work?from=mail#trainees`);
     expect(screen.getByText('Knots and belay')).toBeInTheDocument();
     expect(screen.getByText('Gloves')).toBeInTheDocument();
     expect(screen.getByRole('link', { name: 'All training courses' })).toHaveAttribute('href', '/training/bmcm');
