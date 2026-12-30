@@ -46,12 +46,12 @@
 .admin-subhead { margin: 28px 0 12px; color: var(--muted); font-size: .76rem; font-weight: 850; letter-spacing: .12em; text-transform: uppercase; }
 .admin-table { position: relative; border: 1px solid var(--line); border-radius: 16px; background: var(--surface); box-shadow: 0 8px 24px rgba(16,26,36,.06); }
 .admin-table table { width: 100%; border-collapse: collapse; font-size: .82rem; line-height: 1.25; }
-.admin-table th { text-align: left; vertical-align: top; padding: 4px 8px; border-bottom: 0; background: var(--paper); color: var(--muted); font-size: .72rem; font-weight: 850; letter-spacing: .08em; text-align: left; text-transform: uppercase; }
+.admin-table th { text-align: left; vertical-align: top; padding: 4px 8px; border-bottom: 0; background: var(--paper); color: var(--muted); font-size: .72rem; font-weight: 850; letter-spacing: .08em; text-transform: uppercase; }
 .admin-table td { padding: 4px 8px; border-top: 1px solid var(--line); border-bottom: 0; vertical-align: top; }
 .admin-table tbody tr:hover { background: var(--row-hover); }
 .status-chip { display: inline-block; padding: 3px 10px; border-radius: 999px; background: var(--paper); border: 1px solid var(--line); color: var(--muted); font-size: .72rem; font-weight: 850; letter-spacing: .06em; text-transform: uppercase; }
-.status-chip.is-open { background: rgba(47, 125, 79, .12); border-color: rgba(47, 125, 79, .3); color: #1f6a3e; }
-.status-chip.is-closed { background: rgba(169, 46, 42, .1); border-color: rgba(169, 46, 42, .25); color: var(--red-ink); }
+.status-chip.is-open, .status-chip.is-confirmed, .status-chip.is-site-live { background: rgba(47, 125, 79, .12); border-color: rgba(47, 125, 79, .3); color: #1f6a3e; }
+.status-chip.is-closed, .status-chip.is-cancelled, .status-chip.is-rejected, .status-chip.is-site-off { background: rgba(169, 46, 42, .1); border-color: rgba(169, 46, 42, .25); color: var(--red-ink); }
 /* My Climbs: the registrations lead; the rest is tucked away until wanted. */
 .card-manage { margin-top: 14px; padding-top: 12px; border-top: 1px solid var(--line); }
 .card-manage > summary { cursor: pointer; color: var(--navy-ink); font-weight: 800; }
@@ -242,9 +242,7 @@ label.fee-row-main { cursor: pointer; }
 .admin-stats li a { display: block; margin: -10px -12px; padding: 10px 12px; color: inherit; text-decoration: none; border-radius: 14px; }
 .admin-stats li a:hover, .admin-stats li a:focus-visible { background: rgba(37, 43, 115, .05); }
 .row-links { display: grid; gap: 4px; white-space: nowrap; }
-.status-chip.is-pending { background: rgba(225, 184, 39, .2); border-color: rgba(225, 184, 39, .5); color: #6b5300; }
-.status-chip.is-confirmed { background: rgba(47, 125, 79, .12); border-color: rgba(47, 125, 79, .3); color: #1f6a3e; }
-.status-chip.is-cancelled, .status-chip.is-rejected { background: rgba(169, 46, 42, .1); border-color: rgba(169, 46, 42, .25); color: var(--red-ink); }
+.status-chip.is-site-partial, .status-chip.is-pending { background: rgba(225, 184, 39, .2); border-color: rgba(225, 184, 39, .5); color: #6b5300; }
 
 /* Accounts */
 .person-cell { display: flex; gap: 10px; align-items: flex-start; } /* photo beside the name on every row */
@@ -263,10 +261,7 @@ label.fee-row-main { cursor: pointer; }
 .inquiry .check a { text-decoration: underline; text-underline-offset: 2px; }
 
 /* Admin site map status */
-.status-chip.is-site-live { background: rgba(47, 125, 79, .12); border-color: rgba(47, 125, 79, .3); color: #1f6a3e; }
-.status-chip.is-site-partial { background: rgba(225, 184, 39, .2); border-color: rgba(225, 184, 39, .5); color: #6b5300; }
 .status-chip.is-site-sample { background: rgba(37, 43, 115, .08); border-color: rgba(37, 43, 115, .25); color: var(--navy-ink); }
-.status-chip.is-site-off { background: rgba(169, 46, 42, .1); border-color: rgba(169, 46, 42, .25); color: var(--red-ink); }
 .status-chip.is-site-readonly { background: rgba(107, 114, 128, .12); border-color: rgba(107, 114, 128, .3); color: var(--ink); }
 .status-chip.is-site-unverified { background: rgba(105, 83, 163, .12); border-color: rgba(105, 83, 163, .3); color: var(--navy-ink); }
 /* Members: leaderboards and a member's profile */
