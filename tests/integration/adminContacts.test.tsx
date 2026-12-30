@@ -13,9 +13,9 @@ vi.mock('../../src/frontend/services/climbContacts', () => ({
   saveSheets: vi.fn(async () => undefined),
 }));
 
-describe('admin: contacts page', () => {
+describe('climb contacts page', () => {
   it('lists every climb’s contacts once, links their climbs, and filters', async () => {
-    renderAt('/admin/contacts');
+    renderAt('/activities/contacts');
     expect(await screen.findByText('Ben Van', {}, { timeout: 5000 })).toBeInTheDocument();
     expect(screen.getByText('3 of 3 contacts.')).toBeInTheDocument();
     expect(screen.getByRole('link', { name: '0917 111 2222' })).toHaveAttribute('href', 'tel:09171112222');
@@ -29,7 +29,7 @@ describe('admin: contacts page', () => {
   });
 
   it('lists reference contacts with their place, and edits them on the page', { timeout: 15000 }, async () => {
-    renderAt('/admin/contacts');
+    renderAt('/activities/contacts');
     const table = await screen.findByRole('table', { name: 'Tourism / LGU office contacts' }, { timeout: 5000 });
     const row = within(table).getByText('Kibungan MTO').closest('tr') as HTMLElement;
     expect(within(row).getByText('Mt Tagpew')).toBeInTheDocument();
@@ -38,6 +38,12 @@ describe('admin: contacts page', () => {
     fireEvent.click(screen.getByRole('button', { name: 'Save contacts' }));
     const { saveDirectory } = await import('../../src/frontend/services/climbContacts');
     expect(saveDirectory).toHaveBeenCalled();
+  });
+
+  it('opens the shared page from the old admin address', async () => {
+    renderAt('/admin/contacts');
+    expect(await screen.findByRole('heading', { name: 'Climb Contacts', level: 1 }, { timeout: 5000 })).toBeInTheDocument();
+    expect(await screen.findByRole('button', { name: 'Save contacts' }, { timeout: 5000 })).toBeInTheDocument();
   });
 
   it('lets MMS members read them on Activities → Climb Contacts, without editing', async () => {
@@ -58,7 +64,7 @@ describe('admin: contacts page', () => {
 
   it('edits and deletes a contact from its row, everywhere it is saved', async () => {
     const { saveSheets } = await import('../../src/frontend/services/climbContacts');
-    renderAt('/admin/contacts');
+    renderAt('/activities/contacts');
     fireEvent.click(await screen.findByRole('button', { name: 'Edit Ana' }, { timeout: 5000 }));
     expect(screen.getByText(/Saved in 2 places/)).toBeInTheDocument();
     fireEvent.change(screen.getByLabelText('Name'), { target: { value: 'Ana Cruz' } });

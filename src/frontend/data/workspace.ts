@@ -11,7 +11,7 @@ const workspaceTabs: WorkspaceTab[] = [
     { to: '/admin', label: 'Overview', crumb: 'Admin', audience: 'admin', also: ['/admin/climbs/', '/admin/merch/'] },
     { to: '/admin/registrations', label: 'Registrations', audience: 'admin' },
     { to: '/admin/treasurer', label: 'Treasurer', audience: 'admin' },
-    { to: '/admin/contacts', label: 'Contacts', audience: 'admin' },
+    { to: '/activities/contacts', label: 'Contacts', audience: 'admin' },
     { to: '/admin/closeouts', label: 'Post-climb reports', audience: 'admin' },
   ] },
   { id: 'tasks', label: 'Tasks', pages: [{ to: '/admin/tasks', label: 'Tasksboard', audience: 'staff' }] },
