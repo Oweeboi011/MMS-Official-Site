@@ -1,4 +1,5 @@
 import { fireEvent, screen, within } from '@testing-library/react';
+import { setSignedInHint } from '../../src/frontend/lib/signedInHint';
 import { renderAt } from '../helpers';
 
 const who = vi.hoisted(() => ({ account: { uid: 'a1', email: 'me@x.com', role: 'contributor', emailVerified: true } as Record<string, unknown> }));
@@ -13,9 +14,9 @@ vi.mock('../../src/frontend/services/climbContacts', () => ({
   saveSheets: vi.fn(async () => undefined),
 }));
 
-describe('admin: contacts page', () => {
+describe('climb contacts page', () => {
   it('lists every climb’s contacts once, links their climbs, and filters', async () => {
-    renderAt('/admin/contacts');
+    renderAt('/activities/contacts');
     expect(await screen.findByText('Ben Van', {}, { timeout: 5000 })).toBeInTheDocument();
     expect(screen.getByText('3 of 3 contacts.')).toBeInTheDocument();
     expect(screen.getByRole('link', { name: '0917 111 2222' })).toHaveAttribute('href', 'tel:09171112222');
@@ -29,7 +30,7 @@ describe('admin: contacts page', () => {
   });
 
   it('lists reference contacts with their place, and edits them on the page', { timeout: 15000 }, async () => {
-    renderAt('/admin/contacts');
+    renderAt('/activities/contacts');
     const table = await screen.findByRole('table', { name: 'Tourism / LGU office contacts' }, { timeout: 5000 });
     const row = within(table).getByText('Kibungan MTO').closest('tr') as HTMLElement;
     expect(within(row).getByText('Mt Tagpew')).toBeInTheDocument();
@@ -38,6 +39,26 @@ describe('admin: contacts page', () => {
     fireEvent.click(screen.getByRole('button', { name: 'Save contacts' }));
     const { saveDirectory } = await import('../../src/frontend/services/climbContacts');
     expect(saveDirectory).toHaveBeenCalled();
+  });
+
+  it('opens the shared page from the old admin address', async () => {
+    renderAt('/admin/contacts');
+    expect(await screen.findByRole('heading', { name: 'Climb Contacts', level: 1 }, { timeout: 5000 })).toBeInTheDocument();
+    expect(await screen.findByRole('button', { name: 'Save contacts' }, { timeout: 5000 })).toBeInTheDocument();
+  });
+
+  it('keeps the admin tabs for admins only', async () => {
+    setSignedInHint(true, 'admin');
+    const { unmount } = renderAt('/activities/contacts');
+    const tabs = await screen.findByRole('navigation', { name: 'Officer and admin tools' }, { timeout: 5000 });
+    expect(within(tabs).getByRole('link', { name: 'Contacts' })).toHaveAttribute('aria-current', 'page');
+    expect(within(tabs).getByRole('link', { name: 'Treasurer' })).toBeInTheDocument();
+    unmount();
+    setSignedInHint(true, 'member', false, false, true);
+    renderAt('/activities/contacts');
+    await screen.findByRole('table', { name: 'Guide contacts' }, { timeout: 5000 });
+    expect(screen.queryByRole('navigation', { name: 'Officer and admin tools' })).toBeNull();
+    setSignedInHint(false);
   });
 
   it('lets MMS members read them on Activities → Climb Contacts, without editing', async () => {
@@ -58,7 +79,7 @@ describe('admin: contacts page', () => {
 
   it('edits and deletes a contact from its row, everywhere it is saved', async () => {
     const { saveSheets } = await import('../../src/frontend/services/climbContacts');
-    renderAt('/admin/contacts');
+    renderAt('/activities/contacts');
     fireEvent.click(await screen.findByRole('button', { name: 'Edit Ana' }, { timeout: 5000 }));
     expect(screen.getByText(/Saved in 2 places/)).toBeInTheDocument();
     fireEvent.change(screen.getByLabelText('Name'), { target: { value: 'Ana Cruz' } });
