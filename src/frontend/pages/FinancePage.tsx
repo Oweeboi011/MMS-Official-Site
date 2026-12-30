@@ -4,7 +4,7 @@ import AccountGate from '../components/AccountGate';
 import AdminStats from '../components/admin/AdminStats';
 import DataTable from '../components/DataTable';
 import PageHero from '../components/PageHero';
-import { ALL_YEARS, CLIMB_COLUMNS, CLIMB_SORTS, canSeeFinance, compareYears, monthsCsv, notHandedOverCount, refreshTooSoon, sortClimbs, type ClimbSort, financeCsv, financeFlags, financeYears, isStale, monthly, shownColumns, totalsOf, type ClimbFinance, type Finance, type MerchFinance, sessionDates, sessionKey, type SessionDates } from '../data/finance';
+import { eventCosts, eventOverBudget, type EventFinance, ALL_YEARS, CLIMB_COLUMNS, CLIMB_SORTS, canSeeFinance, compareYears, monthsCsv, notHandedOverCount, refreshTooSoon, sortClimbs, type ClimbSort, financeCsv, financeFlags, financeYears, isStale, monthly, shownColumns, totalsOf, type ClimbFinance, type Finance, type MerchFinance, sessionDates, sessionKey, type SessionDates } from '../data/finance';
 import { subpageContent } from '../data/subpages';
 import { useCalendarEvents, useLiveBlocks } from '../services/useSiteData';
 import { peso } from '../lib/peso';
@@ -98,8 +98,27 @@ function MerchTable({ rows }: { rows: MerchFinance[] }) {
   );
 }
 
-function MonthTable({ climbs, merch, dated }: { climbs: ClimbFinance[]; merch: MerchFinance[]; dated: SessionDates }) {
-  const months = monthly(climbs, merch, dated);
+// Calendar events that aren't climbs: costs entered on the event's own page.
+function EventTable({ rows: all, flaggedOnly }: { rows: EventFinance[]; flaggedOnly: boolean }) {
+  const rows = flaggedOnly ? all.filter(eventOverBudget) : all;
+  if (!rows.length) return null;
+  return (
+    <>
+      <h2 className="finance-heading">Other events</h2>
+      <DataTable caption="Expenses per event" className="finance-table" head={['Event', 'Expenses', 'Budget', 'Needs a look']} num={['Expenses', 'Budget']}>
+        {rows.map((e) => (
+          <tr key={e.entryId}>
+            <th scope="row">{e.live ? <Link to={`/events/${e.entryId}`}>{e.title}</Link> : e.title}<small className="cell-note">{e.date}</small></th>
+            <td className="num">{peso(e.expenses)}</td><td className="num">{e.budget ? peso(e.budget) : '—'}</td><td>{eventOverBudget(e) ? 'Over budget' : '—'}</td>
+          </tr>
+        ))}
+      </DataTable>
+    </>
+  );
+}
+
+function MonthTable({ climbs, merch, events, dated }: { climbs: ClimbFinance[]; merch: MerchFinance[]; events: EventFinance[]; dated: SessionDates }) {
+  const months = monthly(climbs, merch, dated, events);
   if (months.length < 2) return null;
   return (
     <>
@@ -117,17 +136,18 @@ function MonthTable({ climbs, merch, dated }: { climbs: ClimbFinance[]; merch: M
   );
 }
 
-function Totals({ climbs, merch }: { climbs: ClimbFinance[]; merch: MerchFinance[] }) {
+function Totals({ climbs, merch, events }: { climbs: ClimbFinance[]; merch: MerchFinance[]; events: EventFinance[] }) {
   const t = totalsOf(climbs);
   const m = merch.reduce((s, x) => ({ verified: s.verified + x.verified, inReview: s.inReview + x.inReview, outstanding: s.outstanding + x.outstanding, costs: s.costs + x.costs }), { verified: 0, inReview: 0, outstanding: 0, costs: 0 });
   const handover = notHandedOverCount(climbs, manilaToday());
   const review = t.inReview + m.inReview;
   const owed = t.outstanding + m.outstanding;
-  const net = t.net + m.verified - m.costs; // merch net: collected less supplier costs
+  const other = m.costs + eventCosts(events); // merch supplier costs and event costs
+  const net = t.net + m.verified - other;
   return (
     <AdminStats items={[
       ['Collected (verified)', peso(t.verified + m.verified)], ['Waiting for review', peso(review), review > 0], ['Outstanding', peso(owed), owed > 0],
-      ['Refunds', peso(t.refunds)], ['Expenses', peso(t.expenses + m.costs)], ['Net funds', peso(net), net < 0], ['Donations pledged', peso(t.donations)],
+      ['Refunds', peso(t.refunds)], ['Expenses', peso(t.expenses + other)], ['Net funds', peso(net), net < 0], ['Donations pledged', peso(t.donations)],
       ...(t.mmsIncome ? [['MMS income', peso(t.mmsIncome)] as [string, string]] : []),
       ...(handover ? [['Not handed over', String(handover), true] as [string, string, boolean]] : []),
     ]} />
@@ -180,12 +200,13 @@ function Report({ admin }: { admin: boolean }) {
   if (error) return <p role="alert">Couldn’t load the report: {error}</p>;
   if (!data) return <p role="status">Loading…</p>;
   const refresh = admin && <Refresh key={round} updatedAt={data.updatedAt} onDone={() => setRound((n) => n + 1)} />;
-  if (!data.climbs.length && !data.merch.length) return <><p>No money recorded yet. The report updates every night.</p>{refresh}</>;
+  if ([data.climbs, data.merch, data.events].every((rows) => !rows.length)) return <><p>No money recorded yet. The report updates every night.</p>{refresh}</>;
   const years = financeYears(data);
   const shown = year === ALL_YEARS ? '' : year || years[0] || '';
   const inYear = <T extends { date: string }>(rows: T[]) => rows.filter((c) => !shown || c.date.startsWith(shown));
   const climbs = inYear(data.climbs);
   const merch = inYear(data.merch);
+  const events = inYear(data.events);
   return (
     <>
       <p className="climb-muted">Updated {when(data.updatedAt)}, every night. Totals only: payments are checked by the treasurer and admins. Showing {shown || 'all years'}.</p>
@@ -196,18 +217,19 @@ function Report({ admin }: { admin: boolean }) {
         )}
         <label className="finance-year">Sort <select value={sort} onChange={(e) => setSort(e.target.value as ClimbSort)}>{CLIMB_SORTS.map(([v, l]) => <option key={v} value={v}>{l}</option>)}</select></label>
         <label className="consent-check"><input type="checkbox" checked={flaggedOnly} onChange={(e) => setFlaggedOnly(e.target.checked)} /> Only what needs a look</label>
-        <button type="button" className="chip" onClick={() => downloadCsv(`MMS finance ${shown}`.trim(), financeCsv(climbs, merch))}>Download CSV</button>
+        <button type="button" className="chip" onClick={() => downloadCsv(`MMS finance ${shown}`.trim(), financeCsv(climbs, merch, events))}>Download CSV</button>
         <button type="button" className="chip" onClick={() => window.print()}>Print</button>
         {refresh}
       </div>
-      <Totals climbs={climbs} merch={merch} />
+      <Totals climbs={climbs} merch={merch} events={events} />
       <YearCompare data={data} year={shown} />
       <h2 className="finance-heading">Climbs</h2>
       <ClimbTable rows={climbs.filter((c) => !c.training)} admin={admin} flaggedOnly={flaggedOnly} sort={sort} />
       <Trainings rows={climbs.filter((c) => c.training)} admin={admin} flaggedOnly={flaggedOnly} sort={sort} dated={dated} />
       <MerchTable rows={merch} />
-      <MonthTable climbs={climbs} merch={merch} dated={dated} />
-      <p className="climb-muted">Net = collected − refunds − expenses − donation money paid with fees (the donation’s share of each payment, split by price as MMS income is). Merch net is what was collected: supplier costs aren’t recorded yet. Donations are cash pledged to a climb’s outreach drive: they belong to its beneficiary, not the organization; any sent with fees are also in Expected and Collected. Columns that are zero for every climb are hidden.</p>
+      <EventTable rows={events} flaggedOnly={flaggedOnly} />
+      <MonthTable climbs={climbs} merch={merch} events={events} dated={dated} />
+      <p className="climb-muted">Net = collected − refunds − expenses − donation money paid with fees (the donation’s share of each payment, split by price as MMS income is). Merch net = collected − supplier costs. Other events only have expenses, which count in Expenses and Net funds. Donations are cash pledged to a climb’s outreach drive: they belong to its beneficiary, not the organization; any sent with fees are also in Expected and Collected. Columns that are zero for every climb are hidden.</p>
     </>
   );
 }

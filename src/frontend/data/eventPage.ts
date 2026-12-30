@@ -1,8 +1,6 @@
 // An event's own page: its blocks load only with that page (lazy), not with the calendar.
 import type { CalendarEvent } from '../lib/monthGrid';
-import { peso } from '../lib/peso';
 import { BULLET } from '../lib/richEdit';
-import { amountTotal, pesoLabel } from './feeModel';
 import { OFFICER_ROLES } from './recordColumns';
 import { rowsFromForm } from './records';
 import type { ContentBlock } from './subpages';
@@ -11,15 +9,6 @@ const SOON = 'Posted soon by the organizers.';
 // Officer text renders as rich text (RichDoc): **bold**, *italic*, - lists, https links.
 const rich = (eyebrow: string, title: string, text?: string): ContentBlock => ({ type: 'rich', eyebrow, title, text: text || SOON });
 const lines = (text?: string) => (text ?? '').split('\n').map((l) => l.trim()).filter(Boolean);
-
-// What trainees spend on their own (fare, food, rentals), with the total of the amounts given.
-function expenseBlocks(e: CalendarEvent): ContentBlock[] {
-  const rows = rowsFromForm(e.expenses).filter((r) => cell(r, 'item'));
-  if (!rows.length) return [];
-  const total = amountTotal(rows.map((r) => cell(r, 'amount')));
-  const body = rows.map((r) => [cell(r, 'item'), pesoLabel(cell(r, 'amount')), cell(r, 'note')]);
-  return [{ type: 'table', eyebrow: 'Budget', title: 'Expected expenses.', columns: ['Expense', 'Estimated', 'Note'], rows: [...body, ['Total (estimate)', peso(total), '']] }];
-}
 
 function trainingBlocks(e: CalendarEvent): ContentBlock[] {
   const needs = lines(e.needs);
@@ -30,7 +19,6 @@ function trainingBlocks(e: CalendarEvent): ContentBlock[] {
     needs.length && !needs.some((l) => BULLET.test(l) || l.includes('*') || l.includes(']('))
       ? { type: 'checklist', eyebrow: 'Prepare', title: 'What trainees need.', items: needs }
       : rich('Prepare', 'What trainees need.', e.needs),
-    ...expenseBlocks(e),
   ];
 }
 

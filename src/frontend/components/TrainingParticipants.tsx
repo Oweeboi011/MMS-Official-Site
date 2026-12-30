@@ -1,5 +1,8 @@
 import Avatar from './Avatar';
-import ProfileButton from './members/ProfileButton';
+import ConfirmForm from './ConfirmForm';
+import DataTable from './DataTable';
+import ModalButton from './ModalButton';
+import ProfileButton, { MemberSummary } from './members/ProfileButton';
 import { useCallback, useEffect, useState } from 'react';
 import { rightsFor } from '../data/contentRights';
 import { samePerson, type EventOfficer } from '../data/eventPage';
@@ -12,31 +15,44 @@ import TraineeSearch from './TraineeSearch';
 const sees = (a: Account) => a.role === 'admin' || a.membership?.accountType === 'member';
 const edits = (a: Account) => rightsFor({ role: a.role, groups: a.groups ?? [] }, 'calendar').submit;
 
-function List({ list, editor, run, role, empty }: { list: Participant[]; editor: boolean; run: (job: Promise<unknown>) => void; role: string; empty: string }) {
+// Avatar and name (opening the profile when there is an account), as the row's header.
+function Person({ uid, name, role }: { uid: string; name: string; role: string }) {
+  return (
+    <th scope="row">
+      <Avatar uid={uid} name={name} photo={Boolean(uid)} /> {uid ? <ProfileButton uid={uid} name={name} here={{ role }} /> : <span className="profile-button">{name}<MemberSummary uid="" name={name} /></span>}
+    </th>
+  );
+}
+
+function Tick({ name, on, editor, onTick }: { name: string; on: boolean; editor: boolean; onTick: (on: boolean) => void }) {
+  if (!editor) return on ? <span className="trainee-badge is-done">✓ Yes</span> : null;
+  return <input type="checkbox" aria-label={`Attended: ${name}`} checked={on} onChange={(e) => onTick(e.target.checked)} />;
+}
+
+function List({ list, editor, run, reload, title, role, empty }: { list: Participant[]; editor: boolean; run: (job: Promise<unknown>) => void; reload: () => Promise<unknown>; title: string; role: string; empty: string }) {
+  const [removing, setRemoving] = useState(false); // keeps the dialog open until the result is known
+  const remove = (job: () => Promise<void>) => { setRemoving(true); return job().then(reload, () => undefined).finally(() => setRemoving(false)); };
   if (!list.length) return <p>{empty}</p>;
   const attended = list.filter((p) => p.attended).length;
   return (
     <>
       <p role="status"><span className="trainee-badge is-done">✓ {attended} attended</span> <span className="trainee-badge">{list.length - attended} not marked</span></p>
-      <ol className="participant-list">
-          {list.map((p) => (
-            <li key={p.id}><Avatar uid={p.uid} name={p.name} photo={Boolean(p.uid)} /> {p.uid ? <ProfileButton uid={p.uid} name={p.name} here={{ role }} /> : p.name}{!p.uid && <span className="climb-muted"> · added by organizers</span>}
-              {' '}{editor
-                ? <label className="participant-attended"><input type="checkbox" checked={p.attended} onChange={(e) => run(setAttended(p.id, e.target.checked))} /> Attended</label>
-                : p.attended && <span className="trainee-badge is-done">✓ Attended</span>}
-              {editor && <button type="button" className="link-button" aria-label={`Remove ${p.name}`} onClick={() => run(removeParticipant(p))}>Remove</button>}
-            </li>
-          ))}
-      </ol>
+      <DataTable caption={title} className="participant-table" head={['Name', 'Account', 'Attended', ...(editor ? ['Action'] : [])]}>
+        {list.map((p) => (
+          <tr key={p.id}>
+            <Person uid={p.uid} name={p.name} role={role} />
+            <td>{p.uid ? 'Linked' : 'Added by organizers'}</td>
+            <td><Tick name={p.name} on={p.attended} editor={editor} onTick={(on) => run(setAttended(p.id, on))} /></td>
+            {editor && <td><ModalButton label="Remove" name={`Remove ${p.name}`} title={`Remove ${p.name}?`} busy={removing}>{(close) => (
+              <ConfirmForm label="Remove" busy={removing} run={remove} action={() => removeParticipant(p)} close={close}>
+                <p>{p.name} comes off this list{p.attended ? ', and their attendance here is lost' : ''}. You can add them again.</p>
+              </ConfirmForm>
+            )}</ModalButton></td>}
+          </tr>
+        ))}
+      </DataTable>
     </>
   );
-}
-
-// Credit needs an account: a typed name can't be ticked.
-function StaffTick({ person, on, editor, onTick }: { person: EventOfficer; on: boolean; editor: boolean; onTick: (uid: string, on: boolean) => void }) {
-  if (!editor) return on ? <span className="trainee-badge is-done">✓ Attended</span> : null;
-  if (!person.uid) return <span className="climb-muted">(link an account to tick)</span>;
-  return <label className="participant-attended"><input type="checkbox" checked={on} onChange={(e) => onTick(person.uid, e.target.checked)} /> Attended</label>;
 }
 
 // Also on the trainee list, but the tick is here (made before they were added), or that entry has no account to credit.
@@ -49,13 +65,16 @@ function Staff({ people, attended, editor, onTick }: { people: EventOfficer[]; a
   return (
     <>
       <h3>Officers and speakers ({people.length})</h3>
-      <ul className="participant-list">
+      <DataTable caption="Officers and speakers" className="participant-table" head={['Name', 'Role', 'Attended']}>
         {people.map((p) => (
-          <li key={p.uid || p.name}><Avatar uid={p.uid} name={p.name} photo={Boolean(p.uid)} /> {p.uid ? <ProfileButton uid={p.uid} name={p.name} here={{ role: p.role }} /> : p.name}<span className="climb-muted"> · {p.role}</span>
-            {' '}<StaffTick person={p} on={attended.includes(p.uid)} editor={editor} onTick={onTick} />
-          </li>
+          <tr key={p.uid || p.name}>
+            <Person uid={p.uid} name={p.name} role={p.role} />
+            <td>{p.role}</td>
+            {/* Credit needs an account: a typed name can't be ticked. */}
+            <td>{editor && !p.uid ? <span className="climb-muted">Link an account to tick</span> : <Tick name={p.name} on={attended.includes(p.uid)} editor={editor} onTick={(on) => onTick(p.uid, on)} />}</td>
+          </tr>
         ))}
-      </ul>
+      </DataTable>
     </>
   );
 }
@@ -90,7 +109,7 @@ function Roster({ account, eventId, outreach, staff }: { account: Account; event
       <p className="climb-muted">Organizers add {w.noun}{editor ? ': search for an account or add a name below, then tick Attended' : ''}. Only MMS members see the names.</p>
       {list && <Staff people={shown} attended={staffAttended} editor={editor} onTick={(uid, on) => run(setStaffAttended(eventId, uid, account.uid, on))} />}
       {!outreach && <h3>{sized(w.title, list)}</h3>}
-      {list === null ? !error && <p role="status">Loading…</p> : <List list={list} editor={editor} run={run} role={w.role} empty={`No ${w.noun} yet.`} />}
+      {list === null ? !error && <p role="status">Loading…</p> : <List list={list} editor={editor} run={run} reload={reload} title={w.title} role={w.role} empty={`No ${w.noun} yet.`} />}
       {editor && <TraineeSearch taken={(list ?? []).map((p) => p.uid).filter(Boolean)} onAdd={add} />}
       {error && <p role="alert">{error}</p>}
     </div></section>

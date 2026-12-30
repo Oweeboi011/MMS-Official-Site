@@ -5,7 +5,9 @@ import AdminStats from '../components/admin/AdminStats';
 import MerchCostsPanel from '../components/admin/MerchCostsPanel';
 import { AdminGate } from '../components/admin/RegistrationTable';
 import { useAdminList } from '../components/admin/useAdminList';
+import ConfirmForm from '../components/ConfirmForm';
 import DataTable from '../components/DataTable';
+import ModalButton from '../components/ModalButton';
 import PageHero from '../components/PageHero';
 import { canPay, filterOrders, ORDER_VIEWS, ordersCsv, PAYMENT_LABEL, sizeTotals, toClaim, type MerchOrder } from '../data/merch';
 import { peso } from '../lib/peso';
@@ -29,7 +31,12 @@ function Row({ o, admin, run, busy }: { o: MerchOrder; admin: Account; run: Run;
         {live && o.paymentStatus === 'submitted' && (
           <>
             <button type="button" className="chip" disabled={busy} onClick={() => void run(() => reviewOrder(o, 'verified', admin.email))}>Verify</button>{' '}
-            <button type="button" className="chip" disabled={busy} onClick={() => void run(() => reviewOrder(o, 'rejected', admin.email))}>Reject</button>
+            <ModalButton label="Reject" title={`Reject payment · ${o.name}`} disabled={busy} busy={busy}>{(close) => (
+              <ConfirmForm label="Reject payment" busy={busy} run={run} action={() => reviewOrder(o, 'rejected', admin.email)} close={close}>
+                <p>The {peso(o.total)} receipt will be marked rejected. {o.name} can send another one, or cancel the order.</p>
+                <p>{o.adminNotes ? `They will see your note: “${o.adminNotes}”` : 'You have no note for them. Close this and add one in the row to say why.'}</p>
+              </ConfirmForm>
+            )}</ModalButton>
           </>
         )}
         {live && o.paymentStatus === 'verified' && <button type="button" className="chip" disabled={busy} onClick={() => void run(() => setClaimed(o, !o.claimedAt))}>{o.claimedAt ? 'Undo claimed' : 'Mark claimed'}</button>}

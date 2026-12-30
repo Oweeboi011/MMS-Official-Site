@@ -1,8 +1,10 @@
 // TCom tracker reads and writes (rules: firestore.rules eventParticipants, traineeRecords).
-import { collection, doc, getDocs, query, serverTimestamp, setDoc, updateDoc, where } from 'firebase/firestore/lite';
+import { collection, doc, getDocs, limit, query, serverTimestamp, setDoc, updateDoc, where } from 'firebase/firestore/lite';
 import type { InductionRecord } from '../data/induction';
-import { outstandingAfterVerification } from '../data/adminRegistrations';
-import type { Attendance, Due, TraineeRecord } from '../data/traineeTracker';
+import { isActiveRegistration, outstandingAfterVerification } from '../data/adminRegistrations';
+import { isPublic } from '../data/climbs';
+import { batchRecords, type Attendance, type Due, type TraineeRecord, type TrainingRecord } from '../data/traineeTracker';
+import { manilaDay } from '../lib/manila';
 import { climbRegistrations } from './adminRegistrations';
 import { firebase } from './firebase';
 
@@ -19,12 +21,36 @@ export async function loadAttendance(eventIds: readonly string[]): Promise<Atten
   }));
 }
 
-// Rules let admins and TCom read a Training record's registrations; pending and confirmed ones can owe.
-export async function loadDues(recordIds: readonly string[]): Promise<Due[]> {
-  const regs = (await Promise.all(recordIds.map(climbRegistrations))).flat();
-  return regs.filter((r) => r.status === 'pending' || r.status === 'confirmed')
-    .map((r) => ({ uid: String(r.raw.userId ?? ''), recordId: r.climbId, record: r.title, amount: outstandingAfterVerification(r) }))
-    .filter((d) => d.uid && d.amount > 0);
+// Rules let admins and TCom read a Training record's registrations; pending and confirmed ones can owe, waitlisted ones don't yet.
+async function recordDues(recordId: string): Promise<Due[]> {
+  return (await climbRegistrations(recordId)).filter(isActiveRegistration).map((r) => {
+    const waitlisted = r.status === 'waitlisted';
+    return { uid: String(r.raw.userId ?? ''), recordId, record: r.title, amount: waitlisted ? 0 : outstandingAfterVerification(r), tba: !waitlisted && r.tba, waitlisted };
+  }).filter((d) => d.uid);
+}
+
+async function trainingRecords(): Promise<TrainingRecord[]> {
+  const snap = await getDocs(query(collection(firebase().db, 'climbs'), where('type', '==', 'training'), limit(500)));
+  return snap.docs.map((d) => {
+    const v = d.data();
+    return {
+      id: d.id, title: String(v.title || 'Untitled training'), day: v.startDate?.toDate ? manilaDay(v.startDate.toDate()) : '',
+      listed: isPublic(v), cancelled: v.status === 'cancelled' || v.cancellationStatus === 'cancelled',
+    };
+  });
+}
+
+export interface Balances { dues: Due[]; loaded: number; failed: string[] }
+
+// One unreadable record (no fee schedule, deleted) is named in failed; the others still count.
+export async function loadDues(year: string, linked: string[]): Promise<Balances> {
+  const records = batchRecords(year, linked, await trainingRecords());
+  const results = await Promise.allSettled(records.map((r) => (r.deleted ? Promise.reject(new Error('Record deleted')) : recordDues(r.id))));
+  return {
+    dues: results.flatMap((r) => (r.status === 'fulfilled' ? r.value : [])),
+    loaded: results.filter((r) => r.status === 'fulfilled').length,
+    failed: records.filter((_, i) => results[i].status === 'rejected').map((r) => r.title),
+  };
 }
 
 export const setAttended = (entryId: string, attended: boolean) =>

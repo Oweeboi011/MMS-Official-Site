@@ -4,12 +4,12 @@ import AdminStats from '../components/admin/AdminStats';
 import TraineeDetail from '../components/admin/TraineeDetail';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import PageHero from '../components/PageHero';
-import { rightsFor } from '../data/contentRights';
+import { canManageClimb, rightsFor } from '../data/contentRights';
 import { dateLabel } from '../data/entryBlocks';
 import { eventId } from '../data/eventRsvp';
 import { subpageContent } from '../data/subpages';
 import { eventPath } from '../data/eventPaths';
-import { filterTrainees, recordIds, sessionTotals, trackerCsvRows, trainees, viewTrainees, withDues, yearSessions, type Attendance, type Due, type TraineeFilter, type TraineeRecord, type TraineeRow, type TraineeSort } from '../data/traineeTracker';
+import { filterTrainees, recordIds, sessionTotals, trackerCsvRows, trainees, viewTrainees, withDues, yearSessions, type Attendance, type TraineeFilter, type TraineeRecord, type TraineeRow, type TraineeSort } from '../data/traineeTracker';
 import { csvRows } from '../lib/csv';
 import { downloadCsv } from '../lib/download';
 import { peso } from '../lib/peso';
@@ -17,7 +17,7 @@ import type { CalendarEvent } from '../lib/monthGrid';
 import type { Account } from '../services/auth';
 import { nicknames } from '../services/memberDetails';
 import InductionList from '../components/admin/InductionList';
-import { loadAttendance, loadDues, loadRecords, saveRecord, setAttended } from '../services/traineeTracker';
+import { loadAttendance, loadDues, loadRecords, saveRecord, setAttended, type Balances } from '../services/traineeTracker';
 import { useAccount } from '../services/useAccount';
 import { useCalendarEvents, useLiveBlocks } from '../services/useSiteData';
 
@@ -53,19 +53,28 @@ function useTracker(sessions: CalendarEvent[], year: string) {
   return { data: data?.key === key ? data : null, error, setError, reload }; // another year's data never shows
 }
 
-// What trainees still owe on the batch's Training records; money is false while loading, on a failed read, or with no record.
-function useDues(sessions: CalendarEvent[]) {
-  const ids = recordIds(sessions).join('|');
-  const [state, setState] = useState<{ ids: string; dues: Due[]; money: boolean; failed: boolean } | null>(null);
+const NO_BALANCES: Balances = { dues: [], loaded: 0, failed: [] };
+
+// What trainees still owe on the batch's Training records. Only people who may read those payments load them.
+function useDues(sessions: CalendarEvent[], year: string, account: Account) {
+  const allowed = canManageClimb({ role: account.role, groups: account.groups ?? [] }, true);
+  const linked = recordIds(sessions).join('|');
+  const key = allowed && year ? `${year}|${linked}` : '';
+  const [state, setState] = useState<{ key: string; balances: Balances; problem: string } | null>(null);
   useEffect(() => {
+    if (!key) return;
     let live = true;
-    loadDues(ids ? ids.split('|') : []).then(
-      (dues) => { if (live) setState({ ids, dues, money: ids !== '', failed: false }); },
-      () => { if (live) setState({ ids, dues: [], money: false, failed: true }); },
+    const done = (balances: Balances, problem: string) => { if (live) setState({ key, balances, problem }); };
+    loadDues(year, linked ? linked.split('|') : []).then(
+      (b) => done(b, b.failed.length ? `Balances leave out ${b.failed.join(', ')}: payments or fees could not be read.` : ''),
+      () => done(NO_BALANCES, 'Could not load balances. Reload the page to try again.'),
     );
     return () => { live = false; };
-  }, [ids]);
-  return state?.ids === ids ? state : { ids, dues: [], money: false, failed: false };
+  }, [key, year, linked]);
+  const { balances, problem } = key && state?.key === key ? state : { balances: NO_BALANCES, problem: '' };
+  const money = balances.loaded > 0;
+  const title = problem ? 'Balance (incomplete)' : 'Balance';
+  return { dues: balances.dues, money, problem, loading: key !== '' && state?.key !== key, heading: money ? title : '' };
 }
 
 const code = (sessions: CalendarEvent[], e: CalendarEvent) => `S${sessions.indexOf(e) + 1}`;
@@ -171,12 +180,12 @@ function Table({ rows, nicks, sessions, oaths, busy, onTick, onRecord, onOpen }:
   );
 }
 
-function Tools({ q, sort, money, onQ, onSort, onCsv }: { q: string; sort: TraineeSort; money: boolean; onQ: (v: string) => void; onSort: (v: TraineeSort) => void; onCsv: () => void }) {
+function Tools({ q, sort, money, loading, onQ, onSort, onCsv }: { q: string; sort: TraineeSort; money: boolean; loading: boolean; onQ: (v: string) => void; onSort: (v: TraineeSort) => void; onCsv: () => void }) {
   return (
     <div className="editor-actions">
       <input type="search" aria-label="Search trainees" placeholder="Search a name" value={q} onChange={(e) => onQ(e.target.value)} />
       <label>Sort{' '}<select value={sort} onChange={(e) => onSort(e.target.value as TraineeSort)}><option value="name">Name</option><option value="status">Behind first</option><option value="attended">Most attended</option>{money && <option value="balance">Biggest balance</option>}</select></label>
-      <button type="button" className="btn" onClick={onCsv}>Download CSV</button>
+      <button type="button" className="btn" disabled={loading} onClick={onCsv}>Download CSV</button>
     </div>
   );
 }
@@ -222,8 +231,8 @@ function useBatchYear(events: CalendarEvent[]) {
 }
 
 // Search, sort, CSV, the table and the trainee window.
-function Roster({ rows, all, year, admin, money, sessions, oaths, busy, onTick, onRecord }: {
-  rows: TraineeRow[]; all: TraineeRow[]; year: string; admin: boolean; money: boolean; sessions: CalendarEvent[]; oaths: CalendarEvent[]; busy: boolean;
+function Roster({ rows, all, year, admin, loading, balanceHeading, sessions, oaths, busy, onTick, onRecord }: {
+  rows: TraineeRow[]; all: TraineeRow[]; year: string; admin: boolean; loading: boolean; balanceHeading: string; sessions: CalendarEvent[]; oaths: CalendarEvent[]; busy: boolean;
   onTick: (entry: string, on: boolean) => void; onRecord: (row: TraineeRow) => (r: TraineeRecord) => void;
 }) {
   const [openKey, setOpenKey] = useState('');
@@ -233,11 +242,16 @@ function Roster({ rows, all, year, admin, money, sessions, oaths, busy, onTick, 
   const open = all.find((r) => r.key === openKey);
   return (
     <>
-      <Tools q={q} sort={sort} money={money} onQ={setQ} onSort={setSort} onCsv={() => downloadCsv(`trainees-${year}`, csvRows(trackerCsvRows(sessions, viewTrainees(all, '', 'name'), money)))} />
+      <Tools q={q} sort={sort} money={Boolean(balanceHeading)} loading={loading} onQ={setQ} onSort={setSort} onCsv={() => downloadCsv(`trainees-${year}`, csvRows(trackerCsvRows(sessions, viewTrainees(all, '', 'name'), balanceHeading)))} />
       <Table rows={viewTrainees(rows, q, sort, nicks)} nicks={nicks} sessions={sessions} oaths={oaths} busy={busy} onTick={onTick} onRecord={onRecord} onOpen={(r) => setOpenKey(r.key)} />
       <Detail row={open} nick={open ? nicks[open.uid] ?? '' : ''} sessions={sessions} admin={admin} onClose={() => setOpenKey('')} />
     </>
   );
+}
+
+function BalanceNote({ loading, problem }: { loading: boolean; problem: string }) {
+  if (loading) return <p role="status">Loading balances…</p>;
+  return problem ? <p role="alert">{problem}</p> : null;
 }
 
 function Tracker({ account, events }: { account: Account; events: CalendarEvent[] }) {
@@ -246,9 +260,9 @@ function Tracker({ account, events }: { account: Account; events: CalendarEvent[
   const sessions = useMemo(() => yearSessions(events, year), [events, year]);
   const { data, error, setError, reload } = useTracker(sessions, year);
   const [busy, setBusy] = useState(false);
-  const { dues, money, failed } = useDues(sessions);
+  const { dues, money, problem, loading, heading } = useDues(sessions, year, account);
   const filter = activeFilter(picked, money);
-  const rows = data ? withDues(trainees(sessions, data.rows, data.records), dues) : [];
+  const rows = data ? withDues(trainees(sessions, data.rows, data.records), dues, problem !== '') : [];
   const count = (f: TraineeFilter) => filterTrainees(rows, f).length;
   const run = (job: () => Promise<unknown>) => {
     setBusy(true);
@@ -266,7 +280,7 @@ function Tracker({ account, events }: { account: Account; events: CalendarEvent[
       </div>
       {data && <Stats rows={rows} money={money} count={count} />}
       {error && <p role="alert">{error}</p>}
-      {failed && <p role="alert">Could not load balances. Only admins and TCom can read Training payments.</p>}
+      <BalanceNote loading={loading} problem={problem} />
       {!data && !error && <p role="status">Loading…</p>}
       {data && rows.length === 0 && <p>No trainees on {year} sessions yet. Organizers add trainees on each session’s page.</p>}
       <RequiredHint sessions={sessions} />
@@ -276,7 +290,7 @@ function Tracker({ account, events }: { account: Account; events: CalendarEvent[
           <SessionKey sessions={sessions} />
         </details>
       )}
-      {rows.length > 0 && <Roster rows={filterTrainees(rows, filter)} all={rows} year={year} admin={account.role === 'admin'} money={money} sessions={sessions} oaths={oathChoices(events, year)} busy={busy} onTick={(entry, on) => run(() => setAttended(entry, on))} onRecord={record} />}
+      {rows.length > 0 && <Roster rows={filterTrainees(rows, filter)} all={rows} year={year} admin={account.role === 'admin'} loading={loading} balanceHeading={heading} sessions={sessions} oaths={oathChoices(events, year)} busy={busy} onTick={(entry, on) => run(() => setAttended(entry, on))} onRecord={record} />}
       <p className="climb-muted">Tick attendance here or on each session’s page. ★ = required to graduate (set on the session). <strong>!</strong> = a required session already held that the trainee missed. Graduated = every required session attended, or tick it yourself; then pick the oath taking and tick Taken once done. Balance = still unpaid on the batch’s Training records after verified payments and refunds.</p>
       <InductionList by={account.uid} events={events} />
     </div></section>

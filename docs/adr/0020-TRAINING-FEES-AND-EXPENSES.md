@@ -18,6 +18,8 @@ Training climbs (climb type Training) already had fees, receipts, verification a
 - Fee lines and expense lines take an optional `session` (free text, ≤ 80). Blank = the course as a whole. Session fees are usually optional add-ons trainees tick.
 - Admins and TCom manage training records (verify payments, edit enrolments, record expenses); climbs stay admin-only. BOT, ExeCom and TCom see training totals on /finance.
 - Officers and speakers pay too when a Training charges them (owner 2026-12-20: transport, climb and food fees; "even speakers will pay too sometime"). They register on the record. Accounts listed under the record's officers skip **Trainees only** lines; role **Speaker** pays only **Speakers pay** lines. Role comes from the admin-set officer list, never the registrant.
+- Every event page shows its expenses to BOT, ExeCom and TCom only (owner 2026-12-29). Climbs and linked sessions read the record's `climbExpenses`; other calendar events keep theirs in `eventExpenses`, apart from the public entry. /finance lists them under Other events and counts them in the totals (owner 2026-12-30).
+- Expenses are what officers spend, never public (owner 2026-12-30): the public Expected expenses field on training events is gone (old lines move to `eventExpenses` as budgets the next time the event is saved); Edit climb and Edit event edit the committee-only list.
 - Delivered in steps: (1) session tags + hints, (2) TCom access in rules and the admin page, (3) /finance trainings with per-session lines, (4) calendar sessions link to their batch.
 
 ## Consequences

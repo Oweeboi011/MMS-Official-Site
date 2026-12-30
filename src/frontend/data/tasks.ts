@@ -1,7 +1,7 @@
 // BOT, ExeCom and TCom tasks (ADR 0012; collection tasks). Plain data: no Firebase here. Mirrors firestore.rules.
 import { csvRows } from '../lib/csv';
 import { isOfficer } from './contentRights';
-import { checklistText, openItemsFor } from './taskChecklist';
+import { CHECKLIST_MAX, checklistRoom, checklistText, openItemsFor } from './taskChecklist';
 
 export const COMMITTEES = [['execom', 'ExeCom'], ['tcom', 'TCom'], ['bot', 'BOT']] as const;
 type Committee = (typeof COMMITTEES)[number][0];
@@ -142,7 +142,7 @@ function dateError(date: string): string {
 const LINK = /^(https:\/\/\S+|\/(?!\/)\S*)$/;
 
 function extraError(t: TaskInput): string {
-  if (t.checklist.length > 2000) return 'Checklist is too long (max 2000 characters).';
+  if (t.checklist.length > CHECKLIST_MAX) return checklistRoom(t.checklist);
   if (t.link && (t.link.length > 300 || !LINK.test(t.link))) return 'Link must start with https:// or be a site path such as /activities/open-climbs.';
   return REPEATS.some(([key]) => key === t.repeat) ? '' : 'Pick how often it repeats.';
 }

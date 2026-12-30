@@ -1,6 +1,8 @@
 import { useState, type FormEvent } from 'react';
 import { existingMatch, signInLabel, type SignInInfo, type UserRow } from '../../data/users';
 import { createAccount, deleteAccount, setDisabled } from '../../services/users';
+import ConfirmForm from '../ConfirmForm';
+import ModalButton from '../ModalButton';
 
 type Run = (a: () => Promise<void>) => Promise<boolean>;
 
@@ -43,21 +45,28 @@ export function AddAccount({ run, busy, rows }: { run: Run; busy: boolean; rows:
   );
 }
 
-// Says what goes (as functions/shared/accountDeletion.js does) and asks for the email typed; never your own account.
-export function DeleteAccount({ user, run, busy }: { user: UserRow; run: Run; busy: boolean }) {
-  const [confirm, setConfirm] = useState(false);
+interface DeleteProps { user: UserRow; run: Run; busy: boolean }
+
+const plain = (s: string) => s.trim().replace(/\s+/g, ' ');
+
+// Says what goes (as functions/shared/accountDeletion.js does) and asks for the email typed.
+function DeleteForm({ user, run, busy, close }: DeleteProps & { close: () => void }) {
   const [typed, setTyped] = useState('');
-  if (!confirm) return <button type="button" className="link-button" disabled={busy} onClick={() => setConfirm(true)}>Delete</button>;
   const id = `del-${user.uid}`;
+  const phrase = plain(user.email) || plain(user.name) || user.uid; // an account without an email still needs something typed
   return (
-    <span className="admin-refund" role="group" aria-label={`Delete ${user.email}`}>
-      <span>Deleting removes their sign-in and profile, saved details and photos, health and contact details on their registrations, uploaded climb files and notifications. Their tasks become unassigned. Registrations and payments stay for the records. This can&apos;t be undone.</span>
-      <label htmlFor={id}>Type {user.email} to confirm</label>
-      <input id={id} value={typed} autoComplete="off" onChange={(e) => setTyped(e.target.value)} />
-      <button type="button" className="chip" disabled={busy || typed.trim().toLowerCase() !== user.email.toLowerCase()} onClick={() => void run(() => deleteAccount(user.uid))}>Delete account</button>
-      <button type="button" className="link-button" onClick={() => { setConfirm(false); setTyped(''); }}>Keep</button>
-    </span>
+    <ConfirmForm label="Delete account" keep="Keep account" ready={plain(typed).toLowerCase() === phrase.toLowerCase()} busy={busy} run={run} action={() => deleteAccount(user.uid)} close={close}>
+      <p>Deleting removes their sign-in and profile, saved details and photos, health and contact details on their registrations, uploaded climb files and notifications. Their tasks become unassigned. Registrations and payments stay for the records.</p>
+      <p><strong>This can&apos;t be undone.</strong></p>
+      <div className="editor-field"><label htmlFor={id}>Type {phrase} to confirm</label><input id={id} value={typed} autoComplete="off" disabled={busy} onChange={(e) => setTyped(e.target.value)} /></div>
+    </ConfirmForm>
   );
+}
+
+// The page never offers this for your own account.
+export function DeleteAccount(props: DeleteProps) {
+  const { user, busy } = props;
+  return <ModalButton label="Delete" title={`Delete ${user.name || user.email || 'this account'}?`} disabled={busy} busy={busy}>{(close) => <DeleteForm {...props} close={close} />}</ModalButton>;
 }
 
 // Users #14 (owner 2026-12-21): stop someone signing in without deleting anything; a second click confirms.

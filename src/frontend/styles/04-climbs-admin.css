@@ -112,6 +112,8 @@ body:has(.workspace-nav) .page-hero--compact .hero-content { padding: 92px 0 18p
 .fee-total { display: flex; justify-content: space-between; align-items: baseline; gap: 14px; margin: 10px 0 0; padding: 10px 14px; border-radius: 12px; background: rgba(225, 184, 39, .18); font-weight: 800; }
 .fee-total small { font-weight: 600; color: var(--muted); }
 .fee-total strong { color: inherit; font-size: 1.15rem; }
+.aside-card .fee-total { padding: 7px 12px; font-size: .84rem; }
+.aside-card .fee-total strong { font-size: .92rem; }
 .fees-summary { display: grid; grid-template-columns: 1fr auto; gap: 6px 14px; margin: 0; padding: 10px 14px; border-radius: 12px; background: rgba(225, 184, 39, .18); }
 .fees-summary dd { margin: 0; font-weight: 800; }
 .fee-group { margin: 14px 0 6px; font-size: .8rem; text-transform: uppercase; letter-spacing: .04em; opacity: .75; }

@@ -7,6 +7,7 @@ import type { RowProps } from './rowProps';
 import { peso } from '../../lib/peso';
 import AccountSelect from './AccountSelect';
 import AdminDocs from './AdminDocs';
+import ConfirmForm from '../ConfirmForm';
 import ModalButton from '../ModalButton';
 
 const AMOUNT = /^\d+(?:\.\d{1,2})?$/;
@@ -69,14 +70,13 @@ function RefundForm({ reg, run, busy, done }: RowProps & { done: () => void }) {
   );
 }
 
-function LinkWalkIn({ reg, run, busy }: RowProps) {
+function LinkWalkIn({ reg, run, busy, close }: RowProps & { close: () => void }) {
   const [uid, setUid] = useState('');
   return (
-    <span className="admin-refund">
+    <ConfirmForm label="Link account" ready={Boolean(uid)} busy={busy} run={run} action={() => linkWalkIn(reg.id, uid)} close={close}>
+      <p>Check that the account belongs to {reg.name}. They will see this registration under My climbs.</p>
       <AccountSelect id={`link-${reg.id}`} label={`Account to link ${reg.name}`} value={uid} disabled={busy} onChange={setUid} />
-      <span>Verify this account belongs to the participant.</span>
-      <button type="button" className="chip" disabled={busy || !uid} onClick={() => run(() => linkWalkIn(reg.id, uid))}>Link to account</button>
-    </span>
+    </ConfirmForm>
   );
 }
 
@@ -91,7 +91,7 @@ export default function RowExtras(props: RowProps) {
       <ModalButton label="Record payment" title={`Record payment · ${reg.name}`} disabled={busy} busy={busy}>{(close) => <PaymentForm {...props} done={close} />}</ModalButton>
       <ModalButton label="Record refund" title={`Record refund · ${reg.name}`} show={refundableAmount(reg) > 0} disabled={busy} busy={busy}>{(close) => <RefundForm {...props} done={close} />}</ModalButton>
       {(reg.uploaded.length > 0 || (props.missing?.length ?? 0) > 0) && <ModalButton label="Documents" title={`Documents · ${reg.name}`} disabled={busy} busy={busy} wide>{() => <AdminDocs {...props} />}</ModalButton>}
-      {admin.role === 'admin' && reg.raw.addedByAdmin === true && !reg.raw.userId && <LinkWalkIn {...props} />}
+      {admin.role === 'admin' && reg.raw.addedByAdmin === true && !reg.raw.userId && <ModalButton label="Link to account" title={`Link to account · ${reg.name}`} disabled={busy} busy={busy}>{(close) => <LinkWalkIn {...props} close={close} />}</ModalButton>}
       {reg.status === 'confirmed' && (
         <label className="consent-check">
           <input type="checkbox" checked={reg.raw.noShow === true} disabled={busy} onChange={(e) => run(() => setNoShow(reg, e.target.checked, admin.email))} /> No-show

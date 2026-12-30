@@ -4,7 +4,7 @@ import { Link } from 'react-router-dom';
 import BadgedAvatar from './BadgedAvatar';
 import Modal from '../Modal';
 import { kindSummary, roleBadge, roleSummary } from '../../data/memberDirectory';
-import { committeeHeads, groupRoles, isFounder, leadershipPosts, ORG_ABOUT, postsOf, type RoleItem } from '../../data/memberContributions';
+import { committeeHeads, FOUNDER, groupRoles, isFounder, leadershipPosts, ORG_ABOUT, postsOf, type RoleItem } from '../../data/memberContributions';
 import { officerClimbs, type OfficerClimb } from '../../data/officerProfile';
 import type { Doc } from '../../lib/firestoreRest';
 import { readSignedInHint, subscribeSignedInHint } from '../../lib/signedInHint';
@@ -16,7 +16,6 @@ import { loadProfileClimbs, type ProfileClimb } from '../../services/profileClim
 export interface ProfileContext { role: string; title?: string; dates?: string; climbId?: string }
 interface About { roles: RoleItem[]; climbs: OfficerClimb[]; batch: string; about: Record<string, string> }
 interface AboutResult { about: About; accountError: boolean; rolesError: boolean; climbsError: boolean }
-const FOUNDER: RoleItem = { org: 'MMS', title: 'Founding member', term: '1994', current: false };
 
 const SHOW = 4;
 const when = (...parts: (string | undefined)[]) => parts.filter(Boolean).join(' · ');

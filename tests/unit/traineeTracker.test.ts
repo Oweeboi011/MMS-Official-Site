@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { filterTrainees, personKey, recordIds, sessionTotals, trackerCsvRows, trainees, viewTrainees, withDues, yearSessions } from '../../src/frontend/data/traineeTracker';
+import { batchRecords, filterTrainees, personKey, recordIds, sessionTotals, trackerCsvRows, trainees, viewTrainees, withDues, yearSessions } from '../../src/frontend/data/traineeTracker';
 
 const s = (title: string, start: string, extra = {}) => ({ title, start, kind: 'Training', course: 'bmcm', ...extra });
 const sessions = yearSessions([s('Night trek', '2027-02-10'), s('Orientation', '2027-01-03', { required: true }), s('Wall', '2027-02-01', { required: true }),
@@ -86,8 +86,24 @@ describe('trainee tracker views', () => {
     expect(owed.map((r) => [r.name, r.balance])).toEqual([['Ána Cruz', 0], ['Ben', 1800.75], ['Cara', 200], ['Dan', 0]]);
     expect(filterTrainees(owed, 'owing').map((r) => r.name)).toEqual(['Ben', 'Cara']);
     expect(viewTrainees(owed, '', 'balance').map((r) => r.name)).toEqual(['Ben', 'Cara', 'Ána Cruz', 'Dan']);
-    const csv = trackerCsvRows(sessions, owed, true);
+    const csv = trackerCsvRows(sessions, owed, 'Balance');
     expect(csv[0].slice(-3)).toEqual(['Required to go', 'Oath taken', 'Balance']);
     expect(csv[3].slice(-4)).toEqual(['', 'Wall', '', '200']);
+  });
+
+  it('never exports an unknown balance as 0', () => {
+    const list = trainees(sessions, [at('a', 'x', 'u1', 'Paid'), at('b', 'x', 'u2', 'Unregistered'), at('c', 'x', '', 'Walk-in')].map((a) => ({ ...a, eventId: '2027-02-01-m--wall' })), [], '2027-01-01');
+    const owed = withDues(list, [{ uid: 'u1', recordId: 'c1', record: 'Hike', amount: 0 }]);
+    expect(owed[0].dues).toEqual([]);
+    expect(trackerCsvRows(sessions, owed, 'Balance').slice(1).map((r) => [r[0], r.at(-1)])).toEqual([['Paid', '0'], ['Unregistered', 'Not registered'], ['Walk-in', 'No account']]);
+    const text = (dues: Parameters<typeof withDues>[1], incomplete = false) => withDues(list, dues, incomplete)[0].balanceText;
+    const due = (extra = {}) => ({ uid: 'u1', recordId: 'c1', record: 'Hike', amount: 0, ...extra });
+    expect([text([due({ tba: true })]), text([due({ tba: true, amount: 500 })]), text([due({ waitlisted: true })]), text([], true), text([due()], true), text([due({ amount: 500 })], true)]).toEqual(['TBA', '500 + TBA', 'Waitlisted', 'Unknown', 'Unknown', '500 + unknown']);
+  });
+
+  it('adds the year’s training climbs to the linked records and leaves cancelled ones out', () => {
+    const rec = (id: string, day: string, extra = {}) => ({ id, title: id, day, listed: true, cancelled: false, ...extra });
+    const records = [rec('bmcm', ''), rec('past-hike', '2026-05-01'), rec('next-year', '2027-05-01'), rec('draft', '2026-06-01', { listed: false }), rec('off', '2026-07-01', { listed: false, cancelled: true })];
+    expect(batchRecords('2026', ['bmcm', 'off', 'gone'], records)).toEqual([{ id: 'bmcm', title: 'bmcm', deleted: false }, { id: 'gone', title: 'a deleted Training record', deleted: true }, { id: 'past-hike', title: 'past-hike', deleted: false }]);
   });
 });

@@ -78,12 +78,12 @@ const diagrams = {
           ['record', 'Itinerary: enter times and activities by day in the climb editor or in the training event editor. For climbs, also update the jump-off, pickup points, water note and things to bring. Keep private briefing links in the gated editor.'],
         ],
       }),
-      budget: step([2, 1], 'Estimate expenses and set fees', 'Finance officer · climb lead', 'Expected expenses are for planning; they are not actual spending.', {
+      budget: step([2, 1], 'Estimate expenses and set fees', 'Finance officer · climb lead', 'A budget is for planning; it is not actual spending.', {
         kind: 'manual',
         substeps: [
           ['manual', 'Confirm quotes and deposits for permits, guides, transport and lodging. Budget for the planned headcount and distinguish shared costs from costs participants pay directly. Agree on fees that apply to each group.'],
-          ['record', 'Fees and payment: enter agreed charges and optional or guest-only flags where applicable. Expected expenses go on a training event as estimates. Record actual costs later in Expenses and net funds on the climb or linked Training record.'],
-          ['automated', 'Calculate registration estimates from applicable fee lines and choices. The training event editor also totals the expected expenses entered there.'],
+          ['record', 'Fees and payment: enter agreed charges and optional or guest-only flags where applicable. Expenses on Edit climb or Edit event: enter the planned Budget now and what was Spent later; only BOT, ExeCom and TCom see it.'],
+          ['automated', 'Calculate registration estimates from applicable fee lines and choices.'],
         ],
       }),
       record: step([1, 2], 'Record the plan before publishing', 'Authorized editor', 'Save confirmed dates, officers, slots, ITI, pickups, requirements, fee lines and payment instructions on the draft. For a training session with a hike, use the event editor and link its Training record for enrolment and payment.', { link: { to: '/admin', label: 'Climbs admin' } }),
@@ -209,7 +209,7 @@ const diagrams = {
         detailWorkflow: 'training-session-delivery',
         substeps: [
           ['manual', 'For a session with a hike, do the applicable contact, logistics and itinerary work in Climb preparation.'],
-          ['record', 'In the training event editor, select Hike or climb when applicable. Enter climb officers, the ITI and any expected expenses. Keep named attendance and private materials in the roster tools.'],
+          ['record', 'In the training event editor, select Hike or climb when applicable. Enter climb officers and the ITI, and the officers’ costs under Expenses. Keep named attendance and private materials in the roster tools.'],
           ['automated', 'Display the published itinerary and officer groups separately from the trainee roster. The course tag feeds the course calendar.'],
         ],
       }),
@@ -277,7 +277,7 @@ const diagrams = {
       }),
       correction: step([0, 3], 'Correct and resubmit', 'Registrant · reviewer', 'Recheck the amount, payment information and applicable document requirements. Keep submitted, rejected and verified payments distinct.'),
       cash: step([1, 3], 'Verified cash and refunds', 'Officer · treasurer', 'Verified entries count as collections. Record refunds separately and reconcile them with actual money returned. Keep donations distinct from operating income. A submitted receipt or an outstanding balance is not cash.'),
-      expense: step([2, 3], 'Record actual expenses', 'Climb or Training manager', 'Log actual costs such as permits, guides and transport with clear descriptions and amounts. Use a matching session tag on Training costs when applicable. Expenses are costs paid by MMS, not a copy of the fee schedule.'),
+      expense: step([2, 3], 'Record actual expenses', 'Climb or Training manager', 'Log actual costs such as permits, guides and transport with clear descriptions and amounts. Use a matching session tag on Training costs when applicable. Expenses are costs paid by MMS, not a copy of the fee schedule. BOT, ExeCom and TCom see the breakdown on the event’s own page; it is edited there, or in Edit climb and Edit event.'),
       report: step([1, 4], 'Review Finance and reconcile', 'Authorized finance users', 'Compare expected fees, receipts in review, verified collections, refunds, expenses and net. Net is verified collections less recorded refunds and expenses. Training session lines show selected fee amounts and expenses; one payment is not allocated across sessions automatically. Per climb, Collection by fee splits verified money across fee lines by price; the Treasurer summary totals every climb.', { link: { to: '/finance', label: 'Financial report' } }),
     },
     connections: [['fees', 'proof'], ['proof', 'review'], ['review', 'correction', 'No'], ['correction', 'proof', 'Retry'], ['review', 'cash', 'Yes'], ['fees', 'expense', 'Actual costs'], ['cash', 'report'], ['expense', 'report']],

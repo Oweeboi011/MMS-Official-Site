@@ -68,10 +68,17 @@ it('shows only applicable private batch fees and the expenses link to training m
 
 it('lists the session own fee lines, with optional extras apart, before any training record', () => {
   vi.mocked(useClimb).mockClear().mockReturnValue(undefined);
-  const fees = JSON.stringify([{ label: 'Wall fee', amount: '350', optional: false, traineesOnly: true }, { label: 'Harness rental', amount: '150', optional: true }]);
+  const fees = JSON.stringify([{ label: 'Wall fee', amount: '350', optional: false, traineesOnly: true }, { label: 'Harness rental', amount: '150', optional: true }, { label: 'Guest fee', amount: '', isGuestFee: true }, { label: 'Guest van', amount: '200', isGuestFee: true, optional: true, note: 'One way' }]);
   render(<MemoryRouter><EventAside event={{ ...event, trainingRecordId: undefined, fees }} course="BMCM" who={member} onEdit={vi.fn()} /></MemoryRouter>);
   const card = screen.getByRole('region', { name: 'Fees' });
   expect(card).toHaveTextContent('Wall fee');
+  expect(screen.getByRole('table', { name: 'Estimated fees' })).toHaveTextContent('₱350');
+  expect(screen.getByRole('table', { name: 'Estimated optional fees' })).toHaveTextContent('₱150');
+  expect(screen.getByRole('table', { name: 'Estimated guest fees' })).toHaveTextContent('TBA');
+  expect(screen.getByRole('row', { name: /Guest van/ })).toHaveTextContent('Optional, only if availed · One way');
+  expect(screen.getAllByText('Guest van')).toHaveLength(1);
+  expect(card).toHaveTextContent('Estimated trainee total₱350');
+  expect(card).toHaveTextContent('Members joining, estimated₱0');
   expect(card).toHaveTextContent('Optional, only if availed');
   expect(card).toHaveTextContent('Trainees only; officers and members joining don’t pay');
   expect(card).toHaveTextContent('Calendar amounts are estimates, not payable fee totals.');
