@@ -4,7 +4,7 @@ import type { Due } from '../data/traineeTracker';
 import type { Account } from '../services/auth';
 
 // Rules let these read a Training record's registrations; other calendar editors see no payments.
-const seesPayments = (a: Account) => a.role === 'admin' || a.role === 'contributor' || (a.groups ?? []).includes('tcom');
+export const seesPayments = (a: Account) => a.role === 'admin' || a.role === 'contributor' || (a.groups ?? []).includes('tcom');
 
 export type Dues = Due[] | 'error' | null; // null: no linked record, no right to see it, or loading
 

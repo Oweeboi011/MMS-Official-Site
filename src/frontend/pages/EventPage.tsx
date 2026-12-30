@@ -23,6 +23,7 @@ const EventEditor = lazy(() => import('../components/EventEditor'));
 import { isOutreach } from '../data/memberContributions';
 const TrainingParticipants = lazy(() => import('../components/TrainingParticipants'));
 const RegistrantArea = lazy(() => import('../components/RegistrantArea'));
+const EventTransport = lazy(() => import('../components/EventTransport')); // officers only
 const TraineeArea = lazy(() => import('../components/TraineeArea'));
 
 const CALENDAR = '/activities/calendar';
@@ -37,7 +38,7 @@ const withSample = (e: CalendarEvent): CalendarEvent => (e.entryId ? e : { ...SA
 function RecordArea({ id, signedIn }: { id: string; signedIn: boolean }) {
   const record = useClimb(id);
   if (record?.type !== 'Training' || record.cancelled) return null;
-  return <><ClimbNotices climb={record} />{signedIn && <Suspense fallback={null}><RegistrantArea climb={record} /></Suspense>}</>;
+  return <><ClimbNotices climb={record} />{signedIn && <Suspense fallback={null}><RegistrantArea climb={record} /><EventTransport record={record} /></Suspense>}</>;
 }
 
 function Event({ event: given }: { event: CalendarEvent }) {

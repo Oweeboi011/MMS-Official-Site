@@ -18,10 +18,10 @@ describe('climb-day sheet', () => {
 
   it('groups the roster by pickup point in the climb order, unassigned last', () => {
     const rows = sheetRows([
-      toAdminReg('a', { name: 'Ana', status: 'confirmed', pickupPoint: 'Cubao' }),
+      toAdminReg('a', { name: 'Ana', status: 'confirmed', travel: 'van', pickupPoint: 'Cubao' }),
       toAdminReg('b', { name: 'Ben', status: 'pending' }),
-      toAdminReg('c', { name: 'Cy', status: 'confirmed', pickupPoint: 'Alabang' }),
-      toAdminReg('d', { name: 'Di', status: 'confirmed', pickupPoint: 'Lucena' }),
+      toAdminReg('c', { name: 'Cy', status: 'confirmed', travel: 'van', pickupPoint: 'Alabang' }),
+      toAdminReg('d', { name: 'Di', status: 'confirmed', travel: 'van', pickupPoint: 'Lucena' }),
     ]);
     expect(rows.find((r) => r.id === 'a')?.pickup).toBe('Cubao');
     expect(byPickup(rows, ['Alabang', 'Cubao']).map((g) => [g.pickup, g.rows.map((r) => r.id)])).toEqual([

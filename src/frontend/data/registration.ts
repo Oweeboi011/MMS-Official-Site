@@ -21,6 +21,7 @@ export interface RegistrationForm {
   privacyConsent: boolean;
   sigName: string;
   extras: Record<string, boolean>; // optional fees ticked, by label
+  travel: { ride: '' | 'van' | 'own' | 'unsure'; fee: string; seats: number }; // how they get there (data/travel)
   guests: Guest[]; // family registered under this account (old app): each takes a slot
 }
 
@@ -32,7 +33,7 @@ export const EXPERIENCE_LEVELS = [
 
 export const initialForm = (): RegistrationForm => ({
   fullName: '', mobile: '', dateOfBirth: '', address: '', ecName: '', ecMobile: '', ecRelationship: '', medicalConditions: '',
-  experienceLevel: 'beginner', memberType: 'joiner', waiverAgreed: false, privacyConsent: false, sigName: '', extras: {}, guests: [],
+  experienceLevel: 'beginner', memberType: 'joiner', waiverAgreed: false, privacyConsent: false, sigName: '', extras: {}, travel: { ride: '', fee: '', seats: 0 }, guests: [],
 });
 
 export type FormErrors = Partial<Record<keyof RegistrationForm, string>>;
@@ -98,6 +99,7 @@ export function buildRegistrationDoc(climb: ClimbRef, user: { uid: string; email
     waiverSigned: true, waiverSignedAt: now, waiverSignedName: t(form.sigName),
     paymentProofs: [], payments: [], paymentStatus: 'unpaid', amountPaid: null, paymentSubmittedAt: null,
     feeBreakdown: feeLines(fees, form.memberType, form.extras),
+    ...(form.travel.ride ? { travel: form.travel.ride, seatsOffered: form.travel.seats } : {}),
     ...(form.guests.length ? { guests: cleanGuests(form.guests) } : {}),
     status: 'pending', createdAt: now,
   };
