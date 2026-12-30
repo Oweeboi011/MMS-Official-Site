@@ -1,6 +1,7 @@
 import { expectedFees, feeItems, type FeeContext } from '../../data/feeEngine';
 import { pesoLabel } from '../../data/feeModel';
 import { feeLines, feeTotal, type FeeItem, type FeeLine } from '../../data/registration';
+import { isTransportFee } from '../../data/travel';
 import type { SectionProps } from './RegisterFields';
 import { peso } from '../../lib/peso';
 
@@ -39,7 +40,7 @@ export default function FeeBreakdown({ fees, startIso, form, set, userId, staff 
   const owes = new Set(feeItems(reg, ctx).filter((i) => !i.guestName).map((i) => i.label));
   const rows = fees.map((fee, i) => ({ fee, line: lines[i] }));
   const included = rows.filter(({ fee, line }) => (fee.isGuestFee ? line.selected : !fee.optional && owes.has(fee.label))); // members never see the guest fee
-  const addOns = rows.filter(({ fee }) => fee.optional && !fee.isGuestFee);
+  const addOns = rows.filter(({ fee }) => fee.optional && !fee.isGuestFee && !isTransportFee(fee.label)); // the van: asked above
   return (
     <fieldset className="register-section">
       <legend>Fees</legend>

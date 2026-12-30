@@ -14,6 +14,8 @@ import WhatsNewBanner from '../components/myclimbs/WhatsNewBanner';
 import RateClimb from '../components/myclimbs/RateClimb';
 import PledgeForm from '../components/myclimbs/PledgeForm';
 import TrainingAssignments from '../components/myclimbs/TrainingAssignments';
+import TravelCard from '../components/myclimbs/TravelCard';
+import { travelValue } from '../data/travel';
 import VerifyEmailBanner from '../components/VerifyEmailBanner';
 import { dueLabel, type ClimbDetail } from '../data/climbDetail';
 import { isTraining } from '../data/climbs';
@@ -111,6 +113,7 @@ function CardActions({ row, climb, uid, owes, onChange }: { row: MyClimb; climb:
   return (
     <>
       <NextSteps steps={nextSteps(row, climb.requiredDocs.map((t) => t.uploadField))} />
+      {live && <TravelCard key={travelValue(row.travel) + row.travel.seats} row={row} climb={climb} onDone={onChange} />}
       <BeforeYouGo row={row} climb={climb} />
       <PaymentLog row={row} />
       <Records row={row} />
@@ -159,7 +162,7 @@ function LiveActions({ row, climb, uid, owes, onChange }: { row: MyClimb; climb:
     <>
       <DocUploads row={row} climb={climb} uid={uid} onDone={onChange} />
       {owes && !row.pricingUnavailable && (feeItems
-        ? <PayForm row={row} climb={{ ...climb, feeItems }} uid={uid} onDone={onChange} />
+        ? <PayForm key={row.choices.join('|')} row={row} climb={{ ...climb, feeItems }} uid={uid} onDone={onChange} />
         : <p className="climb-muted">Contact an officer for current payment instructions.</p>)}
       {climb.drive && <PledgeForm row={row} drive={climb.drive} onDone={onChange} />}
       <EditDetails row={row} onDone={onChange} />

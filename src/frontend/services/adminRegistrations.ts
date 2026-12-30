@@ -5,6 +5,7 @@ import { manualPaymentPatch, noShowPatch, reviewPayment, splitPatches, toAdminRe
 import type { BulkAction, BulkStep } from '../data/bulkRegs';
 import { logAudit } from './auditLog';
 import { groupsToDoc } from '../data/feeEngine';
+import { RIDE_LABEL, travelPatch, type Travel } from '../data/travel';
 import { feeContext, feeContexts } from './feeContext';
 import { firebase } from './firebase';
 import { readOnlyMessage, writesEnabled } from './firebaseEnv';
@@ -105,6 +106,23 @@ export async function setNoShow(reg: AdminReg, noShow: boolean, by: string) {
 export async function setPickupPoint(reg: AdminReg, pickupPoint: string) {
   await patch(reg.id, { pickupPoint, updatedAt: serverTimestamp() });
   await logAudit({ action: 'pickup point set', targetType: 'registration', targetId: reg.id, targetLabel: `${reg.name} · ${reg.title}`, details: pickupPoint || 'not set' });
+}
+
+export async function setTravel(reg: AdminReg, travel: Travel) {
+  if (!writesEnabled) throw new Error(readOnlyMessage);
+  const { db } = firebase();
+  const ref = doc(db, 'registrations', reg.id);
+  await runTransaction(db, async (tx) => { // the latest ticks: the member may have changed theirs since this list loaded
+    const now = (await tx.get(ref)).data();
+    if (!now) throw new Error('This registration no longer exists.');
+    tx.update(ref, { ...travelPatch(now, reg.ctx?.fees ?? [], travel), updatedAt: serverTimestamp() });
+  });
+  await logAudit({ action: 'transport set', targetType: 'registration', targetId: reg.id, targetLabel: `${reg.name} · ${reg.title}`, details: RIDE_LABEL[travel.ride] });
+}
+
+export async function setVan(reg: AdminReg, vanId: string) {
+  await patch(reg.id, { vanId, updatedAt: serverTimestamp() });
+  await logAudit({ action: 'van set', targetType: 'registration', targetId: reg.id, targetLabel: `${reg.name} · ${reg.title}`, details: vanId ? 'assigned' : 'not set' });
 }
 
 // climbExpenses/{climbId}: admin-only cost lines (old app ExpensesCard: items [{ label, amount }]; session on trainings).

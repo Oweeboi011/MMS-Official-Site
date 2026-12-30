@@ -5,6 +5,7 @@ import { pledgeInBalance, pledgeOf, type Pledge } from './donations';
 import { REQUIRED_DOCS } from './requiredDocs';
 import { feeItems, itemLabel, selfPaidItems, sumFeeAmounts, type FeeContext, type OwedItem } from './feeEngine';
 import { getHeadcount } from './guests';
+import { travelOf, type Travel } from './travel';
 
 export interface MyClimb {
   id: string;
@@ -25,6 +26,8 @@ export interface MyClimb {
   details: Details;
   name: string; // as registered
   pickup: string; // transport pickup point an admin assigned ('' = none)
+  travel: Travel;
+  vanId: string; // the van an officer put them in ('' = none)
   noShow: boolean; // confirmed but didn't come (admin flag)
   paymentStatus: string;
   fees: FeeLine[]; // the fee lines this registration owes (guests' lines included, shared services split)
@@ -95,6 +98,7 @@ export function toMyClimb(id: string, d: Doc, ctx?: FeeContext): MyClimb {
   const { total: fees, tba } = money;
   const pledge = pledgeOf(d.donation);
   const total = fees + pledgeInBalance(pledge);
+  const travel = travelOf(d, ctx?.fees);
   return {
     id, climbId: str(d.climbId), title: str(d.climbTitle) || 'Climb', date: str(d.climbDate),
     status, statusLabel: STATUS[status] ?? status, paymentLabel: paymentLabelOf(d, money.list.length + total > 0, ctx),
@@ -106,7 +110,9 @@ export function toMyClimb(id: string, d: Doc, ctx?: FeeContext): MyClimb {
     receipts: receiptsOf(d.paymentProofs),
     details: detailsOf(d),
     name: str(d.name),
-    pickup: str(d.pickupPoint),
+    pickup: travel.ride === 'van' ? str(d.pickupPoint) : '', // kept on the record, but the van won't wait for someone driving
+    travel,
+    vanId: str(d.vanId),
     noShow: d.noShow === true,
     payments: (Array.isArray(d.payments) ? d.payments : []).map((p) => (p ?? {}) as Doc).map((p) => ({ amount: typeof p.amount === 'number' ? p.amount : Number(p.amount) || 0, status: str(p.status) || 'submitted', note: str(p.note) })),
     waiver: d.waiverSigned === true ? { name: str(d.waiverSignedName), signedAt: millis(d.waiverSignedAt), location: str(d.climbLocation) } : null,
