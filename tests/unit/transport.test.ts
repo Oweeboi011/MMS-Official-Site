@@ -35,6 +35,9 @@ describe('how someone gets there', () => {
     expect(travelOf(saved)).toEqual(own);
     expect(travelOf(travelPatch({}, fees, { ride: 'van', fee: line.label, seats: 0 })).ride).toBe('van');
     expect(travelPatch({}, [], own)).toEqual({ travel: 'own', seatsOffered: 3 });
+    const dropped = feeItemsFromDoc([{ label: 'Entrance', amount: '190' }]); // the van's fee was removed after they ticked it
+    expect(travelOf(travelPatch({ feeBreakdown: [line] }, dropped, own), dropped)).toEqual(own);
+    expect(travelOf(travelPatch({ feeBreakdown: [line] }, dropped, { ...NO_TRAVEL, ride: 'van' }), dropped).ride).toBe('van');
     expect(travelExtras({ Porter: true, [line.label]: true }, own)).toEqual({ Porter: true });
   });
 });

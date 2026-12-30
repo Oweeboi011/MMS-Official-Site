@@ -110,12 +110,14 @@ export async function setPickupPoint(reg: AdminReg, pickupPoint: string) {
 
 export async function setTravel(reg: AdminReg, travel: Travel) {
   if (!writesEnabled) throw new Error(readOnlyMessage);
+  const fees = reg.ctx?.fees;
+  if (!fees) throw new Error('This climb’s fees did not load. Reload the page and try again.');
   const { db } = firebase();
   const ref = doc(db, 'registrations', reg.id);
   await runTransaction(db, async (tx) => { // the latest ticks: the member may have changed theirs since this list loaded
     const now = (await tx.get(ref)).data();
     if (!now) throw new Error('This registration no longer exists.');
-    tx.update(ref, { ...travelPatch(now, reg.ctx?.fees ?? [], travel), updatedAt: serverTimestamp() });
+    tx.update(ref, { ...travelPatch(now, fees, travel), updatedAt: serverTimestamp() });
   });
   await logAudit({ action: 'transport set', targetType: 'registration', targetId: reg.id, targetLabel: `${reg.name} · ${reg.title}`, details: RIDE_LABEL[travel.ride] });
 }

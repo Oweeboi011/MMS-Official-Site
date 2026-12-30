@@ -20,7 +20,7 @@ export function travelOf(raw: Doc, fees: FeeItem[] = []): Travel {
   const taken = lines.find((l) => l.selected === true);
   if (taken) return { ride: 'van', fee: String(taken.label), seats: 0 };
   if (raw.travel === 'own') return { ride: 'own', fee: '', seats: Math.min(MAX_SEATS, Math.max(0, Math.trunc(Number(raw.seatsOffered)) || 0)) };
-  const free = !lines.length && !transportFees(fees).length;
+  const free = !transportFees(fees).length && (!lines.length || fees.length > 0);
   if (raw.travel === 'unsure' || (raw.travel === 'van' && free)) return { ...NO_TRAVEL, ride: raw.travel };
   return NO_TRAVEL;
 }
@@ -51,7 +51,11 @@ export const travelFields = (t: Travel) => ({ travel: t.ride, seatsOffered: t.ri
 
 // What to save on a registration: the answer, and its fee lines when the climb sells a seat.
 export function travelPatch(raw: Doc, fees: FeeItem[], travel: Travel): Doc {
-  if (!transportFees(fees).length) return travelFields(travel);
+  if (!transportFees(fees).length) { // no seat sold (any more): a line ticked before must not outvote the new answer
+    const old = linesOf(raw);
+    const stale = old.some((l) => l.selected && isTransportFee(String(l.label ?? '')));
+    return { ...travelFields(travel), ...(stale && { feeBreakdown: old.map((l) => (isTransportFee(String(l.label ?? '')) ? { ...l, selected: false } : l)) }) };
+  }
   const ticked = Object.fromEntries(linesOf(raw).filter((l) => l.optional && l.selected).map((l) => [String(l.label), true]));
   const who: MemberType = raw.memberType === 'member' ? 'member' : 'joiner';
   return { ...travelFields(travel), feeBreakdown: feeLines(fees, who, travelExtras(ticked, travel)) };
