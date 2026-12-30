@@ -1,4 +1,4 @@
-import { useState, type FormEvent } from 'react';
+import { useState, type FormEvent, type ReactNode } from 'react';
 import { repeatNote, type ClimbChoice } from '../../data/taskExtras';
 import { COMMITTEES, PRIORITIES, REPEATS, STATUSES, blankTaskInput, taskInput, validateTask, type Task, type TaskInput } from '../../data/tasks';
 import type { TaskOwner } from '../../services/tasks';
@@ -41,20 +41,38 @@ function DeleteButton({ task, busy, onDelete }: { task?: Task; busy: boolean; on
   return <button type="button" className="chip" disabled={busy} onClick={() => onDelete(task)}>Delete task</button>;
 }
 
+// The reason sits in the pinned bar: above it, a long checklist scrolls it out of sight. After a failure Save doesn't wait for the list to reload.
+function SaveBar({ error, waiting, onCancel, children }: { error: string; waiting: boolean; onCancel: () => void; children: ReactNode }) {
+  return (
+    <div className="editor-actions">
+      {error && <p role="alert" className="field-error">{error}</p>}
+      <button type="submit" className="btn btn-primary" disabled={waiting}>{waiting ? 'Saving…' : 'Save task'}</button>
+      <button type="button" className="btn" onClick={onCancel}>Cancel</button>
+      {children}
+    </div>
+  );
+}
+
 export default function TaskForm({ task, initial, owners, climbs, busy, onSave, onCancel, onDelete, account }: {
-  task?: Task; initial?: Partial<TaskInput>; owners: TaskOwner[]; climbs: ClimbChoice[]; busy: boolean; onSave: (input: TaskInput, id?: string) => Promise<boolean>; onCancel: () => void;
+  task?: Task; initial?: Partial<TaskInput>; owners: TaskOwner[]; climbs: ClimbChoice[]; busy: boolean; onSave: (input: TaskInput, id?: string) => Promise<string>; onCancel: () => void;
   onDelete?: (t: Task) => void; // undoable on the page, so no confirm here
   account?: Account; // shows the comments of a saved task
 }) {
   const [v, setV] = useState<TaskInput>(task ? taskInput(task) : { ...blankTaskInput(), ...initial });
   const [error, setError] = useState('');
+  const [saving, setSaving] = useState(false);
   const set = (patch: Partial<TaskInput>) => setV({ ...v, ...patch });
   const choices = v.ownerUid && !owners.some((o) => o.uid === v.ownerUid) ? [...owners, { uid: v.ownerUid, name: v.ownerName }] : owners;
   const submit = async (e: FormEvent) => {
     e.preventDefault();
     const problem = validateTask(v);
     setError(problem);
-    if (!problem && (await onSave(v, task?.id))) onCancel();
+    if (problem) return;
+    setSaving(true);
+    const failed = await onSave(v, task?.id); // why it wasn't saved, or ''
+    setSaving(false);
+    if (failed) setError(failed);
+    else onCancel();
   };
   return (
     <form className="register-form task-form" onSubmit={(e) => void submit(e)} noValidate>
@@ -102,12 +120,7 @@ export default function TaskForm({ task, initial, owners, climbs, busy, onSave, 
       {task?.updatedByName && <p className="climb-muted">Last changed by {task.updatedByName}.</p>}
       <CommentsFor task={task} account={account} />
       {task && <TaskHistory key={task.id} taskId={task.id} />}
-      {error && <p role="alert" className="field-error">{error}</p>}
-      <div className="editor-actions">
-        <button type="submit" className="btn btn-primary" disabled={busy}>Save task</button>
-        <button type="button" className="btn" onClick={onCancel}>Cancel</button>
-        <DeleteButton task={task} busy={busy} onDelete={onDelete} />
-      </div>
+      <SaveBar error={error} waiting={saving || (busy && !error)} onCancel={onCancel}><DeleteButton task={task} busy={busy} onDelete={onDelete} /></SaveBar>
     </form>
   );
 }
