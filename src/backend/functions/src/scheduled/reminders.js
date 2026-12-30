@@ -201,7 +201,7 @@ async function sendThankYous(regs, climbIds, climbs, now, counts) {
   for (const climbId of climbIds) {
     const climb = climbs[climbId];
     if (!isThankYouDue(climb, now)) continue;
-    const joiners = regs.filter((r) => r.climbId === climbId && r.status === "confirmed" && !r.noShow);
+    const joiners = regs.filter((r) => r.climbId === climbId && r.status === "confirmed" && !r.noShow && !r.autoRegistered);
     let complete = true;
     for (const reg of joiners) {
       if (!await thankJoiner(reg, climbId, climb, counts)) complete = false;

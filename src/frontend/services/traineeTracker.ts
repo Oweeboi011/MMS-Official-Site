@@ -22,7 +22,7 @@ export async function loadAttendance(eventIds: readonly string[]): Promise<Atten
 }
 
 // Rules let admins and TCom read a Training record's registrations; pending and confirmed ones can owe, waitlisted ones don't yet.
-async function recordDues(recordId: string): Promise<Due[]> {
+export async function recordDues(recordId: string): Promise<Due[]> {
   return (await climbRegistrations(recordId)).filter(isActiveRegistration).map((r) => {
     const waitlisted = r.status === 'waitlisted';
     return { uid: String(r.raw.userId ?? ''), recordId, record: r.title, amount: waitlisted ? 0 : outstandingAfterVerification(r), tba: !waitlisted && r.tba, waitlisted };

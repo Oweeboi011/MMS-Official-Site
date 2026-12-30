@@ -48,7 +48,7 @@ function Event({ event: given }: { event: CalendarEvent }) {
             <div className="climb-main">
               {!event.entryId && <p className="climb-notice" role="note">Sample event: the organizers will post the real details.</p>}
               <div className="climb-profile"><ContentBlocks blocks={eventPageBlocks(event)} /></div>
-              {(event.kind === 'Training' || Boolean(event.course)) && <Suspense fallback={null}><TraineeArea eventId={id} /><TrainingParticipants eventId={id} staff={eventStaff(event)} /></Suspense>}
+              {(event.kind === 'Training' || Boolean(event.course)) && <Suspense fallback={null}><TraineeArea eventId={id} /><TrainingParticipants eventId={id} staff={eventStaff(event)} recordId={event.trainingRecordId} /></Suspense>}
               {isOutreach(event.kind) && <Suspense fallback={null}><TrainingParticipants eventId={id} outreach /></Suspense>}
             </div>
           </div>

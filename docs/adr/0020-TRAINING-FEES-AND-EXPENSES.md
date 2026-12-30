@@ -36,3 +36,7 @@ Training climbs (climb type Training) already had fees, receipts, verification a
 ## Related
 
 ADR 0007 (manual payments), ADR 0019 (MMS QR), `src/frontend/data/feeModel.ts`, `data/adminRegistrations.ts` (`expensesBySession`), `tests/unit/trainingMoney.test.ts`.
+
+## Update 2026-12-30: officers and speakers register automatically
+
+Owner: fees are paid before the event, so officers and speakers are registered on the linked Training record when listed on the published event, not only when ticked Attended. Functions do it, since not every calendar editor may write registrations. `registrations.staffRole` prices people who are staff of one session but not listed on the record; members cannot set it. An unpaid balance warns on the attendance list and never blocks the tick.

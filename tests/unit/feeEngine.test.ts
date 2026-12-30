@@ -44,6 +44,15 @@ describe('expected fees (current climb fees)', () => {
       expect(getExpectedTotal(reg, climb, {})).toBe(owed);
     }
     expect(expectedFees({ id: 'b', userId: 'u-ben', feeBreakdown: picked('Rental') }, c).total).toBe(600); // availed add-on
+    for (const [staffRole, owed] of [['officer', 1200], ['speaker', 400]] as const) { // registered from a session, not on the record
+      const reg = { id: 'n', userId: 'u-new', memberType: 'member', staffRole };
+      expect(expectedFees(reg, c).total).toBe(owed);
+      expect(getExpectedTotal(reg, climb, {})).toBe(owed);
+      expect(expectedFees(reg, contextOf({ ...climb, type: 'minor' })).total).toBe(1525); // trainings only
+      const guest = { ...climb, fees: [...fees, fee('Guest', '500', { isGuestFee: true })] }; // staff never pay it
+      expect(expectedFees({ ...reg, memberType: 'joiner' }, contextOf(guest)).total).toBe(owed);
+      expect(getExpectedTotal({ ...reg, memberType: 'joiner' }, guest, {})).toBe(owed);
+    }
   });
 });
 

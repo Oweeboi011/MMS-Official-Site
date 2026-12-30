@@ -37,6 +37,7 @@ export const billingHardStop = onMessagePublished('billing-budget', async (event
 
 // Open Climbs (ported from mms-open-climbs). Replaced on Cloudflare, not ported: ogPrerender, cspReport (docs/guides/API.md).
 export { onRegistrationCreated, onRegistrationUpdated, onRegistrationDeleted } from './triggers/registrations.js';
+export { onTrainingEventStaffed, onTrainingRecordOpened, onStaffAttended } from './triggers/staffRegistration.js';
 export { onRegistrationDetailsWritten } from './triggers/memberDetails.js';
 export { onClimbUpdated } from './triggers/climbs.js';
 export { announceClimb, announceMerch } from './triggers/autoAnnounce.js';

@@ -5,9 +5,11 @@ import { getPaymentEntries } from "../paymentMath.js";
 import { REQUIRED_DOC_TYPES } from "../requiredDocTypes.js";
 import { sendEmail } from "../email/sendEmail.js";
 import { tplRegistrationConfirmation, tplStatusUpdate, tplOfficerNewRegistration, tplOfficerStatusUpdate } from "../email/templates.js";
-import { updateRoster, syncParticipantList, SEAT_HOLDING_STATUSES, isClimbFull, promoteFromWaitlist, findOtherActiveRegistration, getNotifyLists, createNotification, logFailedRequest, regDocsComplete } from "../shared/registrationOps.js";
+import { updateRoster, syncParticipantList, SEAT_HOLDING_STATUSES, isClimbFull, promoteFromWaitlist, findOtherActiveRegistration, getNotifyLists, createNotification, formatDueDate, getPaymentDueDate, logFailedRequest, regDocsComplete } from "../shared/registrationOps.js";
 import { regHeadcount } from "../shared/guests.js";
 import { db } from "../shared/admin.js";
+import { withTrainingFees } from "../shared/trainingFees.js";
+import { amountDueText } from "../shared/staffRegistration.js";
 import { remindOutstandingPaperwork, clearPaperworkReminders } from "../shared/paperworkReminders.js";
 import { SITE_ORIGIN } from "../shared/siteUrl.js";
 
@@ -85,6 +87,21 @@ async function emailNewRegistration(reg, regId, climb, waitlisted) {
   });
 }
 
+// Officers and speakers the site registered: one notice with what they owe, no "registration received" emails.
+async function noticeAutoRegistered(reg, regId, climb) {
+  const priced = await withTrainingFees(db, reg.climbId, climb).catch((err) => {
+    logger.error("[onRegistrationCreated] Fees unavailable; notice sent without an amount", { climbId: reg.climbId, err: err.message });
+    return { ...climb, fees: [] };
+  });
+  const due = getPaymentDueDate(climb);
+  const today = new Date().toLocaleDateString("en-CA", { timeZone: "Asia/Manila" });
+  const money = amountDueText(reg, priced, due >= today ? formatDueDate(due) : "");
+  await createNotification({
+    userId: reg.userId, type: "payment_reminder", title: `You're registered for ${climb.title}`,
+    message: `You were registered as ${reg.staffRole}. ${money}`, link: MY_CLIMBS, id: `payment_${regId}`,
+  });
+}
+
 async function handleNewRegistration(reg, regId) {
   const climbSnap = await climbRef(reg.climbId).get();
   if (!climbSnap.exists) {
@@ -100,6 +117,10 @@ async function handleNewRegistration(reg, regId) {
   if (reg.userId && isActive && !waitlisted) await updateRoster(reg.climbId, reg.userId, true);
   await syncParticipantList(reg.climbId);
   if (isActive && regDocsComplete(climb, reg)) await bump(reg.climbId, "docsCompleteCount", 1);
+  if (reg.autoRegistered === true) {
+    await noticeAutoRegistered(reg, regId, climb);
+    return;
+  }
   if (reg.paymentStatus === "unpaid" && reg.userId) {
     await createNotification({
       userId: reg.userId,
