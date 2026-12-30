@@ -139,10 +139,13 @@ export function withSampleEvents(live: ContentBlock[], samples: ContentBlock[] |
   return samples.map((b) => (b === sample ? { ...sample, events, ...(real.updated && { updated: real.updated }) } : b));
 }
 
-// A climb takes the place of a matching calendar event.
+// A climb takes the place of a matching calendar event. A Training record a session links to is that session's
+// enrolment and payment page, not another event.
 export function withClimbEvents(events: CalendarEvent[], climbs: CalendarEvent[]): CalendarEvent[] {
-  if (!climbs.length) return events;
-  return [...samplesLeft(events, climbs), ...climbs].sort((a, b) => a.start.localeCompare(b.start));
+  const linked = new Set(events.map((e) => e.trainingRecordId).filter(Boolean));
+  const own = climbs.filter((c) => !linked.has(c.climbId));
+  if (!own.length) return events;
+  return [...samplesLeft(events, own), ...own].sort((a, b) => a.start.localeCompare(b.start));
 }
 
 // A calendar event as the editors and sample lists pass it around.

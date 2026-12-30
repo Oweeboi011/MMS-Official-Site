@@ -96,6 +96,13 @@ describe('Open Climbs on the calendar', () => {
     expect(withClimbEvents(events, climbEvents([pulag])).map((e) => e.title)).toEqual(['Wilderness First Aid', 'Mt. Pulag via Tawangan', 'Mt. Pulag']);
     expect(withClimbEvents(events, [])).toBe(events);
   });
+
+  it('lists a session once, not again as the Training record it links to', () => {
+    const session = { start: '2027-01-16', end: '2027-01-17', title: 'BMC Proper', kind: 'Training', course: 'bmcm', trainingRecordId: 'b27' };
+    const record = { start: '2027-01-16', end: '2027-04-24', title: 'BMCM 2027', kind: 'Training', climbId: 'b27' };
+    const hike = { start: '2027-03-27', title: 'Major hike', kind: 'Training', climbId: 'c9' };
+    expect(withClimbEvents([session], [record, hike]).map((e) => e.title)).toEqual(['BMC Proper', 'Major hike']);
+  });
 });
 
 describe('planned and announced climbs', () => {
