@@ -36,5 +36,6 @@ export function climbRsvpId(c: ScheduleClimb): string | null {
   const e = climbEvents([c])[0];
   return e ? eventId(e) : null;
 }
+export const canRegister = (c: ScheduleClimb & { cancelled?: boolean }) => !c.over && !c.cancelled && c.status === 'Open';
 // "Notify me when registration opens": guests and members on open climbs (training climbs are members-only).
-export const canAskToNotify = (c: ScheduleClimb & { cancelled?: boolean }) => !c.over && !c.cancelled && c.status === 'Open' && !isTraining(c);
+export const canAskToNotify = (c: ScheduleClimb & { cancelled?: boolean }) => canRegister(c) && !isTraining(c);

@@ -8,6 +8,7 @@ import { rowsFromForm } from '../data/records';
 import AddToCalendar from './AddToCalendar';
 import ClimbOfficers from './ClimbOfficers';
 import PrintButton from './PrintButton';
+import RegisterTraining from './RegisterTraining';
 import FeeSchedule, { FeeList } from './FeeSchedule';
 import type { CalendarEvent } from '../lib/monthGrid';
 import { useClimb } from '../services/useClimb';
@@ -27,6 +28,7 @@ function TrainingRecordLink({ id, record }: { id: string; record: ClimbDetail | 
 function Actions({ event, course, who, onEdit, record }: Props & { record: ClimbDetail | null | undefined }) {
   return (
     <div className="aside-actions no-print">
+      <RegisterTraining record={record} id={event.trainingRecordId} uid={who.uid} />
       <AddToCalendar entry={eventEntry(event)} />
       <PrintButton />
       {course ? <Link className="btn" to={`/training/${event.course}`}>All training courses</Link> : <Link className="btn" to="/activities/calendar">Calendar of activities</Link>}
