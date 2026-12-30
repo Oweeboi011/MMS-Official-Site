@@ -47,7 +47,7 @@ export function travelExtras(extras: Record<string, boolean>, travel: Travel): R
   return travel.ride === 'van' && travel.fee ? { ...rest, [travel.fee]: true } : rest;
 }
 
-export const travelFields = (t: Travel) => ({ travel: t.ride, seatsOffered: t.ride === 'own' ? t.seats : 0 });
+const travelFields = (t: Travel) => ({ travel: t.ride, seatsOffered: t.ride === 'own' ? t.seats : 0 });
 
 // What to save on a registration: the answer, and its fee lines when the climb sells a seat.
 export function travelPatch(raw: Doc, fees: FeeItem[], travel: Travel): Doc {
