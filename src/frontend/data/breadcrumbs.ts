@@ -26,6 +26,9 @@ export const trailFor = (path: string): Crumb[] | null => sectionTrail(path) ?? 
 // Officer and admin tool pages: their crumbs and tab bar come from the workspace chunk.
 export const isToolPath = (path: string) => /^\/(admin|content|finance|gear)(\/|$)/.test(path);
 
+// Pages members share with officers: officers keep their tab bar there, under the page's own crumbs.
+export const hasWorkspaceBar = (path: string) => isToolPath(path) || path === '/activities/contacts';
+
 // A section and, optionally, one of its pages, labelled as in the top menu.
 export function pageTrail(sectionSlug: string, pageSlug?: string): Crumb[] {
   const section = sitemap.find((s) => s.slug === sectionSlug);
