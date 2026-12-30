@@ -49,9 +49,9 @@ Each service writes exactly the fields its rule allows; the rule named is the co
 
 | Service (`src/frontend/services/`) | Reads / writes | Rule |
 |---|---|---|
-| `registrations.ts` | create own registration (pending, unpaid); list own; cancel; edit mobile / emergency contact / health; donation pledge | `memberRegistrationIsHonest`, `memberIsCancellingOwn`, `memberIsUpdatingOwnDetails`, `memberIsUpdatingOwnPledge` |
+| `registrations.ts` | create own registration (pending, unpaid); list own; cancel; edit mobile / emergency contact / health; donation pledge; `travel` + `seatsOffered` (with the van's fee line; officers set `vanId`) | `memberRegistrationIsHonest`, `memberIsCancellingOwn`, `memberIsUpdatingOwnDetails`, `memberIsUpdatingOwnPledge` |
 | `uploads.ts` | Storage `payment-proofs/`, `*-uploads/` (own folder, create-only, ≤ 10 MB); append one unreviewed payment; set an upload field | `storage.rules`; `memberAppendsOnePayment`, `memberUploadsAreFiles` |
-| `climbPrivate.ts` | read meetings / resources / participants (registrants); admins merge meetings + resources | `isRegisteredFor`; admin write |
+| `climbPrivate.ts` | read meetings / resources / participants / vans (registrants); climb managers merge meetings, resources and vans | `isRegisteredFor`; admin write |
 | `feedback.ts` | create `feedback/{climbId}_{uid}` once, rating 1–5 | `feedback` create |
 | `notifications.ts` | read own (userId + createdAt index); flip `read` | owner update `read` only |
 | `releaseNotes.ts` | read published (status + publishedAt index) | signed-in read |

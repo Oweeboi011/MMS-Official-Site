@@ -5,6 +5,7 @@ import { DOC_TYPES, RECEIPT_TYPES, REQUIRED_DOCS, amountProblem, medCertNeededFo
 import { uploadErrorText } from '../../lib/uploadError';
 import { optionalFees } from '../../data/feeEngine';
 import { feeLines } from '../../data/registration';
+import { isTransportFee } from '../../data/travel';
 import { setMyChoices } from '../../services/registrations';
 import { submitDocument, submitPayment, type OnProgress } from '../../services/uploads';
 import UploadProgress from '../UploadProgress';
@@ -17,7 +18,7 @@ const same = (a: string[], b: string[]) => a.length === b.length && a.every((x) 
 
 // Optional services the member is paying for; ticks change the balance once saved.
 function Choices({ climb, picked, onChange, disabled }: { climb: ClimbDetail; picked: string[]; onChange: (p: string[]) => void; disabled: boolean }) {
-  const fees = optionalFees(climb.feeItems);
+  const fees = optionalFees(climb.feeItems).filter((f) => !isTransportFee(f.label)); // the van: Getting there
   if (!fees.length) return null;
   return (
     <fieldset>

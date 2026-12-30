@@ -21,6 +21,15 @@ export async function loadClimbPrivateRaw(climbId: string): Promise<Record<strin
   return snap.exists() ? snap.data() : {};
 }
 
+// A new van gets an id, so riders stay with it when it is renamed.
+export async function saveVans(climbId: string, rows: unknown): Promise<Record<string, unknown>[]> {
+  if (!writesEnabled) throw new Error(readOnlyMessage);
+  const vans = (Array.isArray(rows) ? rows as Record<string, unknown>[] : []).map((v) => ({ ...v, id: v.id || crypto.randomUUID() }));
+  await setDoc(doc(firebase().db, 'climbPrivate', climbId), { vans, updatedAt: serverTimestamp() }, { merge: true });
+  await logAudit({ action: 'vans saved', targetType: 'climb', targetId: climbId, details: `${vans.length} van(s)` });
+  return vans;
+}
+
 // Merge: the participants list (written by functions) is left alone.
 export async function saveClimbPrivate(climbId: string, data: { preClimbMeetings: unknown; resources: unknown }): Promise<void> {
   if (!writesEnabled) throw new Error(readOnlyMessage);

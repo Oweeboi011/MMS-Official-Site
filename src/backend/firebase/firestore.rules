@@ -698,6 +698,12 @@ service cloud.firestore {
         request.resource.data.cancellationReason.size() <= 500;
     }
 
+    // How they get there, and seats offered in their own car; officers pick the van (vanId).
+    function travelIsValid(d) {
+      return d.get('travel', '') in ['', 'van', 'own', 'unsure'] &&
+        d.get('seatsOffered', 0) is int && d.get('seatsOffered', 0) >= 0 && d.get('seatsOffered', 0) <= 8;
+    }
+
     function memberIsUpdatingOwnPledge() {
       return affected().hasOnly(['donation', 'updatedAt']) &&
         pledgeIsValid(request.resource.data.donation);
@@ -787,10 +793,10 @@ service cloud.firestore {
         !d.keys().hasAny([
           'refunds', 'adminNotes', 'recordedBy', 'serviceGroups',
           'donationReceived', 'noShow', 'noShowMarkedBy', 'noShowMarkedAt',
-          'staffRole', 'autoRegistered',
+          'staffRole', 'autoRegistered', 'vanId',
           'thankYouEmailSentAt', 'thankYouEmailAttemptAt', 'thankYouFeedbackSentAt'
         ]) &&
-        pledgeIsValid(d.get('donation', null)) &&
+        pledgeIsValid(d.get('donation', null)) && travelIsValid(d) &&
         d.get('memberType', 'joiner') in ['member', 'joiner'] &&
         (d.get('memberType', 'joiner') != 'member' || isMemberAccount()) &&
         // Confirmation emails go to this address, so it must be the
@@ -881,8 +887,9 @@ service cloud.firestore {
             'paymentProofs', 'payments', 'amountPaid', 'paymentStatus',
             'paymentSubmittedAt', 'verifiedAt', 'verifiedBy', 'feeBreakdown',
             'registrationFormUpload', 'medicalCertUpload', 'permitUpload',
-            'waiverDocUpload', 'updatedAt'
+            'waiverDocUpload', 'travel', 'seatsOffered', 'updatedAt'
           ]) &&
+          travelIsValid(request.resource.data) &&
           memberPaymentClaimIsHonest() &&
           memberPaymentHistoryIsHonest() &&
           memberUploadsAreFiles()) ||
