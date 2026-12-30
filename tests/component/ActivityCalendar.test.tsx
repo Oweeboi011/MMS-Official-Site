@@ -135,8 +135,8 @@ describe('ActivityCalendar', () => {
     fireEvent.click(within(dialog).getByRole('button', { name: 'Edit event' }));
     expect(await within(dialog).findByDisplayValue('Mt. Kinabalu')).toBeInTheDocument();
     expect(within(dialog).getByLabelText('Page')).toBeDisabled();
-    fireEvent.click(within(dialog).getByRole('button', { name: 'Send for review' }));
-    await vi.waitFor(() => expect(edits.saved).toEqual([{ id: undefined, page: 'calendar', title: 'Mt. Kinabalu', data: { date: '2026-11-29', endDate: '2026-12-02', kind: 'special', rosterId: '2026-11-29-mt-kinabalu' }, status: 'pending' }]));
+    fireEvent.click(within(dialog).getByRole('button', { name: 'Publish' }));
+    await vi.waitFor(() => expect(edits.saved).toEqual([{ id: undefined, page: 'calendar', title: 'Mt. Kinabalu', data: { date: '2026-11-29', endDate: '2026-12-02', kind: 'special', rosterId: '2026-11-29-mt-kinabalu' }, status: 'published' }]));
     expect(reload).toHaveBeenCalled();
     vi.unstubAllGlobals();
   });

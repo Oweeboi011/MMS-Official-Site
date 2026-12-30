@@ -59,7 +59,7 @@ const GUIDES: Record<string, StepGuide> = {
   'membership/join': { where: 'Join MMS (top menu).', ask: 'Join MMS → Ask about membership; admins reply by email.' },
   'membership/record': { where: 'Workspace → People → Accounts and roles → the person → Membership.', data: ['Membership stage, Batch, Membership number'], ask: ADMINS },
   'calendar/event': { where: 'Activities → Calendar of Activities → + Add event (or Workspace → Content → Page content → New entry).', data: ['Title, type, dates, place', 'Poster and details', 'Training events: course, speakers, what to bring, expectations'], ask: 'A reviewer or admin publishes it; ask them if it stays in review.' },
-  'publishing/draft': { where: 'Workspace → Content → Page content → New entry.', data: ['The page, then its fields; Submit for review'], ask: 'A reviewer or admin.' },
+  'publishing/draft': { where: 'Workspace → Content → Page content → New entry.', data: ['The page, then its fields; Publish'], ask: 'BOT, ExeCom or an admin.' },
   'committee-discussions/assign': { where: 'Workspace → Tasks → New task.', data: ['Title, Committee (required)', 'Owner, Status, Start, Due, Priority, Repeat', 'Related climb or link, Notes, Checklist'], ask: 'The committee’s head.' },
   'committee-task-lifecycle/action': { where: 'Workspace → Tasks → New task (or quick add on the board).', data: ['Title, Committee (required)', 'Owner and Due date'], ask: 'The committee’s head.' },
   'committee-task-lifecycle/work': { where: 'Workspace → Tasks → the card.', data: ['Status as work moves', 'Checklist ticks, comments'], ask: 'The task owner, then the committee’s head.' },

@@ -9,6 +9,7 @@ import { batchLabel, NO_MEMBERSHIP } from '../data/membership';
 import { downloadCsv } from '../lib/download';
 import type { UserRow } from '../data/users';
 import { listUsers, setGroups } from '../services/users';
+import ConfirmButton from '../components/ConfirmButton';
 
 const whoIs = (u: UserRow) => u.name || u.email;
 
@@ -49,7 +50,7 @@ function MemberLine({ u }: { u: UserRow }) {
   );
 }
 
-function Committee({ group, label, users, busy, onChange }: { group: Group; label: string; users: UserRow[]; busy: boolean; onChange: (u: UserRow, groups: string[]) => void }) {
+function Committee({ group, label, users, busy, run }: { group: Group; label: string; users: UserRow[]; busy: boolean; run: (a: () => Promise<void>) => Promise<boolean> }) {
   const members = membersOf(users, group);
   return (
     <section className="committee-box" aria-label={label}>
@@ -59,11 +60,11 @@ function Committee({ group, label, users, busy, onChange }: { group: Group; labe
         {members.map((u) => (
           <li key={u.uid}>
             <MemberLine u={u} />
-            <button type="button" className="link-button" disabled={busy} aria-label={`Remove ${whoIs(u)} from ${label}`} onClick={() => onChange(u, u.groups.filter((g) => g !== group))}>Remove</button>
+            <ConfirmButton className="link-button" label="Remove" name={`Remove ${whoIs(u)} from ${label}`} title={`Remove ${whoIs(u)} from ${label}?`} confirm="Remove from committee" disabled={busy} run={run} action={() => setGroups(u.uid, u.groups.filter((g) => g !== group), u.email, u.name)}><p>They lose what {label} can see and do on the site. You can add them back any time.</p></ConfirmButton>
           </li>
         ))}
       </ul>
-      <AddMember group={group} label={label} users={users} busy={busy} onAdd={(u) => onChange(u, [...u.groups, group])} />
+      <AddMember group={group} label={label} users={users} busy={busy} onAdd={(u) => void run(() => setGroups(u.uid, [...u.groups, group], u.email, u.name))} />
     </section>
   );
 }
@@ -78,8 +79,7 @@ function Committees() {
       <p className="climb-muted">A committee's members can use the task tracker, and are the first names offered as task owners for that committee. Admins can also assign tasks to anyone.</p>
       <div className="committee-grid">
         {GROUPS.map(([group, label]) => (
-          <Committee key={group} group={group} label={label} users={rows} busy={busy}
-            onChange={(u, groups) => void run(() => setGroups(u.uid, groups, u.email, u.name))} />
+          <Committee key={group} group={group} label={label} users={rows} busy={busy} run={run} />
         ))}
       </div>
     </>

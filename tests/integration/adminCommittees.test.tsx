@@ -43,6 +43,8 @@ describe('admin committee members', () => {
     renderAt('/admin/committees');
     await screen.findByRole('heading', { name: /ExeCom/ });
     fireEvent.click(screen.getByRole('button', { name: 'Remove Ben Reyes from TCom' }));
+    expect(calls.groups).toEqual([]);
+    fireEvent.click(within(screen.getByRole('dialog', { name: 'Remove Ben Reyes from TCom?' })).getByRole('button', { name: 'Remove from committee' }));
     await act(async () => { await Promise.resolve(); });
     expect(calls.groups).toEqual([['u2', ['bot'], 'ben@x.com', 'Ben Reyes']]);
   });

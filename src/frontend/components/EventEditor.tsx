@@ -34,7 +34,7 @@ function mayEdit(account: Account, entry: Entry | undefined): boolean {
   if (!rightsFor(person, 'calendar').submit) return false;
   if (!entry) return true;
   const canReview = isContentReviewer(person);
-  return canReview || entryActions(entry.status, { mine: entry.submittedBy === account.uid, canReview, canPublish: false }).edit;
+  return canReview || entryActions(entry.status, { mine: entry.submittedBy === account.uid, canReview, canPublish: true }).edit;
 }
 
 function Form({ account, event, entry, onDone, onBusyChange }: { account: Account; event: CalendarEvent; entry?: Entry; onDone: () => void; onBusyChange: (busy: boolean) => void }) {

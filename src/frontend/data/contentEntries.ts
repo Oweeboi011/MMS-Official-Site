@@ -127,7 +127,7 @@ export function entryActions(status: EntryStatus, who: { mine: boolean; canRevie
   const live = status === 'published';
   const mayAct = who.canReview || (who.mine && who.canPublish);
   return {
-    edit: (who.mine || who.canReview) && !live,
+    edit: mayAct, // saving publishes; a live page is edited in place, never taken down first
     publish: mayAct && !live,
     reject: who.canReview && status === 'pending',
     unpublish: mayAct && live,

@@ -96,12 +96,12 @@ async function checkedSessionFees(tx: Transaction, entryId: string, legacy?: str
   return fees;
 }
 
-function checkEditVersion(previous: CalendarData | undefined, before: CalendarData | undefined): void {
+export function checkEditVersion(previous: CalendarData | undefined, before: CalendarData | undefined, what = 'event'): void {
   if (!previous || !before) return;
   const keys = Object.keys(previous.data);
   if (previous.title !== before.title || previous.status !== before.status ||
       keys.length !== Object.keys(before.data).length || keys.some((key) => previous.data[key] !== before.data[key])) {
-    throw new Error('This event changed after you opened it. Copy your edits, then reopen the event and try again.');
+    throw new Error(`This ${what} changed after you opened it. Copy your edits, then reopen the ${what} and try again.`);
   }
 }
 

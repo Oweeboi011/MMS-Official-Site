@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react';
 import { validateGroup, type Room } from '../../data/chat';
 import type { UserRow } from '../../data/users';
 import { listUsers } from '../../services/users';
+import ConfirmButton from '../ConfirmButton';
 import Modal from '../Modal';
 
 interface Props { group: Room | null; onSave: (input: { id?: string; name: string; memberUids: string[] }) => Promise<void>; onDelete: (id: string) => Promise<void>; onClose: () => void }
@@ -31,13 +32,6 @@ function PeoplePicker({ picked, onToggle, onError }: { picked: string[]; onToggl
   );
 }
 
-function DeleteGroup({ name, onDelete }: { name: string; onDelete: () => void }) {
-  const [confirming, setConfirming] = useState(false);
-  return confirming
-    ? <button type="button" className="btn btn-dark" onClick={onDelete}>Yes, delete {name}</button>
-    : <button type="button" className="btn" onClick={() => setConfirming(true)}>Delete group</button>;
-}
-
 // Admins make a group chat and pick who is in it, from every account.
 export default function GroupEditor({ group, onSave, onDelete, onClose }: Props) {
   const [name, setName] = useState(group?.name ?? '');
@@ -49,7 +43,7 @@ export default function GroupEditor({ group, onSave, onDelete, onClose }: Props)
     if (problem) { setError(problem); return; }
     try { await onSave({ id: group?.id, name, memberUids: picked }); onClose(); } catch { setError('Could not save the group.'); }
   };
-  const remove = (id: string) => onDelete(id).then(onClose, () => setError('Could not delete the group.'));
+  const remove = (id: string) => onDelete(id).then(onClose);
 
   return (
     <Modal title={group ? `Edit ${group.name}` : 'New group chat'} onClose={onClose}>
@@ -59,7 +53,7 @@ export default function GroupEditor({ group, onSave, onDelete, onClose }: Props)
         {error && <p className="account-message" role="alert">{error}</p>}
         <div className="editor-actions">
           <button type="submit" className="btn btn-primary">{group ? 'Save group' : 'Create group'}</button>
-          {group && <DeleteGroup name={group.name} onDelete={() => void remove(group.id)} />}
+          {group && <ConfirmButton className="btn" label="Delete group" title={`Delete ${group.name}?`} confirm="Delete group" action={() => remove(group.id)}><p>The group chat disappears for everyone in it. This can’t be undone.</p></ConfirmButton>}
         </div>
       </form>
     </Modal>

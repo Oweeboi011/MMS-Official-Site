@@ -188,6 +188,7 @@ test('a calendar editor publishes and deletes an event without releasing its ros
   if (!first) throw new Error('Published calendar entry was not stored.');
   const id = first.name.split('/').pop();
   await row.getByRole('button', { name: 'Unpublish' }).click();
+  await page.getByRole('dialog').getByRole('button', { name: 'Take it off the site' }).click();
   await row.getByRole('button', { name: 'Edit', exact: true }).click();
   await expect(page.getByLabel('Place', { exact: true })).toHaveValue('Training hall');
   const concurrent = await fetch(`${DOCS}/contentEntries/${id}?updateMask.fieldPaths=data.details`, {

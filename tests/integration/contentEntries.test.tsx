@@ -18,20 +18,23 @@ vi.mock('../../src/frontend/services/contentEntries', () => ({
   ENTRY_LIMIT: 300,
 }));
 
+// Not the row's own Publish in the list below the form.
+const publishForm = () => fireEvent.click(within(screen.getByLabelText('Title *').closest('form')!).getByRole('button', { name: 'Publish' }));
+
 describe('page content', () => {
   afterEach(() => { calls.failure = undefined; });
 
-  it('lets a TCom officer submit an entry for a page they own', async () => {
+  it('lets a TCom officer publish an entry for a page they own', async () => {
     who.account = { ...who.account, groups: ['tcom'] };
     renderAt('/content');
     fireEvent.click(await screen.findByRole('button', { name: 'New entry' }, { timeout: 5000 }));
     expect(screen.queryByRole('option', { name: 'Membership' })).not.toBeInTheDocument();
     fireEvent.change(screen.getByLabelText('Title *'), { target: { value: 'Pulag climb' } });
-    fireEvent.click(screen.getByRole('button', { name: 'Send for review' }));
+    publishForm();
     expect(await screen.findByText('Date is required.')).toBeInTheDocument();
     fireEvent.change(screen.getByLabelText('Date *'), { target: { value: '2026-12-05' } });
-    fireEvent.click(screen.getByRole('button', { name: 'Send for review' }));
-    await vi.waitFor(() => expect(calls.saved).toEqual([{ id: undefined, page: 'calendar', title: 'Pulag climb', data: { date: '2026-12-05' }, status: 'pending' }]));
+    publishForm();
+    await vi.waitFor(() => expect(calls.saved).toEqual([{ id: undefined, page: 'calendar', title: 'Pulag climb', data: { date: '2026-12-05' }, status: 'published' }]));
   });
 
   it('shows the review queue to ExeCom and lets them publish', async () => {
@@ -69,7 +72,7 @@ describe('page content', () => {
     fireEvent.click(await screen.findByRole('button', { name: 'New entry' }, { timeout: 5000 }));
     fireEvent.change(screen.getByLabelText('Title *'), { target: { value: 'Training' } });
     fireEvent.change(screen.getByLabelText('Date *'), { target: { value: '2026-12-05' } });
-    fireEvent.click(screen.getByRole('button', { name: 'Send for review' }));
+    publishForm();
     expect(await screen.findByText('Not saved: Ask an admin to check your access and deployed rules.')).toBeInTheDocument();
     expect(screen.getByLabelText('Title *')).toHaveValue('Training');
   });
