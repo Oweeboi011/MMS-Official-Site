@@ -1,6 +1,7 @@
 import { useCallback, useState, type FormEvent } from 'react';
 import { Link } from 'react-router-dom';
 import AccountTabs from '../components/AccountTabs';
+import ConfirmButton from '../components/ConfirmButton';
 import PageHero from '../components/PageHero';
 import PayTo from '../components/PayTo';
 import SignInForm from '../components/SignInForm';
@@ -46,13 +47,6 @@ function Pay({ order, uid, onDone }: { order: MerchOrder; uid: string; onDone: (
 }
 
 function Order({ order, uid, onChange }: { order: MerchOrder; uid: string; onChange: () => void }) {
-  const [message, setMessage] = useState('');
-  const [busy, setBusy] = useState(false);
-  const [confirm, setConfirm] = useState(false);
-  const cancel = async () => {
-    setBusy(true);
-    try { await cancelOrder(order); onChange(); } catch (err) { setMessage(`Not cancelled. ${(err as Error).message}`); setBusy(false); }
-  };
   return (
     <li className="climb-card">
       <h2><Link to={`/merch/${order.merchId}`}>{order.merchTitle}</Link></h2>
@@ -60,10 +54,7 @@ function Order({ order, uid, onChange }: { order: MerchOrder; uid: string; onCha
       <p><span className={`status-chip is-${order.status === 'cancelled' ? 'cancelled' : order.paymentStatus}`}>{order.status === 'cancelled' ? 'Cancelled' : PAYMENT_LABEL[order.paymentStatus]}</span>{order.claimedAt > 0 && ' · Claimed'}</p>
       {order.paymentStatus === 'rejected' && order.adminNotes && <p className="climb-notice" role="note">{order.adminNotes}</p>}
       {canPay(order) && <Pay order={order} uid={uid} onDone={onChange} />}
-      {canCancel(order) && (confirm
-        ? <p>Cancel this order? <button type="button" className="link-button" disabled={busy} onClick={() => void cancel()}>{busy ? 'Cancelling…' : 'Yes, cancel it'}</button> · <button type="button" className="link-button" disabled={busy} onClick={() => setConfirm(false)}>Keep it</button></p>
-        : <p><button type="button" className="link-button" onClick={() => setConfirm(true)}>Cancel this order</button></p>)}
-      {message && <p className="field-error" role="alert">{message}</p>}
+      {canCancel(order) && <p><ConfirmButton className="link-button" label="Cancel this order" title={`Cancel your ${order.merchTitle} order?`} confirm="Yes, cancel it" keep="Keep it" action={async () => { await cancelOrder(order); onChange(); }}><p>To get these items again you would need to place a new order.</p></ConfirmButton></p>}
     </li>
   );
 }

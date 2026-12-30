@@ -1,5 +1,5 @@
-import { Fragment, useEffect, useState, type FormEvent } from 'react';
-import { FIELDS, validateEntry, type Entry, type EntryStatus, type FieldDef, type RecordsKey } from '../../data/contentEntries';
+import { Fragment, useEffect, useState } from 'react';
+import { FIELDS, validateEntry, type Entry, type FieldDef, type RecordsKey } from '../../data/contentEntries';
 import { CONTENT_PAGES, rightsFor, type ContentPage } from '../../data/contentRights';
 import type { EntryInput } from '../../services/contentEntries';
 import PosterField from './PosterField';
@@ -75,12 +75,11 @@ function Field({ def, value, onChange }: { def: FieldDef; value: string; onChang
   return <div className={wide ? 'editor-field editor-span' : 'editor-field'}><label htmlFor={id}>{def.label}{def.required ? ' *' : ''}</label>{def.hint && <small className="climb-muted">{def.hint}</small>}{input}</div>;
 }
 
-function Actions({ locked, canPublish, submit, onCancel }: { locked: boolean; canPublish: boolean; submit: (status: EntryStatus) => void; onCancel: () => void }) {
+// One way to save (owner 2026-12-30): a draft of a published page took it off the site.
+function Actions({ locked, onPublish, onCancel }: { locked: boolean; onPublish: () => void; onCancel: () => void }) {
   return (
     <div className="editor-actions">
-      <button type="button" className="btn" disabled={locked} onClick={() => submit('draft')}>Save draft</button>
-      <button type="submit" className="btn" disabled={locked}>Send for review</button>
-      {canPublish && <button type="button" className="btn btn-primary" disabled={locked} onClick={() => submit('published')}>Publish</button>}
+      <button type="button" className="btn btn-primary" disabled={locked} onClick={onPublish}>Publish</button>
       <button type="button" className="link-button" disabled={locked} onClick={onCancel}>Cancel</button>
     </div>
   );
@@ -91,11 +90,11 @@ function Expenses({ entry, recordId }: { entry?: Entry; recordId?: string }) {
   return entry ? <EventExpenses entryId={entry.id} recordId={recordId || undefined} title={entry.title} /> : <p className="climb-muted">Expenses: save the event first, then add them here or on its page.</p>;
 }
 
-// New or edited entry. Anyone with rights can save for review; publishing needs the publish right (BOT, ExeCom, admins, TCom on its pages).
+// New or edited entry; saving publishes it. Only pages the person may publish are offered (BOT, ExeCom, admins, TCom on its pages).
 export default function ContentEntryForm({ person, entry, draft, busy, onSave, onCancel, onUpload }: {
   person: Person; entry?: Entry; draft?: { page: ContentPage; title: string; data: Record<string, string> } | null; busy: boolean; onSave: (input: EntryInput) => Promise<boolean>; onCancel: () => void; onUpload: Uploader;
 }) {
-  const pages = CONTENT_PAGES.filter(([p]) => rightsFor(person, p).submit);
+  const pages = CONTENT_PAGES.filter(([p]) => rightsFor(person, p).publish);
   const start = entry ?? draft;
   const [page, setPage] = useState<ContentPage>(start?.page ?? pages[0][0]);
   const [title, setTitle] = useState(start?.title ?? '');
@@ -107,13 +106,12 @@ export default function ContentEntryForm({ person, entry, draft, busy, onSave, o
     setUploading(true);
     try { return await onUpload(file, onProgress); } finally { setUploading(false); }
   };
-  const submit = async (status: EntryStatus, e?: FormEvent) => {
-    e?.preventDefault();
+  const publish = async () => {
     if (locked) return;
     const problem = validateEntry(page, title, data);
     setError(problem);
-    const original = entry && page === 'calendar' ? { title: entry.title, data: entry.data, status: entry.status } : undefined;
-    if (!problem && (await onSave({ id: entry?.id, page, title, data, status, ...(original && { original }) }))) onCancel();
+    const original = entry ? { title: entry.title, data: entry.data, status: entry.status } : undefined;
+    if (!problem && (await onSave({ id: entry?.id, page, title, data, status: 'published', ...(original && { original }) }))) onCancel();
   };
   const field = (def: FieldDef) => {
     const props = { def, value: data[def.key] ?? '', onChange: (v: string) => setData((d) => ({ ...d, [def.key]: v })) };
@@ -122,7 +120,7 @@ export default function ContentEntryForm({ person, entry, draft, busy, onSave, o
     return def.type === 'image' ? <PosterField key={def.key} {...props} onUpload={upload} /> : <Field key={def.key} {...props} />;
   };
   return (
-    <form className="register-form" onSubmit={(e) => void submit('pending', e)} noValidate>
+    <form className="register-form" onSubmit={(e) => e.preventDefault() /* Enter in a field must not publish */} noValidate>
       <div className="editor-field">
         <label htmlFor="ce-page">Page</label>
         <select id="ce-page" value={page} disabled={Boolean(start) || uploading} onChange={(e) => { setPage(e.target.value as ContentPage); setData({}); }}>
@@ -134,7 +132,7 @@ export default function ContentEntryForm({ person, entry, draft, busy, onSave, o
         ? <div className="editor-span"><EditorSteps steps={eventSteps(data)} renderField={field} disabled={locked} /><Expenses entry={entry} recordId={data.trainingRecordId} /></div>
         : FIELDS[page].filter((def) => !def.shows || def.shows(data)).map(field)}
       {error && <p role="alert" className="field-error">{error}</p>}
-      <Actions locked={locked} canPublish={rightsFor(person, page).publish} submit={(status) => void submit(status)} onCancel={onCancel} />
+      <Actions locked={locked} onPublish={() => void publish()} onCancel={onCancel} />
     </form>
   );
 }

@@ -79,14 +79,15 @@ describe('admin: accounts and roles', () => {
     expect(screen.getByRole('cell', { name: '2016-042' })).toBeInTheDocument();
   });
 
-  it('shows sign-in details and disables sign-in after a second click', async () => {
+  it('shows sign-in details and disables sign-in once confirmed', async () => {
     svc.roles = [];
     renderAt('/admin/users');
     expect(await screen.findByText(/Last sign-in Dec 20, 2026 · Google · email not verified/, {}, { timeout: 5000 })).toBeInTheDocument();
     fireEvent.click(screen.getByRole('button', { name: 'Ben' }));
     const dialog = await screen.findByRole('dialog', { name: 'Ben' });
     fireEvent.click(within(dialog).getByRole('button', { name: 'Disable sign-in' }));
-    fireEvent.click(within(dialog).getByRole('button', { name: 'Yes, disable' }));
+    expect(svc.roles).toEqual([]);
+    fireEvent.click(within(screen.getByRole('dialog', { name: 'Disable sign-in for Ben?' })).getByRole('button', { name: 'Yes, disable' }));
     await vi.waitFor(() => expect(svc.roles).toContainEqual(['disabled', 'u2', 'true']));
   });
 

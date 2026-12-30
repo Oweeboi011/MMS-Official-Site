@@ -3,6 +3,7 @@ import { existingMatch, signInLabel, type SignInInfo, type UserRow } from '../..
 import { createAccount, deleteAccount, setDisabled } from '../../services/users';
 import ConfirmForm from '../ConfirmForm';
 import ModalButton from '../ModalButton';
+import ConfirmButton from '../ConfirmButton';
 
 type Run = (a: () => Promise<void>) => Promise<boolean>;
 
@@ -69,20 +70,18 @@ export function DeleteAccount(props: DeleteProps) {
   return <ModalButton label="Delete" title={`Delete ${user.name || user.email || 'this account'}?`} disabled={busy} busy={busy}>{(close) => <DeleteForm {...props} close={close} />}</ModalButton>;
 }
 
-// Users #14 (owner 2026-12-21): stop someone signing in without deleting anything; a second click confirms.
+// Users #14 (owner 2026-12-21): stop someone signing in without deleting anything.
 export function SignInAccess({ user, signIn, self, run, busy }: { user: UserRow; signIn?: SignInInfo; self: boolean; run: Run; busy: boolean }) {
-  const [confirm, setConfirm] = useState(false);
   if (!signIn) return null;
   const next = !signIn.disabled;
+  const who = user.name || user.email;
   return (
     <div className="register-section">
       <p className="climb-muted">{signInLabel(signIn)}{signIn.disabled ? ' · sign-in disabled' : ''}</p>
-      {!self && !confirm && <button type="button" className="chip" disabled={busy} onClick={() => setConfirm(true)}>{next ? 'Disable sign-in' : 'Allow sign-in again'}</button>}
-      {confirm && (
-        <p role="alert">{next ? `${user.name || user.email} will be signed out and can't sign in until allowed again. Their records stay.` : 'They can sign in again.'}{' '}
-          <button type="button" className="chip" disabled={busy} onClick={() => { setConfirm(false); void run(() => setDisabled(user.uid, next)); }}>{next ? 'Yes, disable' : 'Yes, allow'}</button>{' '}
-          <button type="button" className="link-button" onClick={() => setConfirm(false)}>Cancel</button>
-        </p>
+      {!self && (
+        <ConfirmButton label={next ? 'Disable sign-in' : 'Allow sign-in again'} title={next ? `Disable sign-in for ${who}?` : `Let ${who} sign in again?`} confirm={next ? 'Yes, disable' : 'Yes, allow'} disabled={busy} run={run} action={() => setDisabled(user.uid, next)}>
+          <p>{next ? `${who} will be signed out and can’t sign in until allowed again. Their records stay.` : 'They can sign in again.'}</p>
+        </ConfirmButton>
       )}
     </div>
   );

@@ -3,6 +3,7 @@ import { uploadErrorText } from '../lib/uploadError';
 import { myPhoto, removePhoto, savePhoto, type MyPhoto } from '../services/profilePhoto';
 import UploadProgress from './UploadProgress';
 import { useUpload } from './useUpload';
+import ConfirmButton from './ConfirmButton';
 
 // Saves at once, apart from the details form. Signed-in members see a new photo in chats and tasks.
 // `forMember`: an admin adding or changing someone else's photo (users list).
@@ -28,6 +29,11 @@ export default function ProfilePhoto({ uid, forMember = false, onBusyChange }: {
       onBusyChange?.(false);
     }
   };
+  const remove = async () => {
+    try { await removePhoto(uid); } catch (err) { throw new Error(uploadErrorText(err), { cause: err }); }
+    setPhoto({ url: '', shared: false });
+    setState({ busy: false, message: '' });
+  };
   const pick = (e: ChangeEvent<HTMLInputElement>) => {
     const file = e.target.files?.[0];
     e.target.value = '';
@@ -42,7 +48,7 @@ export default function ProfilePhoto({ uid, forMember = false, onBusyChange }: {
       <div>
         <label htmlFor={inputId}>{url ? 'Change photo' : 'Add photo'}</label>
         <input id={inputId} type="file" accept="image/*" disabled={state.busy} onChange={pick} />
-        {url && <button type="button" className="link-button" disabled={state.busy} onClick={() => void run(async () => { await removePhoto(uid); return { url: '', shared: false }; })}>Remove</button>}
+        {url && <ConfirmButton className="link-button" label="Remove" title={forMember ? 'Remove this member’s photo?' : 'Remove your photo?'} confirm="Remove photo" disabled={state.busy} action={remove}><p>It disappears from the profile, chats and tasks. You can upload one again any time.</p></ConfirmButton>}
         {!forMember && <p className="climb-muted">{url && !photo.shared
           ? 'Only you and the officers see this photo. Upload it again to show it beside your name in chats and tasks.'
           : 'Signed-in members see your photo beside your name in chats and tasks. It is never shown on public pages.'}</p>}

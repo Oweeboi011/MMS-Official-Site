@@ -2,6 +2,7 @@ import { useCallback, useEffect, useState } from 'react';
 import PrivateFileLink from '../components/PrivateFileLink';
 import { Link } from 'react-router-dom';
 import AccountTabs from '../components/AccountTabs';
+import ConfirmButton from '../components/ConfirmButton';
 import PageHero from '../components/PageHero';
 import SignInForm from '../components/SignInForm';
 import DocUploads from '../components/myclimbs/DocUploads';
@@ -28,31 +29,14 @@ import { peso } from '../lib/peso';
 
 
 function Cancel({ row, onDone }: { row: MyClimb; onDone: () => void }) {
-  const [open, setOpen] = useState(false);
   const [reason, setReason] = useState('');
-  const [state, setState] = useState<{ busy: boolean; error: string }>({ busy: false, error: '' });
-  if (!open) return <button type="button" className="btn" onClick={() => setOpen(true)}>Cancel registration</button>;
-  const confirm = async () => {
-    setState({ busy: true, error: '' });
-    try {
-      await cancelRegistration(row.id, reason);
-      onDone();
-    } catch (e) {
-      setState({ busy: false, error: `Not cancelled: ${(e as Error).message}` });
-    }
-  };
   return (
-    <div className="cancel-box">
+    <ConfirmButton className="btn" label="Cancel registration" title="Cancel this registration?" confirm="Yes, cancel" keep="Keep my slot" action={async () => { await cancelRegistration(row.id, reason); onDone(); }}>
+      <p>Only an officer can undo this.</p>
       <p><strong>Refund policy (draft, pending officer approval):</strong></p>
       <ul>{draftCancellationPolicy.map((l) => <li key={l}>{l}</li>)}</ul>
-      <label htmlFor={`reason-${row.id}`}>Reason (optional)</label>
-      <textarea id={`reason-${row.id}`} rows={2} maxLength={500} value={reason} onChange={(e) => setReason(e.target.value)} />
-      {state.error && <p role="alert" className="field-error">{state.error}</p>}
-      <div className="editor-actions">
-        <button type="button" className="btn btn-dark" disabled={state.busy} onClick={() => void confirm()}>Yes, cancel</button>
-        <button type="button" className="btn" disabled={state.busy} onClick={() => setOpen(false)}>Keep my slot</button>
-      </div>
-    </div>
+      <div className="editor-field"><label htmlFor={`reason-${row.id}`}>Reason (optional)</label><textarea id={`reason-${row.id}`} rows={2} maxLength={500} value={reason} onChange={(e) => setReason(e.target.value)} /></div>
+    </ConfirmButton>
   );
 }
 

@@ -13,6 +13,7 @@ import type { Uploader } from './useUpload';
 import { useCollectionRows } from './useCollectionRows';
 import RichTextArea from './admin/RichTextArea';
 import EditorSections from './admin/EditorSections';
+import ConfirmButton from './ConfirmButton';
 
 // Acronyms (FAQs) keep their capitals.
 const lowerLabel = (label: string) => label.replace(/\b(?![A-Z]{2,}s?\b)\w+/g, (w) => w.toLowerCase());
@@ -135,10 +136,9 @@ interface FormProps {
   locked: string[];
   busy: boolean;
   canDelete: boolean;
-  confirmDelete: boolean;
   onChange: (changed: FormValues) => void; // only the changed fields
   onSave: () => void;
-  onDelete: () => void;
+  onDelete: () => Promise<void>;
 }
 
 type Opening = 'loading' | { error: string } | null;
@@ -154,7 +154,7 @@ function Todo({ items }: { items: string[] }) {
   return <div className="editor-todo" role="note"><strong>Before opening this climb:</strong><ul>{items.map((i) => <li key={i}>{i}</li>)}</ul></div>;
 }
 
-function EditorForm({ spec, values, others, locked, busy, canDelete, confirmDelete, onChange, onSave, onDelete }: FormProps) {
+function EditorForm({ spec, values, others, locked, busy, canDelete, onChange, onSave, onDelete }: FormProps) {
   const fixed = fixedFields(spec);
   const readOnly = fixed.length === spec.fields.length;
   const [uploads, setUploads] = useState(0); // Save waits for these
@@ -180,7 +180,11 @@ function EditorForm({ spec, values, others, locked, busy, canDelete, confirmDele
         : spec.fields.filter((f) => !f.showIf || f.showIf(values)).map((f) => fieldRow(f, true))}
       <div className="editor-actions">
         {!readOnly && <button type="submit" className="btn btn-primary" disabled={busy || uploads > 0}>Save</button>}
-        {canDelete && <button type="button" className="btn btn-dark" disabled={busy} onClick={onDelete}>{confirmDelete ? 'Confirm delete' : 'Delete'}</button>}
+        {canDelete && (
+          <ConfirmButton className="btn btn-dark" label="Delete" title={`Delete ${String(values[spec.titleField] ?? '') || 'this record'}?`} confirm="Delete for good" disabled={busy} action={onDelete}>
+            <p>This removes it from {spec.label} for good. It can’t be undone.</p>
+          </ConfirmButton>
+        )}
       </div>
     </form>
   );
@@ -194,7 +198,6 @@ export default function CollectionEditor({ spec, onBusyChange, initialId, only =
   const [locked, setLocked] = useState<string[]>([]);
   const [status, setStatus] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
-  const [confirmDelete, setConfirmDelete] = useState(false);
   const [opening, setOpening] = useState<Opening>(null);
   const openRequest = useRef(0);
   const loadedFees = useRef<unknown[] | undefined>(undefined);
@@ -205,7 +208,6 @@ export default function CollectionEditor({ spec, onBusyChange, initialId, only =
     const request = ++openRequest.current;
     current.current = id ?? NEW;
     setSelected(current.current);
-    setConfirmDelete(false);
     const row = list.find((r) => r.id === id);
     const show = (data: Row['data'] | undefined) => {
       loadedFees.current = spec.id === 'climbs' && data?.type === 'training' && Array.isArray(data.fees) ? data.fees : undefined;
@@ -271,15 +273,13 @@ export default function CollectionEditor({ spec, onBusyChange, initialId, only =
 
   const remove = () => run(async () => {
     if (!selected || selected === NEW) return;
-    if (!confirmDelete) return setConfirmDelete(true);
     const target = selected;
     try {
       await removeRow(spec, target);
       if (current.current === target) { current.current = null; setSelected(null); }
       setStatus((await reload()) ? 'Deleted.' : 'Deleted, but the list could not reload. Refresh the page.');
     } catch (e) {
-      setConfirmDelete(false); // the next click must ask again
-      setStatus(failure('deleted', e));
+      throw new Error(failure('deleted', e), { cause: e }); // shown in the confirm dialog
     }
   });
 
@@ -290,7 +290,7 @@ export default function CollectionEditor({ spec, onBusyChange, initialId, only =
   const change = (changed: FormValues) => { if (current.current === selected) setValues((v) => ({ ...v, ...changed })); };
   const form = selected && (
     <OpenedForm opening={opening} onRetry={() => pick(selected)}>
-      <EditorForm key={selected} spec={spec} values={values} others={others} locked={locked} busy={busy} confirmDelete={confirmDelete}
+      <EditorForm key={selected} spec={spec} values={values} others={others} locked={locked} busy={busy}
         canDelete={selected !== NEW && !spec.singleton && !only} onChange={change} onSave={save} onDelete={remove} />
     </OpenedForm>
   );
