@@ -16,8 +16,8 @@ export const DATABASE_ID = 'openclimbs';
 export const storageBucket = `${firebaseConfig.projectId}.firebasestorage.app`;
 // Preview builds share prod Firebase, so they ship read-only (scripts/deploy.mjs sets false).
 export const writesEnabled = env.VITE_WRITES_ENABLED !== 'false';
-// Climb registration on this site: off until the switch from mms-open-climbs (owner decision 2026-11-09).
-export const registrationEnabled = env.VITE_REGISTRATION_ENABLED === 'true';
+// Climb registration (ADR 0016): deploys set it; the local dev server has it on, like the live site, unless 'false'.
+export const registrationEnabled = (env.VITE_REGISTRATION_ENABLED || String(env.MODE === 'development')) === 'true';
 export const readOnlyMessage = 'This copy of the site is read-only. Edit content at www.metropolitanms.org/admin.';
 // Local CRUD testing against `firebase emulators:start`; dev server only, so a leftover flag can't ship.
 export const useEmulators = Boolean(env.DEV && env.VITE_USE_EMULATORS === 'true');
