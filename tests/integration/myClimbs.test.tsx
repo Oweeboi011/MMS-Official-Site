@@ -69,7 +69,7 @@ describe('My Climbs with writes enabled and new intake paused', () => {
     renderAt('/account/climbs');
     const assignments = within(await screen.findByRole('region', { name: 'Training assignments' }));
     expect(assignments.getByRole('link', { name: 'Training hike' })).toHaveAttribute('href', '/climbs/training');
-    expect(assignments.getByRole('link', { name: 'Field day' })).toHaveAttribute('href', '/events/field-day');
+    expect(assignments.getByRole('link', { name: 'Field day' })).toHaveAttribute('href', expect.stringMatching(/^\/events\/\d{4}-\d\d-\d\d-.*field-day$/));
     expect(assignments.getByText('Speaker: Navigation')).toBeVisible();
     expect(assignments.getAllByText('Team Leader')).toHaveLength(2);
     expect(assignments.getAllByRole('link')).toHaveLength(2);
