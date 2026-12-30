@@ -27,7 +27,9 @@ vi.mock('../../src/frontend/services/tasks', () => ({
     calls.saved.push({ input, id });
     calls.previous.push(previous?.status);
   },
+  newTaskId: () => 'new1',
   TASK_LIMIT: 5,
+  TASK_WAIT_MS: 15_000,
   loadComments: async () => calls.comments.map((text, i) => ({ id: `c${i}`, byUid: 'u1', byName: 'Ana', text, at: 0 })),
   addComment: async (_a: unknown, _id: string, text: string) => { calls.comments.push(text); },
   removeComment: async () => undefined,
@@ -229,7 +231,7 @@ describe('task tracker table', () => {
     fireEvent.click(await screen.findByRole('button', { name: 'New task' }, { timeout: 5000 }));
     fireEvent.change(screen.getByLabelText('Title *'), { target: { value: 'Order patches' } });
     fireEvent.click(screen.getByRole('button', { name: 'Save task' }));
-    expect(await screen.findByText(/Not saved: Missing or insufficient permissions/)).toBeInTheDocument();
+    expect(await within(screen.getByRole('dialog')).findByRole('alert')).toHaveTextContent('Not saved, but your changes are still here: Missing or insufficient permissions'); // not only behind the dialog
     expect(screen.getByRole('button', { name: 'Save task' })).toBeInTheDocument();
   });
 
