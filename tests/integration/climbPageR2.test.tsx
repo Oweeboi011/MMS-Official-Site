@@ -5,6 +5,7 @@ import { setSignedInHint } from '../../src/frontend/lib/signedInHint';
 vi.mock('../../src/frontend/services/publicData', () => ({
   publicReadsEnabled: true,
   loadMerch: async () => [],
+  loadClimbAddresses: async () => null,
   climbLoader: async () => ({
     id: 'c1', title: 'Mt. Pulag', status: 'open', location: 'Benguet', startDate: new Date(Date.now() + 864e6), maxParticipants: 12, registrationCount: 2,
     fees: [{ label: 'Climb fee', amount: '1850' }],

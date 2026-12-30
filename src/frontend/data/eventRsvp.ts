@@ -1,12 +1,11 @@
 // Notify me on climbs (eventRsvps, ADR 0013/0017); calendar activity ids. One doc per person per activity: `${eventId}__${uid}`.
+import { slug } from '../lib/climbAddress';
 import type { CalendarEvent } from '../lib/monthGrid';
 import { climbEvents, isTraining, type ScheduleClimb } from './climbs';
 
 export type RsvpStatus = 'going' | 'interested';
 export interface Rsvp { eventId: string; uid: string; status: RsvpStatus }
 export interface RsvpTally { going: number; interested: number; mine: RsvpStatus | null }
-
-export const slug = (s: string) => s.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '').slice(0, 80) || 'event';
 
 // BMCM activities and training climbs take MMS members only; the id carries 'm--' so the rules can tell.
 type EventLike = Pick<CalendarEvent, 'start' | 'title'> & Partial<Pick<CalendarEvent, 'course' | 'kind' | 'climbId' | 'rosterId'>>;

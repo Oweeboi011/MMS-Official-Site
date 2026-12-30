@@ -293,7 +293,7 @@ test('an admin opens a climb page, sees its registrants link and edits it in pla
   await page.getByRole('button', { name: 'Edit climb' }).click();
   const editor = page.getByRole('dialog', { name: `Edit ${title}` });
   await expect(editor.getByLabel('Climb name (e.g. Bakun Trilogy) *')).toHaveValue(title);
-  await expect(page).toHaveURL(new RegExp(`/climbs/${id}$`));
+  await expect(page).toHaveURL(/\/climbs\/mt-test-[\w-]+$/); // its readable address
   await expect(editor.getByRole('button', { name: 'Delete' })).toHaveCount(0);
   await editor.getByLabel('Climb name (e.g. Bakun Trilogy) *').fill(`${title} renamed`);
   await editor.getByRole('button', { name: 'Save', exact: true }).click();

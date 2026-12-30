@@ -38,11 +38,11 @@ it('offers registration on the open Training record, or says you are registered'
   expect(screen.queryByRole('link', { name: /^Register/ })).not.toBeInTheDocument();
 });
 
-it('links to a cancelled Training record for details without directing visitors to pay', () => {
+it('shows a cancelled Training record without directing visitors to pay', () => {
   vi.mocked(useClimb).mockReturnValue(toClimbDetail({ status: 'cancelled', type: 'training' }, new Date()));
   show();
   expect(screen.queryByRole('link', { name: /register/i })).not.toBeInTheDocument();
-  expect(screen.getByRole('link', { name: 'Training record' })).toHaveAttribute('href', '/climbs/batch-1');
+  expect(screen.queryByRole('link', { name: 'Training record' })).not.toBeInTheDocument(); // one page per event
   expect(screen.getByRole('region', { name: 'Fees' })).toHaveTextContent(/cancelled.*do not pay/i);
 });
 
@@ -71,19 +71,18 @@ it('lists every officer of a session that is not a hike as a training officer', 
   expect(screen.getByRole('region', { name: 'Training officers' })).toHaveTextContent('Ana Cruz');
 });
 
-it('shows only applicable private batch fees and the expenses link to training managers only', async () => {
+it('shows the course and session fees that are payable, not the estimates, and the expenses link to training managers only', async () => {
   vi.mocked(useClimb).mockReturnValue(toClimbDetail({ status: 'open', type: 'training' }, new Date()));
   vi.mocked(loadTrainingFeeItems).mockResolvedValue(feeItemsFromDoc([
-    { label: 'Batch fee', amount: '3500' }, { label: 'Wall fee', amount: '250', session: 'Session' },
+    { label: 'Batch fee', amount: '3500' }, { label: 'Wall fee', amount: '250', session: 'Session' }, { label: 'Hike fee', amount: '900', session: 'Another session' },
   ]));
   const { rerender } = render(<MemoryRouter><EventAside event={{ ...event, fees: '[{"label":"Calendar estimate","amount":"999"}]' }} course="BMCM" who={member} onEdit={vi.fn()} /></MemoryRouter>);
   const fees = screen.getByRole('region', { name: 'Fees' });
   expect(await screen.findByText('Wall fee')).toBeInTheDocument();
-  expect(fees).toHaveTextContent('Calendar estimate');
-  expect(fees).toHaveTextContent('Calendar amounts are estimates, not payable fee totals.');
-  expect(screen.getByRole('table', { name: 'Required fees' })).not.toHaveTextContent('Calendar estimate');
-  expect(fees).toHaveTextContent(/Use the linked Training record for enrollment and payment\. Only fees recorded there are payable/);
-  expect(fees).not.toHaveTextContent('Batch fee');
+  expect(fees).toHaveTextContent('Batch fee');
+  expect(fees).toHaveTextContent('Payment due by:');
+  expect(fees).not.toHaveTextContent('Hike fee');
+  expect(fees).not.toHaveTextContent('Calendar estimate');
   expect(screen.queryByRole('link', { name: 'Record session expenses' })).toBeNull();
   rerender(<MemoryRouter><EventAside event={event} course="BMCM" who={{ ...member, trainingManager: true }} onEdit={vi.fn()} /></MemoryRouter>);
   expect(screen.getByRole('link', { name: 'Record session expenses' })).toHaveAttribute('href', '/admin/climbs/batch-1');
@@ -155,12 +154,12 @@ it('does not replace a denied batch fee read with a public or empty schedule', a
 it('gives a safe payment next step when the published session fee request fails', async () => {
   vi.mocked(loadSessionFees).mockRejectedValueOnce(new Error('Network unavailable'));
   vi.mocked(useClimb).mockReturnValue(toClimbDetail({ status: 'open', type: 'training' }, new Date()));
-  vi.mocked(loadTrainingFeeItems).mockResolvedValue(feeItemsFromDoc([{ label: 'Training wall fee', amount: '250', session: 'Session' }]));
+  vi.mocked(loadTrainingFeeItems).mockResolvedValue([]);
   const published = { ...event, entryId: 'session-error', fees: '[{"label":"Calendar estimate","amount":"999"}]' };
   render(<MemoryRouter><EventAside event={published} course="BMCM" who={member} onEdit={vi.fn()} /></MemoryRouter>);
   expect(await screen.findByRole('alert')).toHaveTextContent('Could not load session fees: Network unavailable');
   expect(screen.getByRole('region', { name: 'Fees' })).toHaveTextContent('Do not pay from calendar estimates.');
   expect(screen.getByRole('region', { name: 'Fees' })).not.toHaveTextContent('Calendar estimate');
   expect(screen.getByRole('region', { name: 'Fees' })).toHaveTextContent('Contact TCom to confirm the amount and payment method before paying.');
-  expect(await screen.findByText('Training wall fee')).toBeInTheDocument();
+  expect(screen.getByRole('region', { name: 'Fees' })).toHaveTextContent('Payable fees aren’t posted yet.');
 });

@@ -5,7 +5,7 @@ import { renderAt } from '../helpers';
 import { setSignedInHint } from '../../src/frontend/lib/signedInHint';
 
 // Firestore answers are injected; the REST client itself is covered in unit/liveContent.
-const live = vi.hoisted(() => ({ entries: null as Record<string, unknown>[] | null, settings: null as Record<string, unknown> | null, announcements: null as Record<string, unknown>[] | null, climbs: null as Record<string, unknown>[] | null, climb: null as Record<string, unknown> | null, officers: [{ body: 'execom', role: 'President', name: 'Live President', current: true, order: 1 }] as Record<string, unknown>[] }));
+const live = vi.hoisted(() => ({ entries: null as Record<string, unknown>[] | null, settings: null as Record<string, unknown> | null, announcements: null as Record<string, unknown>[] | null, climbs: null as Record<string, unknown>[] | null, climb: null as Record<string, unknown> | null, addresses: null as Map<string, string> | null, officers: [{ body: 'execom', role: 'President', name: 'Live President', current: true, order: 1 }] as Record<string, unknown>[] }));
 const profile = vi.hoisted(() => ({ batch: 2021, groups: [] as string[] }));
 vi.mock('../../src/frontend/services/publicData', () => ({
   publicReadsEnabled: true,
@@ -16,6 +16,7 @@ vi.mock('../../src/frontend/services/publicData', () => ({
   climbsLoader: () => async () => live.climbs,
   loadPlannedClimbs: async () => null,
   loadMerch: async () => [],
+  loadClimbAddresses: async () => live.addresses,
   climbLoader: async () => live.climb,
   loadSurveys: async () => null,
   loadFaqs: async () => null,
@@ -41,6 +42,7 @@ describe('pages read site content from Firestore', () => {
     live.announcements = null;
     live.climbs = null;
     live.climb = null;
+    live.addresses = null;
     live.officers = [{ body: 'execom', role: 'President', name: 'Live President', current: true, order: 1 }];
   });
 
@@ -328,6 +330,28 @@ describe('pages read site content from Firestore', () => {
       expect(await screen.findByRole('heading', { name: 'Fees' })).toBeInTheDocument();
       expect(screen.queryByText('Payment due by:')).not.toBeInTheDocument();
       expect(screen.queryByRole('heading', { name: 'Requirements' })).not.toBeInTheDocument();
+    });
+
+    const Where = () => <output data-testid="at">{useLocation().pathname}</output>;
+    const open = (path: string) => render(<MemoryRouter initialEntries={[path]}><App /><Where /></MemoryRouter>);
+
+    it('moves a link by id to the readable address and shares that one', async () => {
+      live.climb = { id: 'AbC1', title: 'Mt. Pulag', status: 'open', startDate: soon };
+      live.addresses = new Map([['AbC1', 'mt-pulag-2027']]);
+      open('/climbs/AbC1');
+      expect(await screen.findByRole('heading', { level: 1, name: 'Mt. Pulag' })).toBeInTheDocument();
+      await vi.waitFor(() => expect(screen.getByTestId('at')).toHaveTextContent('/climbs/mt-pulag-2027'));
+      expect(screen.getByRole('link', { name: 'Facebook' }).getAttribute('href')).toContain(encodeURIComponent('/climbs/mt-pulag-2027'));
+    });
+
+    it('opens a Training record on the event that links it: one page per event', async () => {
+      live.climb = { id: 'Rec1', title: 'BMCM 2027', status: 'open', type: 'training', startDate: soon };
+      live.addresses = new Map([['Rec1', 'bmcm-2027']]);
+      live.entries = [{ id: 'e1', page: 'calendar', status: 'published', title: 'Course Proper', data: { date: '2027-01-16', kind: 'training', course: 'bmcm', trainingRecordId: 'Rec1' } }];
+      open('/climbs/bmcm-2027');
+      expect(await screen.findByRole('heading', { level: 1, name: 'Course Proper' })).toBeInTheDocument();
+      expect(screen.getByTestId('at')).toHaveTextContent('/events/2027-01-16-m--course-proper');
+      expect(await screen.findByRole('link', { name: /Sign in to register/ })).toHaveAttribute('href', '/climbs/Rec1/register');
     });
 
     it('says when a climb does not exist', async () => {

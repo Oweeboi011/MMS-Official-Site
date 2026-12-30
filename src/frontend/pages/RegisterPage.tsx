@@ -20,7 +20,7 @@ import { registrationEnabled, writesEnabled } from '../services/firebaseEnv';
 import { savedForRegistration } from '../services/memberDetails';
 import { hasRegistered, register } from '../services/registrations';
 import { useAccount } from '../services/useAccount';
-import { useClimb } from '../services/useClimb';
+import { useClimb, useClimbAddress } from '../services/useClimb';
 import NotifyMe from '../components/NotifyMe';
 import PrivateTrainingFees from '../components/PrivateTrainingFees';
 
@@ -164,6 +164,7 @@ function Gate({ climb }: { climb: ClimbDetail }) {
 export default function RegisterPage() {
   const { id = '' } = useParams();
   const climb = useClimb(id);
+  useClimbAddress(climb, id, '/register');
   if (climb === undefined) return <Shell><p role="status">Loading…</p></Shell>;
   if (climb === null) return <Shell><p>This climb isn’t on the schedule.</p><Link className="btn" to="/activities/open-climbs">All open climbs</Link></Shell>;
   if (!writesEnabled) {
