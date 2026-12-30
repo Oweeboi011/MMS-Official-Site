@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useMemo, useState } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { useSearchParams } from 'react-router-dom';
 import { GROUPS, shownTasks, type GroupBy } from '../../data/taskBoard';
 import { resizeDates } from '../../data/taskGantt';
@@ -7,7 +7,8 @@ import { blankTaskInput, manilaToday, taskInput, tasksToCsv, type Task, type Tas
 import { downloadCsv } from '../../lib/download';
 import type { Account } from '../../services/auth';
 import { loadClimbLog } from '../../services/publicData';
-import { TASK_LIMIT, loadAccountOwners, loadOwners, loadTasks, removeTask, saveTask, type TaskOwner } from '../../services/tasks';
+import { within } from '../../lib/within';
+import { TASK_LIMIT, TASK_WAIT_MS, loadAccountOwners, loadOwners, loadTasks, newTaskId, removeTask, saveTask, type TaskOwner } from '../../services/tasks';
 import { useAdminList } from '../admin/useAdminList';
 import Modal from '../Modal';
 import TaskBoard from './TaskBoard';
@@ -111,9 +112,10 @@ function useAutoRefresh(reload: () => Promise<unknown>, paused: boolean) {
 
 // The create/edit form, shown in a modal over the list.
 function Editor({ editing, owners, climbs, busy, account, onCancel, onSave, onDelete }: {
-  editing: NonNullable<Editing>; owners: TaskOwner[]; climbs: ClimbChoice[]; busy: boolean; account: Account; onCancel: () => void; onSave: (input: TaskInput, id?: string) => Promise<boolean>; onDelete: (t: Task) => void;
+  editing: NonNullable<Editing>; owners: TaskOwner[]; climbs: ClimbChoice[]; busy: boolean; account: Account; onCancel: () => void; onSave: (input: TaskInput, id: string | undefined, newId: string) => Promise<string>; onDelete: (t: Task) => void;
 }) {
-  return <TaskForm key={editing.task?.id ?? 'new'} task={editing.task} initial={editing.initial} owners={owners} climbs={climbs} busy={busy} account={account} onCancel={onCancel} onSave={onSave} onDelete={onDelete} />;
+  const [newId] = useState(newTaskId); // one id per open form
+  return <TaskForm key={editing.task?.id ?? 'new'} task={editing.task} initial={editing.initial} owners={owners} climbs={climbs} busy={busy} account={account} onCancel={onCancel} onSave={(input, id) => onSave(input, id, newId)} onDelete={onDelete} />;
 }
 
 const panelLabel = (editing: NonNullable<Editing>) => (editing.task ? `Edit ${editing.task.title}` : 'New task');
@@ -134,6 +136,14 @@ function useOpenFromLink(rows: Task[] | null, open: (t: Task) => void) {
     setParams((p) => { p.delete('task'); return p; }, { replace: true });
   }, [id, rows, open, setParams]);
 }
+
+// The page's message sits behind the dialog, so the form gets the reason too ('' = saved and reloaded). A failure shows
+// at once, without waiting for the list.
+const reasonOf = (run: (a: () => Promise<void>) => Promise<boolean>, action: () => Promise<void>) => new Promise<string>((resolve) => {
+  void run(async () => {
+    try { await action(); } catch (e) { resolve(`Not saved, but your changes are still here: ${(e as Error).message}`); throw e; }
+  }).then(() => resolve(''));
+});
 
 // One after another, so each save writes its own history entry in order.
 async function saveEach<T>(items: T[], save: (item: T) => Promise<void>): Promise<void> {
@@ -160,7 +170,14 @@ function useLinkedFilters(myUid: string, apply: (view: Partial<TaskView>, q: str
 // board and any account. A task opens in a modal.
 export default function TaskWorkspace({ account, scope, firstMode, ownersFrom }: { account: Account; scope: string; firstMode: TaskMode; ownersFrom: 'groups' | 'accounts' }) {
   const [max, setMax] = useState(TASK_LIMIT);
-  const load = useCallback(() => loadTasks(max), [max]);
+  const opened = useRef(false);
+  // The first load may take its time; a later one must not keep Save locked on a stalled connection.
+  const load = useCallback(async () => {
+    const work = loadTasks(max);
+    const list = await (opened.current ? within(work, TASK_WAIT_MS, 'the task list got no answer. Reload the page before editing again.') : work);
+    opened.current = true;
+    return list;
+  }, [max]);
   const { rows, message, busy, run, reload, refresh, quick } = useAdminList(load);
   const [q, setQ] = useState('');
   const [keepDone, setKeepDone] = useState(false);
@@ -184,7 +201,7 @@ export default function TaskWorkspace({ account, scope, firstMode, ownersFrom }:
   if (!rows) return <p role="status">{message || 'Loading…'}</p>;
   const ownerList = owners ?? [];
   const projectNames = Object.fromEntries(climbs.map((c) => [c.path, c.label]));
-  const form = editing && <Editor editing={editing} owners={ownerList} climbs={climbs} busy={busy} account={account} onCancel={() => setEditing(null)} onSave={(input, id) => run(() => saveTask(account, input, id, editing.task))}
+  const form = editing && <Editor editing={editing} owners={ownerList} climbs={climbs} busy={busy} account={account} onCancel={() => setEditing(null)} onSave={(input, id, newId) => reasonOf(run, () => saveTask(account, input, id, editing.task, newId))}
     onDelete={(t) => { setEditing(null); undo.request(t); }} />;
   const visible = rows.filter((t) => t.id !== undo.pending?.id);
   const { shown, hidden } = shownTasks(visible, view, q, hidesOldDone(mode, keepDone), openedAt);
