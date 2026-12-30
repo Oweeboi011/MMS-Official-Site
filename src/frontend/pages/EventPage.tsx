@@ -2,6 +2,7 @@ import { lazy, Suspense, useState } from 'react';
 import { Link, useParams } from 'react-router-dom';
 import ContentBlocks from '../components/ContentBlocks';
 import Modal from '../components/Modal';
+import PrintHead from '../components/PrintHead';
 import PageHero from '../components/PageHero';
 import EventAside from '../components/EventAside';
 import { pageTrail } from '../data/breadcrumbs';
@@ -10,7 +11,7 @@ import { eventId } from '../data/eventRsvp';
 import { SAMPLE_SESSION_DETAILS } from '../data/sampleSessionDetails';
 import { subpageContent } from '../data/subpages';
 import { TRAINING_COURSES } from '../data/trainingCourses';
-import { eventKey } from '../data/eventPaths';
+import { eventKey, eventPath } from '../data/eventPaths';
 import { eventWhen } from '../data/trainingSessions';
 import type { CalendarEvent } from '../lib/monthGrid';
 import { useSignedIn } from '../services/useSignedIn';
@@ -42,6 +43,7 @@ function Event({ event: given }: { event: CalendarEvent }) {
       <main>
         <section className="section page-section climb-page">
           <div className="shell climb-layout">
+            <PrintHead title={event.title} dates={eventWhen(event)} path={eventPath(event)} />
             <EventAside event={event} course={course} who={who} onEdit={() => setEditing(true)} />
             <div className="climb-main">
               {!event.entryId && <p className="climb-notice" role="note">Sample event: the organizers will post the real details.</p>}

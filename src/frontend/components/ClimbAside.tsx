@@ -8,6 +8,7 @@ import AddToCalendar from './AddToCalendar';
 import { climbEntry } from '../data/calendar';
 import ClimbOfficers from './ClimbOfficers';
 import FeeSchedule from './FeeSchedule';
+import PrintButton from './PrintButton';
 import ShareClimb from './ShareClimb';
 import AccountNudge from './AccountNudge';
 import { canAskToNotify } from '../data/eventRsvp';
@@ -92,9 +93,10 @@ function MemberContacts({ id }: { id: string }) {
 
 function Actions({ climb, id, registered }: { climb: ClimbDetail; id: string; registered: MyClimb | null }) {
   return (
-    <div className="aside-actions">
+    <div className="aside-actions no-print">
       {registered ? <Registered row={registered} /> : <JoinButton climb={climb} id={id} />}
       {!climb.over && !climb.cancelled && <AddToCalendar entry={climbEntry(climb, window.location.origin)} />}
+      <PrintButton />
       <Link className="btn" to={SCHEDULE}>All open climbs</Link>
       <AdminLinks id={id} title={climb.title} training={isTraining(climb)} />
     </div>
@@ -175,7 +177,7 @@ export default function ClimbAside({ climb, id, registered }: { climb: ClimbDeta
       {!climb.over && <Requirements climb={climb} />}
       <ClimbOfficers officers={climb.officers} title={climb.title} dates={climb.dates} />
       <MemberContacts id={id} />
-      {!climb.cancelled && <div className="aside-card"><ShareClimb climb={climb} /></div>}
+      {!climb.cancelled && <div className="aside-card no-print"><ShareClimb climb={climb} /></div>}
     </aside>
   );
 }

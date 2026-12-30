@@ -61,5 +61,5 @@ export default function TraineeArea({ eventId }: { eventId: string }) {
   let body = <p role="status">Checking your sign-in…</p>;
   if (state.status === 'signedIn') body = <Load account={state.account} eventId={eventId} />;
   else if (state.status !== 'loading') body = <p className="climb-muted">On this session’s trainee list? <Link to="/account/sign-in">Sign in</Link> to see meeting links and training materials.</p>;
-  return <section className="climb-block" aria-labelledby="event-trainees-only"><h2 id="event-trainees-only">For trainees</h2>{body}</section>;
+  return <section className="climb-block no-print" aria-labelledby="event-trainees-only"><h2 id="event-trainees-only">For trainees</h2>{body}</section>;
 }
