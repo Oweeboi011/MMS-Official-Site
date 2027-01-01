@@ -8,6 +8,7 @@ import { AdminLinks, MemberContacts, Requirements } from './ClimbAsideCards';
 import AddToCalendar from './AddToCalendar';
 import { climbEntry } from '../data/calendar';
 import { climbPost } from '../data/facebookPost';
+import { climbSections } from '../data/facebookSections';
 import { SITE_ORIGIN } from '../lib/siteUrl';
 import ClimbOfficers from './ClimbOfficers';
 import FeeSchedule from './FeeSchedule';
@@ -120,7 +121,7 @@ function Expenses({ id, training }: { id: string; training: boolean }) {
 function GroupPost({ climb }: { climb: ClimbDetail }) {
   const { pathname } = useLocation(); // moves to the readable address after loading
   const text = climbPost(climb, SITE_ORIGIN + pathname);
-  return useSignedIn().admin && text ? <Suspense fallback={null}><FacebookPost key={climb.id} text={text} /></Suspense> : null;
+  return useSignedIn().admin && text ? <Suspense fallback={null}><FacebookPost key={climb.id} text={text} sections={climbSections(climb)} poster={climb.poster} /></Suspense> : null;
 }
 
 // The climb's summary card column: what to do, the numbers that matter, the cost and who to ask.
