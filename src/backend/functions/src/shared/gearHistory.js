@@ -23,8 +23,13 @@ const deletedCount = (rows) => count(rows.filter((r) => !r.uid && r.name === DEL
 
 // The earliest due date among the rows that are new or changed: what was just taken, not what they already had.
 function dueOfNew(had = [], has = []) {
-  const old = new Set(had.map((r) => `${r.qty} ${r.due}`));
-  return has.filter((r) => !old.has(`${r.qty} ${r.due}`)).map((r) => r.due).filter(Boolean).sort()[0] ?? "";
+  const old = had.map((r) => `${r.qty} ${r.due}`);
+  const isNew = (r) => {
+    const at = old.indexOf(`${r.qty} ${r.due}`);
+    if (at >= 0) old.splice(at, 1);
+    return at < 0;
+  };
+  return has.filter(isNew).map((r) => r.due).filter(Boolean).sort()[0] ?? "";
 }
 
 // kind: took, returned, or removed (the whole item was deleted, which doesn't say the gear came back).

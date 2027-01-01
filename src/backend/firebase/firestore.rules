@@ -942,6 +942,21 @@ service cloud.firestore {
       allow read, update, delete: if isAdmin();
     }
 
+    // How fast a page loaded (#439): numbers and the route only, no visitor or session.
+    function speedOk(field, max) {
+      return !(field in request.resource.data) ||
+        (request.resource.data[field] is number && request.resource.data[field] >= 0 && request.resource.data[field] <= max);
+    }
+    match /webVitals/{id} {
+      allow create: if request.resource.data.keys().hasOnly(['path', 'lcp', 'inp', 'cls', 'timestamp', 'expireAt']) &&
+        request.resource.data.keys().hasAll(['path', 'lcp', 'timestamp', 'expireAt']) &&
+        expireAtIsBounded() &&
+        request.resource.data.path is string && request.resource.data.path.size() <= 300 &&
+        speedOk('lcp', 600000) && speedOk('inp', 600000) && speedOk('cls', 100) &&
+        request.resource.data.timestamp == request.time;
+      allow read, delete: if isAdmin();
+    }
+
     // Same reasoning as pageViews: a client-side error is worth capturing
     // even from a signed-out visitor, but the shape is pinned so the
     // collection cannot be used as free storage. Cloud Functions write here
@@ -962,6 +977,8 @@ service cloud.firestore {
         request.resource.data.message.size() <= 500 &&
         request.resource.data.source is string &&
         request.resource.data.source.size() <= 200 &&
+        (!('path' in request.resource.data) || (request.resource.data.path is string &&
+          request.resource.data.path.size() <= 300 && request.resource.data.path.matches('^/([^/].*)?$'))) &&
         request.resource.data.createdAt == request.time &&
         analyticsIdentityIsHonest();
       allow read, update, delete: if isAdmin();
