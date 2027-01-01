@@ -110,7 +110,7 @@ export default function Nav() {
       <div className="shell nav-inner">
         <Link className="brand" to="/">
           <span className="brand-mark" aria-hidden="true">
-            <img src={asset('/mms-logo.png')} alt="" />
+            <img src={asset('/icons/logo-192.webp')} alt="" />
           </span>
           <span className="brand-name">MMS<small>Established 1994</small></span>
         </Link>

@@ -85,6 +85,44 @@ jobs:
         uses: actions/upload-artifact@v7
         with: { name: e2e-test-results, path: test-results, retention-days: 7 }
 
+  # Screenshots of this PR against its base branch, both built here, so no pictures live in the repo (#447).
+  # A difference is a prompt to look, not a failure: the run shows a warning and keeps the pictures.
+  visual:
+    name: Visual comparison
+    needs: code-quality
+    if: github.event_name == 'pull_request'
+    runs-on: ubuntu-latest
+    timeout-minutes: 12
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v7
+        with: { fetch-depth: 2 }
+      - name: Setup Toolchain
+        uses: ./.github/actions/setup
+      # The merge commit's first parent: the exact base this PR was merged onto, not the older base.sha.
+      - name: Checkout base branch
+        run: git worktree add base HEAD^1
+      - name: Build both
+        run: npm run build && (cd base && npm ci --no-audit --no-fund && npm run build)
+      - name: Install Browser
+        run: npx playwright install chromium
+      - name: Pictures of the base branch
+        run: npm run test:visual -- --update-snapshots
+        env: { SITE_DIST: base/dist }
+      - name: Compare this PR
+        id: compare
+        continue-on-error: true
+        run: npm run test:visual -- --reporter=github,json
+        env: { PLAYWRIGHT_JSON_OUTPUT_FILE: visual-report.json }
+      # Any failure other than a picture difference (page or server didn't load) is a real failure.
+      - name: Say what changed
+        if: steps.compare.outcome == 'failure'
+        run: node tools/visual-report.mjs visual-report.json
+      - name: Upload differences
+        if: always() && steps.compare.outcome == 'failure'
+        uses: actions/upload-artifact@v7
+        with: { name: visual-differences, path: test-results, retention-days: 7 }
+
   # Real sign-in on the Auth and Firestore emulators: the tracker as an officer, with axe incl. colour contrast.
   # Not in the required checks yet; add it to branch protection once it has run clean a few times.
   e2e-signed-in:

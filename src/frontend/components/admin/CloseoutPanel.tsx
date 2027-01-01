@@ -6,6 +6,7 @@ import { closeoutWarning, type CloseoutPlanSnapshot, type CloseoutReport } from 
 import { loadCloseout, saveCloseout } from '../../services/climbCloseouts';
 import { EMPTY_DETAILS, detailsDraft, detailsInput, itineraryText } from '../../data/closeoutTemplate';
 import { useAdminList } from './useAdminList';
+import GearStillOut from './GearStillOut';
 import { CloseoutForm, CloseoutTotals, type CloseoutDraft } from './CloseoutForm';
 import { autoCloseout, fillBlanks } from '../../data/closeoutAuto';
 import type { ClimbDetail } from '../../data/climbDetail';
@@ -56,11 +57,12 @@ function ReportEditor({ locked, climbId, report, value, regs, plan, busy, onChan
   return <CloseoutForm climbId={climbId} value={value} regs={regs} plan={plan} busy={busy} needsHandover={needsHandover} financialReady={Boolean(financial)} onChange={onChange} onSave={onSave} />;
 }
 
-function ReportBody({ climbId, report, value, regs, plan, busy, message, onChange, onSave }: {
+function ReportBody({ climbId, report, value, regs, people, plan, busy, message, onChange, onSave }: {
   climbId: string;
   report: CloseoutReport | null;
   value: CloseoutDraft;
   regs: AdminReg[];
+  people: string[];
   plan: CloseoutPlanSnapshot | null;
   busy: boolean;
   message: string;
@@ -73,6 +75,7 @@ function ReportBody({ climbId, report, value, regs, plan, busy, message, onChang
     <>
       <CloseoutAlerts report={report} warning={warning} />
       <FinancialSummary financial={report?.financial ?? null} />
+      {!locked && <GearStillOut people={people} />}
       <ReportEditor locked={locked} climbId={climbId} report={report} value={value} regs={regs} plan={plan} busy={busy} onChange={onChange} onSave={onSave} />
       <p className="climb-muted">Filing is separate from ExeCom review. The handover calculation subtracts refunds, saved expenses, and MMS income from verified receipts; partial payments are allocated proportionally across fee lines.</p>
       <CloseoutMessage message={message} />
@@ -111,7 +114,14 @@ function OpenClimbCloseout({ climbId, climbStatus, training, postponed, regs, cl
   });
   const change = (draft: CloseoutDraft) => setEdited((previous) => ({ draft, revision: previous?.revision ?? revision }));
   const discard = staleEdit(edited, revision) ? () => { pending.current = null; setEdited(null); } : undefined;
-  return <CloseoutPanelContent climbId={climbId} regs={regs} rows={rows} message={message} busy={busy} report={report} value={value} plan={report?.planSnapshot ?? null} onChange={change} onSave={save} onDiscard={discard} />;
+  return <CloseoutPanelContent climbId={climbId} regs={regs} people={climbPeople(regs, climb)} rows={rows} message={message} busy={busy} report={report} value={value} plan={report?.planSnapshot ?? null} onChange={change} onSave={save} onDiscard={discard} />;
+}
+
+// Accounts of the confirmed climbers and the climb's officers; none until the climb has loaded.
+function climbPeople(regs: AdminReg[], climb: ClimbDetail | null | undefined): string[] {
+  if (climb === undefined) return [];
+  const climbers = regs.filter((r) => r.status === 'confirmed').map((r) => String(r.raw.userId ?? ''));
+  return [...new Set([...climbers, ...(climb?.officers ?? []).map((o) => o.uid)].filter(Boolean))].sort((a, b) => a.localeCompare(b));
 }
 
 const staleEdit = (edited: { revision: number } | null, revision: number) => Boolean(edited && edited.revision !== revision);
@@ -167,9 +177,10 @@ const EMPTY_DRAFT: CloseoutDraft = {
   recipient: '',
 };
 
-function CloseoutPanelContent({ climbId, regs, rows, message, busy, report, value, plan, onChange, onSave, onDiscard }: {
+function CloseoutPanelContent({ climbId, regs, people, rows, message, busy, report, value, plan, onChange, onSave, onDiscard }: {
   climbId: string;
   regs: AdminReg[];
+  people: string[];
   rows: CloseoutReport[] | null;
   message: string;
   busy: boolean;
@@ -185,7 +196,7 @@ function CloseoutPanelContent({ climbId, regs, rows, message, busy, report, valu
       <h2 id="closeout-heading">Post-climb report</h2>
       {rows === null
         ? <p role="status">{message || 'Loading post-climb report…'}</p>
-        : <ReportBody climbId={climbId} report={report} value={value} regs={regs} plan={plan} busy={busy} message={message} onChange={onChange} onSave={onSave} />}
+        : <ReportBody climbId={climbId} report={report} value={value} regs={regs} people={people} plan={plan} busy={busy} message={message} onChange={onChange} onSave={onSave} />}
       {onDiscard && <button type="button" className="btn" disabled={busy} onClick={onDiscard}>Discard my edits and load saved report</button>}
       <p><Link to="/admin/closeouts">All post-climb reports and reviews</Link> · <Link to={`/admin/closeouts/${climbId}/print`}>{report ? 'Printable report' : 'Post-climb report (automatic draft)'}</Link></p>
       {regs.length === 0 && <p className="climb-muted">No registrations were loaded for this climb.</p>}
