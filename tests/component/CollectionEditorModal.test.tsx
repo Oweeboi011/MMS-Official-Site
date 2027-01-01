@@ -3,7 +3,7 @@ import { MemoryRouter } from 'react-router-dom';
 import CollectionEditor from '../../src/frontend/components/CollectionEditor';
 import { siteCollections } from '../../src/frontend/data/siteSchemas';
 import { gearSpec } from '../../src/frontend/data/gear';
-import { climbsSpec } from '../../src/frontend/data/climbSchema';
+import { climbsSpec, climbsSpecFor } from '../../src/frontend/data/climbSchema';
 import { uploadMyPoster } from '../../src/frontend/services/uploads';
 import { loadEditableRow, removeRow } from '../../src/frontend/services/siteData';
 
@@ -18,6 +18,9 @@ vi.mock('../../src/frontend/services/siteData', () => ({
   loadEditableRow: vi.fn(),
   saveRow: async (...args: unknown[]) => { saved.calls.push(args); return 'f1'; },
   removeRow: vi.fn(async () => {}),
+}));
+vi.mock('../../src/frontend/services/publicData', () => ({
+  loadProperEntries: async () => [{ id: 'proper', title: 'BMC Proper', data: { kind: 'training', course: 'bmcm', bmcProper: '1', rosterId: 'r', date: '2027-01-16' } }],
 }));
 vi.mock('../../src/frontend/services/uploads', () => ({ uploadMyPoster: vi.fn(async () => '') }));
 
@@ -100,6 +103,31 @@ describe('collection editor', () => {
     expect(dialog.queryByRole('img')).not.toBeInTheDocument();
   });
 
+  it('sets a later course to require a BMC Proper session', async () => {
+    vi.mocked(loadEditableRow).mockResolvedValueOnce({ title: 'Training batch', type: 'training', location: 'Manila', status: 'draft', startDate: '2027-01-03', fees: [] });
+    render(<MemoryRouter><CollectionEditor spec={climbsSpec} /></MemoryRouter>);
+    fireEvent.click(within(await screen.findByRole('row', { name: /Training batch/ })).getByRole('button'));
+    const dialog = within(screen.getByRole('dialog', { name: 'Training batch' }));
+    fireEvent.click(await dialog.findByRole('button', { name: /Training \(BMCM\)/ }));
+    fireEvent.change(dialog.getByLabelText('Who can register'), { target: { value: 'later' } });
+    await dialog.findByRole('option', { name: 'BMC Proper (Jan 16, 2027)' });
+    fireEvent.change(dialog.getByLabelText(/BMC Proper session they must/), { target: { value: 'proper' } });
+    fireEvent.click(dialog.getByRole('button', { name: 'Save' }));
+    await waitFor(() => expect(saved.calls.at(-1)?.[2]).toMatchObject({ 'trainingIntake.course': 'later', 'trainingIntake.bmcProperEntryId': 'proper' }));
+    expect(saved.calls.at(-1)?.[3]).toEqual([]);
+  });
+
+  it('shows a contributor who can register without letting them change it, and warns when the session is gone', async () => {
+    vi.mocked(loadEditableRow).mockResolvedValueOnce({ title: 'Training batch', type: 'training', fees: [], trainingIntake: { course: 'later', bmcProperEntryId: 'gone' } });
+    render(<MemoryRouter><CollectionEditor spec={climbsSpecFor(false)} /></MemoryRouter>);
+    fireEvent.click(within(await screen.findByRole('row', { name: /Training batch/ })).getByRole('button'));
+    const dialog = within(screen.getByRole('dialog', { name: 'Training batch' }));
+    fireEvent.click(await dialog.findByRole('button', { name: /Training \(BMCM\)/ }));
+    expect(dialog.getByLabelText('Who can register')).toBeDisabled();
+    expect(await dialog.findByText(/nobody can register until you pick another/)).toBeInTheDocument();
+    expect(dialog.getByLabelText(/BMC Proper session they must/)).toBeDisabled();
+  });
+
   it('blocks editing when private Training fees fail to load and allows retry', async () => {
     vi.mocked(loadEditableRow).mockRejectedValueOnce(new Error('Schedule unavailable'))
       .mockResolvedValueOnce({ title: 'Training batch', type: 'training', location: 'Manila', status: 'draft', startDate: '2027-01-03', fees: [] });
@@ -110,6 +138,6 @@ describe('collection editor', () => {
     expect(dialog.queryByRole('button', { name: 'Save' })).not.toBeInTheDocument();
     fireEvent.click(dialog.getByRole('button', { name: 'Retry' }));
     fireEvent.click(await dialog.findByRole('button', { name: 'Save' }));
-    await waitFor(() => expect(saved.calls.at(-1)).toEqual([climbsSpec, 't1', expect.anything(), [], []]));
+    await waitFor(() => expect(saved.calls.at(-1)).toEqual([climbsSpec, 't1', expect.anything(), ['trainingIntake.course', 'trainingIntake.bmcProperEntryId'], []]));
   });
 });
