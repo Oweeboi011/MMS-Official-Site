@@ -18,17 +18,26 @@ import { batchLabel, isPlaceholderEmail, NO_MEMBERSHIP, STAGES, stageLabel } fro
 import { GROUPS } from '../data/contentRights';
 import type { Account } from '../services/auth';
 import { listUsers, setRole, type SiteRole } from '../services/users';
-import { useSignIns } from '../services/useSignIns';
+import { useSignIns, type SignInState } from '../services/useSignIns';
 import ConfirmForm from '../components/ConfirmForm';
 import Modal from '../components/Modal';
 import BatchCounts from '../components/admin/BatchCounts';
 
-const SHOW_MORE: [string, string][] = [
+const SHOW: [string, string][] = [
+  ['', 'All accounts'], ['admin', 'Admins'], ['contributor', 'Contributors'], ['member', 'Standard'], ['members', 'MMS members'], ['dupes', 'Possible duplicates'], ['missing', 'Missing details'],
   ...GROUPS.map(([k, n]): [string, string] => [`group:${k}`, `In ${n}`]), ['nogroup', 'No committee or group'],
   ...STAGES.map(([, s]): [string, string] => [`stage:${s}`, s]), ['stage:Guest', 'Guests'], ['stage:Not set', 'Account type not set'],
   ['nobatch', 'No batch yet'], ['nonumber', 'No membership no. yet'],
   ['disabled', 'Sign-in disabled'], ['neversigned', 'Never signed in'], ['unverified', 'Email not verified'],
 ];
+const SIGN_IN_VIEWS = ['disabled', 'neversigned', 'unverified'];
+
+// Sign-in details load after the accounts, and may fail: never report that as "no match".
+function emptyNote(show: string, state: SignInState): string {
+  if (SIGN_IN_VIEWS.includes(show) && state === 'loading') return 'Loading sign-in details…';
+  if (SIGN_IN_VIEWS.includes(show) && state === 'failed') return 'Could not load sign-in details. Reload the page to try again.';
+  return 'No account matches. Clear the search or show All accounts.';
+}
 
 // Name (opens the detail), email and what needs a look: possible duplicate, missing details.
 function AccountCell({ user, self, dupe, missing, signIn, onOpen }: { user: UserRow; self: boolean; dupe?: string; missing?: string[]; signIn?: SignInInfo; onOpen: () => void }) {
@@ -91,37 +100,39 @@ function tiles(rows: UserRow[], filterFor: (show: string) => (u: UserRow) => boo
 function Users({ admin }: { admin: Account }) {
   const { rows, message, busy, run: runAll } = useAdminList(listUsers);
   const [rowUid, setRowUid] = useState(''); // Users #16: a row's result shows on that row
-  const signIns = useSignIns(rows);
+  const { signIns, state: signInState } = useSignIns(rows);
   const runOn = (uid: string) => (work: () => Promise<void>) => { setRowUid(uid); return runAll(work); };
   const run = runOn('');
-  const [q, setQ] = useState('');
   const [sort, setSort] = useState<UserSort>('name');
   const page = useShowMore();
   const [params, setParams] = useSearchParams();
   const openUid = params.get('open') ?? ''; // ?open=<uid>: the Members profile's "Edit account" lands on this detail
-  const show = params.get('show') ?? ''; // in the address, so a view can be shared and Back works
+  const q = params.get('q') ?? ''; // in the address with ?show=, so a number's link clears the search
   const setParam = (key: string, value: string) => setParams((p) => {
     p.delete(key);
     if (value) p.set(key, value);
     return p;
   }, { replace: true, state: { keepScroll: true } });
   const setOpenUid = (uid: string) => setParam('open', uid);
+  const setQ = (text: string) => setParam('q', text);
   const setShow = (key: string) => setParam('show', key);
   if (!rows) return <p role="status">{message || 'Loading accounts…'}</p>;
   const dupes = duplicateReasons(rows);
   const missing = new Map(rows.map((u) => [u.uid, missingOf(u)] as const).filter(([, m]) => m.length > 0));
+  const batches = batchCounts(rows);
+  const options = [...SHOW, ...batches.filter((c) => c.batch).map((c): [string, string] => [`batch:${c.batch}`, `Batch ${c.batch}`])];
+  const show = options.find(([key]) => key === params.get('show'))?.[0] ?? ''; // an outdated link shows everyone
   const filterFor = (key: string) => userFilter(key, dupes, missing, signIns);
   const shown = sortUsers(searchUsers(rows, q).filter(filterFor(show)), sort);
   const open: UserRow | undefined = rows.find((u) => u.uid === openUid);
-  const batches = batchCounts(rows);
   return (
     <>
       <AdminStats items={tiles(rows, filterFor, signIns)} />
-      <BatchCounts counts={batches} onPick={setShow} />
+      <BatchCounts counts={batches} onPick={(key) => setParams({ show: key }, { replace: true, state: { keepScroll: true } })} />
       <div className="admin-filterbar">
         <div className="editor-field filter-wide"><label htmlFor="user-search">Search</label><input id="user-search" type="search" placeholder="Name, email, membership no. or batch" value={q} onChange={(e) => setQ(e.target.value)} /></div>
         <div className="editor-field"><label htmlFor="user-role">Show</label>
-          <select id="user-role" value={show} onChange={(e) => setShow(e.target.value)}><option value="">All accounts</option><option value="admin">Admins</option><option value="contributor">Contributors</option><option value="member">Standard</option><option value="members">MMS members</option><option value="dupes">Possible duplicates</option><option value="missing">Missing details</option>{SHOW_MORE.map(([v, l]) => <option key={v} value={v}>{l}</option>)}{batches.filter((c) => c.batch).map((c) => <option key={c.batch} value={`batch:${c.batch}`}>Batch {c.batch}</option>)}</select>
+          <select id="user-role" value={show} onChange={(e) => setShow(e.target.value)}>{options.map(([v, l]) => <option key={v} value={v}>{l}</option>)}</select>
         </div>
         <div className="editor-field"><label htmlFor="user-sort">Sort by</label>
           <select id="user-sort" value={sort} onChange={(e) => setSort(e.target.value as UserSort)}>{USER_SORTS.map(([v, l]) => <option key={v} value={v}>{l}</option>)}</select>
@@ -129,7 +140,7 @@ function Users({ admin }: { admin: Account }) {
         <div className="filter-actions"><AddAccount run={run} busy={busy} rows={rows} /><button type="button" className="btn" disabled={!shown.length} onClick={() => { downloadCsv('accounts', usersCsv(shown, signIns)); void logAudit({ action: 'accounts exported', targetType: 'user', targetId: 'accounts', targetLabel: 'Accounts CSV', details: `${shown.length} rows` }); }}>Download CSV ({shown.length})</button></div>
       </div>
       {message && !shown.some((u) => u.uid === rowUid) && <p role="status">{message}</p>}
-      {shown.length === 0 && <p role="status">No account matches. Clear the search or show All accounts.</p>}
+      {shown.length === 0 && <p role="status">{emptyNote(show, signInState)}</p>}
       <div className="admin-table">
         <table>
           <thead><tr><th scope="col">Account</th><th scope="col">Role</th><th scope="col">Groups</th><th scope="col">Stage</th><th scope="col">Batch</th><th scope="col">Membership no.</th></tr></thead>

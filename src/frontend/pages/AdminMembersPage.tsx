@@ -128,7 +128,7 @@ function exportCsv(rows: FullRow[]) {
 function Directory({ uid }: { uid?: string }) {
   const { rows, capped, error } = useMemberDirectory(true);
   const boardNote = usePublishBoards(rows, capped);
-  const signIns = useSignIns(rows);
+  const { signIns } = useSignIns(rows);
   const disabled = new Set([...signIns.values()].filter((i) => i.disabled).map((i) => i.uid));
   const navigate = useNavigate();
   const { search } = useLocation();

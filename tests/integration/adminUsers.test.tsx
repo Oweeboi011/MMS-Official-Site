@@ -1,7 +1,7 @@
 import { fireEvent, screen, within } from '@testing-library/react';
 import { renderAt } from '../helpers';
 
-const svc = vi.hoisted(() => ({ roles: [] as string[][], deleteFails: false }));
+const svc = vi.hoisted(() => ({ roles: [] as string[][], deleteFails: false, signIns: null as null | (() => Promise<never>) }));
 vi.mock('../../src/frontend/services/useAccount', () => ({ useAccount: () => ({ status: 'signedIn', account: { uid: 'a1', email: 'me@x.com', role: 'admin', emailVerified: true } }) }));
 vi.mock('../../src/frontend/services/users', () => ({
   listUsers: async () => [
@@ -18,7 +18,7 @@ vi.mock('../../src/frontend/services/users', () => ({
     svc.roles.push(['delete', uid]);
   },
   setGroups: async (uid: string, groups: string[]) => { svc.roles.push(['groups', uid, groups.join('+')]); },
-  loadSignInInfo: async () => [{ uid: 'u2', lastSignIn: Date.UTC(2026, 11, 20), methods: ['Google'], verified: false, disabled: false }],
+  loadSignInInfo: async () => (svc.signIns ? svc.signIns() : [{ uid: 'u2', lastSignIn: Date.UTC(2026, 11, 20), methods: ['Google'], verified: false, disabled: false }]),
   setDisabled: async (uid: string, disabled: boolean) => { svc.roles.push(['disabled', uid, String(disabled)]); },
 }));
 vi.mock('../../src/frontend/services/siteData', () => ({
@@ -212,5 +212,30 @@ describe('admin: accounts and roles', () => {
     fireEvent.change(screen.getByLabelText('Show'), { target: { value: 'group:bot' } });
     expect(screen.getByText('me@x.com')).toBeInTheDocument();
     expect(screen.queryByText('ben@x.com')).not.toBeInTheDocument();
+  });
+
+  it('opens the whole list behind a number, dropping the search', async () => {
+    renderAt('/admin/users?q=ben');
+    expect(await screen.findByText('ben@x.com', {}, { timeout: 5000 })).toBeInTheDocument();
+    expect(screen.queryByText('cara@x.com')).not.toBeInTheDocument();
+    fireEvent.click(screen.getByRole('link', { name: /Contributors/ }));
+    expect(screen.getByLabelText('Search')).toHaveValue('');
+    expect(screen.getByText('cara@x.com')).toBeInTheDocument();
+  });
+
+  it('shows everyone for an outdated link', async () => {
+    renderAt('/admin/users?show=batch:1999');
+    expect(await screen.findByText('ben@x.com', {}, { timeout: 5000 })).toBeInTheDocument();
+    expect(screen.getByLabelText('Show')).toHaveValue('');
+  });
+
+  it('says when sign-in details are loading or failed, not that nobody matches', async () => {
+    let fail: (e: Error) => void = () => {};
+    svc.signIns = () => new Promise((_, reject) => { fail = reject; });
+    renderAt('/admin/users?show=disabled');
+    expect(await screen.findByText('Loading sign-in details…', {}, { timeout: 5000 })).toBeInTheDocument();
+    fail(new Error('offline'));
+    expect(await screen.findByText(/Could not load sign-in details/)).toBeInTheDocument();
+    svc.signIns = null;
   });
 });
