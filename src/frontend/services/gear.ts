@@ -1,10 +1,15 @@
-import { Timestamp, collection, doc, serverTimestamp, writeBatch } from 'firebase/firestore/lite';
-import { gearSpec } from '../data/gear';
+import { Timestamp, collection, doc, getDocs, limit, orderBy, query, serverTimestamp, writeBatch } from 'firebase/firestore/lite';
+import { GEAR_HISTORY_MAX, gearSpec, type GearEvent } from '../data/gear';
 import { planGearImport, type GearPlan } from '../data/gearImport';
 import { fromForm } from '../data/siteSchemas';
 import { firebase } from './firebase';
 import { readOnlyMessage, writesEnabled } from './firebaseEnv';
 import { listRows } from './siteData';
+
+export async function listGearHistory(): Promise<GearEvent[]> {
+  const snap = await getDocs(query(collection(firebase().db, 'gearHistory'), orderBy('at', 'desc'), limit(GEAR_HISTORY_MAX)));
+  return snap.docs.map((d) => ({ ...(d.data() as Omit<GearEvent, 'id' | 'at'>), id: d.id, at: (d.data().at as Timestamp).toMillis() }));
+}
 
 export const checkGearFile = async (text: string): Promise<GearPlan> =>
   planGearImport(text, (await listRows(gearSpec)).map((r) => String(r.data.name ?? '')));

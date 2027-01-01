@@ -90,7 +90,7 @@ Upload to the MMS Google Drive `Albums/YYYY-MM climb` folder, remove photos of a
 
 Every page under a menu section, and every climb, event, merch item and account page, shows **Home › … › Page** above its title; click any step to go back up. Officer and admin tools (`/admin…`, `/content`, `/finance`, `/gear`) share one tab bar: **Climbs · Tasks · Content · Finance · People · System**, with a row of page buttons under the open tab. Officers who aren't admins see Tasks, Content and Finance. My account pages (Profile, My climbs, My orders, Activities, What's new) share the account tabs.
 
-**My account → Profile → MMS gear I hold** lists the gear out with you and when it is due back; if it is wrong, tell an officer.
+**My account → Profile → MMS gear I hold** lists the gear out with you and when it is due back; if it is wrong, tell an officer. You get a notification the day before it is due, the day after, then weekly until it is returned.
 
 **My account → Profile → Download my data** saves one file (JSON) with your account, details, registrations and payments, merch orders, climb feedback, notifications, MMS gear you hold and, for member accounts, training attendance (as trainee, officer or speaker). Chat messages, the uploaded files themselves and officers' notes are not in it: ask an admin. Keep the file private.
 

@@ -4,8 +4,11 @@ const str = (v: unknown) => (typeof v === 'string' ? v : '');
 
 export interface Notice { id: string; title: string; message: string; link: string; read: boolean; createdAt: number }
 
+const OWN_PAGES = new Set(['/account/details', '/admin/closeouts']);
+
 // Old app paths → ADR 0008 routes. Unknown paths fall back to My Climbs.
 export function siteLink(old: string): string {
+  if (OWN_PAGES.has(old)) return old;
   if (/^\/event\/[\w-]+$/.test(old)) return old.replace('/event/', '/climbs/');
   if (/^\/feedback\/[\w-]+$/.test(old) || old.startsWith('/my-registrations')) return '/account/climbs';
   if (/^\/admin\/climbs\/[\w-]+$/.test(old)) return old;

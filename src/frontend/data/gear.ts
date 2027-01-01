@@ -95,6 +95,14 @@ export const overdueGear = (docs: Doc[], today?: string) => holdersByPerson(docs
   .flatMap((h) => h.items.filter((i) => isOverdue(i.due, today)).map((i) => ({ ...i, name: h.name })))
   .sort((a, b) => a.due.localeCompare(b.due));
 
+export const GEAR_HISTORY_MAX = 200;
+export interface GearEvent { id: string; gear: string; name: string; kind: string; qty: number; due: string; at: number } // gearHistory
+export function historyText({ kind, qty, due }: GearEvent): string {
+  if (kind === 'took') return [`Took ${qty}`, due && !Number.isNaN(Date.parse(due)) && `due ${dayLabel.format(Date.parse(due))}`].filter(Boolean).join(', ');
+  return kind === 'removed' ? `Had ${qty} when the item was deleted` : `Returned ${qty}`;
+}
+export const matchesHistory = (e: GearEvent, find: string) => `${e.gear} ${e.name}`.toLowerCase().includes(find.trim().toLowerCase());
+
 export const gearCsv = (docs: Doc[]) => csvRows([
   ['Gear', 'Owned', 'Out', 'In storage', 'Held by', 'Next due back', 'Notes'],
   ...docs.map((d) => [String(d.name ?? ''), String(total(d)), String(heldCount(d)), String(Math.max(total(d) - heldCount(d), 0)),
