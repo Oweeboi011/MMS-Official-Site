@@ -1,5 +1,5 @@
-import { Fragment, useEffect, useId } from 'react';
-import { emptyRow, rowsFromForm, rowsToForm, type Column, type RecordRow } from '../data/records';
+import { Fragment, useEffect, useId, useState } from 'react';
+import { emptyRow, rowsFromForm, rowsToForm, type Column, type GroupWords, type RecordRow } from '../data/records';
 import AccountSelect, { accounts } from './admin/AccountSelect';
 
 interface Props {
@@ -7,6 +7,7 @@ interface Props {
   label: string;
   columns: Column[];
   groupBy?: string; // rows grouped under this column's value (itinerary days), renamed in the group heading
+  groupWords?: GroupWords; // default: Day, activity
   cards?: boolean; // each row a card of labelled fields (many columns, e.g. per-mountain stats)
   value: string; // rows as JSON (data/records.ts)
   disabled: boolean;
@@ -61,18 +62,32 @@ function runOf(rows: RecordRow[], key: string, i: number): [number, number] {
   return [a, b];
 }
 
-function GroupHead({ name, span, index, disabled, onRename, onAdd }: { name: string; span: number; index: number; disabled: boolean; onRename: (v: string) => void; onAdd: () => void }) {
+const DAYS: GroupWords = { group: 'Day', row: 'activity' };
+
+// "Shift 4", or the next number no group uses (groups can be removed or renamed).
+function nextGroup(rows: RecordRow[], key: string, word: string): string {
+  const used = new Set(rows.map((r) => r[key]));
+  let n = used.size + 1;
+  while (used.has(`${word} ${n}`)) n += 1;
+  return `${word} ${n}`;
+}
+
+// The name is saved on leaving the box: a half-typed or empty one could match the group above and merge them.
+
+function GroupHead({ name, words, span, index, disabled, onRename, onAdd }: { name: string; words: GroupWords; span: number; index: number; disabled: boolean; onRename: (v: string) => void; onAdd: () => void }) {
+  const [draft, setDraft] = useState(name);
+  const commit = () => { if (draft.trim() && draft !== name) onRename(draft); else setDraft(name); };
   return (
     <tr className="records-group">
       <th colSpan={span} scope="colgroup">
-        <input type="text" aria-label={`Day ${index} name`} value={name} disabled={disabled} maxLength={120} onChange={(e) => onRename(e.target.value)} />
-        <button type="button" className="link-button" disabled={disabled} onClick={onAdd}>+ Add activity</button>
+        <input type="text" aria-label={`${words.group} ${index} name`} value={draft} disabled={disabled} maxLength={120} onChange={(e) => setDraft(e.target.value)} onBlur={commit} />
+        <button type="button" className="link-button" disabled={disabled} onClick={onAdd}>+ Add {words.row}</button>
       </th>
     </tr>
   );
 }
 
-type CardsProps = Omit<Props, 'groupBy' | 'cards' | 'value' | 'onChange'> & { rows: RecordRow[]; set: (rows: RecordRow[]) => void };
+type CardsProps = Omit<Props, 'groupBy' | 'groupWords' | 'cards' | 'value' | 'onChange'> & { rows: RecordRow[]; set: (rows: RecordRow[]) => void };
 const accountControlled = (columns: Column[], row: RecordRow, key: string) =>
   columns.some((c) => c.kind === 'account' && c.fills === key && Boolean(row[c.key]));
 
@@ -101,9 +116,9 @@ function Cards({ id, label, columns, rows, disabled, set }: CardsProps) {
 }
 
 // Rows of small inputs with add / remove / move up, for list fields (fees, routes, officers, itinerary).
-export default function RecordsInput({ id, label, columns, groupBy, cards, value, disabled, onChange }: Props) {
-  // Rows saved before grouping (no day yet) start under Day 1.
-  const rows = rowsFromForm(value).map((r) => (groupBy && !r[groupBy] ? { ...r, [groupBy]: 'Day 1' } : r));
+export default function RecordsInput({ id, label, columns, groupBy, groupWords = DAYS, cards, value, disabled, onChange }: Props) {
+  // Rows saved before grouping (no day yet) start under the first group.
+  const rows = rowsFromForm(value).map((r) => (groupBy && !r[groupBy] ? { ...r, [groupBy]: `${groupWords.group} 1` } : r));
   useEffect(() => {
     const linked = columns.filter((column) => column.kind === 'account' && column.fills);
     if (!linked.some((column) => rowsFromForm(value).some((row) => row[column.key]))) return undefined;
@@ -136,7 +151,6 @@ export default function RecordsInput({ id, label, columns, groupBy, cards, value
   };
   const shown = groupBy ? columns.filter((c) => c.key !== groupBy) : columns;
   const startsGroup = (i: number) => Boolean(groupBy) && (i === 0 || rows[i - 1][groupBy!] !== rows[i][groupBy!]);
-  const days = groupBy ? new Set(rows.map((r) => r[groupBy])).size : 0;
   const rename = (i: number, v: string) => { const [a, b] = runOf(rows, groupBy!, i); set(rows.map((r, j) => (j >= a && j <= b ? { ...r, [groupBy!]: v } : r))); };
   const addTo = (i: number) => { const [, b] = runOf(rows, groupBy!, i); set([...rows.slice(0, b + 1), { ...emptyRow(columns), [groupBy!]: rows[i][groupBy!] }, ...rows.slice(b + 1)]); };
   return (
@@ -147,7 +161,7 @@ export default function RecordsInput({ id, label, columns, groupBy, cards, value
         <tbody>
           {rows.map((row, i) => (
             <Fragment key={i /* rows have no ids; position is the identity */}>
-              {startsGroup(i) && <GroupHead name={String(row[groupBy!])} span={shown.length + 1} index={rows.slice(0, i + 1).filter((_, j) => startsGroup(j)).length} disabled={disabled} onRename={(v) => rename(i, v)} onAdd={() => addTo(i)} />}
+              {startsGroup(i) && <GroupHead key={String(row[groupBy!])} name={String(row[groupBy!])} words={groupWords} span={shown.length + 1} index={rows.slice(0, i + 1).filter((_, j) => startsGroup(j)).length} disabled={disabled} onRename={(v) => rename(i, v)} onAdd={() => addTo(i)} />}
               <tr>
                 {shown.map((c) => (
                   <td key={c.key}><Cell column={c} value={row[c.key] ?? ''} label={`${c.label}, row ${i + 1}`} disabled={disabled || accountControlled(columns, row, c.key)} onChange={(v, fill) => edit(i, c.key, v, fill)} /></td>
@@ -162,7 +176,7 @@ export default function RecordsInput({ id, label, columns, groupBy, cards, value
         </tbody>
       </table>
       {groupBy
-        ? <button type="button" className="chip" disabled={disabled} onClick={() => set([...rows, { ...emptyRow(columns), [groupBy]: `Day ${days + 1}` }])}>+ Add day</button>
+        ? <button type="button" className="chip" disabled={disabled} onClick={() => set([...rows, { ...emptyRow(columns), [groupBy]: nextGroup(rows, groupBy, groupWords.group) }])}>+ Add {groupWords.group.toLowerCase()}</button>
         : <button type="button" className="chip" disabled={disabled} onClick={() => set([...rows, emptyRow(columns)])}>Add row</button>}
     </div>
   );
