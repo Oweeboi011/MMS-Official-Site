@@ -16,10 +16,10 @@ vi.mock('../../src/frontend/services/useSignedIn', () => ({ useSignedIn: () => (
 describe('Post to Facebook groups', () => {
   it('shows no groups while settings load, and keeps edits when the page address settles', () => {
     saved.facebookGroups = null;
-    const { rerender } = render(<FacebookPost text="old link" />);
+    const { rerender } = render(<FacebookPost text={"Pulag\n\nold link"} sections={[]} />);
     expect(screen.queryByRole('link')).not.toBeInTheDocument();
     fireEvent.change(screen.getByRole('textbox'), { target: { value: 'my words' } });
-    rerender(<FacebookPost text="new link" />);
+    rerender(<FacebookPost text={"Pulag\n\nnew link"} sections={[]} />);
     expect(screen.getByRole('textbox')).toHaveValue('my words');
     saved.facebookGroups = [];
   });
@@ -46,7 +46,7 @@ describe('Post to Facebook groups', () => {
 
   it('copies the edited text and opens each group in a new tab', async () => {
     clipboard(async () => undefined);
-    render(<FacebookPost text="Mt. Pulag" />);
+    render(<FacebookPost text={"Mt. Pulag\n\nlink"} sections={[]} />);
     fireEvent.change(screen.getByRole('textbox'), { target: { value: 'Mt. Pulag, join us' } });
     fireEvent.click(screen.getByRole('button', { name: 'Copy post' }));
     expect(navigator.clipboard.writeText).toHaveBeenCalledWith('Mt. Pulag, join us');
@@ -56,9 +56,39 @@ describe('Post to Facebook groups', () => {
     expect(links[0]).toHaveAttribute('target', '_blank');
   });
 
+  it('adds and drops parts by tick box, and locks them while the text has changes', () => {
+    render(<FacebookPost text={'Pulag\n\nlink'} sections={[{ label: 'About', text: 'ABOUT', on: true }, { label: 'Fees', text: 'FEES', on: false }]} />);
+    const box = screen.getByRole('textbox');
+    expect(box).toHaveValue('Pulag\n\nlink\n\nABOUT');
+    fireEvent.click(screen.getByLabelText('Fees'));
+    fireEvent.click(screen.getByLabelText('About'));
+    expect(box).toHaveValue('Pulag\n\nlink\n\nFEES');
+    fireEvent.change(box, { target: { value: 'mine' } });
+    expect(screen.getByLabelText('Fees')).toBeDisabled();
+    fireEvent.click(screen.getByRole('button', { name: 'Undo my changes' }));
+    expect(box).toHaveValue('Pulag\n\nlink\n\nFEES');
+    expect(screen.getByLabelText('Fees')).toBeEnabled();
+  });
+
+  it('saves the poster to add to the post, and says so when it can’t', async () => {
+    const save = vi.spyOn(HTMLAnchorElement.prototype, 'click').mockImplementation(() => undefined);
+    Object.assign(URL, { createObjectURL: () => 'blob:x', revokeObjectURL: () => undefined });
+    vi.stubGlobal('fetch', vi.fn(async () => new Response(new Blob(['x'], { type: 'image/jpeg' }))));
+    render(<FacebookPost text={'Pulag\n\nlink'} sections={[]} poster="https://img.test/p" />);
+    fireEvent.click(screen.getByRole('button', { name: 'Save poster' }));
+    expect(await screen.findByText(/^Poster saved/)).toBeInTheDocument();
+    expect(save).toHaveBeenCalledOnce();
+    vi.stubGlobal('fetch', vi.fn(async () => { throw new Error('offline'); }));
+    fireEvent.click(screen.getByRole('button', { name: 'Save poster' }));
+    expect(await screen.findByText(/Couldn’t save the poster/)).toBeInTheDocument();
+    expect(screen.getByRole('link', { name: /^Open poster/ })).toHaveAttribute('href', 'https://img.test/p');
+    vi.unstubAllGlobals();
+    save.mockRestore();
+  });
+
   it('says so when copying is refused', async () => {
     clipboard(async () => { throw new Error('denied'); });
-    render(<FacebookPost text="Mt. Pulag" />);
+    render(<FacebookPost text={"Mt. Pulag\n\nlink"} sections={[]} />);
     fireEvent.click(screen.getByRole('button', { name: 'Copy post' }));
     expect(await screen.findByText(/Couldn’t copy/)).toBeInTheDocument();
     Object.assign(navigator, { clipboard: undefined });

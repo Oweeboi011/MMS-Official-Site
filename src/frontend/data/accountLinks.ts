@@ -1,4 +1,4 @@
-// The My account menu (header and phone): the person's account pages, then Chats; officers (any group) and admins
+// The My account menu (header and phone): the person's account pages, the calendar, then Chats; officers (any group) and admins
 // also get Tasksboard, Page content, Finance and Gear, admins Admin and User accounts. Members and staff see Site workflow. The tools live outside /account (owner ask 2026-12-02).
 export interface AccountLink { to: string; label: string }
 
@@ -9,6 +9,7 @@ export function accountLinks(who: { admin: boolean; officer: boolean; execom?: b
     { to: '/account/climbs', label: 'My climbs' },
     { to: '/account/orders', label: 'My orders' },
     { to: '/account/activities', label: 'Activities' },
+    { to: '/activities/calendar', label: 'Calendar of Activities' },
     { to: '/account/whats-new', label: 'What’s new' },
     { to: '/chat', label: 'Chats' },
     ...(staff || who.member ? [{ to: '/admin/workflow', label: 'Site workflow' }] : []),

@@ -1,7 +1,8 @@
 import type { Doc } from './firestoreRest';
 import { manilaDay } from './manila';
+import { plainText } from './plainText';
 
-// Per-climb link previews (old ogPrerender): crawlers don't run JS, so functions/climbs/[id].ts swaps the
+// Climb and event link previews (old ogPrerender): crawlers don't run JS, so functions/climbs/[id].ts swaps the
 // <!--og--> block of index.html for these tags. Titles and descriptions are officer-typed text: always escaped.
 const TYPE_LABEL: Record<string, string> = { minor: 'Minor climb', major: 'Major climb', special: 'Special climb', training: 'Training climb (BMCM)' };
 const MAX_DESCRIPTION = 200;
@@ -61,16 +62,34 @@ export function climbMetaBlock(climb: Doc, url: string, origin: string) {
   const name = text(climb.title);
   const date = text(climb.dateLabel);
   const label = [name, date].filter(Boolean).join(' · ');
-  const title = escapeAttr(name ? `${label} | MMS Open Climbs` : 'MMS Open Climbs');
-  const desc = escapeAttr(description(climb));
-  const img = escapeAttr(image(climb, origin));
+  const title = name ? `${label} | MMS Open Climbs` : 'MMS Open Climbs';
+  return metaBlock({ title, description: description(climb), image: image(climb, origin), url }, climbEventJsonLd(climb, url, origin));
+}
+
+const longDay = (iso: string) => iso && new Date(`${iso}T00:00:00Z`).toLocaleDateString('en-US', { dateStyle: 'medium', timeZone: 'UTC' });
+
+// A published calendar entry: its poster is the picture.
+export function eventMetaBlock(entry: Doc, url: string, origin: string) {
+  const d = (entry.data ?? {}) as Doc;
+  const lead = [longDay(day(d.date)), text(d.place)].filter(Boolean).join(' · ');
+  const about = text(plainText(typeof d.details === 'string' ? d.details : ''));
+  const poster = text(d.poster);
+  return metaBlock({
+    title: `${text(entry.title) || 'Event'} | MMS`, description: truncate([lead, about].filter(Boolean).join('. ')),
+    image: poster.startsWith('https://') ? poster : `${origin}${FALLBACK_IMAGE}`, url,
+  });
+}
+
+interface Meta { title: string; description: string; image: string; url: string }
+function metaBlock(meta: Meta, extra = '') {
+  const [title, desc, img, url] = [meta.title, meta.description, meta.image, meta.url].map(escapeAttr);
   return [
     `<meta name="description" content="${desc}" />`,
     `<title>${title}</title>`,
-    `<link rel="canonical" href="${escapeAttr(url)}" />`,
+    `<link rel="canonical" href="${url}" />`,
     '<meta property="og:type" content="article" />',
     '<meta property="og:site_name" content="Metropolitan Mountaineering Society" />',
-    `<meta property="og:url" content="${escapeAttr(url)}" />`,
+    `<meta property="og:url" content="${url}" />`,
     `<meta property="og:title" content="${title}" />`,
     `<meta property="og:description" content="${desc}" />`,
     `<meta property="og:image" content="${img}" />`,
@@ -78,7 +97,7 @@ export function climbMetaBlock(climb: Doc, url: string, origin: string) {
     `<meta name="twitter:title" content="${title}" />`,
     `<meta name="twitter:description" content="${desc}" />`,
     `<meta name="twitter:image" content="${img}" />`,
-    climbEventJsonLd(climb, url, origin),
+    extra,
   ].filter(Boolean).join('\n  ');
 }
 

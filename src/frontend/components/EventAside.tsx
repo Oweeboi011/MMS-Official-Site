@@ -13,6 +13,7 @@ import RegisterTraining from './RegisterTraining';
 import FeeSchedule, { FeeList } from './FeeSchedule';
 import { eventPath } from '../data/eventPaths';
 import { eventPost } from '../data/facebookPost';
+import { eventSections } from '../data/facebookSections';
 import { SITE_ORIGIN } from '../lib/siteUrl';
 import { manilaDay } from '../lib/manila';
 import { isPast, type CalendarEvent } from '../lib/monthGrid';
@@ -161,7 +162,7 @@ function GroupPost({ event, when, record }: { event: CalendarEvent; when: string
   if (!event.entryId || event.removed || record?.cancelled || isPast(event, manilaDay(new Date()))) return null;
   if (event.trainingRecordId && (!record || record.postponed)) return null; // loading, failed or moved: nothing sure to announce
   const text = eventPost(event, when, SITE_ORIGIN + eventPath(event), event.course === 'bmcm' || record?.type === 'Training');
-  return <Suspense fallback={null}><FacebookPost key={event.entryId} text={text} /></Suspense>;
+  return <Suspense fallback={null}><FacebookPost key={event.entryId} text={text} sections={eventSections(event)} poster={event.poster} /></Suspense>;
 }
 
 // An event's summary card column, like a climb's: when and where, and what to do next.

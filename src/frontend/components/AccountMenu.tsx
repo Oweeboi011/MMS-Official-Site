@@ -6,7 +6,7 @@ import { useWhatsNewDot } from '../services/useWhatsNewDot';
 import SignOutButton from './SignOutButton';
 
 // Personal pages first; officer and admin tools under a Workspace label, so the two don't blur together.
-const personal = (to: string) => to.startsWith('/account') || to === '/chat';
+const personal = (to: string) => /^\/(account|activities|chat)/.test(to);
 const groups = (links: AccountLink[]): [string, AccountLink[]][] =>
   [['', links.filter((l) => personal(l.to))], ['Workspace', links.filter((l) => !personal(l.to))]];
 

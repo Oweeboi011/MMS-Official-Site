@@ -36,7 +36,7 @@ describe('Nav', () => {
     act(() => setSignedInHint(true));
     fireEvent.click(screen.getByRole('button', { name: 'My account' }));
     const menu = screen.getByRole('list', { name: 'My account pages' });
-    expect(within(menu).getAllByRole('link').map((a) => a.textContent)).toEqual(['Profile', 'My climbs', 'My orders', 'Activities', 'What’s new', 'Chats']);
+    expect(within(menu).getAllByRole('link').map((a) => a.textContent)).toEqual(['Profile', 'My climbs', 'My orders', 'Activities', 'Calendar of Activities', 'What’s new', 'Chats']);
     expect(within(menu).getByRole('button', { name: 'Sign out' })).toBeInTheDocument();
     fireEvent.keyDown(window, { key: 'Escape' });
     expect(screen.queryByRole('list', { name: 'My account pages' })).toBeNull();
@@ -51,7 +51,7 @@ describe('Nav', () => {
     const menu = screen.getByRole('list', { name: 'My account pages' });
     const items = within(menu).getAllByRole('listitem').map((li) => li.textContent);
     const split = items.findIndex((t) => t?.startsWith('Workspace'));
-    expect(items.slice(0, split)).toEqual(['Profile', 'My climbs', 'My orders', 'Activities', 'What’s new', 'Chats']);
+    expect(items.slice(0, split)).toEqual(['Profile', 'My climbs', 'My orders', 'Activities', 'Calendar of Activities', 'What’s new', 'Chats']);
     expect(items[split]).toBe('WorkspaceSite workflow');
     expect(items).toContain('Admin');
     act(() => setSignedInHint(false));
