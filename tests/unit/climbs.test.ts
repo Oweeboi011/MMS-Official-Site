@@ -1,6 +1,6 @@
 import { toClimbDetail } from '../../src/frontend/data/climbDetail';
 import { announcedClimbs, climbEvents, splitSchedule, toClimb } from '../../src/frontend/data/climbs';
-import { withClimbEvents, withoutLinkedRecords } from '../../src/frontend/data/entryBlocks';
+import { climbOf, withClimbEvents, withoutLinkedRecords } from '../../src/frontend/data/calendarMerge';
 import { fromManilaDay, manilaDay, manilaYear, manilaYearStart } from '../../src/frontend/lib/manila';
 
 const now = new Date('2026-11-09T04:00:00Z'); // Nov 9 noon, Manila
@@ -95,6 +95,15 @@ describe('Open Climbs on the calendar', () => {
     ];
     expect(withClimbEvents(events, climbEvents([pulag])).map((e) => e.title)).toEqual(['Wilderness First Aid', 'Mt. Pulag via Tawangan', 'Mt. Pulag']);
     expect(withClimbEvents(events, [])).toBe(events);
+  });
+
+  it('matches a climb to its announcement whatever the dash', () => {
+    const climb = { start: '2026-11-07', end: '2026-11-08', title: 'Mt. Timbak - Mt. Tabayoc', kind: 'Open Climb', climbId: 'c7' };
+    const entry = { start: '2026-11-07', end: '2026-11-08', title: 'Mt. Timbak – Mt. Tabayoc', kind: 'Open Climb', entryId: 'e7', rosterId: 'r7' };
+    expect(withClimbEvents([entry], [climb])).toEqual([climb]);
+    expect(withClimbEvents([{ ...entry, end: '2026-11-09' }], [climb])).toHaveLength(2);
+    for (const own of [{ kind: 'Outreach' }, { course: 'bmcm' }, { itinerary: '[{}]' }, { details: 'Its own plan' }]) expect(climbOf({ ...entry, ...own }, [climb])).toBeUndefined();
+    expect(climbOf({ ...entry, start: '2026-11-01' }, [{ ...climb, rosterId: 'r7' }])?.climbId).toBe('c7'); // moved, same roster
   });
 
   it('lists a session once, not again as the Training record it links to', () => {

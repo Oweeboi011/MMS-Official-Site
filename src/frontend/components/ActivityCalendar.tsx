@@ -1,8 +1,9 @@
 import { lazy, Suspense, useState } from 'react';
+import { sameDayTitle } from '../data/calendarMerge';
 import { dateLabel } from '../data/entryBlocks';
 import { manilaDay } from '../lib/manila';
 import { eventImage } from '../data/samplePoster';
-import { eventKey, eventsOnDay, firstEventDay, initialMonth, shiftMonth, type CalendarEvent, type Month } from '../lib/monthGrid';
+import { eventKey, eventsOnDay, firstEventDay, initialMonth, isPast, shiftMonth, type CalendarEvent, type Month } from '../lib/monthGrid';
 import { useSignedIn } from '../services/useSignedIn';
 import ActivityTimeline from './ActivityTimeline';
 import CalendarGrid, { dayTitle, kindClass } from './CalendarGrid';
@@ -20,7 +21,7 @@ export default function ActivityCalendar({ events }: { events: CalendarEvent[] }
   const [month, setMonth] = useState<Month>(() => initialMonth(events, today));
   const [selected, setSelected] = useState<string | null>(() => firstEventDay(events, initialMonth(events, today)));
   const [openKey, setOpenKey] = useState<string | null>(linkedEvent);
-  const open = events.find((e) => eventKey(e) === openKey); // looked up live, so edits or removals show at once
+  const open = events.find((e) => eventKey(e) === openKey) ?? (openKey ? events.find((e) => sameDayTitle(e, { start: openKey.slice(0, 10), title: openKey.slice(11) })) : undefined); // looked up live, so edits or removals show at once
   const setOpen = (e: CalendarEvent) => setOpenKey(eventKey(e));
   const close = () => {
     setOpenKey(null);
@@ -34,10 +35,12 @@ export default function ActivityCalendar({ events }: { events: CalendarEvent[] }
   };
   const onDay = selected ? eventsOnDay(events, selected) : [];
   const who = useSignedIn();
+  const past = events.filter((e) => isPast(e, today)).length;
   return (
     <>
       {who.uid && <Suspense fallback={null}><AddEvent day={selected ?? today} /></Suspense>}
       <h3 className="cal-heading">Upcoming events</h3>
+      <p className="climb-muted">{events.length - past} upcoming · {past} past</p>
       <EventCards events={events} today={today} onOpen={setOpen} />
       <h3 className="cal-heading">Calendar</h3>
       <CalendarGrid events={events} month={month} today={today} selected={selected} onSelect={setSelected} onMonth={goTo} onOpen={setOpen} />
@@ -60,7 +63,7 @@ export default function ActivityCalendar({ events }: { events: CalendarEvent[] }
       <h3 className="cal-heading">Timeline</h3>
       {/* Repeats the calendar as one long list (~5,000 px on a phone), so it opens on request. */}
       <details className="cal-timeline">
-        <summary>Show all {events.length} activities</summary>
+        <summary>Show all {events.length} activities ({past} past)</summary>
         <ActivityTimeline events={events} today={today} onOpen={setOpen} />
       </details>
       {open && <EventDetails event={open} canEdit={Boolean(who.uid) && !open.climbId /* the editor checks the real rights */} canRemove={who.admin && !open.climbId} onClose={close} />}

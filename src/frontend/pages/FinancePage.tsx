@@ -6,7 +6,8 @@ import DataTable from '../components/DataTable';
 import PageHero from '../components/PageHero';
 import { eventCosts, eventOverBudget, type EventFinance, ALL_YEARS, CLIMB_COLUMNS, CLIMB_SORTS, canSeeFinance, compareYears, monthsCsv, notHandedOverCount, refreshTooSoon, sortClimbs, type ClimbSort, financeCsv, financeFlags, financeYears, isStale, monthly, shownColumns, totalsOf, type ClimbFinance, type Finance, type MerchFinance, sessionDates, sessionKey, type SessionDates } from '../data/finance';
 import { subpageContent } from '../data/subpages';
-import { useCalendarEvents, useLiveBlocks } from '../services/useSiteData';
+import { useCalendarEvents } from '../services/useCalendarEvents';
+import { useLiveBlocks } from '../services/useSiteData';
 import { peso } from '../lib/peso';
 import { manilaToday } from '../data/tasks';
 import { downloadCsv } from '../lib/download';
@@ -108,7 +109,7 @@ function EventTable({ rows: all, flaggedOnly }: { rows: EventFinance[]; flaggedO
       <DataTable caption="Expenses per event" className="finance-table" head={['Event', 'Expenses', 'Budget', 'Needs a look']} num={['Expenses', 'Budget']}>
         {rows.map((e) => (
           <tr key={e.entryId}>
-            <th scope="row">{e.live ? <Link to={`/events/${e.entryId}`}>{e.title}</Link> : e.title}<small className="cell-note">{e.date}</small></th>
+            <th scope="row">{e.live ? <Link to={`/events/${e.entryId}?own=1`} /* its expenses live there, even when a climb took its place */>{e.title}</Link> : e.title}<small className="cell-note">{e.date}</small></th>
             <td className="num">{peso(e.expenses)}</td><td className="num">{e.budget ? peso(e.budget) : '—'}</td><td>{eventOverBudget(e) ? 'Over budget' : '—'}</td>
           </tr>
         ))}

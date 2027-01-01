@@ -3,6 +3,7 @@ import { MemoryRouter, Route, Routes } from 'react-router-dom';
 import EventPage from '../../src/frontend/pages/EventPage';
 
 const cal = vi.hoisted(() => ({ url: '', details: '' }));
+vi.mock('../../src/frontend/services/useCalendarEvents', () => ({ useCalendarEvents: () => [] }));
 vi.mock('../../src/frontend/services/useSiteData', () => ({ useLiveBlocks: () => [{ type: 'calendar', eyebrow: '', title: '', events: [{ start: '2027-02-06', title: 'Training hike', kind: 'Outreach', detail: 'Mt. Marami', url: cal.url, details: cal.details, entryId: 'h1', rosterId: 'h1' }] }] }));
 vi.mock('../../src/frontend/services/useSignedIn', () => ({ useSignedIn: () => ({}) }));
 vi.mock('../../src/frontend/components/EventAside', () => ({ default: () => null }));

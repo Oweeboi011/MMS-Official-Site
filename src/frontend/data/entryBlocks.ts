@@ -139,17 +139,5 @@ export function withSampleEvents(live: ContentBlock[], samples: ContentBlock[] |
   return samples.map((b) => (b === sample ? { ...sample, events, ...(real.updated && { updated: real.updated }) } : b));
 }
 
-// A climb takes the place of a matching calendar event.
-export function withClimbEvents(events: CalendarEvent[], climbs: CalendarEvent[]): CalendarEvent[] {
-  if (!climbs.length) return events;
-  return [...samplesLeft(events, climbs), ...climbs].sort((a, b) => a.start.localeCompare(b.start));
-}
-
-// Display only (the trainee tracker keeps them): a record a session links to is its enrolment page, not another event.
-export function withoutLinkedRecords(events: CalendarEvent[]): CalendarEvent[] {
-  const linked = new Set(events.flatMap((e) => (e.trainingRecordId && !e.removed ? [e.trainingRecordId] : [])));
-  return linked.size ? events.filter((e) => !e.climbId || !linked.has(e.climbId)) : events;
-}
-
 // A calendar event as the editors and sample lists pass it around.
 export type EventLike = { start: string; end?: string; title: string; kind?: string; detail?: string; details?: string; url?: string; poster?: string; course?: string; trainingRecordId?: string; bmcProper?: boolean; rosterId?: string; activities?: string; expectations?: string; needs?: string; agenda?: string; speakers?: string; required?: boolean; hike?: boolean; officers?: string; itinerary?: string; fees?: string; team?: string };

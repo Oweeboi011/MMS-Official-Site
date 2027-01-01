@@ -43,6 +43,12 @@ describe('ActivityCalendar', () => {
     expect(screen.getByRole('button', { name: 'Saturday, November 14, 1 activity' })).toHaveAttribute('aria-pressed', 'true');
   });
 
+  it('counts upcoming and past events', () => {
+    render(<ActivityCalendar events={events} />);
+    expect(screen.getByText('2 upcoming · 1 past')).toBeInTheDocument();
+    expect(screen.getByText('Show all 3 activities (1 past)')).toBeInTheDocument();
+  });
+
   it('moves between months and shows the picked day', () => {
     render(<ActivityCalendar events={events} />);
     fireEvent.click(screen.getByRole('button', { name: 'Previous month' }));

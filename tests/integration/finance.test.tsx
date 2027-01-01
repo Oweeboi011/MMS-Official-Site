@@ -27,7 +27,7 @@ describe('financial report', () => {
     expect(within(screen.getByRole('region', { name: 'Money per month' })).getByRole('row', { name: /December/ })).toHaveTextContent('₱2,400₱0₱700₱1,700'); // expenses: climb 300, merch 300, event 100
     const events = within(screen.getByRole('region', { name: 'Expenses per event' }));
     expect(events.getByRole('row', { name: /Tree planting/ })).toHaveTextContent('₱100₱80Over budget');
-    expect(events.getByRole('link', { name: 'Tree planting' })).toHaveAttribute('href', '/events/e1');
+    expect(events.getByRole('link', { name: 'Tree planting' })).toHaveAttribute('href', '/events/e1?own=1');
     expect(events.queryByRole('link', { name: 'Deleted event' })).toBeNull();
     expect(within(screen.getByRole('region', { name: 'Money per training' })).getByRole('row', { name: /BMCM 2027/ })).toHaveTextContent('₱3,700');
     expect(within(screen.getByRole('region', { name: 'Money per training session' })).getByRole('row', { name: /Rope work/ })).toHaveTextContent('₱800');
