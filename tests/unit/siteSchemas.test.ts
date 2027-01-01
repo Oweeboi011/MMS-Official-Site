@@ -1,4 +1,5 @@
-import { fixedFields, fromForm, leadershipSpec, lockedKeys, siteCollections, toForm, validate } from '../../src/frontend/data/siteSchemas';
+import { leadershipSpec } from '../../src/frontend/data/leadershipSpec';
+import { fixedFields, fromForm, lockedKeys, siteCollections, toForm, validate } from '../../src/frontend/data/siteSchemas';
 
 const spec = (id: string) => (id === 'officers' ? leadershipSpec('u1', 'Juan') : siteCollections.find((c) => c.id === id)!);
 const stamp = (d: Date) => ({ at: d.toISOString() });

@@ -25,6 +25,8 @@ const roles: Record<string, RoleDefinition[]> = {
   ],
 };
 
+export const rankedTitles = (body: string): string[] => (roles[body] ?? []).map((r) => r.title);
+
 const normalized = (role: string) => role.toLowerCase().replace(/[^a-z0-9]+/g, ' ').trim();
 const indexOf = (body: string, role: string) => (roles[body] ?? []).findIndex((item) => item.aliases.includes(normalized(role)));
 

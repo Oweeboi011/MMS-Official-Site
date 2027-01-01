@@ -109,15 +109,25 @@ describe('admin: accounts and roles', () => {
     fireEvent.click(within(dialog).getByRole('button', { name: /MMS roles/ }));
     expect(await within(dialog).findByRole('button', { name: 'Treasurer' })).toBeInTheDocument();
     expect(within(dialog).getByText('2025–2027')).toBeInTheDocument();
-    fireEvent.click(within(dialog).getByRole('button', { name: 'New' }));
+    fireEvent.click(within(dialog).getByRole('button', { name: 'Add position' }));
     const form = await screen.findByRole('dialog', { name: 'Add leadership position' });
     expect(within(form).getByRole('option', { name: 'Executive Committee (ExeCom)' })).toHaveValue('execom');
     expect(within(form).getByLabelText(/^Name shown on Leadership/)).toHaveValue('Ben');
-    fireEvent.change(within(form).getByLabelText(/^Body/), { target: { value: 'execom' } });
+    fireEvent.change(within(form).getByLabelText(/^Committee/), { target: { value: 'tcomm' } });
+    fireEvent.click(within(form).getByRole('button', { name: /\(TCC\)/, pressed: false }));
+    fireEvent.change(within(form).getByLabelText(/^Committee/), { target: { value: 'execom' } });
+    expect(within(form).getByLabelText(/^Position/)).toHaveValue(''); // the other committee's position goes
+    fireEvent.click(within(form).getByRole('button', { name: 'Vice President' }));
+    expect(within(form).getByText('On Leadership, under current officers: Ben · Vice President')).toBeInTheDocument();
+    fireEvent.change(within(form).getByLabelText(/^Term/), { target: { value: '2019' } });
+    expect(within(form).getByText('On Leadership, under past officers: Ben · Vice President · 2019')).toBeInTheDocument();
+    expect(within(form).queryByLabelText('Serving now')).toBeNull(); // the years already say so
     fireEvent.change(within(form).getByLabelText(/^Position/), { target: { value: 'VP' } });
     for (const gone of [/^Order/, /^Batch/, /^Photo/]) expect(within(form).queryByLabelText(gone)).toBeNull();
-    fireEvent.click(within(form).getByRole('button', { name: 'Save' }));
+    fireEvent.click(within(form).getByRole('button', { name: 'Add position' }));
     await vi.waitFor(() => expect(svc.roles).toContainEqual(['officer', 'null', 'u2', 'Ben', 'VP', '2'])); // order from the role: VP after President
+    await vi.waitFor(() => expect(screen.queryByRole('dialog', { name: 'Add leadership position' })).toBeNull()); // closes once saved
+    expect(within(dialog).getByText(/^Saved/)).toBeInTheDocument();
   });
 
   it('creates and deletes accounts (never your own)', async () => {
