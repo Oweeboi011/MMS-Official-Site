@@ -40,3 +40,7 @@ ADR 0007 (manual payments), ADR 0019 (MMS QR), `src/frontend/data/feeModel.ts`, 
 ## Update 2026-12-30: officers and speakers register automatically
 
 Owner: fees are paid before the event, so officers and speakers are registered on the linked Training record when listed on the published event, not only when ticked Attended. Functions do it, since not every calendar editor may write registrations. `registrations.staffRole` prices people who are staff of one session but not listed on the record; members cannot set it. An unpaid balance warns on the attendance list and never blocks the tick.
+
+## Update 2027-01-01: members joining, not training
+
+Members joining a Training pay its shared costs, not **Trainees only** lines. An admin or TCom ticks **Joining only** in Edit registration, stored as `registrations.staffRole: 'joining'`. Members cannot set it: a self-declared choice would let a trainee skip the course fee. Until ticked, a person is charged as a trainee.

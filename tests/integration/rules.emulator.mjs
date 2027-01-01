@@ -84,6 +84,7 @@ async function registrationForRuleTest(db, data) {
 
 console.log("Firestore: unique account registrations");
 await seed();
+await no("member cannot register as joining only", () => claimedRegistration(m1(), { ...baseReg, staffRole: "joining" }, "first-unique"));
 await ok("member registers with an atomic claim", () => claimedRegistration(m1(), baseReg, "first-unique"));
 await no("member cannot create another registration for the same climb", () => claimedRegistration(m1(), baseReg, "second-unique"));
 await no("member cannot price their own registration as staff", () => m1().doc("registrations/staff-forged").set({ ...baseReg, staffRole: "speaker" }));
@@ -222,6 +223,7 @@ const tc = () => as("tcom1");
 await ok("TCom reads a training's registrations", () => tc().collection("registrations").where("climbId", "==", "train1").get());
 await no("TCom can't read a climb's registrations", () => tc().collection("registrations").where("climbId", "==", "c1").get());
 await ok("TCom verifies a training payment", () => tc().doc("registrations/t_reg").update({ paymentStatus: "verified" }));
+await ok("TCom marks a trainee as joining only", () => tc().doc("registrations/t_reg").update({ staffRole: "joining" }));
 await no("TCom can't move a registration to a climb", () => tc().doc("registrations/t_reg").update({ climbId: "c1" }));
 await no("TCom can't touch a climb registration", () => tc().doc("registrations/r_unpaid").update({ status: "confirmed" }));
 await ok("TCom adds a walk-in trainee", () => registrationForRuleTest(tc(), { ...baseReg, userId: "m2", climbId: "train1", status: "confirmed" }));
