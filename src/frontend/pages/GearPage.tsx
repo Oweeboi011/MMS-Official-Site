@@ -1,5 +1,6 @@
 import { useState } from 'react';
 import AccountGate from '../components/AccountGate';
+import GearHistory from '../components/GearHistory';
 import GearImport from '../components/GearImport';
 import GearSummary from '../components/GearSummary';
 import CollectionEditor from '../components/CollectionEditor';
@@ -15,7 +16,7 @@ export default function GearPage() {
     <>
       <PageHero compact eyebrow="Officers" title="MMS gear" intro="What MMS owns, how many, and who has it now." image="/images/page-surveys.webp" />
       <main><section className="section page-section"><div className="shell register-shell">
-        <AccountGate allow={canSeeGear} what="the gear list" who="admins and BOT, ExeCom and TCom members">{() => <><GearSummary version={version} /><GearImport onImported={() => { changed(); setImports((n) => n + 1); }} /><CollectionEditor version={imports} spec={gearSpec} onSaved={changed} /></>}</AccountGate>
+        <AccountGate allow={canSeeGear} what="the gear list" who="admins and BOT, ExeCom and TCom members">{() => <><GearSummary version={version} /><GearHistory /><GearImport onImported={() => { changed(); setImports((n) => n + 1); }} /><CollectionEditor version={imports} spec={gearSpec} onSaved={changed} /></>}</AccountGate>
       </div></section></main>
     </>
   );

@@ -40,6 +40,7 @@ export { onRegistrationCreated, onRegistrationUpdated, onRegistrationDeleted } f
 export { onTrainingEventStaffed, onTrainingRecordOpened, onStaffAttended } from './triggers/staffRegistration.js';
 export { onRegistrationDetailsWritten } from './triggers/memberDetails.js';
 export { onClimbUpdated } from './triggers/climbs.js';
+export { onGearWritten } from './triggers/gear.js';
 export { announceClimb, announceMerch } from './triggers/autoAnnounce.js';
 export { sendReminderNotifications } from './scheduled/reminders.js';
 export { refreshSiteStats } from './scheduled/siteStats.js';
