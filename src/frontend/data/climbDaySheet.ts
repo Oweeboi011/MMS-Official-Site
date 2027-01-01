@@ -1,13 +1,14 @@
 // #96 / #153 climb-day sheet (old app ClimbDaySheet): who's coming, emergency contacts, health, waiver/docs, balance.
 // Confidential: health + emergency details; printed for the jump-off, then destroyed (RA 10173).
 import type { AdminReg } from './adminRegistrations';
+import { isFinisherCertificate } from './climbers';
 import { memberBalance } from './myClimbs';
 import { getGuests } from './guests';
 
 type Doc = Record<string, unknown>;
 const str = (v: unknown) => (typeof v === 'string' ? v.trim() : '');
 
-export interface SheetRow { id: string; name: string; status: 'pending' | 'confirmed'; guests: string[]; type: string; mobile: string; emergency: string; medical: string; waiver: string; docs: number; balance: number; tba: boolean; pledge: string; pickup: string }
+export interface SheetRow { id: string; name: string; status: 'pending' | 'confirmed'; guests: string[]; type: string; mobile: string; emergency: string; medical: string; waiver: string; docs: number; balance: number; tba: boolean; pledge: string; pickup: string; certificates: string[] }
 
 export function sheetRows(regs: AdminReg[]): SheetRow[] {
   return regs
@@ -22,6 +23,7 @@ export function sheetRows(regs: AdminReg[]): SheetRow[] {
         guests: getGuests(r.raw).map((g, i) => str(g?.name) || `Guest ${i + 1} (name missing)`),
         type: r.memberType, mobile: r.mobile, emergency, medical: str(r.raw.medicalConditions),
         waiver: r.waiver ? `signed: ${r.waiver.name}` : 'NOT signed', docs: r.uploaded.length, balance: memberBalance(r), tba: r.tba, pledge, pickup: r.pickup,
+        certificates: r.fees.map((f) => f.label).filter(isFinisherCertificate),
       };
     });
 }
@@ -35,6 +37,7 @@ export function sheetTotals(rows: SheetRow[]) {
     pending: people - confirmed,
     withMedical: rows.filter((r) => r.medical).length,
     unsignedWaivers: rows.filter((r) => r.waiver === 'NOT signed').length,
+    certificates: rows.reduce((count, r) => count + r.certificates.length, 0),
     owing: rows.filter((r) => r.balance > 0).length,
   };
 }

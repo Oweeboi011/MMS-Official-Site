@@ -46,7 +46,7 @@ function SheetTable({ rows, label, number }: { rows: SheetRow[]; label: string; 
               <tr>
                 <td>{n}</td>
                 <td><span className="tick-box" aria-label={`Present: ${r.name}`} /></td>
-                <td><strong>{r.name}</strong><br /><small>{r.type} · {r.mobile}</small></td>
+                <td><strong>{r.name}</strong><br /><small>{r.type} · {r.mobile}</small>{r.certificates.map((c, i) => <Fragment key={`${c}-${i}`}><br /><small>{c}</small></Fragment>)}</td>
                 <td>{statusCell(r.status)}</td>
                 {pickups && <td>{r.pickup || '—'}</td>}
                 <td>{r.emergency || '—'}</td>
@@ -95,7 +95,7 @@ function Sheet({ climbId, climb }: { climbId: string; climb: ClimbDetail | null 
       <p className="no-print"><button type="button" className="btn btn-primary" onClick={() => window.print()}>Print or save as PDF</button> before leaving coverage.</p>
       {anyPickup && <p className="no-print"><label><input type="checkbox" checked={grouped} onChange={(e) => setGrouped(e.target.checked)} /> Group by pickup point</label></p>}
       <p><strong>{t.people}</strong> people listed: <strong>{t.confirmed}</strong> confirmed · <strong>{t.pending}</strong> pending</p>
-      <p>Registration records: <strong>{t.withMedical}</strong> with health notes · <strong>{t.unsignedWaivers}</strong> waivers unsigned · <strong>{t.owing}</strong> with a balance</p>
+      <p>Registration records: <strong>{t.withMedical}</strong> with health notes · <strong>{t.unsignedWaivers}</strong> waivers unsigned · <strong>{t.owing}</strong> with a balance{t.certificates > 0 && <> · <strong>{t.certificates}</strong> finisher certificate(s) ordered</>}</p>
       <p>Use the Present boxes on paper. The site does not save these check marks.</p>
       {grouped
         ? byPickup(sheet, climb?.pickupPoints ?? []).map((g) => (
