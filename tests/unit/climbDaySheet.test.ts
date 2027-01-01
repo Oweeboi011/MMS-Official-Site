@@ -18,9 +18,9 @@ describe('climb-day sheet', () => {
 
   it('lists finisher certificates ordered, not medical ones', () => {
     const fee = (label: string, selected = true) => ({ label, amount: '100', selected });
-    const rows = sheetRows([toAdminReg('a', { name: 'Ana', status: 'confirmed', feeBreakdown: [fee('Trail A - Certificate'), fee('Medical certificate'), fee('Trail B - Certificate', false)] })]);
-    expect(rows[0].certificates).toEqual(['Trail A - Certificate']);
-    expect(sheetTotals(rows).certificates).toBe(1);
+    const rows = sheetRows([toAdminReg('a', { name: 'Ana', status: 'confirmed', feeBreakdown: [fee('Trail A - Certificate'), fee('Medical certificate'), fee('Trail B - Certificate', false), fee('Trail C - Certificate')], selfPaidFees: ['Trail C - Certificate'] })]);
+    expect(rows[0].certificates).toEqual(['Trail A - Certificate', 'Trail C - Certificate']); // C: paid directly
+    expect(sheetTotals(rows).certificates).toBe(2);
   });
 
   it('groups the roster by pickup point in the climb order, unassigned last', () => {
