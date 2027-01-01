@@ -64,3 +64,28 @@ it('does not publish when Enter submits the form', () => {
   fireEvent.submit(screen.getByLabelText('Title *').closest('form')!);
   expect(onSave).not.toHaveBeenCalled();
 });
+
+it('asks for a missing team name, and saves a cleared team as empty', () => {
+  const onSave = vi.fn().mockResolvedValue(false);
+  const team = JSON.stringify([{ shift: 'Shift A', role: 'Lead medic', uid: '', name: '', note: '' }]);
+  render(<ContentEntryForm person={{ role: 'admin', groups: [] }} draft={{ page: 'calendar', title: 'Duty', data: { date: '2027-01-08', kind: 'event', team } }} busy={false} onSave={onSave} onCancel={vi.fn()} onUpload={vi.fn()} />);
+  fireEvent.click(screen.getByRole('button', { name: 'Publish' }));
+  expect(screen.getByRole('alert')).toHaveTextContent('Team and shifts, row 1, Name is required.');
+  expect(onSave).not.toHaveBeenCalled();
+  fireEvent.click(within(screen.getByRole('navigation', { name: 'Form sections' })).getByRole('button', { name: /Team/ }));
+  fireEvent.click(screen.getByRole('button', { name: 'Remove row 1' }));
+  fireEvent.click(screen.getByRole('button', { name: 'Publish' }));
+  expect(onSave).toHaveBeenCalledWith(expect.objectContaining({ data: expect.objectContaining({ team: '' }) }));
+});
+
+it('ignores an unfinished team once the event becomes a training', () => {
+  const onSave = vi.fn().mockResolvedValue(false);
+  const team = JSON.stringify([{ shift: 'Shift 1', role: 'Medic', uid: '', name: '', note: '' }]);
+  render(<ContentEntryForm person={{ role: 'admin', groups: [] }} draft={{ page: 'calendar', title: 'Run', data: { date: '2027-02-06', kind: 'event', team } }} busy={false} onSave={onSave} onCancel={vi.fn()} onUpload={vi.fn()} />);
+  fireEvent.click(screen.getByRole('button', { name: 'Publish' }));
+  expect(screen.getByRole('alert')).toHaveTextContent('Team and shifts');
+  expect(onSave).not.toHaveBeenCalled();
+  fireEvent.change(screen.getByLabelText('Type'), { target: { value: 'training' } });
+  fireEvent.click(screen.getByRole('button', { name: 'Publish' }));
+  expect(onSave).toHaveBeenCalled();
+});

@@ -2,13 +2,15 @@
 export interface Column {
   key: string;
   label: string;
-  kind?: 'text' | 'bool' | 'link' | 'select' | 'account'; // account: a site account's uid (admin picker)
+  kind?: 'text' | 'bool' | 'link' | 'select' | 'date' | 'account'; // date: YYYY-MM-DD; account: a site account's uid (admin picker)
   fills?: string; // account: picking one also sets this column to the account's name
   required?: boolean;
+  blankOk?: (row: RecordRow) => boolean; // rows where a required cell may stay empty
   max?: number;
   options?: readonly string[];
   suggestions?: readonly string[];
 }
+export interface GroupWords { group: string; row: string } // what a group and its rows are called
 export type RecordRow = Record<string, string | boolean>;
 export interface RecordsCodec {
   decode: (stored: unknown) => RecordRow[];
@@ -72,17 +74,21 @@ export function rowsFromForm(value: unknown): RecordRow[] {
   }
 }
 
+const isDay = (v: string) => /^\d{4}-\d{2}-\d{2}$/.test(v) && !Number.isNaN(Date.parse(v));
+
 function cellProblem(c: Column, text: string): string | null {
   if (!text) return c.required ? 'is required.' : null;
   if (c.max && text.length > c.max) return `: at most ${c.max} characters.`;
   if (c.kind === 'link' && !/^https:\/\/\S+$/.test(text)) return 'must start with https://.';
+  if (c.kind === 'date' && !isDay(text)) return ': pick a date.';
   return c.kind === 'select' && !c.options?.includes(text) ? ': pick one of the options.' : null;
 }
 
+const mayBeBlank = (c: Column, row: RecordRow) => !String(row[c.key] ?? '').trim() && c.blankOk?.(row) === true;
 export function rowsProblem(label: string, columns: Column[], rows: RecordRow[]): string | null {
   for (const [i, row] of rows.entries()) {
     if (blank(columns, row)) continue;
-    for (const c of columns.filter((col) => col.kind !== 'bool')) {
+    for (const c of columns.filter((col) => col.kind !== 'bool' && !mayBeBlank(col, row))) {
       const problem = cellProblem(c, String(row[c.key] ?? '').trim());
       if (problem) return `${label}, row ${i + 1}, ${c.label}${problem.startsWith(':') ? '' : ' '}${problem}`;
     }

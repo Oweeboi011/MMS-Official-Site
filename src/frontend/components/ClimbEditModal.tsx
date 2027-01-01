@@ -1,5 +1,5 @@
 import { createPortal } from 'react-dom';
-import { climbsSpec } from '../data/climbSchema';
+import { climbsSpecFor } from '../data/climbSchema';
 import { canManageClimb, isOfficer } from '../data/contentRights';
 import { useAccount } from '../services/useAccount';
 import CollectionEditor from './CollectionEditor';
@@ -18,7 +18,7 @@ export default function ClimbEditModal({ id, title, preset, onClose }: { id?: st
   else if (state.status === 'signedIn') {
     // By id, not reload: a new name or date changes the readable address.
     const saved = (newId: string) => (id ? window.location.replace(`/climbs/${encodeURIComponent(id)}`) : window.location.assign(`/admin?edit=${encodeURIComponent(newId)}`));
-    body = <><CollectionEditor spec={climbsSpec} initialId={id} preset={preset} only onSaved={saved} />{id && officer && <ExpensesCard id={id} store="climbExpenses" training />}</>;
+    body = <><CollectionEditor spec={climbsSpecFor(state.account.role === 'admin')} initialId={id} preset={preset} only onSaved={saved} />{id && officer && <ExpensesCard id={id} store="climbExpenses" training />}</>;
   } else if (state.status !== 'loading') body = <p>Sign in as an admin to edit climbs.</p>;
   return createPortal(<Modal title={id ? `Edit ${title}` : title} onClose={onClose} wide>{body}</Modal>, document.body);
 }

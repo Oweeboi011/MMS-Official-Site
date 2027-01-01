@@ -88,11 +88,11 @@ Before merging a release containing roster ownership, stop calendar, climb, RSVP
 
 Deploy the new rules and app while writes remain stopped; verify a new and a rescheduled climb, an existing event's attendance, a planned event, and deletion before reopening writes. Repeat the dry run and apply with writes paused whenever the built-in planned calendar changes, so removed samples are retired. Old clients cannot create or edit climbs under the new rules and do not understand stable IDs; require them to refresh. If rolling back, keep event access and writes stopped until attendance and RSVP IDs are reconciled and verified. Do not remove ownership records or overwrite post-migration data with the backup.
 
-### Training fee migration (rehearsal only)
+### Training fee migration (done 2027-01-01)
 
-Do not apply in production yet. The migration moves `climbs.fees` and calendar `data.fees` to separate Training fee documents without rewriting registrations, attendance or expenses. Local app readers, rules, Finance and reminders support the private schedules. The exact TCom mappings, release gate and owner-led cutover remain outstanding.
+Applied in production 2027-01-01; rerun the dry run if a public fee ever reappears. The migration moves `climbs.fees` and calendar `data.fees` to separate Training fee documents without rewriting registrations, attendance or expenses. App readers, rules, Finance and reminders use the private schedules. TCom still has to mark the BMC Proper session.
 
-TCom must verify the intake type for each Training record and the actual BMC Proper session for each later intake. The rules accept `trainingIntake: { course: "bmcm" }` for a verified BMCM intake or `trainingIntake: { course: "later", bmcProperEntryId: "<verified entry ID>" }` for a later intake. No mapping means no new online enrolments. A later intake needs the published, explicitly marked BMCM session, its active owned roster and attended rows linked to each applicant's account; titles and roster names are not evidence. Leave unresolved records for TCom. Existing registration and payment snapshots are kept.
+TCom must verify the intake type for each Training record and the actual BMC Proper session for each later intake. The rules accept `trainingIntake: { course: "bmcm" }` for a verified BMCM intake or `trainingIntake: { course: "later", bmcProperEntryId: "<verified entry ID>" }` for a later intake. Admins set it in **Edit climb → Training (BMCM) → Who can register**. No mapping means no new enrolments, online or added by an officer. A later intake needs the published, explicitly marked BMCM session, its active owned roster and attended rows linked to each applicant's account; titles and roster names are not evidence. Leave unresolved records for TCom. Existing registration and payment snapshots are kept.
 
 Rehearse on synthetic data:
 
@@ -128,7 +128,7 @@ The legacy account-swap tool is not an identity matcher: email alone does not es
 
 **Optional: deploy the backend from GitHub.** Workflow `Backend Deploy` (manual only, from `main`, needs a reviewer to approve the `production` environment) runs the two commands above in order, then the drift check. It does nothing until the repo secret `FIREBASE_DEPLOY_KEY` exists, which is a **write-capable** service-account key for the project: only add it if you accept that risk, scope the account to what `firebase deploy` needs, and prefer keeping deploys by hand if unsure. Never run in GitHub yet.
 
-**Weekly drift check (on since 2026-11-24):** workflow `Rules Drift` runs `check-rules-drift.mjs` every Monday and fails if production rules differ from the repo. It uses repo secret `GCP_RULES_READER_KEY`, the key of service account `rules-drift-reader` (only **Firebase Rules Viewer**; never in chat or the repo). First run passed; a 403 right after granting the role is IAM propagation, retry. Rotate: make a new key, `gh secret set`, delete the old key.
+**Weekly drift check (on since 2026-11-24):** workflow `Rules Drift` runs `check-rules-drift.mjs` every Monday and fails if production rules differ from the repo. It uses repo secret `GCP_RULES_READER_KEY`, the key of service account `rules-drift-reader` (only **Firebase Rules Viewer**; never in chat or the repo). First run passed; a 403 right after granting the role is IAM propagation, retry. Rotate: make a new key, `gh secret set`, delete the old key. Key made 2026-11-24, **rotate by 2027-11-24**: make a new key, `gh secret set GCP_RULES_READER_KEY`, run the workflow once, then delete the old key ([#464](https://github.com/Oweeboi011/MMS-Official-Site/issues/464)).
 
 Rules tests locally need Java (`winget install Microsoft.OpenJDK.21`), then `npm run test:rules`; without it, Quality Gates runs **Security Rules Tests**.
 

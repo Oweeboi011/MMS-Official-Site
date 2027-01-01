@@ -1,11 +1,11 @@
 import { useEffect, useState } from 'react';
-import { gearCsv, gearSpec, gearSummary, holdersByPerson } from '../data/gear';
+import { dueText, gearCsv, gearSpec, gearSummary, holdersByPerson, overdueGear, type Held } from '../data/gear';
 import { downloadCsv } from '../lib/download';
 import { listRows } from '../services/siteData';
 import AdminStats from './admin/AdminStats';
 
 type Docs = Record<string, unknown>[];
-const itemLabel = (i: { gear: string; qty: number; note: string }) => [`${i.gear} × ${i.qty}`, i.note && `(${i.note})`].filter(Boolean).join(' ');
+const itemLabel = (i: Held) => [`${i.gear} × ${i.qty}`, i.due && `(${dueText(i.due)})`, i.note && `(${i.note})`].filter(Boolean).join(' ');
 
 // Totals and who holds what across all gear; `version` reloads it after the editor saves.
 export default function GearSummary({ version }: { version: number }) {
@@ -20,9 +20,11 @@ export default function GearSummary({ version }: { version: number }) {
   if (!docs?.length) return null;
   const s = gearSummary(docs);
   const holders = holdersByPerson(docs);
+  const late = overdueGear(docs);
   return (
     <section className="register-section">
-      <AdminStats items={[['Gear items', String(s.items)], ['Pieces owned', String(s.owned)], ['Out with people', String(s.out)], ['In storage', String(s.inStorage)]]} />
+      <AdminStats items={[['Gear items', String(s.items)], ['Pieces owned', String(s.owned)], ['Out with people', String(s.out)], ['In storage', String(s.inStorage)], ['Overdue', String(late.length), late.length > 0]]} />
+      {late.length > 0 && <div className="climb-notice" role="note">Overdue gear<ul>{late.map((i, n) => <li key={n}>{i.name}: {i.gear} × {i.qty}, {dueText(i.due).replace('Overdue, ', '')}</li>)}</ul></div>}
       <details>
         <summary><strong>Who has gear</strong> ({holders.length} {holders.length === 1 ? 'person' : 'people'})</summary>
         {holders.length === 0 ? <p className="climb-muted">Everything is in storage.</p> : (

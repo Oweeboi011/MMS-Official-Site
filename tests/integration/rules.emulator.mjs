@@ -305,6 +305,12 @@ const laterIntake = { trainingIntake: { course: "later", bmcProperEntryId: "prop
 const laterReg = { ...baseReg, climbId: "train1", memberType: "member" };
 await no("contributor cannot select the course prerequisite", () => as("con1").doc("climbs/train1").update(laterIntake));
 await ok("TCom configures the explicitly verified source session", () => tc().doc("climbs/train1").update(laterIntake));
+await ok("contributor saves other fields with the intake unchanged", () => as("con1").doc("climbs/train1").set({ ...laterIntake, title: "Renamed" }, { merge: true }));
+await ok("TCom switches a later course to BMCM and drops its session", () => tc().doc("climbs/train1").set({ trainingIntake: { course: "bmcm", bmcProperEntryId: FV.delete() } }, { merge: true }));
+await ok("contributor saves a BMCM intake the form resends", () => as("con1").doc("climbs/train1").set({ trainingIntake: { course: "bmcm", bmcProperEntryId: FV.delete() } }, { merge: true }));
+await no("contributor cannot clear the intake", () => as("con1").doc("climbs/train1").set({ trainingIntake: FV.delete() }, { merge: true }));
+await ok("a climb without an intake saves with the clear marker", () => admin().doc("climbs/c1").set({ trainingIntake: FV.delete() }, { merge: true }));
+await ok("TCom sets the later course again", () => tc().doc("climbs/train1").set(laterIntake, { merge: true }));
 await ok("verified attendee reads fees before enrolling", () => m1().doc("trainingClimbFees/train1").get());
 await no("roster presence without verified attendance does not grant fees", () => m2().doc("trainingClimbFees/train1").get());
 await env.withSecurityRulesDisabled((c) => c.firestore().doc(`eventParticipants/${properRoster}__m2`).update({ uid: "m1", attended: true }));
@@ -337,6 +343,16 @@ const deleteSecondTraining = (removeSchedule) => {
 };
 await no("deleting a Training record cannot strand its schedule", () => deleteSecondTraining(false));
 await ok("admin deletes a Training record and schedule and retires the roster together", () => deleteSecondTraining(true));
+
+console.log("Firestore: download my data reads only your own records");
+await seed();
+await env.withSecurityRulesDisabled((c) => c.firestore().doc("users/m1").update({ accountType: "member" }));
+for (const [name, field] of [["registrations", "userId"], ["merchOrders", "userId"], ["feedback", "userId"], ["notifications", "userId"], ["eventRsvps", "uid"], ["eventParticipants", "uid"], ["eventStaffAttendance", "uid"]]) {
+  await ok(`a member lists their own ${name}`, () => m1().collection(name).where(field, "==", "m1").get());
+}
+for (const name of ["registrations", "merchOrders", "feedback", "notifications"]) {
+  await no(`a member can't list someone else's ${name}`, () => m1().collection(name).where("userId", "==", "m2").get());
+}
 
 console.log("Firestore: payment history updates");
 await seed();
@@ -447,7 +463,18 @@ await no("oversized feedback denied", () => m1().doc("feedback/c1_m1").set({ ...
 const pv = { path: "/", climbId: null, userId: null, userRole: "guest", sessionId: "s", timestamp: FV.serverTimestamp() };
 await ok("guest page view with expireAt", () => anon().collection("pageViews").add({ ...pv, expireAt: TS.fromMillis(Date.now() + 90 * 864e5) }));
 await ok("guest page view without expireAt", () => anon().collection("pageViews").add(pv));
+const speed = () => ({ path: "/climbs/:id", lcp: 1800, cls: 0.02, timestamp: pv.timestamp, expireAt: TS.fromMillis(Date.now() + 90 * 864e5) });
+await ok("guest records page speed", () => anon().collection("webVitals").add(speed()));
+await no("page speed with an extra field denied", () => anon().collection("webVitals").add({ ...speed(), userId: "x" }));
+await no("page speed that is not a number denied", () => anon().collection("webVitals").add({ ...speed(), lcp: "fast" }));
+await no("member cannot read page speed", () => m2().collection("webVitals").get());
+await ok("admin reads page speed", () => admin().collection("webVitals").get());
 await no("page view expireAt 5y out denied", () => anon().collection("pageViews").add({ ...pv, expireAt: TS.fromMillis(Date.now() + 5 * 365 * 864e5) }));
+const crash = (path) => () => anon().collection("failedRequests").add({ type: "client", source: "x", message: "m", path, userId: null, createdAt: FV.serverTimestamp() });
+await ok("failed request on a page of the site", crash("/climbs/c1"));
+await ok("failed request on the home page", crash("/"));
+await no("failed request pointing at another site denied", crash("https://evil.example/"));
+await no("failed request with a //host path denied", crash("//evil.example"));
 await ok("failed request with expireAt", () => anon().collection("failedRequests").add({ type: "client", source: "x", message: "m", userId: null, createdAt: FV.serverTimestamp(), expireAt: TS.fromMillis(Date.now() + 90 * 864e5) }));
 await no("member cannot self-promote", () => m1().doc("users/m1").update({ role: "admin" }));
 await no("member cannot change their createdAt", () => m1().doc("users/m1").update({ createdAt: TS.now() }));
@@ -866,6 +893,9 @@ await env.withSecurityRulesDisabled(async (c) => {
 await ok("a verified planned event retains its existing roster", () => as("tcom1").doc("contentEntries/sample--2026-12-07-planned").set(entry("tcom1", "calendar", { data: { date: "2026-12-07", rosterId: "2026-12-07-planned" } })));
 await no("a reserved climb roster cannot be claimed by an event", () => as("tcom1").doc("contentEntries/climb").set(entry("tcom1", "calendar", { data: { date: "2026-12-08", rosterId: "2026-12-08-climb" } })));
 await ok("TCom adds what trainees will do and what is expected", () => calendarEntry(as("tcom1"), "tcom1", "bmcm", { date: "2026-12-06", kind: "training", course: "bmcm", activities: "Rope work", expectations: "Be on time", needs: "Harness" }));
+await ok("TCom lists who serves on an event's shifts", () => calendarEntry(as("tcom1"), "tcom1", "team", { date: "2026-12-06", kind: "event", team: "x".repeat(12000) }));
+await no("reject an over-long event team", () => calendarEntry(as("tcom1"), "tcom1", "longteam", { date: "2026-12-06", kind: "event", team: "x".repeat(12001) }));
+await no("a training session has no event team", () => calendarEntry(as("tcom1"), "tcom1", "trainingteam", { date: "2026-12-06", kind: "training", course: "first-aid", team: "[]" }));
 await no("reject over-long trainee expectations", () => calendarEntry(as("tcom1"), "tcom1", "longexp", { date: "2026-12-06", expectations: "x".repeat(2001) }));
 await no("reject an over-long training course", () => calendarEntry(as("tcom1"), "tcom1", "longcourse", { date: "2026-12-06", course: "x".repeat(21) }));
 await no("TCom cannot submit membership", () => as("tcom1").collection("contentEntries").add(entry("tcom1", "membership")));
@@ -1042,6 +1072,15 @@ console.log("Firestore: MMS gear (officers)");
 const gear = (extra = {}) => ({ name: "Tent 4p", total: 3, holders: [{ name: "Ana", qty: "2", note: "" }], notes: "", updatedAt: FV.serverTimestamp(), ...extra });
 for (const who of ["tcom1", "exec1", "bot1"]) await ok(`${who} adds gear`, () => as(who).collection("gear").add(gear()));
 await ok("officer reads gear", () => as("bot1").collection("gear").get());
+await ok("officer imports 200 gear items in one batch", () => {
+  const db = as("tcom1");
+  const batch = db.batch();
+  for (let i = 0; i < 200; i++) {
+    batch.set(db.collection("gear").doc(), { name: `Item ${i}`, total: 1, updatedAt: FV.serverTimestamp() });
+  }
+  return batch.commit();
+});
+await ok("officer sets a due date", () => as("exec1").collection("gear").add(gear({ holders: [{ uid: "u1", name: "Ana", qty: "1", due: "2027-01-10" }] })));
 await ok("admin adds gear", () => admin().collection("gear").add(gear()));
 await no("plain member cannot read gear", () => m2().collection("gear").get());
 await no("plain member cannot add gear", () => m2().collection("gear").add(gear()));
@@ -1057,6 +1096,17 @@ await ok("officer clears gear photo, holders and notes", () => as("tcom1").doc("
 await no("plain member cannot edit gear", () => m2().doc("gear/g1").set({ total: 9 }, { merge: true }));
 await no("plain member cannot delete gear", () => m2().doc("gear/g1").delete());
 await no("gear rejects more than 50 holders", () => as("exec1").collection("gear").add(gear({ holders: Array.from({ length: 51 }, () => ({ name: "A", qty: "1" })) })));
+await env.withSecurityRulesDisabled(async (c) => {
+  await c.firestore().doc("gearHistory/h1").set({ gear: "Tent", gearId: "g1", uid: "m2", name: "Ben", kind: "took", qty: 1, due: "", at: new Date() });
+  await c.firestore().doc("gearHistory/h2").set({ gear: "Tent", gearId: "g1", uid: "other", name: "Ana", kind: "took", qty: 1, due: "", at: new Date() });
+});
+await ok("officer reads the borrow history", () => as("tcom1").collection("gearHistory").orderBy("at", "desc").limit(200).get());
+await ok("member reads their own borrow history", () => m2().collection("gearHistory").where("uid", "==", "m2").get());
+await no("member cannot read another's borrow history", () => m2().doc("gearHistory/h2").get());
+await no("member cannot list the whole borrow history", () => m2().collection("gearHistory").get());
+await no("signed-out visitor cannot read borrow history", () => anon().doc("gearHistory/h1").get());
+await no("officer cannot write borrow history", () => as("tcom1").collection("gearHistory").add({ gear: "Tent" }));
+await no("admin cannot delete borrow history", () => admin().doc("gearHistory/h1").delete());
 await ok("officer deletes gear", () => as("bot1").doc("gear/g1").delete());
 
 console.log("Firestore: event RSVPs (own answer only)");

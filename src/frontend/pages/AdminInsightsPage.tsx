@@ -6,10 +6,11 @@ import AdminStats from '../components/admin/AdminStats';
 import { errorGroups, errorsCsv, trafficSummary, type ErrorRow } from '../data/insightStats';
 import { downloadCsv } from '../lib/download';
 import { Attention, Bars, Compliance, Failures, Money, Overview, Panel } from '../components/admin/InsightPanels';
+import { PageSpeed, TopErrors } from '../components/admin/SpeedAndErrors';
 import { AdminGate } from '../components/admin/RegistrationTable';
 import { loadInsightData } from '../services/insightData';
 import { recentAudit } from '../services/auditLog';
-import { INSIGHTS, callInsight, recentErrors, recentViews } from '../services/insights';
+import { INSIGHTS, callInsight, recentErrors, recentViews, recentVitals, weekPageErrors } from '../services/insights';
 import { manilaStamp } from '../lib/manila';
 
 type Load<T> = { ok: true; value: T } | { ok: false; error: string } | null;
@@ -124,7 +125,7 @@ function Figures() {
   );
 }
 
-const JUMPS = [['insights-money', 'Payments'], ['insights-attention', 'Needs attention'], ['insights-failures', 'Failures'], ['insights-traffic', 'Traffic'], ['insights-services', 'Services'], ['insights-errors', 'Recent errors'], ['insights-activity', 'Admin activity']] as const;
+const JUMPS = [['insights-money', 'Payments'], ['insights-attention', 'Needs attention'], ['insights-failures', 'Failures'], ['insights-traffic', 'Traffic'], ['insights-speed', 'Page speed'], ['insights-services', 'Services'], ['insights-errors', 'Recent errors'], ['insights-activity', 'Admin activity']] as const;
 
 // #157 / #156: how the site and its services are doing (admins only; callables check the role too).
 export default function AdminInsightsPage() {
@@ -140,9 +141,10 @@ export default function AdminInsightsPage() {
             <Figures />
             <h2 className="insight-head" id="insights-traffic">Traffic</h2>
             <Traffic />
+            <div id="insights-speed"><Panel title="Page speed"><Loaded load={recentVitals} what="page speed">{(rows) => <PageSpeed rows={rows} />}</Loaded></Panel></div>
             <h2 className="insight-head" id="insights-services">Services</h2>
             <div className="panel-grid">{INSIGHTS.map(([name, title]) => <ServiceCard key={name} name={name} title={title} />)}</div>
-            <div id="insights-errors"><RecentErrors /></div>
+            <div id="insights-errors"><Panel title="Top page errors this week"><Loaded load={weekPageErrors} what="errors">{(rows) => <TopErrors rows={rows} />}</Loaded></Panel><RecentErrors /></div>
             <div id="insights-activity"><Activity /></div>
           </>
         )}</AdminGate>

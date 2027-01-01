@@ -81,6 +81,8 @@ export function announcementsLoader(limit: number) { // stable per limit, for us
   }
   return announcementsLoaders.get(limit)!;
 }
+// Marked BMC Proper sessions alone: the whole calendar is capped and could cut one off.
+export const loadProperEntries = () => once('entries:bmcProper', () => query('contentEntries', { where: [{ field: 'page', op: 'EQUAL', value: 'calendar' }, { field: 'status', op: 'EQUAL', value: 'published' }, { field: 'data.bmcProper', op: 'EQUAL', value: '1' }], limit: 100 }));
 // Approved reviews only (rules: published == true), newest first.
 export const loadReviews = () => once('reviews', () => query('reviews', { where: [{ field: 'published', op: 'EQUAL', value: true }], orderBy: { field: 'publishedAt', desc: true }, limit: 12 }));
 // Small admin-edited lists (rules: public read). Each page reads only its own.

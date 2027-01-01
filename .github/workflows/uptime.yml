@@ -22,3 +22,20 @@ jobs:
             -H "Content-Type: text/plain" -H "Referer: https://www.metropolitanms.org/" \
             -d '{"structuredQuery":{"from":[{"collectionId":"officers"}],"where":{"fieldFilter":{"field":{"fieldPath":"current"},"op":"EQUAL","value":{"booleanValue":true}}},"limit":1}}' \
             "https://firestore.googleapis.com/v1/projects/mms-official-site-513809/databases/openclimbs/documents:runQuery"
+      # The preview function serves the plain page (200) when its own read fails, so retry the title check too.
+      # A past climb, kept in the climb log; change the id if it is ever deleted.
+      - name: Climb link preview
+        if: ${{ !cancelled() }}
+        run: |
+          for try in 1 2 3 4; do
+            if curl -fsS --max-time 20 https://www.metropolitanms.org/climbs/LYjf3ZXuZu3JEoYJheCd -o climb.html &&
+              grep -q 'property="og:title" content="[^"]* | MMS Open Climbs"' climb.html; then exit 0; fi
+            sleep 15
+          done
+          echo "::error::The climb page has no climb title: link previews are broken, or this climb was deleted."
+          exit 1
+      - name: Sitemap
+        if: ${{ !cancelled() }}
+        run: |
+          curl -fsS --retry 3 --retry-all-errors --retry-delay 10 https://www.metropolitanms.org/sitemap.xml -o sitemap.xml
+          grep -q '<urlset' sitemap.xml

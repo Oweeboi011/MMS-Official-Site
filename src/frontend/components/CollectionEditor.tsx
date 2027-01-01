@@ -1,11 +1,13 @@
 import { Fragment, useCallback, useMemo, useRef, useState, type ReactNode } from 'react';
 import { Link } from 'react-router-dom';
 import { fixedFields, listColumns, lockedKeys, toForm, validate, type CollectionSpec, type Field, type FormValues } from '../data/siteSchemas';
+import { untouchedIntake } from '../data/trainingIntake';
 import { loadEditableRow, MAX_ROWS, removeRow, saveRow, type Row } from '../services/siteData';
 import { uploadMyPoster } from '../services/uploads';
 import AccountSelect from './admin/AccountSelect';
 import PhotosField from './admin/PhotosField';
 import PosterField from './admin/PosterField';
+import ProperSessionSelect from './admin/ProperSessionSelect';
 import ReuseSelect from './admin/ReuseSelect';
 import RecordsInput from './RecordsInput';
 import Modal from './Modal';
@@ -62,6 +64,10 @@ function AccountControl({ field, value, disabled, onChange }: InputProps) {
   return <AccountSelect id={`field-${field.key}`} label={field.label} value={String(value)} disabled={disabled} onChange={(uid, name) => onChange(uid, field.fills && name ? { [field.fills]: name } : undefined)} />;
 }
 
+const SessionControl = ({ field, value, disabled, onChange }: InputProps) => <ProperSessionSelect id={`field-${field.key}`} value={String(value)} disabled={disabled} onChange={onChange} />;
+
+const PICKERS: Partial<Record<Field['kind'], typeof Control>> = { account: AccountControl, properSession: SessionControl };
+
 // Poster: the editor's banner; QR and photo: a plain image field.
 const IMAGE_NOUNS: Partial<Record<NonNullable<Field['upload']>, string>> = { qr: 'QR code', photo: 'photo' };
 const imageKind = (upload: NonNullable<Field['upload']>) => (IMAGE_NOUNS[upload] ? { noun: IMAGE_NOUNS[upload] } : { banner: true });
@@ -72,7 +78,7 @@ function FieldInput({ field, value, readOnly, locked, onChange, onUpload }: { fi
       ? <PhotosField id={`field-${field.key}`} label={field.label} hint={field.hint} value={String(value)} onChange={onChange} onUpload={onUpload} />
       : <PosterField def={{ key: field.key, label: field.label, type: 'image', max: 500 }} value={String(value)} onChange={onChange} onUpload={onUpload} {...imageKind(field.upload)} />;
   }
-  const Input = field.kind === 'account' ? AccountControl : Control;
+  const Input = PICKERS[field.kind] ?? Control;
   return (
     <div className={`editor-field editor-${field.kind}`}>
       <label htmlFor={`field-${field.key}`}>{field.label}{field.required ? ' *' : ''}</label>
@@ -192,7 +198,7 @@ function EditorForm({ spec, values, others, locked, busy, canDelete, onChange, o
 
 // `initialId` opens that row once the list loads (/admin?edit=<id>). `only`: that row alone, no list or delete
 // (Edit climb on the climb page); `onSaved` runs after a save. `preset`: start a new row with these values.
-export default function CollectionEditor({ spec, onBusyChange, initialId, only = false, onSaved, preset }: { spec: CollectionSpec; onBusyChange?: (busy: boolean) => void; initialId?: string; only?: boolean; onSaved?: (id: string) => void; preset?: Parameters<typeof toForm>[1] }) {
+export default function CollectionEditor({ spec, onBusyChange, initialId, only = false, onSaved, preset, version }: { spec: CollectionSpec; onBusyChange?: (busy: boolean) => void; initialId?: string; only?: boolean; onSaved?: (id: string) => void; preset?: Parameters<typeof toForm>[1]; version?: number }) {
   const [selected, setSelected] = useState<string | null>(null);
   const [values, setValues] = useState<FormValues>(toForm(spec));
   const [locked, setLocked] = useState<string[]>([]);
@@ -200,6 +206,7 @@ export default function CollectionEditor({ spec, onBusyChange, initialId, only =
   const [busy, setBusy] = useState(false);
   const [opening, setOpening] = useState<Opening>(null);
   const openRequest = useRef(0);
+  const loadedForm = useRef<FormValues>({});
   const loadedFees = useRef<unknown[] | undefined>(undefined);
   const current = useRef<string | null>(null);
   const inFlight = useRef(false); // a ref, not state: two fast clicks share one render
@@ -211,7 +218,8 @@ export default function CollectionEditor({ spec, onBusyChange, initialId, only =
     const row = list.find((r) => r.id === id);
     const show = (data: Row['data'] | undefined) => {
       loadedFees.current = spec.id === 'climbs' && data?.type === 'training' && Array.isArray(data.fees) ? data.fees : undefined;
-      setValues(toForm(spec, data));
+      loadedForm.current = toForm(spec, data);
+      setValues(loadedForm.current);
       setLocked(lockedKeys(spec, data));
       setOpening(null);
     };
@@ -237,7 +245,7 @@ export default function CollectionEditor({ spec, onBusyChange, initialId, only =
     } else if (initialId && list.some((r) => r.id === initialId)) {
       open(initialId, list);
     }
-  });
+  }, version);
 
   const run = async (action: () => Promise<void>) => {
     if (inFlight.current) return;
@@ -256,8 +264,9 @@ export default function CollectionEditor({ spec, onBusyChange, initialId, only =
     const problem = validate(spec, final, locked);
     if (problem) return setStatus(problem);
     const editing = selected;
+    const keep = [...locked, ...untouchedIntake(loadedForm.current, final)];
     try {
-      const id = await saveRow(spec, editing === NEW ? null : editing, final, locked, loadedFees.current);
+      const id = await saveRow(spec, editing === NEW ? null : editing, final, keep, loadedFees.current);
       // From here the row exists: a second Save must update it, not add another.
       if (current.current === editing) { current.current = id; setSelected(id); }
       const list = await reload();

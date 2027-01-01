@@ -49,7 +49,7 @@ export const adminHelpTopics: HelpTopic[] = [
       'Admins: **Climb history** on a climb’s page lists every logged change to the climb and its registrations. The **Audit log** filters by who, action, what it is about (**On**) and dates.',
       '**Treasurer** totals every climb (in review and outstanding in yellow) and downloads a CSV.',
       '**Post-climb reports** (admins and ExeCom) counts reports awaiting review, with corrections requested, not filed, overdue or without an officer link. Use **Show** and **Search climb**; approved reports fold away.',
-      '**Gear** totals what MMS owns, what is out and what is in storage. **Who has gear** lists each person’s pieces: use it to chase returns. Open an item → **Upload photo** → **Save** so it is easy to identify in the list.',
+      '**Gear** totals what MMS owns, what is out and what is in storage. **Who has gear** lists each person’s pieces: use it to chase returns. Set **Due back** on a holder’s row: late gear is listed at the top from the day after, and the person sees it on their Profile and gets a notification the day before, the day after, then weekly. **Borrow history** shows who took and returned what; it records itself. **Import from a spreadsheet** adds many items at once from a CSV and shows them before saving. Open an item → **Upload photo** → **Save** so it is easy to identify in the list.',
     ],
   },
   {

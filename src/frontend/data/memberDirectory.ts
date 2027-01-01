@@ -24,7 +24,7 @@ interface DirectoryRow {
 }
 export type FullRow = DirectoryRow & Contributions;
 export const profilePath = (uid: string) => `/admin/members/${encodeURIComponent(uid)}`;
-const NONE: Contributions = { posts: [], roles: [], experience: '—', trained: [], outreach: [], speaker: [], remaining: [] };
+const NONE: Contributions = { posts: [], roles: [], experience: '—', trained: [], outreach: [], speaker: [], served: [], remaining: [] };
 
 const dayFmt = new Intl.DateTimeFormat('en-US', { month: 'short', day: 'numeric', year: 'numeric', timeZone: 'Asia/Manila' });
 function dateOf(c: DirectoryClimb) {
@@ -105,9 +105,9 @@ export const lastClimb = (r: Pick<FullRow, 'joined'>) => r.joined[0]?.date ?? ''
 const titles = (items: { title: string }[]) => items.map((c) => c.title).join('; ');
 export const directoryCsv = (rows: FullRow[]) => csvRows([
   ['Name', 'Nickname', 'Email', 'Site role', 'Committee', 'Organization posts', 'Stage', 'Batch', 'Membership no.', 'Experience', 'Climbs joined', 'Joined climbs', 'Officer on', 'Officer climbs',
-    'Training attended', 'Speaker at', 'Missing details', 'Active (12 months)'],
+    'Training attended', 'Speaker at', 'Event teams', 'Missing details', 'Active (12 months)'],
   ...rows.map((r) => [r.name, r.nickname, r.email, r.role, r.committee, r.posts.join('; '), r.stage, r.batch, r.memberNo, r.experience, r.joined.length, titles(r.joined),
-    r.officerOn.length, r.officerOn.map((c) => `${c.role}: ${c.title}`).join('; '), titles(r.trained), r.speaker.map((e) => [e.title, e.note].filter(Boolean).join(': ')).join('; '), r.missing.join('; '), r.active ? 'Yes' : 'No']),
+    r.officerOn.length, r.officerOn.map((c) => `${c.role}: ${c.title}`).join('; '), titles(r.trained), r.speaker.map((e) => [e.title, e.note].filter(Boolean).join(': ')).join('; '), r.served.map((e) => [e.title, e.note].filter(Boolean).join(': ')).join('; '), r.missing.join('; '), r.active ? 'Yes' : 'No']),
 ]);
 
 // "Lead ×3 · Sweep ×1": what someone has done on climbs, most often first.

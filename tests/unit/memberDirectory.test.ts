@@ -29,7 +29,7 @@ describe('members directory', () => {
     expect(filterDirectory(rows, { text: '', view: 'officers' }).map((r) => r.uid)).toEqual(['ana']);
     expect(filterDirectory(rows, { text: 'BEN@', view: 'all' }).map((r) => r.uid)).toEqual(['ben']);
     expect(filterDirectory(rows, { text: '2015', view: 'committee' }).map((r) => r.uid)).toEqual(['ana']);
-    expect(directoryCsv(rows).split('\r\n')[1]).toBe('"ana","","ana@x.com","Standard","ExeCom","","Full-fledged member","2015","","—","1","c1","1","Team Leader: Pulag","","","membership number","Yes"');
+    expect(directoryCsv(rows).split('\r\n')[1]).toBe('"ana","","ana@x.com","Standard","ExeCom","","Full-fledged member","2015","","—","1","c1","1","Team Leader: Pulag","","","","membership number","Yes"');
   });
 
   it('flags accounts with missing details, placeholder emails included', () => {
@@ -82,7 +82,7 @@ describe('active members', () => {
       { id: 'recent', title: 'Recent', dateLabel: '', start: new Date('2026-06-01'), officers: [] },
       { id: 'old', title: 'Old', dateLabel: '', start: new Date('2025-06-01'), officers: [] },
     ];
-    const talk = (start: string) => ({ posts: [], roles: [], experience: '—', trained: [], outreach: [], speaker: [{ id: 'e', title: 'Talk', date: '', to: '', start }], remaining: [] });
+    const talk = (start: string) => ({ posts: [], roles: [], experience: '—', trained: [], outreach: [], speaker: [{ id: 'e', title: 'Talk', date: '', to: '', start }], served: [], remaining: [] });
     const rows = buildDirectory(
       [user('ana'), user('ben'), user('cara'), user('dan')],
       [reg('ana', 'recent', 'confirmed'), reg('ben', 'old', 'confirmed')],

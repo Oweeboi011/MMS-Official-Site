@@ -8,11 +8,11 @@ import { useLiveBlocks } from './useSiteData';
 const CALENDAR = '/activities/calendar';
 
 // Every account with its counts (admins), once the calendar has loaded ([] while it loads). Keyed on the events'
-// ids and speakers: the calendar blocks are a new array each render. `fresh`: re-read accounts and records.
+// ids, speakers and teams: the calendar blocks are a new array each render. `fresh`: re-read accounts and records.
 export function useMemberDirectory(fresh = false) {
   const blocks = useLiveBlocks(CALENDAR, subpageContent[CALENDAR]);
   const events = (blocks ?? []).flatMap((b) => (b.type === 'calendar' ? b.events : []));
-  const key = blocks?.length ? events.map((e) => `${eventId(e)}${e.removed ? '!' : ''}${e.speakers ?? ''}`).join('|') : '';
+  const key = blocks?.length ? events.map((e) => `${eventId(e)}${e.removed ? '!' : ''}${e.speakers ?? ''}${e.team ?? ''}`).join('|') : '';
   const stable = useMemo(() => events, [key]); // eslint-disable-line react-hooks/exhaustive-deps -- keyed on content
   const [state, setState] = useState<{ rows: FullRow[]; capped: boolean } | null>(null);
   const [error, setError] = useState('');
