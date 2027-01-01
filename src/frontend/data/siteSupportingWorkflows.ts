@@ -395,7 +395,7 @@ export const supportingDiagrams = {
         detailWorkflow: 'climb-preparation',
         link: { to: '/admin', label: 'Climbs admin' },
       }),
-      eligible: step([0, 1], 'Check Training eligibility', 'Trainee · site', 'Ordinary self-registration requires an MMS member account. The local release also checks the verified intake: BMCM is exempt from the BMC Proper prerequisite; later intakes require verified attendance tied to the same account.', { kind: 'decision' }),
+      eligible: step([0, 1], 'Check Training eligibility', 'Trainee · site', 'Ordinary self-registration requires an MMS member account. The site also checks Who can register on the Training record: a BMCM batch takes any MMS member; a later course needs attendance ticked on its BMC Proper session for the same account; blank means nobody can register or be added by an officer.', { kind: 'decision' }),
       fix: step([1, 2], 'Resolve an unverified account or intake', 'Trainee · TCom · admin', 'Ask an admin to check membership or TCom to verify the intake and attendance. Do not infer attendance from payment, graduation or a name on the roster. Existing registrations are not rewritten.', {
         kind: 'manual',
         link: { to: '/admin/users', label: 'User accounts' },

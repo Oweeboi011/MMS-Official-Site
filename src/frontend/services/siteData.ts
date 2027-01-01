@@ -1,4 +1,5 @@
 import { Timestamp, addDoc, collection, deleteDoc, deleteField, doc, getDocs, limit, orderBy, query, serverTimestamp, setDoc, where } from 'firebase/firestore/lite';
+import { intakeKeys, intakeOf } from '../data/trainingIntake';
 import { fixedFields, fromForm, toForm, type CollectionSpec, type FormValues } from '../data/siteSchemas';
 import { firebase } from './firebase';
 import { manilaDay } from '../lib/manila';
@@ -51,6 +52,17 @@ function trainingFees(spec: CollectionSpec, values: FormValues, encoded: unknown
   return Array.isArray(encoded) ? encoded : [];
 }
 
+// One value, not the form's two parts: BMCM keeps no session, and a new record takes no deleteField.
+function setIntake(data: Record<string, unknown>, values: FormValues, editing: boolean) {
+  const intake = intakeOf(values);
+  if (!editing) {
+    if (intake) data.trainingIntake = intake;
+    return;
+  }
+  const dropped = intake?.course === 'bmcm' ? { bmcProperEntryId: deleteField() } : {};
+  data.trainingIntake = intake ? { ...intake, ...dropped } : deleteField();
+}
+
 // Planned, dates to follow: a null start keeps it in date-ordered admin lists; its roster ID takes today's date.
 function climbStart(values: FormValues, data: Record<string, unknown>): string {
   const start = String(values.startDate ?? '');
@@ -64,12 +76,15 @@ export async function saveRow(spec: CollectionSpec, id: string | null, values: F
   const { db } = firebase();
   const docId = spec.singleton ?? id;
   const fields = fromForm(spec, values, Timestamp.fromDate, docId ? deleteField() : undefined);
-  omitLocked(fields, [...locked, ...fixedFields(spec)]);
+  const kept = [...locked, ...fixedFields(spec)];
+  omitLocked(fields, kept);
   const data: Record<string, unknown> = { ...fields, updatedAt: serverTimestamp() };
   if (spec.id === 'climbs') {
     if (values.type === 'training' && !locked.includes('fees')) {
       data.fees = trainingFees(spec, values, data.fees, loadedFees);
     }
+    delete data.trainingIntake;
+    if (!kept.some((k) => intakeKeys.includes(k))) setIntake(data, values, Boolean(docId));
     const saved = await saveClimb(docId, data, climbStart(values, data), String(values.type ?? ''), loadedFees);
     forgetPublicData();
     return saved;
