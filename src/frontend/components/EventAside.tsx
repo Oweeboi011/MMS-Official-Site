@@ -161,7 +161,7 @@ function RecordCards({ id, record }: { id?: string; record: MaybeRecord }) {
 function GroupPost({ event, when, record }: { event: CalendarEvent; when: string; record: MaybeRecord }) {
   const past = isPast(event, manilaDay(new Date()));
   if (!event.entryId || event.removed || record?.cancelled) return null;
-  if (event.trainingRecordId && (!record || (record.postponed && !past))) return null; // loading, failed or moved: nothing sure to announce
+  if (event.trainingRecordId && (!record || record.postponed)) return null; // loading, failed or moved: nothing sure to announce
   const text = eventPost(event, when, SITE_ORIGIN + eventPath(event), { membersOnly: event.course === 'bmcm' || record?.type === 'Training', past });
   return <Suspense fallback={null}><FacebookPost key={event.entryId} text={text} sections={eventSections(event, past)} poster={event.poster} /></Suspense>;
 }

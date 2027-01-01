@@ -15,13 +15,24 @@ const AddEvent = lazy(() => import('./AddEvent')); // signed-in only: keeps the 
 // A shared link (?event=…) opens that event's details.
 const linkedEvent = () => new URLSearchParams(window.location.search).get('event');
 
+// An older link may punctuate the title differently from the climb that took the event's place.
+const findEvent = (events: CalendarEvent[], key: string) =>
+  events.find((e) => eventKey(e) === key) ?? events.find((e) => sameDayTitle(e, { start: key.slice(0, 10), title: key.slice(11) }));
+
+// Until someone picks a day: the next activity, which can change as climbs load.
+function usePickedDay(events: CalendarEvent[], today: string) {
+  const [picked, setPicked] = useState<{ month: Month; selected: string | null } | null>(null);
+  if (picked) return { ...picked, setPicked };
+  const month = initialMonth(events, today);
+  return { month, selected: firstEventDay(events, month), setPicked };
+}
+
 // Upcoming event cards, the month calendar with the chosen day's activities, then the full timeline.
 export default function ActivityCalendar({ events }: { events: CalendarEvent[] }) {
   const [today] = useState(() => manilaDay(new Date()));
-  const [month, setMonth] = useState<Month>(() => initialMonth(events, today));
-  const [selected, setSelected] = useState<string | null>(() => firstEventDay(events, initialMonth(events, today)));
+  const { month, selected, setPicked } = usePickedDay(events, today);
   const [openKey, setOpenKey] = useState<string | null>(linkedEvent);
-  const open = events.find((e) => eventKey(e) === openKey) ?? (openKey ? events.find((e) => sameDayTitle(e, { start: openKey.slice(0, 10), title: openKey.slice(11) })) : undefined); // looked up live, so edits or removals show at once
+  const open = openKey ? findEvent(events, openKey) : undefined; // looked up live, so edits or removals show at once
   const setOpen = (e: CalendarEvent) => setOpenKey(eventKey(e));
   const close = () => {
     setOpenKey(null);
@@ -30,8 +41,7 @@ export default function ActivityCalendar({ events }: { events: CalendarEvent[] }
   };
   const goTo = (by: number) => {
     const next = shiftMonth(month, by);
-    setMonth(next);
-    setSelected(firstEventDay(events, next));
+    setPicked({ month: next, selected: firstEventDay(events, next) });
   };
   const onDay = selected ? eventsOnDay(events, selected) : [];
   const who = useSignedIn();
@@ -43,7 +53,7 @@ export default function ActivityCalendar({ events }: { events: CalendarEvent[] }
       <p className="climb-muted">{events.length - past} upcoming · {past} past</p>
       <EventCards events={events} today={today} onOpen={setOpen} />
       <h3 className="cal-heading">Calendar</h3>
-      <CalendarGrid events={events} month={month} today={today} selected={selected} onSelect={setSelected} onMonth={goTo} onOpen={setOpen} />
+      <CalendarGrid events={events} month={month} today={today} selected={selected} onSelect={(day) => setPicked({ month, selected: day })} onMonth={goTo} onOpen={setOpen} />
       <div className="cal-day" aria-live="polite">
         {selected ? (
           <>

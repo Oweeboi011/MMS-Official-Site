@@ -7,7 +7,8 @@ import { samplesLeft } from './entryBlocks';
 export const sameDayTitle = (a: Pick<CalendarEvent, 'start' | 'title'>, b: Pick<CalendarEvent, 'start' | 'title'>) => a.start === b.start && slug(a.title) === slug(b.title);
 
 const CLIMB_KINDS = new Set(['Open Climb', 'Special']);
-const hasOwnPage = (e: CalendarEvent) => Boolean(e.course || e.trainingRecordId || e.details || e.itinerary || e.agenda || e.speakers || e.officers || e.team);
+// A published entry with its own content or trainees keeps its page and its place on the calendar.
+const hasOwnPage = (e: CalendarEvent) => Boolean(e.entryId && (e.course || e.trainingRecordId || e.url || e.details || e.itinerary || e.agenda || e.speakers || e.officers || e.team));
 
 // The climb a bare calendar entry only announces: linked by roster, or the same dates and title.
 export function climbOf(e: CalendarEvent, climbs: CalendarEvent[]): CalendarEvent | undefined {
@@ -16,10 +17,14 @@ export function climbOf(e: CalendarEvent, climbs: CalendarEvent[]): CalendarEven
     && ((e.rosterId && c.rosterId === e.rosterId) || (sameDayTitle(c, e) && (c.end ?? c.start) === (e.end ?? e.start))));
 }
 
-// A climb takes the place of a matching calendar event.
+// A climb takes the place of a matching calendar event, and its poster when the climb has none.
 export function withClimbEvents(events: CalendarEvent[], climbs: CalendarEvent[]): CalendarEvent[] {
   if (!climbs.length) return events;
-  return [...samplesLeft(events, climbs).filter((e) => !climbOf(e, climbs)), ...climbs].sort((a, b) => a.start.localeCompare(b.start));
+  const kept = new Set(samplesLeft(events, climbs));
+  const shown = events.filter((e) => hasOwnPage(e) || (kept.has(e) && !climbOf(e, climbs)));
+  const posters = new Map(events.flatMap((e) => (e.poster ? [[climbOf(e, climbs)?.climbId, e.poster] as const] : [])));
+  const withPosters = climbs.map((c) => ({ ...c, poster: c.poster ?? posters.get(c.climbId) }));
+  return [...shown, ...withPosters].sort((a, b) => a.start.localeCompare(b.start));
 }
 
 // Display only (the trainee tracker keeps them): a record a session links to is its enrolment page, not another event.

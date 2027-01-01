@@ -33,7 +33,7 @@ describe('Facebook group posts', () => {
     expect(training).not.toContain('registration');
     expect(climbPost({ ...climb, status: 'Closed' }, 'https://x/c')).not.toContain('registration');
     expect(climbPost({ ...climb, over: true, status: 'Closed' }, 'https://x/c')).toBe('🏔️ Mt. Pulag\n📅 Feb 12–13, 2027\n📍 Benguet\n✅ Completed\n\nDetails: https://x/c');
-    for (const off of [{ postponed: true }, { cancelled: true }, { cancelled: true, over: true }]) expect(climbPost({ ...climb, ...off }, 'https://x/c')).toBeNull();
+    for (const off of [{ postponed: true }, { cancelled: true }, { cancelled: true, over: true }, { postponed: true, over: true }]) expect(climbPost({ ...climb, ...off }, 'https://x/c')).toBeNull();
   });
 
   it('says who an event is for only when the site knows', () => {
