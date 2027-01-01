@@ -9,7 +9,7 @@ export default function AddressSearchInput({ value, onChange, ...rest }: Props) 
   const [seen, setSeen] = useState(value);
   if (seen !== value) {
     setSeen(value);
-    if (!typed.includes(value)) setTyped([]);
+    setTyped(typed.includes(value) ? typed.slice(typed.indexOf(value) + 1) : []); // keep only what is still on its way
   }
   const type = (text: string) => { setTyped([...typed, text]); onChange(text); };
   return <input {...rest} type="search" value={typed.at(-1) ?? value} onChange={(e) => type(e.target.value)} onBlur={() => setTyped([])} />;

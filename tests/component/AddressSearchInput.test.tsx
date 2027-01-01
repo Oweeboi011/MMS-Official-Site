@@ -21,8 +21,10 @@ describe('AddressSearchInput', () => {
     const box = (value: string) => <AddressSearchInput aria-label="Search" value={value} onChange={() => {}} />;
     const { rerender } = render(box('old'));
     const input = screen.getByLabelText('Search');
-    fireEvent.change(input, { target: { value: 'ana' } });
-    rerender(box('ana'));
+    for (const value of ['a', 'old', 'ana']) { // 'old' typed on the way too
+      fireEvent.change(input, { target: { value } });
+      rerender(box(value));
+    }
     rerender(box('old'));
     expect(input).toHaveValue('old');
   });

@@ -168,7 +168,7 @@ describe('live content mapping', () => {
     expect(blocks.map((b) => [b.title, b.type === 'people' && b.items.map((p) => p.name)])).toEqual([['Past leaders, 2025', ['Eve', 'Tom', 'Bea']], ['Past leaders', ['Nia', 'Cut']]]);
   });
 
-  it.each([['Jan 2020 – Dec 2021', ', 2021'], ['2020 to 2021', ', 2021'], ['2018–2019, 2021–22', ', 2022'], ['Jan 2025 – Dec 2099', '']])('reads the last year of a term typed as "%s"', (term, year) => {
+  it.each([['Jan 2020 – Dec 2021', ', 2021'], ['2020 to 2021', ', 2021'], ['2018–2019, 2021–22', ', 2022'], ['2021 (elected 2020)', ', 2021'], ['Jan 2025 – Dec 2099', '']])('reads the latest year of a term typed as "%s"', (term, year) => {
     const [block] = leadershipBlocks([], [{ body: 'bot', role: 'Trustee', name: 'A', current: false, term, order: 0 }]);
     expect(block.title).toBe(`Past leaders${year}`);
   });
