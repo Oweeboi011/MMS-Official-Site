@@ -16,7 +16,7 @@ Registration, My climbs, payments and documents were built behind `VITE_REGISTRA
 
 - Production builds set `VITE_REGISTRATION_ENABLED=true` (`scripts/deploy.mjs`, preview and main).
 - Climb page: signed in → **Register**; signed out → **How to join this climb** + the free-account card. Notify me stays only for a build with the switch off.
-- Emails (`EMAILS_ENABLED`) and reminders (`REMINDERS_ENABLED`) stay off until Brevo (item 8); officers contact registrants themselves.
+- Emails (`EMAILS_ENABLED`) stay off until Brevo (item 8); officers contact registrants themselves. Reminders (`REMINDERS_ENABLED`) are on as bell notices, old climbs included (owner 2027-01-01): balances daily before a climb and Mondays once it is over; feedback requests only within 30 days of its end.
 
 ## Consequences
 
