@@ -43,15 +43,26 @@ function TextField({ field, d, saved, onChange }: { field: Field; d: Details; sa
 
 const Section = ({ title, children }: { title: string; children: ReactNode }) => <fieldset className="register-section aside-card"><legend className="sr-only">{title}</legend><h2 aria-hidden="true">{title}</h2>{children}</fieldset>;
 
+function SaveBar({ busy, message, ok, dirty }: { busy: boolean; message: string; ok: boolean; dirty: boolean }) {
+  return (
+    <div className="editor-actions">
+      <button type="submit" className="btn btn-primary" disabled={busy || !dirty}>{busy ? 'Saving…' : 'Save details'}</button>
+      {dirty && !busy && <span className="dupe-tag" role="status">Unsaved changes</span>}
+      {message && !(ok && dirty) /* typed on while saving */ && <span role={ok ? 'status' : 'alert'} className={ok ? 'form-saved' : 'field-error'}>{message}</span>}
+    </div>
+  );
+}
+
 // The editable part of Profile. `onDetails` tells the page what is filled in, as it is typed.
 export default function DetailsForm({ uid, onDetails }: { uid: string; onDetails: (d: Details) => void }) {
   const [d, setD] = useState<Details | null>(null);
   const [saved, setSaved] = useState<Details>(EMPTY);
   const [state, setState] = useState({ busy: false, message: '', ok: false });
   useEffect(() => {
-    myDetails(uid).then((v) => { setD(v); setSaved(v); onDetails(v); }, (e: Error) => { setD(EMPTY); setState({ busy: false, ok: false, message: `Couldn’t load your saved details: ${e.message}` }); });
+    myDetails(uid).then((v) => { setD(v); setSaved(v); onDetails(v); }, (e: Error) => setState({ busy: false, ok: false, message: `Couldn’t load your saved details: ${e.message} Reload the page to try again.` }));
   }, [uid, onDetails]);
-  if (!d) return <p role="status">Loading…</p>;
+  // No form after a failed load: saving blanks would overwrite the real details.
+  if (!d) return state.message ? <p role="alert" className="field-error">{state.message}</p> : <p role="status">Loading…</p>;
   const set = (k: keyof Details) => (v: string) => {
     const next = { ...d, [k]: v };
     setD(next);
@@ -87,11 +98,7 @@ export default function DetailsForm({ uid, onDetails }: { uid: string; onDetails
           <textarea id="d-medical" maxLength={MAX.medicalConditions} placeholder="Blank if none" value={d.medicalConditions} onChange={(e) => set('medicalConditions')(e.target.value)} />
         </div>
       </Section>
-      <div className="editor-actions">
-        <button type="submit" className="btn btn-primary" disabled={state.busy || !dirty}>{state.busy ? 'Saving…' : 'Save details'}</button>
-        {dirty && !state.message && <span className="dupe-tag" role="status">Unsaved changes</span>}
-        {state.message && <span role={state.ok ? 'status' : 'alert'} className={state.ok ? 'form-saved' : 'field-error'}>{state.message}</span>}
-      </div>
+      <SaveBar {...state} dirty={dirty} />
     </form>
   );
 }

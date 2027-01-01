@@ -2,10 +2,11 @@ import { fireEvent, screen } from '@testing-library/react';
 import { renderAt } from '../helpers';
 
 const saved: unknown[] = [];
+const load = { fail: false };
 const consents: [string, boolean][] = [];
 vi.mock('../../src/frontend/services/useAccount', () => ({ useAccount: () => ({ status: 'signedIn', account: { uid: 'u1', email: 'a@x.com', role: 'member', emailVerified: true, groups: [] } }) }));
 vi.mock('../../src/frontend/services/memberDetails', () => ({
-  myDetails: async () => ({ fullName: '', nickname: '', mobile: '0917', dateOfBirth: '', address: '', experienceLevel: 'beginner', medicalConditions: '', ecName: '', ecMobile: '', ecRelationship: '', tribe: '' }),
+  myDetails: async () => load.fail ? Promise.reject(new Error('Offline.')) : ({ fullName: '', nickname: '', mobile: '0917', dateOfBirth: '', address: '', experienceLevel: 'beginner', medicalConditions: '', ecName: '', ecMobile: '', ecRelationship: '', tribe: '' }),
   saveMyDetails: async (uid: string, d: unknown) => { saved.push([uid, d]); },
 }));
 
@@ -35,7 +36,20 @@ describe('my details', () => {
     fireEvent.click(screen.getByRole('button', { name: 'Save details' }));
     expect(await screen.findByText('Saved.')).toBeInTheDocument();
     expect(screen.queryByText('Unsaved changes')).not.toBeInTheDocument();
+    fireEvent.change(screen.getByLabelText('Address'), { target: { value: 'Pasig' } });
+    fireEvent.click(screen.getByRole('button', { name: 'Save details' }));
+    fireEvent.change(screen.getByLabelText('Address'), { target: { value: 'Pasig City' } }); // typed while saving
+    expect(await screen.findByText('Unsaved changes')).toBeInTheDocument();
+    expect(screen.queryByText('Saved.')).not.toBeInTheDocument();
     expect(saved[0]).toMatchObject(['u1', { fullName: 'Ana Reyes', nickname: 'Annie', tribe: 'mangyan', mobile: '0917' }]);
+  });
+
+  it('offers no form to save over details it could not load', async () => {
+    load.fail = true;
+    renderAt('/account/details');
+    expect(await screen.findByText(/Offline\./, {}, { timeout: 4000 })).toHaveAttribute('role', 'alert');
+    expect(screen.queryByRole('button', { name: 'Save details' })).not.toBeInTheDocument();
+    load.fail = false;
   });
 
   it('asks consent before showing the photo on public cards', async () => {
