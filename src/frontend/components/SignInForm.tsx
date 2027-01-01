@@ -26,6 +26,19 @@ const friendly = (e: unknown, context: 'signIn' | 'reset' = 'signIn'): string =>
   return MESSAGES[code] ?? `Something went wrong${tag}. Try again; if it keeps happening, tell an officer this code.`;
 };
 
+function PasswordField({ isNew, value, onChange }: { isNew: boolean; value: string; onChange: (value: string) => void }) {
+  const [shown, setShown] = useState(false);
+  return (
+    <>
+      <label htmlFor="account-password">Password</label>
+      <input id="account-password" type={shown ? 'text' : 'password'} autoComplete={isNew ? 'new-password' : 'current-password'} required minLength={6}
+        aria-describedby={isNew ? 'account-password-hint' : undefined} value={value} onChange={(e) => onChange(e.target.value)} />
+      {isNew && <small id="account-password-hint">At least 6 characters.</small>}
+      <div><button type="button" className="link-button" onClick={() => setShown(!shown)}>{shown ? 'Hide password' : 'Show password'}</button></div>
+    </>
+  );
+}
+
 export default function SignInForm() {
   const [params] = useSearchParams();
   const handedEmail = (useLocation().state as { email?: unknown } | null)?.email; // from the inquiry form, never the URL
@@ -62,9 +75,7 @@ export default function SignInForm() {
       <form className="account-form" onSubmit={submit}>
         <label htmlFor="account-email">Email</label>
         <input id="account-email" type="email" autoComplete="email" required value={email} onChange={(e) => setEmail(e.target.value)} />
-        <label htmlFor="account-password">Password</label>
-        <input id="account-password" type="password" autoComplete={mode === 'signIn' ? 'current-password' : 'new-password'} required minLength={6}
-          value={password} onChange={(e) => setPassword(e.target.value)} />
+        <PasswordField isNew={mode === 'signUp'} value={password} onChange={setPassword} />
         <button type="submit" className="btn btn-primary" disabled={busy}>{mode === 'signIn' ? 'Sign in' : 'Create account'}</button>
       </form>
       {message && <p className="account-message" role="status">{message}</p>}

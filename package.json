@@ -14,6 +14,7 @@
     "test:e2e": "playwright test -c .config/playwright.config.ts",
     "test:smoke": "playwright test -c .config/playwright.smoke.config.ts",
     "test:visual": "playwright test -c .config/playwright.visual.config.ts",
+    "test:visual:signedin": "npx -y firebase-tools@15.35.0 emulators:exec --config src/backend/firebase.json --only auth,firestore,storage --project demo-mms \"npx playwright test -c .config/playwright.visual-signedin.config.ts\"",
     "test:e2e:signedin": "npx -y firebase-tools@15.35.0 emulators:exec --config src/backend/firebase.json --only auth,firestore,storage --project demo-mms \"npx playwright test -c .config/playwright.signedin.config.ts\"",
     "test:perf": "node tests/performance/bundle-budget.mjs",
     "lint": "eslint .",
