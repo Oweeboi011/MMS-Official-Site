@@ -2,7 +2,7 @@
 export interface Column {
   key: string;
   label: string;
-  kind?: 'text' | 'bool' | 'link' | 'select' | 'account'; // account: a site account's uid (admin picker)
+  kind?: 'text' | 'bool' | 'link' | 'select' | 'date' | 'account'; // date: YYYY-MM-DD; account: a site account's uid (admin picker)
   fills?: string; // account: picking one also sets this column to the account's name
   required?: boolean;
   max?: number;
@@ -73,10 +73,13 @@ export function rowsFromForm(value: unknown): RecordRow[] {
   }
 }
 
+const isDay = (v: string) => /^\d{4}-\d{2}-\d{2}$/.test(v) && !Number.isNaN(Date.parse(v));
+
 function cellProblem(c: Column, text: string): string | null {
   if (!text) return c.required ? 'is required.' : null;
   if (c.max && text.length > c.max) return `: at most ${c.max} characters.`;
   if (c.kind === 'link' && !/^https:\/\/\S+$/.test(text)) return 'must start with https://.';
+  if (c.kind === 'date' && !isDay(text)) return ': pick a date.';
   return c.kind === 'select' && !c.options?.includes(text) ? ': pick one of the options.' : null;
 }
 

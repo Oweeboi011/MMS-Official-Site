@@ -1,4 +1,4 @@
-import { canSeeGear, gearCsv, gearSpec, gearSummary, heldCount, holdersByPerson } from '../../src/frontend/data/gear';
+import { canSeeGear, dueText, gearCsv, gearSpec, gearSummary, heldCount, holdersByPerson, overdueGear } from '../../src/frontend/data/gear';
 import { listColumns, toForm, validate } from '../../src/frontend/data/siteSchemas';
 
 const doc = { name: 'Tent 4p', total: 3, holders: [{ uid: 'u1', name: 'Ana', qty: '2' }] };
@@ -12,7 +12,7 @@ describe('MMS gear', () => {
 
   it('lists owned, out, in storage and holders', () => {
     expect(heldCount(doc)).toBe(2);
-    expect(listColumns(gearSpec).map((c) => c.get(doc))).toEqual(['Tent 4p', '3', '2', '1', 'Ana (2)']);
+    expect(listColumns(gearSpec).map((c) => c.get(doc))).toEqual(['Tent 4p', '3', '2', '1', 'Ana (2)', '']);
   });
 
   it('needs an account per holder, and rejects bad counts and more held than owned', () => {
@@ -28,9 +28,23 @@ describe('MMS gear', () => {
     const docs = [doc, { name: 'Radio', total: 4, holders: [{ uid: 'u2', name: 'Ben', qty: '1', note: 'after Pulag' }, { uid: 'u1', name: 'Ana', qty: '1' }] }, { name: 'Rope', total: 2 }];
     expect(gearSummary(docs)).toEqual({ items: 3, owned: 9, out: 4, inStorage: 5 });
     expect(holdersByPerson(docs)).toEqual([
-      { name: 'Ana', pieces: 3, items: [{ gear: 'Tent 4p', qty: 2, note: '' }, { gear: 'Radio', qty: 1, note: '' }] },
-      { name: 'Ben', pieces: 1, items: [{ gear: 'Radio', qty: 1, note: 'after Pulag' }] },
+      { name: 'Ana', pieces: 3, items: [{ gear: 'Tent 4p', qty: 2, due: '', note: '' }, { gear: 'Radio', qty: 1, due: '', note: '' }] },
+      { name: 'Ben', pieces: 1, items: [{ gear: 'Radio', qty: 1, due: '', note: 'after Pulag' }] },
     ]);
-    expect(gearCsv(docs).split(/\r?\n/)[0].replaceAll('"', '')).toBe('Gear,Owned,Out,In storage,Held by,Notes');
+    expect(gearCsv(docs).split(/\r?\n/)[0].replaceAll('"', '')).toBe('Gear,Owned,Out,In storage,Held by,Next due back,Notes');
+  });
+
+  it('flags late returns from the day after the due date, longest overdue first', () => {
+    const docs = [{ name: 'Tent', total: 3, holders: [{ uid: 'u1', name: 'Ana', qty: '1', due: '2027-01-09' }, { uid: 'u2', name: 'Ben', qty: '1', due: '2027-01-10' }] },
+      { name: 'Rope', total: 1, holders: [{ uid: 'u2', name: 'Ben', qty: '1', due: '2027-01-05' }] }, { name: 'Radio', total: 1, holders: [{ uid: 'u1', name: 'Ana', qty: '1' }] }];
+    expect(overdueGear(docs, '2027-01-10').map((i) => `${i.name} ${i.gear}`)).toEqual(['Ben Rope', 'Ana Tent']);
+    expect([dueText('2027-01-10', '2027-01-10'), dueText('2027-01-10', '2027-01-11'), dueText('')]).toEqual(['Due Jan 10, 2027', 'Overdue, was due Jan 10, 2027', '']);
+  });
+
+  it('accepts a due date or none, and rejects text that is no date', () => {
+    const held = (due: string) => form([{ uid: 'u1', name: 'Ana', qty: '1', due, note: '' }]);
+    expect(validate(gearSpec, held('2027-01-10'))).toBeNull();
+    expect(validate(gearSpec, held(''))).toBeNull();
+    expect(validate(gearSpec, held('next week'))).toMatch(/Due back: pick a date/);
   });
 });

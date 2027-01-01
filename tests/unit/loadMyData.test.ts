@@ -2,6 +2,7 @@ import { loadMyData } from '../../src/frontend/services/myData';
 
 const db = vi.hoisted(() => ({ account: {} as object, listed: [] as string[] }));
 vi.mock('../../src/frontend/services/firebase', () => ({ firebase: () => ({ db: {} }) }));
+vi.mock('../../src/frontend/services/myGear', () => ({ loadMyGear: async () => [] }));
 vi.mock('firebase/firestore/lite', () => ({
   doc: (_db: unknown, name: string) => name,
   getDoc: async (name: string) => ({ data: () => (name === 'users' ? db.account : undefined) }),

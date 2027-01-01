@@ -90,7 +90,9 @@ Upload to the MMS Google Drive `Albums/YYYY-MM climb` folder, remove photos of a
 
 Every page under a menu section, and every climb, event, merch item and account page, shows **Home › … › Page** above its title; click any step to go back up. Officer and admin tools (`/admin…`, `/content`, `/finance`, `/gear`) share one tab bar: **Climbs · Tasks · Content · Finance · People · System**, with a row of page buttons under the open tab. Officers who aren't admins see Tasks, Content and Finance. My account pages (Profile, My climbs, My orders, Activities, What's new) share the account tabs.
 
-**My account → Profile → Download my data** saves one file (JSON) with your account, details, registrations and payments, merch orders, climb feedback, notifications and, for member accounts, training attendance (as trainee, officer or speaker). Chat messages, the uploaded files themselves and officers' notes are not in it: ask an admin. Keep the file private.
+**My account → Profile → MMS gear I hold** lists the gear out with you and when it is due back; if it is wrong, tell an officer.
+
+**My account → Profile → Download my data** saves one file (JSON) with your account, details, registrations and payments, merch orders, climb feedback, notifications, MMS gear you hold and, for member accounts, training attendance (as trainee, officer or speaker). Chat messages, the uploaded files themselves and officers' notes are not in it: ask an admin. Keep the file private.
 
 **My climbs → Training assignments** shows published Training sessions where your MMS account is linked as a speaker or officer, and Training Climbs where it is linked as a climb officer. Each card opens the activity and shows your role or speaking topic. A name alone does not link the assignment. Assignments are separate from registrations and do not create a balance or payment request. When a Training has fees officers or speakers must pay (e.g. transport, food), they register on the Training record like trainees. If their account is listed under **Climb officers** on that record, they skip **Trainees only** lines; one listed with role **Speaker** pays only lines marked **Speakers pay**.
 
