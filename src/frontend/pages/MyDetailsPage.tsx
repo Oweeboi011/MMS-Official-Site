@@ -71,7 +71,7 @@ function Profile({ account }: { account: Account }) {
 export default function MyDetailsPage() {
   const state = useAccount();
   let body = <p role="status">Checking your sign-in…</p>;
-  if (state.status === 'signedIn') body = <Profile account={state.account} />;
+  if (state.status === 'signedIn') body = <Profile key={state.account.uid} account={state.account} />;
   else if (state.status !== 'loading') body = <><p>Sign in to edit your details.</p><SignInForm /></>;
   return (
     <>

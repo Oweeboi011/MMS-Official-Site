@@ -1,6 +1,6 @@
 import { toClimbDetail } from '../../src/frontend/data/climbDetail';
 import { announcedClimbs, climbEvents, splitSchedule, toClimb } from '../../src/frontend/data/climbs';
-import { climbOf, withClimbEvents, withoutLinkedRecords } from '../../src/frontend/data/calendarMerge';
+import { climbOf, withClimbEvents, withoutRepeats } from '../../src/frontend/data/calendarMerge';
 import { fromManilaDay, manilaDay, manilaYear, manilaYearStart } from '../../src/frontend/lib/manila';
 
 const now = new Date('2026-11-09T04:00:00Z'); // Nov 9 noon, Manila
@@ -104,7 +104,10 @@ describe('Open Climbs on the calendar', () => {
     expect(withClimbEvents([{ ...entry, end: '2026-11-09' }], [climb], '2026-09-01')).toHaveLength(2);
     for (const own of [{ kind: 'Outreach' }, { course: 'bmcm' }, { itinerary: '[{}]' }, { details: 'Its own plan' }]) expect(climbOf({ ...entry, ...own }, [climb])).toBeUndefined();
     expect(withClimbEvents([{ ...entry, poster: 'https://x/p.jpg' }], [climb], '2026-09-01')).toEqual([expect.objectContaining({ climbId: 'c7', poster: 'https://x/p.jpg' })]);
-    expect(withClimbEvents([{ ...entry, title: climb.title, details: 'Plan' }], [climb], '2026-09-01')).toEqual([expect.objectContaining({ climbId: 'c7' })]); // never listed twice
+    const planned = withClimbEvents([{ ...entry, details: 'Plan' }], [climb], '2026-09-01');
+    expect(planned).toHaveLength(2); // pickers still find it
+    expect(withoutRepeats(planned)).toEqual([expect.objectContaining({ climbId: 'c7' })]); // the calendar lists it once
+    expect(withClimbEvents([entry], [{ ...climb, kind: 'Training' }], '2026-09-01')).toHaveLength(1);
     expect(withClimbEvents([entry], [{ ...climb, postponed: true }], '2027-01-01')).toEqual([]); // never happened
     const session = { ...entry, title: climb.title, course: 'bmcm', rosterId: undefined };
     expect(withClimbEvents([session], [climb], '2026-09-01')).toHaveLength(2); // its attendance hangs on it
@@ -114,7 +117,10 @@ describe('Open Climbs on the calendar', () => {
     expect(withClimbEvents([moved], [{ ...climb, postponed: true }], '2027-01-01')).toEqual([moved]);
     expect(climbOf(moved, [{ ...climb, postponed: true }])).toBeUndefined();
     const record = { ...climb, kind: 'Training' };
-    expect(withoutLinkedRecords([{ ...session, kind: 'Training' }, record])).toEqual([record]);
+    expect(withoutRepeats([{ ...session, kind: 'Training' }, record])).toEqual([record]);
+    expect(withoutRepeats([session, record])).toEqual([record]); // a course on any type
+    const other = { ...session, title: 'Orientation', trainingRecordId: 'c7' };
+    expect(withoutRepeats([other, session, record])).toEqual([other, session]); // never hidden behind a hidden record
     expect(climbOf({ ...entry, start: '2026-11-01' }, [{ ...climb, rosterId: 'r7' }])?.climbId).toBe('c7'); // moved, same roster
   });
 
@@ -124,8 +130,8 @@ describe('Open Climbs on the calendar', () => {
     const hike = { start: '2027-03-27', title: 'Major hike', kind: 'Training', climbId: 'c9' };
     const all = withClimbEvents([session], [record, hike], '2026-09-01');
     expect(all).toHaveLength(3); // the trainee tracker still reads the record
-    expect(withoutLinkedRecords(all).map((e) => e.title)).toEqual(['BMC Proper', 'Major hike']);
-    expect(withoutLinkedRecords([{ ...session, removed: true }, record])).toHaveLength(2);
+    expect(withoutRepeats(all).map((e) => e.title)).toEqual(['BMC Proper', 'Major hike']);
+    expect(withoutRepeats([{ ...session, removed: true }, record])).toHaveLength(2);
   });
 });
 

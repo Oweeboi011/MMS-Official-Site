@@ -14,7 +14,7 @@ const lastDay = (e: CalendarEvent) => e.end ?? e.start;
 // kinds (attendance hangs on them), nor for a new date announced after the climb was postponed.
 function announced(e: CalendarEvent, climbs: CalendarEvent[]): CalendarEvent | undefined {
   if (e.climbId || isSession(e) || !CLIMB_KINDS.has(e.kind)) return undefined;
-  return climbs.find((c) => c.climbId && c.kind === 'Open Climb' && !(c.postponed && e.start > c.start)
+  return climbs.find((c) => c.climbId && !(c.postponed && e.start > c.start)
     && ((e.rosterId && c.rosterId === e.rosterId) || (sameDayTitle(c, e) && lastDay(c) === lastDay(e))));
 }
 
@@ -24,7 +24,7 @@ export function climbOf(e: CalendarEvent, climbs: CalendarEvent[]): CalendarEven
   return own ? undefined : announced(e, climbs);
 }
 
-// A climb takes the place of its entry, and its poster when the climb has none. A postponed climb whose date passed
+// A climb takes the place of a bare entry, and its poster when the climb has none. A postponed climb whose date passed
 // did not happen: neither is listed.
 export function withClimbEvents(events: CalendarEvent[], climbs: CalendarEvent[], today: string): CalendarEvent[] {
   if (!climbs.length) return events;
@@ -34,19 +34,21 @@ export function withClimbEvents(events: CalendarEvent[], climbs: CalendarEvent[]
   for (const e of events) {
     const climb = announced(e, climbs);
     if (climb && e.poster) posters.set(climb.climbId, e.poster);
-    if (!climb && (e.entryId || samples.has(e))) shown.push(e);
+    if (!climbOf(e, climbs) && (e.entryId || samples.has(e))) shown.push(e);
   }
   const listed = climbs.filter((c) => !(c.postponed && isPast(c, today))).map((c) => ({ ...c, poster: c.poster ?? posters.get(c.climbId) }));
   return [...shown, ...listed].sort((a, b) => a.start.localeCompare(b.start));
 }
 
-// Display only (the trainee tracker keeps both): one item for a session and its Training record. A linked session shows
-// its record on its own page; an unlinked one gives way to the record, where people enrol.
-export function withoutLinkedRecords(events: CalendarEvent[]): CalendarEvent[] {
+// Display only (trackers and oath pickers need them all): each activity once. A linked session stands for its Training
+// record; otherwise the climb or record, where people sign up, stands for an entry with the same title and dates.
+export function withoutRepeats(events: CalendarEvent[]): CalendarEvent[] {
   const linked = new Set(events.flatMap((e) => (e.trainingRecordId && !e.removed ? [e.trainingRecordId] : [])));
-  const records = events.filter((e) => e.climbId && e.kind === 'Training');
+  const climbs = events.filter((e) => e.climbId && !linked.has(e.climbId));
+  const records = climbs.filter((c) => c.kind === 'Training');
   return events.filter((e) => {
     if (e.climbId) return !linked.has(e.climbId);
-    return e.trainingRecordId || e.kind !== 'Training' || !records.some((r) => sameDayTitle(r, e));
+    if (isSession(e) || e.kind === 'Training') return e.trainingRecordId || !records.some((r) => sameDayTitle(r, e) && lastDay(r) === lastDay(e));
+    return !announced(e, climbs);
   });
 }
