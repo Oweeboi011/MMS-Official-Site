@@ -3,7 +3,7 @@ import { parseCsv } from '../lib/csvParse';
 import { gearSpec } from './gear';
 import { toForm, validate, type FormValues } from './siteSchemas';
 
-export const MAX_LISTED = 200; // the gear list shows this many (siteData MAX_ROWS)
+const MAX_LISTED = 200; // the gear list shows this many (siteData MAX_ROWS)
 export const IMPORT_TEMPLATE = [['Gear', 'Total owned', 'Notes'], ['4-person tent', '3', 'Example row: replace it']];
 
 export interface GearPlan { add: FormValues[]; skipped: string[]; ignored: string[]; problems: string[] }
