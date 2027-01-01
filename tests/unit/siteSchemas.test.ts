@@ -81,4 +81,10 @@ describe('read-only collections with follow-up fields', () => {
     expect(fixedFields(spec)).toEqual(['name', 'email', 'phone', 'interest', 'message']);
     expect(fixedFields(siteCollections.find((c) => c.id === 'faqs')!)).toEqual([]);
   });
+
+  it('sets Serving now from the term’s years, and keeps the tick only while it runs', () => {
+    const serving = (term: string, current: boolean) => spec('officers').derive!({ body: 'execom', role: 'President', term, current }).current;
+    expect([serving('2019', true), serving('2999', false)]).toEqual([false, true]);
+    expect([serving('2019–2999', false), serving('2019–2999', true), serving('', true)]).toEqual([false, true, true]);
+  });
 });

@@ -10,6 +10,12 @@ const SHOWN_UNDER = { current: 'current officers', past: 'past officers', future
 const STATUS = { current: 'Current', past: 'Past', future: 'Upcoming' };
 const termOf = (v: FormValues) => String(v.term ?? '').trim();
 
+// The term's years decide; the tick counts only while the term runs (it is hidden otherwise).
+function servingNow(v: FormValues): boolean {
+  const byYears = leadershipTermStatus(termOf(v), true);
+  return byYears === 'current' ? v.current === true : byYears === 'future';
+}
+
 // Where a position will appear, as it is filled in.
 function leadershipSummary(v: FormValues): string {
   const body = String(v.body ?? '');
@@ -45,7 +51,7 @@ export function leadershipSpec(uid: string, name: string): CollectionSpec {
       { key: 'uid', label: 'MMS account', kind: 'text', max: 128, showIf: () => false },
       { ...order, showIf: () => false },
     ],
-    derive: (v) => ({ ...v, order: String(leadershipRoleRank(String(v.body), String(v.role)) + 1) }),
+    derive: (v) => ({ ...v, current: servingNow(v), order: String(leadershipRoleRank(String(v.body), String(v.role)) + 1) }),
     check: (v) => {
       if (v.body === 'batch' && !/^\d{4}$/.test(String(v.batch ?? '').trim())) return 'Batch officers need their batch year, e.g. 2025.';
       return v.current !== true && !String(v.term ?? '').trim() ? 'Enter the term they served, or tick Serving now.' : null;
