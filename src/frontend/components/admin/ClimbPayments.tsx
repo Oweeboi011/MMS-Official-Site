@@ -1,9 +1,13 @@
+import { useState } from 'react';
 import type { ClimbDetail } from '../../data/climbDetail';
 import { isActiveRegistration, outstandingAfterVerification, receiptTotal, refundedTotal, type AdminReg } from '../../data/adminRegistrations';
 import { pesoLabel } from '../../data/feeModel';
 import FeeSchedule from '../FeeSchedule';
+import ConfirmButton from '../ConfirmButton';
 import GcashButton from '../GcashModal';
 import { payToOr } from '../../data/payTo';
+import { clearClimbPayTo } from '../../services/climbPrivate';
+import { useClimbPayTo } from '../../services/useClimbPayTo';
 import { useSiteSettings } from '../../services/useSiteData';
 import AdminStats from './AdminStats';
 import { peso } from '../../lib/peso';
@@ -44,6 +48,38 @@ function PaymentSchedule({ climb, registration, uid }: { climb: ClimbDetail | nu
   return <PrivateTrainingFees id={climb.id ?? ''} uid={uid}>{(fees) => <FeeSchedule items={fees} />}</PrivateTrainingFees>;
 }
 
+function HiddenAccount({ climb, onCleared }: { climb: ClimbDetail | null | undefined; onCleared: () => void }) {
+  const id = climb?.id;
+  if (!id || climb.payTo) return null;
+  return (
+    <>
+      <p className="climb-muted">Hidden from the public: only this climb’s registrants and managers see it.</p>
+      <ConfirmButton label="Use the MMS QR instead" title="Use the MMS QR?" confirm="Use the MMS QR" keep="Keep this account" action={() => clearClimbPayTo(id).then(onCleared)}>
+        <p>This climb’s own GCash details are removed. Anyone who still owes will see the MMS QR.</p>
+      </ConfirmButton>
+    </>
+  );
+}
+
+function GcashDetails({ climb }: { climb: ClimbDetail | null | undefined }) {
+  const saved = useClimbPayTo(climb);
+  const [cleared, setCleared] = useState(false);
+  const own = cleared ? null : saved;
+  const mms = useSiteSettings().payTo;
+  if (own === undefined) return <p role="status">Loading…</p>;
+  if (own === 'failed') return <p className="field-error" role="alert">GCash details didn’t load. Reload the page.</p>;
+  const pay = payToOr(own, mms);
+  if (!pay) return <p className="climb-muted">No GCash details: add the MMS QR in Site settings → Payment.</p>;
+  return (
+    <div className="pay-to">
+      {pay.qrUrl && <img src={pay.qrUrl} alt="GCash / QR Ph code registrants pay to" width={160} height={160} loading="lazy" />}
+      <p>{[pay.name, pay.number].filter(Boolean).join(' · ') || 'QR code only'}{!own && ' (MMS QR)'}</p>
+      <p><GcashButton payTo={pay} /></p>
+      {own && <HiddenAccount climb={climb} onCleared={() => setCleared(true)} />}
+    </div>
+  );
+}
+
 // The payments side of one climb: what it costs, where to pay, what has come in and who still owes (old app climb card).
 export default function ClimbPayments({ climb, regs, uid = null }: { climb: ClimbDetail | null | undefined; regs: AdminReg[]; uid?: string | null }) {
   const live = regs.filter(isActiveRegistration);
@@ -51,7 +87,6 @@ export default function ClimbPayments({ climb, regs, uid = null }: { climb: Clim
   const recorded = live.reduce((t, r) => t + r.paid, 0);
   const due = balancesDue(live);
   const owed = due.reduce((t, r) => t + Math.round(r.balance * 100), 0) / 100;
-  const pay = payToOr(climb?.payTo ?? null, useSiteSettings().payTo);
   return (
     <details className="register-section climb-payments" open>
       <summary><strong>Payments and fees</strong> · {peso(recorded)} recorded</summary>
@@ -64,13 +99,7 @@ export default function ClimbPayments({ climb, regs, uid = null }: { climb: Clim
         </section>
         <section className="panel">
           <h3>GCash details</h3>
-          {pay ? (
-            <div className="pay-to">
-              {pay.qrUrl && <img src={pay.qrUrl} alt="GCash / QR Ph code registrants pay to" width={160} height={160} loading="lazy" />}
-              <p>{[pay.name, pay.number].filter(Boolean).join(' · ') || 'QR code only'}{!climb?.payTo && ' (MMS QR)'}</p>
-              <p><GcashButton payTo={pay} /></p>
-            </div>
-          ) : <p className="climb-muted">No GCash details: add the MMS QR in Site settings → Payment.</p>}
+          <GcashDetails climb={climb} />
         </section>
       </div>
       <div className="panel-grid">

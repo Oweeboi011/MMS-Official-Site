@@ -22,7 +22,8 @@ Each climb and merch item had its own GCash name, number and QR ([ADR 0007](0007
 ## Consequences
 
 - One place to change the account; old QR images stay in Storage (no delete) for receipts already checked against them.
-- Climbs with their own GCash keep showing it until an admin clears those fields.
+- Climbs with their own GCash keep showing it until an admin clears those fields, or the climb is over.
+- **Finished climbs** (owner 2027-01-01): climb records are public, so the daily job (`scheduled/finishedPayTo.js`) moves the three fields of a completed or cancelled climb to `climbPrivate.payTo`, read by its registrants and managers only. My climbs → Pay and the Money tab read it from there; if it doesn't load they say so instead of showing the MMS QR. Use the MMS QR instead (Money tab) removes it. `snapshot.json` never carries a climb's GCash.
 - Closes the "which account" part of open item 23 once the MMS QR is uploaded; who verifies receipts stays open.
 
 ## Alternatives

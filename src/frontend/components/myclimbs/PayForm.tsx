@@ -6,6 +6,7 @@ import { uploadErrorText } from '../../lib/uploadError';
 import { optionalFees } from '../../data/feeEngine';
 import { feeLines } from '../../data/registration';
 import { isTransportFee } from '../../data/travel';
+import { useClimbPayTo } from '../../services/useClimbPayTo';
 import { setMyChoices } from '../../services/registrations';
 import { submitDocument, submitPayment, type OnProgress } from '../../services/uploads';
 import UploadProgress from '../UploadProgress';
@@ -49,7 +50,7 @@ export default function PayForm({ row, climb, uid, onDone }: Props) {
   const needsCert = medCertNeededForPayment(climb.requiredDocs.map((d) => d.key), climb.feeItems, row.uploaded, row.fees.map((l) => l.label));
   const [message, setMessage] = useState('');
   const { progress, busy, run } = useUpload();
-  const pay = climb.payTo;
+  const pay = useClimbPayTo(climb);
   const submit = async (e: FormEvent) => {
     e.preventDefault();
     const fileProblem = files.length ? files.map((f) => uploadProblem(f, 'receipt')).find(Boolean) : 'Attach your receipt (screenshot or PDF).';
