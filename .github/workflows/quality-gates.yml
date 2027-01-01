@@ -92,13 +92,16 @@ jobs:
     needs: code-quality
     if: github.event_name == 'pull_request'
     runs-on: ubuntu-latest
-    timeout-minutes: 12
+    timeout-minutes: 15
     steps:
       - name: Checkout
         uses: actions/checkout@v7
         with: { fetch-depth: 2 }
       - name: Setup Toolchain
         uses: ./.github/actions/setup
+      - name: Setup Java (Firebase Emulators)
+        uses: actions/setup-java@v6
+        with: { distribution: temurin, java-version: '21' }
       # The merge commit's first parent: the exact base this PR was merged onto, not the older base.sha.
       - name: Checkout base branch
         run: git worktree add base HEAD^1
@@ -109,19 +112,30 @@ jobs:
       - name: Pictures of the base branch
         run: npm run test:visual -- --update-snapshots
         env: { SITE_DIST: base/dist }
+      # This PR's seed data and rules on the base site: a PR that changes both can't be compared, which is not its fault.
+      - name: Signed-in pictures of the base branch
+        id: base-signed-in
+        continue-on-error: true
+        run: npm run test:visual:signedin
+        env: { SITE_ROOT: base, VISUAL_BASE: '1' }
       - name: Compare this PR
         id: compare
         continue-on-error: true
-        run: npm run test:visual -- --reporter=github,json
-        env: { PLAYWRIGHT_JSON_OUTPUT_FILE: visual-report.json }
+        run: |
+          failed=0
+          PLAYWRIGHT_JSON_OUTPUT_FILE=visual-report.json npm run test:visual -- --reporter=github,json || failed=1
+          if [ "$BASE_SIGNED_IN" = success ]; then npm run test:visual:signedin || failed=1
+          else echo "::warning title=Signed-in pages not compared::The base branch could not be pictured with this PR's test data."; fi
+          exit $failed
+        env: { BASE_SIGNED_IN: '${{ steps.base-signed-in.outcome }}' }
       # Any failure other than a picture difference (page or server didn't load) is a real failure.
       - name: Say what changed
         if: steps.compare.outcome == 'failure'
-        run: node tools/visual-report.mjs visual-report.json
+        run: node tools/visual-report.mjs visual-report.json ${{ steps.base-signed-in.outcome == 'success' && 'visual-report-signedin.json' || '' }}
       - name: Upload differences
         if: always() && steps.compare.outcome == 'failure'
         uses: actions/upload-artifact@v7
-        with: { name: visual-differences, path: test-results, retention-days: 7 }
+        with: { name: visual-differences, path: 'test-results*', retention-days: 7 }
 
   # Real sign-in on the Auth and Firestore emulators: the tracker as an officer, with axe incl. colour contrast.
   # Not in the required checks yet; add it to branch protection once it has run clean a few times.

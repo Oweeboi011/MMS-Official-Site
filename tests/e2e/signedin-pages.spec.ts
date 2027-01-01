@@ -1,11 +1,9 @@
 import AxeBuilder from '@axe-core/playwright';
 import { expect, test } from '@playwright/test';
+import { seedAccount, signIn } from './emulator';
 
 // Every signed-in page as an admin, on a phone and a desktop: axe, sideways scroll, tap targets, console errors.
 // Runs with the emulators (npm run test:e2e:signedin).
-const AUTH = 'http://127.0.0.1:9099/identitytoolkit.googleapis.com/v1';
-const DOCS = 'http://127.0.0.1:8080/v1/projects/demo-mms/databases/openclimbs/documents';
-const PASSWORD = 'Test-pass-123';
 const routes = [
   '/account/climbs', '/account/details', '/account/activities', '/content', '/account/whats-new', '/chat',
   '/admin', '/admin/help', '/admin/insights', '/admin/sportfest', '/admin/sitemap', '/admin/site-content', '/admin/audit', '/admin/users', '/admin/treasurer', '/admin/registrations',
@@ -14,28 +12,13 @@ const routes = [
 ];
 const viewports = [{ name: 'phone', width: 390, height: 844 }, { name: 'desktop', width: 1280, height: 800 }];
 
-async function seedUser(role: string): Promise<string> {
-  const email = `sweep-${Date.now()}@example.test`;
-  const res = await fetch(`${AUTH}/accounts:signUp?key=demo-key`, { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ email, password: PASSWORD, returnSecureToken: true }) });
-  const { localId } = (await res.json()) as { localId: string };
-  await fetch(`${DOCS}/users/${localId}`, {
-    method: 'PATCH',
-    headers: { 'content-type': 'application/json', Authorization: 'Bearer owner' },
-    body: JSON.stringify({ fields: { role: { stringValue: role }, email: { stringValue: email }, name: { stringValue: 'Sweep ' + role } } }),
-  });
-  return email;
-}
-
 for (const [role, vp] of ['admin', 'member'].flatMap((r) => viewports.map((v) => [r, v] as const))) {
   test(`signed-in pages as ${role} on a ${vp.name}`, async ({ page }) => {
     test.setTimeout(240_000);
     await page.setViewportSize({ width: vp.width, height: vp.height });
-    const email = await seedUser(role);
-    await page.goto('/admin/tasks');
-    await page.getByLabel('Email').fill(email);
-    await page.getByLabel('Password').fill(PASSWORD);
-    await page.getByRole('button', { name: 'Sign in', exact: true }).click();
-    await expect(page.getByRole('button', { name: 'My account' })).toBeVisible();
+    const email = `sweep-${Date.now()}@example.test`;
+    await seedAccount(email, role, 'Sweep ' + role);
+    await signIn(page, email);
 
     const problems: string[] = [];
     for (const path of routes) {
