@@ -2,6 +2,7 @@ import { useCallback, useEffect, useState } from 'react';
 import PrivateFileLink from '../components/PrivateFileLink';
 import { Link } from 'react-router-dom';
 import AccountTabs from '../components/AccountTabs';
+import ConfirmButton from '../components/ConfirmButton';
 import PageHero from '../components/PageHero';
 import SignInForm from '../components/SignInForm';
 import DocUploads from '../components/myclimbs/DocUploads';
@@ -13,6 +14,8 @@ import WhatsNewBanner from '../components/myclimbs/WhatsNewBanner';
 import RateClimb from '../components/myclimbs/RateClimb';
 import PledgeForm from '../components/myclimbs/PledgeForm';
 import TrainingAssignments from '../components/myclimbs/TrainingAssignments';
+import TravelCard from '../components/myclimbs/TravelCard';
+import { travelValue } from '../data/travel';
 import VerifyEmailBanner from '../components/VerifyEmailBanner';
 import { dueLabel, type ClimbDetail } from '../data/climbDetail';
 import { isTraining } from '../data/climbs';
@@ -28,31 +31,14 @@ import { peso } from '../lib/peso';
 
 
 function Cancel({ row, onDone }: { row: MyClimb; onDone: () => void }) {
-  const [open, setOpen] = useState(false);
   const [reason, setReason] = useState('');
-  const [state, setState] = useState<{ busy: boolean; error: string }>({ busy: false, error: '' });
-  if (!open) return <button type="button" className="btn" onClick={() => setOpen(true)}>Cancel registration</button>;
-  const confirm = async () => {
-    setState({ busy: true, error: '' });
-    try {
-      await cancelRegistration(row.id, reason);
-      onDone();
-    } catch (e) {
-      setState({ busy: false, error: `Not cancelled: ${(e as Error).message}` });
-    }
-  };
   return (
-    <div className="cancel-box">
+    <ConfirmButton className="btn" label="Cancel registration" title="Cancel this registration?" confirm="Yes, cancel" keep="Keep my slot" action={async () => { await cancelRegistration(row.id, reason); onDone(); }}>
+      <p>Only an officer can undo this.</p>
       <p><strong>Refund policy (draft, pending officer approval):</strong></p>
       <ul>{draftCancellationPolicy.map((l) => <li key={l}>{l}</li>)}</ul>
-      <label htmlFor={`reason-${row.id}`}>Reason (optional)</label>
-      <textarea id={`reason-${row.id}`} rows={2} maxLength={500} value={reason} onChange={(e) => setReason(e.target.value)} />
-      {state.error && <p role="alert" className="field-error">{state.error}</p>}
-      <div className="editor-actions">
-        <button type="button" className="btn btn-dark" disabled={state.busy} onClick={() => void confirm()}>Yes, cancel</button>
-        <button type="button" className="btn" disabled={state.busy} onClick={() => setOpen(false)}>Keep my slot</button>
-      </div>
-    </div>
+      <div className="editor-field"><label htmlFor={`reason-${row.id}`}>Reason (optional)</label><textarea id={`reason-${row.id}`} rows={2} maxLength={500} value={reason} onChange={(e) => setReason(e.target.value)} /></div>
+    </ConfirmButton>
   );
 }
 
@@ -127,6 +113,7 @@ function CardActions({ row, climb, uid, owes, onChange }: { row: MyClimb; climb:
   return (
     <>
       <NextSteps steps={nextSteps(row, climb.requiredDocs.map((t) => t.uploadField))} />
+      {live && <TravelCard key={travelValue(row.travel) + row.travel.seats} row={row} climb={climb} onDone={onChange} />}
       <BeforeYouGo row={row} climb={climb} />
       <PaymentLog row={row} />
       <Records row={row} />
@@ -175,7 +162,7 @@ function LiveActions({ row, climb, uid, owes, onChange }: { row: MyClimb; climb:
     <>
       <DocUploads row={row} climb={climb} uid={uid} onDone={onChange} />
       {owes && !row.pricingUnavailable && (feeItems
-        ? <PayForm row={row} climb={{ ...climb, feeItems }} uid={uid} onDone={onChange} />
+        ? <PayForm key={row.choices.join('|')} row={row} climb={{ ...climb, feeItems }} uid={uid} onDone={onChange} />
         : <p className="climb-muted">Contact an officer for current payment instructions.</p>)}
       {climb.drive && <PledgeForm row={row} drive={climb.drive} onDone={onChange} />}
       <EditDetails row={row} onDone={onChange} />

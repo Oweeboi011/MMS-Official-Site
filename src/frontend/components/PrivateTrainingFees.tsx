@@ -3,7 +3,7 @@ import type { FeeItem } from '../data/registration';
 
 type Result = { fees: FeeItem[] } | { error: string; denied: boolean };
 
-export const trainingFeeNotice = 'Training fees are available to eligible trainees and authorized officers. Use the linked Training record to confirm enrollment and payment; if no record is available, contact TCom before paying.';
+export const trainingFeeNotice = 'Training fees are available to eligible trainees and authorized officers. If you can’t see them, contact TCom before paying.';
 export const cancelledTrainingNotice = 'This Training record is cancelled. Do not pay. Contact TCom about any payment already made.';
 
 function feeError(err: unknown): Result {

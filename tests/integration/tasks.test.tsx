@@ -27,7 +27,9 @@ vi.mock('../../src/frontend/services/tasks', () => ({
     calls.saved.push({ input, id });
     calls.previous.push(previous?.status);
   },
+  newTaskId: () => 'new1',
   TASK_LIMIT: 5,
+  TASK_WAIT_MS: 15_000,
   loadComments: async () => calls.comments.map((text, i) => ({ id: `c${i}`, byUid: 'u1', byName: 'Ana', text, at: 0 })),
   addComment: async (_a: unknown, _id: string, text: string) => { calls.comments.push(text); },
   removeComment: async () => undefined,
@@ -169,6 +171,22 @@ describe('task tracker table', () => {
     expect(calls.saved[0]).toMatchObject({ input: { title: 'Prep meeting', checklist: '[ ] Call venue\t\tu2 Ben', repeat: 'weekly', link: '/activities/open-climbs' } });
   });
 
+  it('warns in the form when a checklist is nearly full or too long, and does not save the latter', async () => {
+    calls.saved = [];
+    renderAt('/admin/tasks');
+    fireEvent.click(await screen.findByRole('button', { name: 'New task' }, { timeout: 5000 }));
+    fireEvent.change(screen.getByLabelText('Title *'), { target: { value: 'Long list' } });
+    fireEvent.click(screen.getByRole('button', { name: 'Add item' }));
+    expect(screen.queryByText(/Checklist is/)).toBeNull();
+    fireEvent.change(screen.getByLabelText('Item 1'), { target: { value: 'x'.repeat(9000) } });
+    expect(screen.getByText(/Checklist is almost full/)).toBeInTheDocument();
+    fireEvent.change(screen.getByLabelText('Item 1'), { target: { value: 'x'.repeat(10_000) } });
+    expect(screen.getByText(/Checklist is too long/)).toBeInTheDocument();
+    fireEvent.click(screen.getByRole('button', { name: 'Save task' }));
+    expect(await screen.findByRole('alert')).toHaveTextContent('Checklist is too long');
+    expect(calls.saved).toEqual([]);
+  });
+
   it('links a task to a climb chosen from the list', async () => {
     calls.saved = [];
     renderAt('/admin/tasks');
@@ -213,7 +231,7 @@ describe('task tracker table', () => {
     fireEvent.click(await screen.findByRole('button', { name: 'New task' }, { timeout: 5000 }));
     fireEvent.change(screen.getByLabelText('Title *'), { target: { value: 'Order patches' } });
     fireEvent.click(screen.getByRole('button', { name: 'Save task' }));
-    expect(await screen.findByText(/Not saved: Missing or insufficient permissions/)).toBeInTheDocument();
+    expect(await within(screen.getByRole('dialog')).findByRole('alert')).toHaveTextContent('Not saved, but your changes are still here: Missing or insufficient permissions'); // not only behind the dialog
     expect(screen.getByRole('button', { name: 'Save task' })).toBeInTheDocument();
   });
 
@@ -351,11 +369,13 @@ describe('task tracker table', () => {
   });
 
   describe('delete with undo', () => {
+    const confirmDelete = () => fireEvent.click(within(screen.getByRole('dialog', { name: 'Delete Old chore?' })).getByRole('button', { name: 'Yes, delete' }));
     it('brings the task back on Undo and deletes nothing', async () => {
       calls.removed = [];
       renderAt('/admin/tasks');
       await screen.findByText('Old chore', {}, { timeout: 5000 });
       fireEvent.click(within(rowFor('Old chore')).getByRole('button', { name: 'Delete' }));
+      confirmDelete();
       expect(screen.queryByRole('row', { name: /Old chore/ })).not.toBeInTheDocument();
       fireEvent.click(screen.getByRole('button', { name: 'Undo' }));
       expect(rowFor('Old chore')).toBeInTheDocument();
@@ -368,6 +388,7 @@ describe('task tracker table', () => {
       await screen.findByText('Old chore', {}, { timeout: 5000 });
       fireEvent.click(within(rowFor('Old chore')).getByRole('button', { name: 'Edit' }));
       fireEvent.click(within(screen.getByRole('dialog', { name: 'Edit Old chore' })).getByRole('button', { name: 'Delete task' }));
+      confirmDelete();
       expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
       fireEvent.click(screen.getByRole('button', { name: 'Undo' }));
       expect(rowFor('Old chore')).toBeInTheDocument();
@@ -381,6 +402,7 @@ describe('task tracker table', () => {
       vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout'] });
       try {
         fireEvent.click(within(rowFor('Old chore')).getByRole('button', { name: 'Delete' }));
+      confirmDelete();
         expect(calls.removed).toEqual([]);
         await act(async () => { vi.advanceTimersByTime(6100); });
       } finally { vi.useRealTimers(); }

@@ -25,7 +25,7 @@ const diagrams = {
     steps: {
       choose: step([1, 0], 'Choose the source', 'Activity organizer', 'Use a climb record for a climb with registrations. Use a calendar event for a meeting, training session, outreach or another organization activity. A calendar training session can include a hike without becoming a climb record.', { kind: 'decision' }),
       climb: step([0, 1], 'Dated climb record', 'Climb manager', 'Create or edit in Climbs admin. The schedule uses the climb’s own dates, title, poster and status. An eligible dated climb appears on the calendar and links to its climb page. Fix it in the climb editor, not in the calendar editor.'),
-      event: step([1, 1], 'Calendar event', 'Content editor · reviewer', 'Use Add event or Page content. Enter title, type, dates, place, poster and details; a Training event adds course fields. Submit for review or publish according to your rights. Drafts and unpublished edits do not replace the public schedule.', { detailWorkflow: 'publishing' }),
+      event: step([1, 1], 'Calendar event', 'Content editor · reviewer', 'Use Add event or Page content. Enter title, type, dates, place, poster and details; a Training event adds course fields; other events can list their team by shift, linked to MMS accounts. Names are public, so list only people who agreed. Publish saves it to the public schedule.', { detailWorkflow: 'publishing' }),
       sample: step([2, 1], 'Planned sample event', 'Reviewer', 'A labelled sample gives a provisional schedule. Editing from it makes a calendar entry. A matching published entry replaces its sample; unrelated samples remain. Only promote or remove an event after confirming that it is the intended record.'),
       merge: step([1, 2], 'Build the combined schedule', 'Site', 'The upcoming cards, selected day, month grid, and timeline use the combined schedule. Climb records can replace matching calendar events. Share links go to the activity rather than locking the viewer to a calendar month.', { kind: 'automated', link: { to: '/activities/calendar', label: 'Calendar of Activities' } }),
       climbPage: step([0, 3], 'Open the climb page', 'Visitor · registrant', 'The climb page shows its plan, fees and requirements. Registration, payment and documents continue through the climb and My climbs, not through the calendar.'),
@@ -78,12 +78,12 @@ const diagrams = {
           ['record', 'Itinerary: enter times and activities by day in the climb editor or in the training event editor. For climbs, also update the jump-off, pickup points, water note and things to bring. Keep private briefing links in the gated editor.'],
         ],
       }),
-      budget: step([2, 1], 'Estimate expenses and set fees', 'Finance officer · climb lead', 'Expected expenses are for planning; they are not actual spending.', {
+      budget: step([2, 1], 'Estimate expenses and set fees', 'Finance officer · climb lead', 'A budget is for planning; it is not actual spending.', {
         kind: 'manual',
         substeps: [
           ['manual', 'Confirm quotes and deposits for permits, guides, transport and lodging. Budget for the planned headcount and distinguish shared costs from costs participants pay directly. Agree on fees that apply to each group.'],
-          ['record', 'Fees and payment: enter agreed charges and optional or guest-only flags where applicable. Expected expenses go on a training event as estimates. Record actual costs later in Expenses and net funds on the climb or linked Training record.'],
-          ['automated', 'Calculate registration estimates from applicable fee lines and choices. The training event editor also totals the expected expenses entered there.'],
+          ['record', 'Fees and payment: enter agreed charges and optional or guest-only flags where applicable. Expenses on Edit climb or Edit event: enter the planned Budget now and what was Spent later; only BOT, ExeCom and TCom see it.'],
+          ['automated', 'Calculate registration estimates from applicable fee lines and choices.'],
         ],
       }),
       record: step([1, 2], 'Record the plan before publishing', 'Authorized editor', 'Save confirmed dates, officers, slots, ITI, pickups, requirements, fee lines and payment instructions on the draft. For a training session with a hike, use the event editor and link its Training record for enrolment and payment.', { link: { to: '/admin', label: 'Climbs admin' } }),
@@ -205,11 +205,11 @@ const diagrams = {
           ['record', 'Track responsibilities in Tasksboard. Use a Training record when managing course enrolment, batch-wide or session fees, receipts and actual expenses.'],
         ],
       }),
-      event: step([0, 1], 'Create the calendar session', 'Event editor · reviewer', 'Choose Training and the course. Enter the date, place, agenda, training officers, speakers and trainee expectations. Set the BMCM requirement and BMC Proper marker only when applicable; submit for review or publish according to your rights.', {
+      event: step([0, 1], 'Create the calendar session', 'Event editor · reviewer', 'Choose Training and the course. Enter the date, place, agenda, training officers, speakers and trainee expectations. Set the BMCM requirement and BMC Proper marker only when applicable; then Publish.', {
         detailWorkflow: 'training-session-delivery',
         substeps: [
           ['manual', 'For a session with a hike, do the applicable contact, logistics and itinerary work in Climb preparation.'],
-          ['record', 'In the training event editor, select Hike or climb when applicable. Enter climb officers, the ITI and any expected expenses. Keep named attendance and private materials in the roster tools.'],
+          ['record', 'In the training event editor, select Hike or climb when applicable. Enter climb officers and the ITI, and the officers’ costs under Expenses. Keep named attendance and private materials in the roster tools.'],
           ['automated', 'Display the published itinerary and officer groups separately from the trainee roster. The course tag feeds the course calendar.'],
         ],
       }),
@@ -277,7 +277,7 @@ const diagrams = {
       }),
       correction: step([0, 3], 'Correct and resubmit', 'Registrant · reviewer', 'Recheck the amount, payment information and applicable document requirements. Keep submitted, rejected and verified payments distinct.'),
       cash: step([1, 3], 'Verified cash and refunds', 'Officer · treasurer', 'Verified entries count as collections. Record refunds separately and reconcile them with actual money returned. Keep donations distinct from operating income. A submitted receipt or an outstanding balance is not cash.'),
-      expense: step([2, 3], 'Record actual expenses', 'Climb or Training manager', 'Log actual costs such as permits, guides and transport with clear descriptions and amounts. Use a matching session tag on Training costs when applicable. Expenses are costs paid by MMS, not a copy of the fee schedule.'),
+      expense: step([2, 3], 'Record actual expenses', 'Climb or Training manager', 'Log actual costs such as permits, guides and transport with clear descriptions and amounts. Use a matching session tag on Training costs when applicable. Expenses are costs paid by MMS, not a copy of the fee schedule. BOT, ExeCom and TCom see the breakdown on the event’s own page; it is edited there, or in Edit climb and Edit event.'),
       report: step([1, 4], 'Review Finance and reconcile', 'Authorized finance users', 'Compare expected fees, receipts in review, verified collections, refunds, expenses and net. Net is verified collections less recorded refunds and expenses. Training session lines show selected fee amounts and expenses; one payment is not allocated across sessions automatically. Per climb, Collection by fee splits verified money across fee lines by price; the Treasurer summary totals every climb.', { link: { to: '/finance', label: 'Financial report' } }),
     },
     connections: [['fees', 'proof'], ['proof', 'review'], ['review', 'correction', 'No'], ['correction', 'proof', 'Retry'], ['review', 'cash', 'Yes'], ['fees', 'expense', 'Actual costs'], ['cash', 'report'], ['expense', 'report']],
@@ -320,7 +320,7 @@ const diagrams = {
     steps: {
       access: step([1, 0], 'Accounts, membership and roles', 'Admin', 'Verify membership and assign account roles and committee groups under User accounts. Maintain leadership terms and committee head links. Public leadership profiles do not expose account contact or health records.', { link: { to: '/admin/users', label: 'User accounts' } }),
       plan: step([1, 1], 'Plan with committees', 'Officers', 'Use the Committee discussions workflow to see how meetings and Chats lead to assigned work on Tasksboard. Use Gear to record owned quantity, holders and returns.', { link: { to: '/admin/tasks', label: 'Tasksboard' }, detailWorkflow: 'committee-discussions' }),
-      publish: step([0, 2], 'Draft and publish content', 'Contributor · reviewer', 'Submit page or calendar edits for review when required by role. Authorized users publish approved content; admins maintain announcements, FAQs, glossary, surveys, media and settings.', { link: { to: '/admin/site-content', label: 'Site content' }, detailWorkflow: 'publishing' }),
+      publish: step([0, 2], 'Draft and publish content', 'Contributor · reviewer', 'BOT, ExeCom, TCom and admins publish page and calendar edits for the pages they own; admins maintain announcements, FAQs, glossary, surveys, media and settings.', { link: { to: '/admin/site-content', label: 'Site content' }, detailWorkflow: 'publishing' }),
       run: step([1, 2], 'Run community activities', 'Organizers', 'Use the calendar to publish association activities such as outreach, volunteer or sporting events. A climb donation drive can track pledges and collections. Sportfest has a separate scoreboard.', { link: { to: '/activities/sportfest', label: 'Sportfest' }, detailWorkflow: 'calendar' }),
       money: step([2, 2], 'Manage orders and funds', 'Merch managers · finance users', 'Verify merchandise proofs and maintain order status. Review merch, climb and training figures under Finance; do not combine them with donations as though they were the same money.', { link: { to: '/finance', label: 'Financial report' }, detailWorkflow: 'merchandise' }),
       check: step([1, 3], 'Review activity and issues', 'Admin · officers', 'Use the Audit log for recorded changes (filter by what an entry is about; a climb’s own history is on its admin page), Insights for site signals, and the Site map for missing or sample content. Collect feedback and publish suitable reviews or release notes with the applicable approval.', { link: { to: '/admin/audit', label: 'Audit log' } }),

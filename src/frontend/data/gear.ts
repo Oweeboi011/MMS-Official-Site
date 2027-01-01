@@ -1,5 +1,6 @@
 // MMS gear: how many MMS owns and who holds them now. Officers read and edit (firestore.rules gear).
 import { csvRows } from '../lib/csv';
+import { manilaDay } from '../lib/manila';
 import { isOfficer } from './contentRights';
 import { flatCodec, rowsFromForm, type Column } from './records';
 import { column, type CollectionSpec, type Doc, type FormValues } from './siteSchemas';
@@ -9,9 +10,10 @@ const MAX_GEAR = 999; // rules: gearIsValid
 const MAX_HOLDERS = 50;
 
 const holderColumns: Column[] = [
-  { key: 'uid', label: 'Held by (account)', kind: 'account', fills: 'name', required: true },
+  { key: 'uid', label: 'Held by (account)', kind: 'account', fills: 'name', required: true, blankOk: (row) => row.name === 'Deleted account' },
   { key: 'name', label: 'Name (filled from the account)', required: true, max: 120 },
   { key: 'qty', label: 'How many', required: true, max: 3 },
+  { key: 'due', label: 'Due back', kind: 'date' },
   { key: 'note', label: 'Since / note (e.g. after Mt. Pulag climb)', max: 120 },
 ];
 
@@ -20,6 +22,16 @@ const holderRows = (stored: unknown) => (Array.isArray(stored) ? stored : []) as
 
 // Bad qty counts as 0 so a hand-edited doc still lists.
 export const heldCount = (d: Doc) => holderRows(d.holders).reduce((t, h) => t + (qtyOf(h.qty) || 0), 0);
+const dayLabel = new Intl.DateTimeFormat('en-US', { dateStyle: 'medium', timeZone: 'UTC' });
+export const isOverdue = (due: string, today = manilaDay(new Date())) => Boolean(due) && due < today; // late from the day after
+export function dueText(due: string, today?: string): string {
+  const at = Date.parse(due);
+  if (Number.isNaN(at)) return '';
+  return `${isOverdue(due, today) ? 'Overdue, was due' : 'Due'} ${dayLabel.format(at)}`;
+}
+const dueOf = (h: Record<string, unknown>) => (typeof h.due === 'string' ? h.due : '');
+const nextDue = (d: Doc) => holderRows(d.holders).map(dueOf).filter(Boolean).sort()[0] ?? '';
+const heldBy = (d: Doc) => holderRows(d.holders).map((h) => `${String(h.name ?? '')} (${String(h.qty ?? '')})`);
 const total = (d: Doc) => (typeof d.total === 'number' ? d.total : 0);
 
 function check(values: FormValues): string | null {
@@ -38,13 +50,14 @@ export const gearSpec: CollectionSpec = {
     column('Owned', 'total'),
     { label: 'Out', get: (d) => String(heldCount(d)) },
     { label: 'In storage', get: (d) => String(Math.max(total(d) - heldCount(d), 0)) },
-    { label: 'Held by', get: (d) => holderRows(d.holders).map((h) => `${String(h.name ?? '')} (${String(h.qty ?? '')})`).join(', ') },
+    { label: 'Held by', get: (d) => heldBy(d).join(', ') },
+    { label: 'Next due back', get: (d) => dueText(nextDue(d)) },
   ],
   fields: [
     { key: 'name', label: 'Gear', kind: 'text', required: true, max: 120, hint: 'e.g. 4-person tent, rope 50 m, radio.' },
     { key: 'photo', label: 'Photo', kind: 'link', upload: 'photo' },
     { key: 'total', label: 'Total owned', kind: 'int', required: true, range: [0, MAX_GEAR] },
-    { key: 'holders', label: 'Who has it now', kind: 'records', columns: holderColumns, codec: flatCodec(holderColumns), hint: 'One row per person holding some. Remove the row when it is returned to storage.' },
+    { key: 'holders', label: 'Who has it now', kind: 'records', columns: holderColumns, codec: flatCodec(holderColumns), hint: 'One row per person holding some. Due back: late ones are flagged from the day after. Remove the row when it is returned to storage. The person sees the gear, how many and the due date on their Profile, not your note.' },
     { key: 'notes', label: 'Notes (condition, where stored)', kind: 'longText', max: 1000 },
   ],
 };
@@ -55,7 +68,9 @@ export function gearSummary(docs: Doc[]) {
   return { items: docs.length, owned, out, inStorage: docs.reduce((t, d) => t + Math.max(total(d) - heldCount(d), 0), 0) };
 }
 
-export interface Holder { name: string; pieces: number; items: { gear: string; qty: number; note: string }[] }
+export interface MyGear { gear: string; qty: number; due: string } // listMyGear
+export interface Held extends MyGear { note: string }
+export interface Holder { name: string; pieces: number; items: Held[] }
 
 // Who holds what, person by person, most pieces first: the list to chase returns from.
 export function holdersByPerson(docs: Doc[]): Holder[] {
@@ -68,15 +83,28 @@ export function holdersByPerson(docs: Doc[]): Holder[] {
       const key = String(h.uid ?? '') || name.toLowerCase();
       const holder = by.get(key) ?? { name, pieces: 0, items: [] };
       holder.pieces += qty;
-      holder.items.push({ gear: String(d.name ?? ''), qty, note: String(h.note ?? '') });
+      holder.items.push({ gear: String(d.name ?? ''), qty, due: dueOf(h), note: String(h.note ?? '') });
       by.set(key, holder);
     }
   }
   return [...by.values()].sort((a, b) => b.pieces - a.pieces || a.name.localeCompare(b.name));
 }
 
+// Late returns, longest overdue first.
+export const overdueGear = (docs: Doc[], today?: string) => holdersByPerson(docs)
+  .flatMap((h) => h.items.filter((i) => isOverdue(i.due, today)).map((i) => ({ ...i, name: h.name })))
+  .sort((a, b) => a.due.localeCompare(b.due));
+
+export const GEAR_HISTORY_MAX = 200;
+export interface GearEvent { id: string; gear: string; name: string; kind: string; qty: number; due: string; at: number } // gearHistory
+export function historyText({ kind, qty, due }: GearEvent): string {
+  if (kind === 'took') return [`Took ${qty}`, due && !Number.isNaN(Date.parse(due)) && `due ${dayLabel.format(Date.parse(due))}`].filter(Boolean).join(', ');
+  return kind === 'removed' ? `Had ${qty} when the item was deleted` : `Returned ${qty}`;
+}
+export const matchesHistory = (e: GearEvent, find: string) => `${e.gear} ${e.name}`.toLowerCase().includes(find.trim().toLowerCase());
+
 export const gearCsv = (docs: Doc[]) => csvRows([
-  ['Gear', 'Owned', 'Out', 'In storage', 'Held by', 'Notes'],
+  ['Gear', 'Owned', 'Out', 'In storage', 'Held by', 'Next due back', 'Notes'],
   ...docs.map((d) => [String(d.name ?? ''), String(total(d)), String(heldCount(d)), String(Math.max(total(d) - heldCount(d), 0)),
-    holderRows(d.holders).map((h) => `${String(h.name ?? '')} (${String(h.qty ?? '')})`).join('; '), String(d.notes ?? '')]),
+    heldBy(d).join('; '), nextDue(d), String(d.notes ?? '')]),
 ]);

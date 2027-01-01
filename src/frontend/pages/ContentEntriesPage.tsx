@@ -1,6 +1,8 @@
 import { useCallback, useState } from 'react';
 import ContentEntryForm from '../components/admin/ContentEntryForm';
+import ConfirmForm from '../components/ConfirmForm';
 import DataTable from '../components/DataTable';
+import ModalButton from '../components/ModalButton';
 import { useAdminList } from '../components/admin/useAdminList';
 import PageHero from '../components/PageHero';
 import SignInForm from '../components/SignInForm';
@@ -14,12 +16,25 @@ import type { Account } from '../services/auth';
 import { forgetPublicData } from '../services/publicData';
 import { uploadPoster } from '../services/uploads';
 import { useAccount } from '../services/useAccount';
+import ConfirmButton from '../components/ConfirmButton';
 
 const pageLabel = (page: string) => CONTENT_PAGES.find(([p]) => p === page)?.[1] ?? page;
 
-function Row({ entry, account, busy, canReview, onEdit, run }: { entry: Entry; account: Account; busy: boolean; canReview: boolean; onEdit: () => void; run: (a: () => Promise<void>) => Promise<boolean> }) {
-  const person = { role: account.role, groups: account.groups ?? [] };
-  const can = entryActions(entry.status, { mine: entry.submittedBy === account.uid, canReview, canPublish: rightsFor(person, entry.page).publish });
+type Run = (a: () => Promise<void>) => Promise<boolean>;
+
+function RejectForm({ id, busy, run, close, reject }: { id: string; busy: boolean; run: Run; close: () => void; reject: (why: string) => Promise<void> }) {
+  const [why, setWhy] = useState('');
+  return (
+    <ConfirmForm label="Reject entry" busy={busy} run={run} action={() => reject(why)} close={close}>
+      <div className="editor-field"><label htmlFor={`why-${id}`}>Why is it rejected? The submitter sees this.</label><textarea id={`why-${id}`} rows={3} maxLength={500} value={why} onChange={(e) => setWhy(e.target.value)} /></div>
+    </ConfirmForm>
+  );
+}
+
+const mayPublish = (a: Account, page: Entry['page']) => rightsFor({ role: a.role, groups: a.groups ?? [] }, page).publish;
+
+function Row({ entry, account, busy, editing, canReview, onEdit, run }: { entry: Entry; account: Account; busy: boolean; editing: boolean; canReview: boolean; onEdit: () => void; run: (a: () => Promise<void>) => Promise<boolean> }) {
+  const can = entryActions(entry.status, { mine: entry.submittedBy === account.uid, canReview, canPublish: mayPublish(account, entry.page) });
   return (
     <tr>
       <th scope="row">{entry.title}{entry.note && <small className="cell-note">Reviewer note: {entry.note}</small>}</th>
@@ -27,11 +42,15 @@ function Row({ entry, account, busy, canReview, onEdit, run }: { entry: Entry; a
       <td>{STATUS_LABEL[entry.status]}</td>
       <td>{entrySummary(entry)}{entry.submittedByName && ` · by ${entry.submittedByName}`}</td>
       <td><div className="editor-actions row-actions">
-        {can.edit && <button type="button" className="chip" disabled={busy} onClick={onEdit}>Edit</button>}
+        {can.edit && <button type="button" className="chip" disabled={busy || editing} onClick={onEdit}>Edit</button>}
         {can.publish && <button type="button" className="chip" disabled={busy} onClick={() => void run(() => reviewEntry(account, entry, 'published', canReview))}>Publish</button>}
-        {can.reject && <button type="button" className="chip" disabled={busy} onClick={() => { const why = window.prompt('Why is it rejected? The submitter sees this.'); if (why !== null) void run(() => reviewEntry(account, entry, 'rejected', canReview, why)); }}>Reject</button>}
-        {can.unpublish && <button type="button" className="chip" disabled={busy} onClick={() => void run(() => reviewEntry(account, entry, 'draft', canReview))}>Unpublish</button>}
-        {can.remove && <button type="button" className="chip" disabled={busy} onClick={() => void run(() => removeEntry(entry))}>Delete</button>}
+        {can.reject && <ModalButton label="Reject" title={`Reject ${entry.title}?`} disabled={busy} busy={busy}>{(close) => <RejectForm id={entry.id} busy={busy} run={run} close={close} reject={(why) => reviewEntry(account, entry, 'rejected', canReview, why)} />}</ModalButton>}
+        {can.unpublish && <ConfirmButton label="Unpublish" title={`Unpublish ${entry.title}?`} confirm="Take it off the site" keep="Keep it public" disabled={busy} run={run} action={() => reviewEntry(account, entry, 'draft', canReview)}><p>Visitors stop seeing it on {pageLabel(entry.page)}. Nothing is deleted: publish it again any time.</p></ConfirmButton>}
+        {can.remove && <ModalButton label="Delete" title={`Delete ${entry.title}?`} disabled={busy} busy={busy}>{(close) => (
+          <ConfirmForm label="Delete entry" keep="Keep entry" busy={busy} run={run} action={() => removeEntry(entry)} close={close}>
+            <p>This removes the {pageLabel(entry.page)} entry for good. It can’t be undone.</p>
+          </ConfirmForm>
+        )}</ModalButton>}
       </div></td>
     </tr>
   );
@@ -66,7 +85,7 @@ function ListNotes({ message, canReview, rows }: { message: string; canReview: b
   return (
     <>
       {message && <p role="status">{message}</p>}
-      {canReview && <p className="climb-muted">{waiting === 0 ? 'Nothing is waiting for review.' : `${waiting} waiting for review.`}</p>}
+      {canReview && waiting > 0 && <p className="climb-muted">{waiting} waiting for review.</p>}
       {rows.length >= ENTRY_LIMIT && <p className="climb-notice" role="note">Showing the first {ENTRY_LIMIT} entries; some are not listed.</p>}
     </>
   );
@@ -84,14 +103,13 @@ function Entries({ account }: { account: Account }) {
   const close = () => setEditing(null);
   const edit = async (entry: Entry) => {
     setOpenError('');
-    if (entry.page !== 'calendar') { setEditing(entry); return; }
     setOpening(true);
     try {
       const current = await loadEntry(entry.id, account);
-      if (current && entryActions(current.status, { mine: current.submittedBy === account.uid, canReview, canPublish: true }).edit) setEditing(current);
-      else setOpenError('This event was removed or can no longer be edited here.');
+      if (current && entryActions(current.status, { mine: current.submittedBy === account.uid, canReview, canPublish: mayPublish(account, current.page) }).edit) setEditing(current);
+      else setOpenError('This entry was removed or can no longer be edited here.');
     } catch (e) {
-      setOpenError(`Could not open this event: ${e instanceof Error ? e.message : 'Try again.'}`);
+      setOpenError(`Could not open this entry: ${e instanceof Error ? e.message : 'Try again.'}`);
     } finally {
       setOpening(false);
     }
@@ -105,21 +123,21 @@ function Entries({ account }: { account: Account }) {
       ) : (
         <p><button type="button" className="btn btn-primary" disabled={opening} onClick={() => setEditing('new')}>New entry</button></p>
       )}
-      {opening && <p role="status">Opening event…</p>}
+      {opening && <p role="status">Opening entry…</p>}
       {openError && <p role="alert">{openError}</p>}
       {canReview && <PublishPlanned account={account} rows={rows} busy={busy || opening} run={run} />}
       <ListNotes message={message} canReview={canReview} rows={rows} />
       {rows.length === 0 ? <p>No entries yet.</p> : (
         <DataTable caption="Your page content entries" head={['Entry', 'Page', 'Status', 'Details', 'Actions']}>
-          {rows.map((e) => <Row key={e.id} entry={e} account={account} busy={busy || opening} canReview={canReview} onEdit={() => void edit(e)} run={run} />)}
+          {rows.map((e) => <Row key={e.id} entry={e} account={account} busy={busy || opening} editing={Boolean(open)} canReview={canReview} onEdit={() => void edit(e)} run={run} />)}
         </DataTable>
       )}
-      <p className="climb-muted">Published entries show on the public pages. Drafts and entries waiting for review are seen only by you and the reviewers (admins, BOT and ExeCom).</p>
+      <p className="climb-muted">Publish puts your changes on the public page. Only published entries show there; Unpublish takes one off without deleting it.</p>
     </>
   );
 }
 
-// ADR 0010: officers with rights submit page data here; reviewers publish it.
+// ADR 0010: officers with rights publish page data here.
 export default function ContentEntriesPage() {
   const state = useAccount();
   let body = <p role="status">Checking your sign-in…</p>;
@@ -127,10 +145,10 @@ export default function ContentEntriesPage() {
     body = hasContentRights({ role: state.account.role, groups: state.account.groups ?? [] })
       ? <Entries account={state.account} />
       : <p>Your account doesn’t have content rights yet. Ask an admin to add you to BOT, ExeCom or TCom.</p>;
-  } else if (state.status !== 'loading') body = <><p>Sign in to submit page content.</p><SignInForm /></>;
+  } else if (state.status !== 'loading') body = <><p>Sign in to edit page content.</p><SignInForm /></>;
   return (
     <>
-      <PageHero compact eyebrow="Officers" title="Page content" intro="Submit and publish the data behind the public pages." image="/images/page-open-climbs.webp" />
+      <PageHero compact eyebrow="Officers" title="Page content" intro="Edit and publish the data behind the public pages." image="/images/page-open-climbs.webp" />
       <main><section className="section page-section"><div className="shell register-shell">{body}</div></section></main>
     </>
   );

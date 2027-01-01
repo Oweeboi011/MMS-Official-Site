@@ -3,9 +3,9 @@ import { MemoryRouter } from 'react-router-dom';
 import CollectionEditor from '../../src/frontend/components/CollectionEditor';
 import { siteCollections } from '../../src/frontend/data/siteSchemas';
 import { gearSpec } from '../../src/frontend/data/gear';
-import { climbsSpec } from '../../src/frontend/data/climbSchema';
+import { climbsSpec, climbsSpecFor } from '../../src/frontend/data/climbSchema';
 import { uploadMyPoster } from '../../src/frontend/services/uploads';
-import { loadEditableRow } from '../../src/frontend/services/siteData';
+import { loadEditableRow, removeRow } from '../../src/frontend/services/siteData';
 
 const saved = vi.hoisted(() => ({ calls: [] as unknown[][] }));
 vi.mock('../../src/frontend/services/siteData', () => ({
@@ -17,7 +17,10 @@ vi.mock('../../src/frontend/services/siteData', () => ({
   })[spec.id],
   loadEditableRow: vi.fn(),
   saveRow: async (...args: unknown[]) => { saved.calls.push(args); return 'f1'; },
-  removeRow: async () => {},
+  removeRow: vi.fn(async () => {}),
+}));
+vi.mock('../../src/frontend/services/publicData', () => ({
+  loadProperEntries: async () => [{ id: 'proper', title: 'BMC Proper', data: { kind: 'training', course: 'bmcm', bmcProper: '1', rosterId: 'r', date: '2027-01-16' } }],
 }));
 vi.mock('../../src/frontend/services/uploads', () => ({ uploadMyPoster: vi.fn(async () => '') }));
 
@@ -34,6 +37,20 @@ describe('collection editor', () => {
     fireEvent.click(within(dialog).getByRole('button', { name: 'Close' }));
     expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
     expect(screen.getByRole('button', { name: 'What is BMCM?' })).toBeInTheDocument();
+  });
+
+  it('asks before deleting, keeps the reason in the dialog when it fails, then deletes', async () => {
+    vi.mocked(removeRow).mockRejectedValueOnce(new Error('Offline'));
+    render(<MemoryRouter><CollectionEditor spec={faqs} /></MemoryRouter>);
+    fireEvent.click(await screen.findByRole('button', { name: 'What is BMCM?' }));
+    fireEvent.click(within(screen.getByRole('dialog', { name: 'What is BMCM?' })).getByRole('button', { name: 'Delete' }));
+    const ask = within(screen.getByRole('dialog', { name: 'Delete What is BMCM??' }));
+    expect(removeRow).not.toHaveBeenCalled();
+    fireEvent.click(ask.getByRole('button', { name: 'Delete for good' }));
+    expect(await ask.findByRole('alert')).toHaveTextContent('Offline');
+    fireEvent.click(ask.getByRole('button', { name: 'Delete for good' }));
+    await waitFor(() => expect(screen.queryByRole('dialog')).not.toBeInTheDocument());
+    expect(removeRow).toHaveBeenCalledTimes(2);
   });
 
   it('opens New in a modal too', async () => {
@@ -54,6 +71,14 @@ describe('collection editor', () => {
     const dialog = within(screen.getByRole('dialog', { name: 'Tent 4p' }));
     expect(dialog.getByRole('img', { name: 'Photo preview' })).toBeInTheDocument();
     expect(dialog.getByText('Replace photo')).toBeInTheDocument();
+  });
+
+  it('reloads the list without losing what is typed in an open form', async () => {
+    const { rerender } = render(<MemoryRouter><CollectionEditor spec={gearSpec} version={0} /></MemoryRouter>);
+    fireEvent.click(await screen.findByRole('button', { name: 'Rope' }));
+    fireEvent.change(screen.getByLabelText(/Total owned/), { target: { value: '9' } });
+    await act(async () => rerender(<MemoryRouter><CollectionEditor spec={gearSpec} version={1} /></MemoryRouter>));
+    expect(screen.getByLabelText(/Total owned/)).toHaveValue(9);
   });
 
   const startUpload = async () => {
@@ -86,6 +111,31 @@ describe('collection editor', () => {
     expect(dialog.queryByRole('img')).not.toBeInTheDocument();
   });
 
+  it('sets a later course to require a BMC Proper session', async () => {
+    vi.mocked(loadEditableRow).mockResolvedValueOnce({ title: 'Training batch', type: 'training', location: 'Manila', status: 'draft', startDate: '2027-01-03', fees: [] });
+    render(<MemoryRouter><CollectionEditor spec={climbsSpec} /></MemoryRouter>);
+    fireEvent.click(within(await screen.findByRole('row', { name: /Training batch/ })).getByRole('button'));
+    const dialog = within(screen.getByRole('dialog', { name: 'Training batch' }));
+    fireEvent.click(await dialog.findByRole('button', { name: /Training \(BMCM\)/ }));
+    fireEvent.change(dialog.getByLabelText('Who can register'), { target: { value: 'later' } });
+    await dialog.findByRole('option', { name: 'BMC Proper (Jan 16, 2027)' });
+    fireEvent.change(dialog.getByLabelText(/BMC Proper session they must/), { target: { value: 'proper' } });
+    fireEvent.click(dialog.getByRole('button', { name: 'Save' }));
+    await waitFor(() => expect(saved.calls.at(-1)?.[2]).toMatchObject({ 'trainingIntake.course': 'later', 'trainingIntake.bmcProperEntryId': 'proper' }));
+    expect(saved.calls.at(-1)?.[3]).toEqual([]);
+  });
+
+  it('shows a contributor who can register without letting them change it, and warns when the session is gone', async () => {
+    vi.mocked(loadEditableRow).mockResolvedValueOnce({ title: 'Training batch', type: 'training', fees: [], trainingIntake: { course: 'later', bmcProperEntryId: 'gone' } });
+    render(<MemoryRouter><CollectionEditor spec={climbsSpecFor(false)} /></MemoryRouter>);
+    fireEvent.click(within(await screen.findByRole('row', { name: /Training batch/ })).getByRole('button'));
+    const dialog = within(screen.getByRole('dialog', { name: 'Training batch' }));
+    fireEvent.click(await dialog.findByRole('button', { name: /Training \(BMCM\)/ }));
+    expect(dialog.getByLabelText('Who can register')).toBeDisabled();
+    expect(await dialog.findByText(/nobody can register until you pick another/)).toBeInTheDocument();
+    expect(dialog.getByLabelText(/BMC Proper session they must/)).toBeDisabled();
+  });
+
   it('blocks editing when private Training fees fail to load and allows retry', async () => {
     vi.mocked(loadEditableRow).mockRejectedValueOnce(new Error('Schedule unavailable'))
       .mockResolvedValueOnce({ title: 'Training batch', type: 'training', location: 'Manila', status: 'draft', startDate: '2027-01-03', fees: [] });
@@ -96,6 +146,6 @@ describe('collection editor', () => {
     expect(dialog.queryByRole('button', { name: 'Save' })).not.toBeInTheDocument();
     fireEvent.click(dialog.getByRole('button', { name: 'Retry' }));
     fireEvent.click(await dialog.findByRole('button', { name: 'Save' }));
-    await waitFor(() => expect(saved.calls.at(-1)).toEqual([climbsSpec, 't1', expect.anything(), [], []]));
+    await waitFor(() => expect(saved.calls.at(-1)).toEqual([climbsSpec, 't1', expect.anything(), ['trainingIntake.course', 'trainingIntake.bmcProperEntryId'], []]));
   });
 });

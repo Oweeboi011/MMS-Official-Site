@@ -1,8 +1,9 @@
 import { useSyncExternalStore } from 'react';
 import { Link } from 'react-router-dom';
 import type { ClimbDetail } from '../data/climbDetail';
-import { canAskToNotify } from '../data/eventRsvp';
+import { canRegister } from '../data/eventRsvp';
 import { feeModel } from '../data/feeModel';
+import { isTraining } from '../data/climbs';
 import { CLIMB_FIRST } from '../data/joinLinks';
 import { peso } from '../lib/peso';
 import { readSignedInHint, subscribeSignedInHint } from '../lib/signedInHint';
@@ -24,12 +25,13 @@ function slotsText(left: number | undefined): string {
 // Phones: the climb's next step stays one tap away while reading (CSS hides it on desktop, where the aside is sticky).
 export default function ClimbActionBar({ climb, id, registered }: { climb: ClimbDetail; id: string; registered: boolean }) {
   const signedIn = useSyncExternalStore(subscribeSignedInHint, readSignedInHint, () => false);
-  if (registered || !canAskToNotify(climb)) return null;
+  if (registered || !canRegister(climb)) return null;
+  const training = isTraining(climb); // its register page asks signed-out people to sign in
   return (
-    <div className="climb-bar" role="region" aria-label="Join this climb">
+    <div className="climb-bar no-print" role="region" aria-label="Join this climb">
       <span>{barFacts(climb) || climb.dates}</span>
-      {signedIn
-        ? <Link className="btn btn-primary" to={`/climbs/${id}/register`}>Register</Link>
+      {signedIn || training
+        ? <Link className="btn btn-primary" to={`/climbs/${id}/register`}>{signedIn ? 'Register' : 'Sign in to register'}</Link>
         : <Link className="btn btn-primary" to={CLIMB_FIRST}>How to join</Link>}
     </div>
   );

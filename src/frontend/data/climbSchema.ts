@@ -2,6 +2,7 @@
 import { flatCodec, groupedCodec, type Column } from './records';
 import { fromSameMountain } from './climbReuse';
 import { setupGaps } from './climbSetup';
+import { intakeFields, intakeKeys, intakeProblem } from './trainingIntake';
 import { REQUIRED_DOCS } from './requiredDocs';
 import { privateDetailIn } from './publicText';
 import { OFFICER_ROLES, TRAINING_STAFF_ROLES } from './recordColumns';
@@ -72,7 +73,7 @@ function check(v: FormValues): string | null {
   if (rating && !/^[1-9]\/9$/.test(rating)) return 'Difficulty: write it as N/9, e.g. 4/9.';
   const leak = privateDetailIn(String(v.announcements ?? ''));
   if (leak) return `Announcements are public and one has ${leak}. Put meetings in "Pre-climb meetings and resources (registrants only)" and numbers in Contacts, both on the climb's Registrations page.`;
-  return dateProblem(v);
+  return dateProblem(v) ?? intakeProblem(v);
 }
 
 const isTrainingClimb = (v: FormValues) => v.type === 'training';
@@ -85,7 +86,7 @@ const SECTION_NOTES: Record<string, string> = {
   'About and photos': 'What guests read first on the climb page: a short welcome, highlights and trail photos.',
   'Mountains and route': 'Trail facts from the Climbs Committee. Leave a field blank rather than guess.',
   Itinerary: 'The plan per day, in order. Times are optional.',
-  'Training (BMCM)': 'Training climbs only: what trainees learn and what is expected of them.',
+  'Training (BMCM)': 'Trainings only: who can register, what trainees learn and what is expected of them.',
   Preparation: 'Help climbers pack: water sources and what to bring.',
   'Required documents': 'Tick what registrants must upload when they sign up. Add a template so they know what to send.',
   'Fees and payment': 'What registrants pay and where. Payments go to the MMS QR (Site settings → Payment) unless this climb has its own.',
@@ -129,7 +130,8 @@ export const climbsSpec: CollectionSpec = {
     { key: 'elevationGain', label: 'Elevation gain (e.g. 900 m)', kind: 'text', max: 40 },
     { key: 'recommendedDays', label: 'Recommended (e.g. 2 days)', kind: 'text', max: 40 },
     { key: 'itinerary', label: 'Days and activities', kind: 'records', columns: itineraryColumns, codec: groupedCodec('day', 'entries', itineraryColumns), groupBy: 'day', section: 'Itinerary', reuse: fromSameMountain('itinerary'), hint: 'Add a day, then its activities in order. Rename a day in its heading. Climbed here before? Copy that itinerary below.' },
-    { key: 'courseDetails', label: 'What trainees will do', kind: 'longText', rich: true, max: 4000, section: 'Training (BMCM)', showIf: isTrainingClimb, hint: 'Lessons and activities on this climb. Use the toolbar for bold, italic, lists and links.' },
+    ...intakeFields,
+    { key: 'courseDetails', label: 'What trainees will do', kind: 'longText', rich: true, max: 4000, showIf: isTrainingClimb, hint: 'Lessons and activities on this climb. Use the toolbar for bold, italic, lists and links.' },
     { key: 'traineeExpectations', label: 'What is expected of trainees', kind: 'longText', rich: true, max: 4000, showIf: isTrainingClimb, hint: 'Requirements, conduct, gear checks, what they must complete.' },
     { key: 'waterSourceNote', label: 'Water source note', kind: 'longText', max: 500, section: 'Preparation', hint: 'Where climbers can refill, or "No water source: bring 3 L".' },
     { key: 'thingsToBring', label: 'Things to bring (one per line; blank = default list)', kind: 'lines', max: 300 },
@@ -138,7 +140,7 @@ export const climbsSpec: CollectionSpec = {
       { key: t.sampleUrlField, label: `${t.label}: template / sample link`, kind: 'link', showIf: (v) => v[t.requiresField] === true },
     ]),
     { key: 'fees', label: 'Fees', kind: 'records', columns: feeColumns, codec: flatCodec(feeColumns), section: 'Fees and payment', hint: 'One row per fee. Amount in pesos, or TBA. Optional: registrants choose it (e.g. transport). Guest fee: guests only, never members. Shared unit: one porter or room split by a group (Registrations page). Guests free up to age: e.g. 4 = kids 4 and under skip it. Climbing fee (med cert): when the climb needs a medical certificate, only people paying a ticked fee must attach one (none ticked = everyone). Training session: on a training batch, name the session a fee is for (e.g. Session 3: Rope work) so its money shows per session; leave blank for the course fee. Training: officers listed on the record pay every line except Trainees only; speakers (role Speaker) pay only Speakers pay lines. MMS income: the organization’s own money (e.g. new members’ registration fee); guest fees count automatically. Both show on Finance.' },
-    { key: 'pickupPoints', label: 'Transport pickup points (one per line, e.g. Cubao)', kind: 'lines', max: 80, hint: 'Only when a fee with "transport" in its name is sold. Assign riders under Registrations.' },
+    { key: 'pickupPoints', label: 'Transport pickup points (one per line, e.g. Cubao)', kind: 'lines', max: 80, hint: 'Only when a fee with "transport" in its name is sold. Assign riders under Registrations → Logistics.' },
     { key: 'gcashName', label: 'Own GCash account name (blank = MMS QR)', kind: 'text', max: 120, hint: 'Leave the three GCash fields blank to use the MMS QR (Site settings → Payment).' },
     { key: 'gcashNumber', label: 'GCash number', kind: 'text', max: 20, hint: 'E.g. 0917 123 4567.' },
     { key: 'gcashQrUrl', label: 'GCash / QR Ph code', kind: 'link', upload: 'qr', hint: 'Upload the QR image (JPG, PNG or WebP, under 5 MB), or paste its link, then Save. Registrants see it in My climbs → Pay; admins on the climb’s Registrations page.' },
@@ -154,3 +156,7 @@ export const climbsSpec: CollectionSpec = {
     { key: 'donationDrive.suggestedItems', label: 'Items needed (one per line)', kind: 'longText', max: 2000, showIf: driveOn },
   ],
 };
+
+// Contributors run climbs, but only admins and TCom decide who may enrol on a Training (rules: mayEditTrainingIntake).
+const contributorClimbsSpec: CollectionSpec = { ...climbsSpec, fixed: intakeKeys };
+export const climbsSpecFor = (admin: boolean) => (admin ? climbsSpec : contributorClimbsSpec);

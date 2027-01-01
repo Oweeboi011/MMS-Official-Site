@@ -6,6 +6,7 @@ import { eventId } from '../../data/eventRsvp';
 import type { TraineeRow } from '../../data/traineeTracker';
 import type { UserRow } from '../../data/users';
 import type { CalendarEvent } from '../../lib/monthGrid';
+import { peso } from '../../lib/peso';
 import { loadUser } from '../../services/users';
 import Modal from '../Modal';
 import Avatar from '../Avatar';
@@ -36,6 +37,16 @@ function Missing({ row, sessions }: { row: TraineeRow; sessions: CalendarEvent[]
       {ahead.length > 0 && <p><strong>Required, still ahead ({ahead.length}):</strong> <SessionLinks list={ahead} tone="" /></p>}
       {skipped.length > 0 && <p className="climb-muted">Other sessions skipped ({skipped.length}): <SessionLinks list={skipped} tone="" /></p>}
     </div>
+  );
+}
+
+// Unpaid per Training record, each linked to its money tab.
+function Balance({ row }: { row: TraineeRow }) {
+  if (!row.balance) return null;
+  return (
+    <p role="note"><strong>⚠ Balance {peso(row.balance)}:</strong>{' '}
+      <span className="trainee-chips">{row.dues.map((d, i) => <Link key={`${d.recordId}-${i}`} className="trainee-badge is-behind" to={`/admin/climbs/${encodeURIComponent(d.recordId)}?tab=money`}>{d.record} · {peso(d.amount)}</Link>)}</span>
+    </p>
   );
 }
 
@@ -84,6 +95,7 @@ export default function TraineeDetail({ row, nick = '', sessions, status, admin,
     <Modal title={nick ? `${row.name} “${nick}”` : row.name} onClose={onClose} wide>
       <div className="trainee-chips"><Avatar uid={row.uid} name={row.name} size="large" photo={Boolean(row.uid)} /><div>{status}</div></div>
       <Missing row={row} sessions={sessions} />
+      <Balance row={row} />
       <Progress row={row} sessions={sessions} />
       <h3 className="fee-group">Account</h3>
       <AccountSection row={row} admin={admin} />

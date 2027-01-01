@@ -1,24 +1,30 @@
 import { lazy, Suspense, useState } from 'react';
-import { Link, useParams } from 'react-router-dom';
+import { Link, Navigate, useLocation, useParams } from 'react-router-dom';
 import ContentBlocks from '../components/ContentBlocks';
 import Modal from '../components/Modal';
+import TrailMaps from '../components/TrailMaps';
+import PrintHead from '../components/PrintHead';
 import PageHero from '../components/PageHero';
+import ClimbNotices from '../components/ClimbNotices';
 import EventAside from '../components/EventAside';
 import { pageTrail } from '../data/breadcrumbs';
-import { eventPageBlocks, eventStaff } from '../data/eventPage';
+import { eventPageBlocks, eventStaff, eventTrailMaps } from '../data/eventPage';
 import { eventId } from '../data/eventRsvp';
 import { SAMPLE_SESSION_DETAILS } from '../data/sampleSessionDetails';
 import { subpageContent } from '../data/subpages';
 import { TRAINING_COURSES } from '../data/trainingCourses';
-import { eventKey } from '../data/eventPaths';
+import { eventPath, isEventPage } from '../data/eventPaths';
 import { eventWhen } from '../data/trainingSessions';
 import type { CalendarEvent } from '../lib/monthGrid';
+import { useClimb } from '../services/useClimb';
 import { useSignedIn } from '../services/useSignedIn';
 import { useLiveBlocks } from '../services/useSiteData';
 
 const EventEditor = lazy(() => import('../components/EventEditor'));
 import { isOutreach } from '../data/memberContributions';
 const TrainingParticipants = lazy(() => import('../components/TrainingParticipants'));
+const RegistrantArea = lazy(() => import('../components/RegistrantArea'));
+const EventTransport = lazy(() => import('../components/EventTransport')); // officers only
 const TraineeArea = lazy(() => import('../components/TraineeArea'));
 
 const CALENDAR = '/activities/calendar';
@@ -28,6 +34,13 @@ const courseName = (key?: string) => TRAINING_COURSES.find(([k]) => k === key)?.
 
 // Planned (sample) events borrow sample details until officers publish the real ones.
 const withSample = (e: CalendarEvent): CalendarEvent => (e.entryId ? e : { ...SAMPLE_SESSION_DETAILS[e.title], ...e });
+
+// What the linked Training record holds for registrants: updates, meeting link, resources, who's joining.
+function RecordArea({ id, signedIn }: { id: string; signedIn: boolean }) {
+  const record = useClimb(id);
+  if (record?.type !== 'Training' || record.cancelled) return null;
+  return <><ClimbNotices climb={record} />{signedIn && <Suspense fallback={null}><RegistrantArea climb={record} /><EventTransport record={record} /></Suspense>}</>;
+}
 
 function Event({ event: given }: { event: CalendarEvent }) {
   const event = withSample(given);
@@ -42,11 +55,14 @@ function Event({ event: given }: { event: CalendarEvent }) {
       <main>
         <section className="section page-section climb-page">
           <div className="shell climb-layout">
+            <PrintHead title={event.title} dates={eventWhen(event)} path={eventPath(event)} />
             <EventAside event={event} course={course} who={who} onEdit={() => setEditing(true)} />
             <div className="climb-main">
               {!event.entryId && <p className="climb-notice" role="note">Sample event: the organizers will post the real details.</p>}
               <div className="climb-profile"><ContentBlocks blocks={eventPageBlocks(event)} /></div>
-              {(event.kind === 'Training' || Boolean(event.course)) && <Suspense fallback={null}><TraineeArea eventId={id} /><TrainingParticipants eventId={id} staff={eventStaff(event)} /></Suspense>}
+              <TrailMaps maps={eventTrailMaps(event)} title={event.detail ?? event.title} />
+              {event.trainingRecordId && <RecordArea id={event.trainingRecordId} signedIn={Boolean(who.uid)} />}
+              {(event.kind === 'Training' || Boolean(event.course)) && <Suspense fallback={null}><TraineeArea eventId={id} /><TrainingParticipants eventId={id} staff={eventStaff(event)} recordId={event.trainingRecordId} /></Suspense>}
               {isOutreach(event.kind) && <Suspense fallback={null}><TrainingParticipants eventId={id} outreach /></Suspense>}
             </div>
           </div>
@@ -65,8 +81,10 @@ function Event({ event: given }: { event: CalendarEvent }) {
 // the calendar read the other pages already make: no extra query.
 export default function EventPage() {
   const { id = '' } = useParams();
+  const { search, hash } = useLocation();
   const blocks = useLiveBlocks(CALENDAR, subpageContent[CALENDAR]);
-  const event = blocks?.flatMap((b) => (b.type === 'calendar' ? b.events : [])).find((e) => !e.climbId && !e.removed && (eventKey(e) === id || eventId(e) === id)); // old sample links keep working
+  const event = blocks?.flatMap((b) => (b.type === 'calendar' ? b.events : [])).find((e) => !e.climbId && !e.removed && isEventPage(e, id));
+  if (event && eventPath(event) !== `/events/${id}`) return <Navigate replace to={{ pathname: eventPath(event), search, hash }} />;
   if (event) return <Event event={event} />;
   const loading = blocks === undefined;
   return (

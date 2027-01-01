@@ -54,6 +54,16 @@ describe('climb link previews', () => {
     expect(html).toContain('<div id="root">');
   });
 
+  it('finds the climb at a readable address', async () => {
+    const list = { documents: [{ name: 'projects/p/databases/d/documents/climbs/abc123', fields: { title: { stringValue: 'Mt. Pulag' }, startDate: { timestampValue: '2026-11-20T00:00:00Z' } } }] };
+    const asked: string[] = [];
+    vi.stubGlobal('fetch', vi.fn(async (url: string) => { asked.push(url); return new Response(JSON.stringify(url.includes('?') ? list : climbDoc)); }));
+    const next = async () => new Response(shell, { headers: { 'content-type': 'text/html' } });
+    const page = await onRequestGet({ request: new Request('https://mms.test/climbs/mt-pulag-2026'), params: { id: 'mt-pulag-2026' }, next });
+    expect(asked[1]).toMatch(/\/climbs\/abc123$/);
+    expect(await page.text()).toContain('https://mms.test/climbs/mt-pulag-2026');
+  });
+
   it('falls back to the plain shell on a bad id, missing climb or network error', async () => {
     for (const res of [await call('../users', new Response('{}')), await call('nope', new Response('', { status: 404 })), await call('abc', new Error('down'))]) {
       expect(await res.text()).toBe(shell);

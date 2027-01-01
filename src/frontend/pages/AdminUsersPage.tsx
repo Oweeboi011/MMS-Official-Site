@@ -18,6 +18,8 @@ import { GROUPS } from '../data/contentRights';
 import type { Account } from '../services/auth';
 import { listUsers, setRole, type SiteRole } from '../services/users';
 import { useSignIns } from '../services/useSignIns';
+import ConfirmForm from '../components/ConfirmForm';
+import Modal from '../components/Modal';
 import BatchCounts from '../components/admin/BatchCounts';
 
 const SHOW_MORE: [string, string][] = [
@@ -44,11 +46,13 @@ function AccountCell({ user, self, dupe, missing, signIn, onOpen }: { user: User
   );
 }
 
-// Admin can read every registration and health record (ADR 0021), so granting it takes a second click.
+// Admin can read every registration and health record (ADR 0021), so granting it asks first, in a dialog.
 // Your own role is locked here so an admin can't lock themselves out.
-function RoleCell({ user, self, busy, onSet }: { user: UserRow; self: boolean; busy: boolean; onSet: (role: SiteRole) => void }) {
+function RoleCell({ user, self, busy, run }: { user: UserRow; self: boolean; busy: boolean; run: (a: () => Promise<void>) => Promise<boolean> }) {
   const [asking, setAsking] = useState(false);
-  const pick = (role: SiteRole) => (role === 'admin' ? setAsking(true) : onSet(role));
+  const set = (role: SiteRole) => setRole(user.uid, role, user.email);
+  const pick = (role: SiteRole) => (role === 'admin' ? setAsking(true) : void run(() => set(role)));
+  const close = () => setAsking(false);
   return (
     <>
       <label className="sr-only" htmlFor={`role-${user.uid}`}>Role for {user.email}</label>
@@ -58,11 +62,11 @@ function RoleCell({ user, self, busy, onSet }: { user: UserRow; self: boolean; b
         <option value="admin" disabled={!user.groups.length}>admin (committee members)</option>
       </select>
       {asking && (
-        <span className="admin-refund" role="group" aria-label={`Confirm admin for ${user.email}`}>
-          <span>Make {user.name || user.email} an admin? They will see every registration, including health details.</span>
-          <button type="button" className="chip" disabled={busy} onClick={() => { setAsking(false); onSet('admin'); }}>Make admin</button>
-          <button type="button" className="link-button" onClick={() => setAsking(false)}>Cancel</button>
-        </span>
+        <Modal title={`Make ${user.name || user.email} an admin?`} narrow busy={busy} onClose={close}>
+          <ConfirmForm label="Make admin" busy={busy} run={run} action={() => set('admin')} close={close}>
+            <p>They will see every registration, including health details.</p>
+          </ConfirmForm>
+        </Modal>
       )}
     </>
   );
@@ -121,7 +125,7 @@ function Users({ admin }: { admin: Account }) {
             {shown.slice(0, page.limit).map((u) => (
               <tr key={u.uid} className={dupes.has(u.uid) ? 'is-dupe' : undefined}>
                 <td><AccountCell user={u} self={u.uid === admin.uid} dupe={dupes.get(u.uid)} missing={missing.get(u.uid)} signIn={signIns.get(u.uid)} onOpen={() => setOpenUid(u.uid)} /></td>
-                <td><RoleCell user={u} self={u.uid === admin.uid} busy={busy} onSet={(r) => void runOn(u.uid)(() => setRole(u.uid, r, u.email))} />{message && rowUid === u.uid && <><br /><small role="status">{message}</small></>}</td>
+                <td><RoleCell user={u} self={u.uid === admin.uid} busy={busy} run={runOn(u.uid)} />{message && rowUid === u.uid && <><br /><small role="status">{message}</small></>}</td>
                 <td><GroupsText user={u} /></td>
                 <td>{stageLabel(u.membership ?? NO_MEMBERSHIP)}</td>
                 <td>{batchLabel(u.membership ?? NO_MEMBERSHIP)}</td>

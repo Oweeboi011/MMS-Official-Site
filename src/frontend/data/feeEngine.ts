@@ -11,7 +11,7 @@ type StaffRole = 'officer' | 'speaker';
 // staff: Training record officers by account uid; they skip trainees-only lines, speakers pay only speakersPay lines.
 export interface FeeContext { fees: FeeItem[]; startIso: string; groups: ServiceGroups; training?: boolean; staff?: Record<string, StaffRole> }
 export interface OwedItem { label: string; amount: string; optional: boolean; isGuestFee: boolean; shareable: boolean; guestName?: string; unitAmount?: string; groupSize?: number }
-export interface FeeReg { id: string; userId?: unknown; memberType?: unknown; feeBreakdown?: unknown; guests?: unknown; selfPaidFees?: unknown; status?: unknown }
+export interface FeeReg { id: string; userId?: unknown; staffRole?: unknown; memberType?: unknown; feeBreakdown?: unknown; guests?: unknown; selfPaidFees?: unknown; status?: unknown }
 
 function parseFeeAmount(amount: unknown): number | null {
   const n = Number.parseFloat(String(amount ?? '').replace(/[^0-9.]/g, ''));
@@ -81,11 +81,18 @@ function staffOwes(f: FeeItem, role: StaffRole | undefined): boolean {
   return role === 'officer' || Boolean(f.speakersPay);
 }
 
+// On the record's officer list, else the role saved when their session registered them (functions: staffRegistration.js).
+function staffRole(reg: FeeReg, ctx: FeeContext): StaffRole | undefined {
+  const listed = typeof reg.userId === 'string' ? ctx.staff?.[reg.userId] : undefined;
+  if (listed || !ctx.training) return listed;
+  return reg.staffRole === 'officer' || reg.staffRole === 'speaker' ? reg.staffRole : undefined;
+}
+
 function memberItems(reg: FeeReg, ctx: FeeContext): OwedItem[] {
   if (!ctx.fees.length) return breakdown(reg).filter((f) => f.selected).map((f) => ({ label: String(f.label ?? ''), amount: String(f.amount ?? ''), optional: Boolean(f.optional), isGuestFee: false, shareable: false }));
-  const role = typeof reg.userId === 'string' ? ctx.staff?.[reg.userId] : undefined;
+  const role = staffRole(reg, ctx);
   return ctx.fees.filter((f) => {
-    if (f.isGuestFee) return reg.memberType === 'joiner';
+    if (f.isGuestFee) return reg.memberType === 'joiner' && !role;
     return (!f.optional || isAvailing(reg, f.label)) && staffOwes(f, role);
   }).map(asItem);
 }

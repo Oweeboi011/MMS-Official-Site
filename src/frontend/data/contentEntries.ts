@@ -5,7 +5,7 @@ import { TRAINING_COURSES } from './trainingCourses';
 export type EntryStatus = 'draft' | 'pending' | 'published' | 'rejected';
 export const STATUS_LABEL: Record<EntryStatus, string> = { draft: 'Draft', pending: 'Waiting for review', published: 'Published', rejected: 'Rejected' };
 
-export type RecordsKey = 'agenda' | 'speakers' | 'officers' | 'itinerary' | 'fees' | 'expenses';
+export type RecordsKey = 'agenda' | 'speakers' | 'officers' | 'itinerary' | 'fees' | 'team';
 export interface FieldDef { key: string; label: string; type: 'text' | 'textarea' | 'rich' | 'records' | 'date' | 'url' | 'select' | 'image'; max: number; required?: boolean; options?: readonly (readonly [string, string])[]; records?: RecordsKey; hint?: string; shows?: (data: Record<string, string>) => boolean } // records: its columns in recordColumns (editor only)
 
 // Training on a trail carries what a climb does: officers and an itinerary.
@@ -28,16 +28,16 @@ export const FIELDS: Record<ContentPage, FieldDef[]> = {
     { key: 'required', label: 'Required to graduate (BMCM)', type: 'select', max: 1, options: [['1', 'Yes']] },
     { key: 'activities', label: 'What trainees will do', type: 'rich', max: 2000 },
     { key: 'expectations', label: 'What is expected of trainees', type: 'rich', max: 2000 },
-    { key: 'needs', label: 'What trainees need (one per line, or a formatted list)', type: 'rich', max: 2000 },
+    { key: 'needs', label: 'What trainees need (one per line, or - items under headings; shows as a table)', type: 'rich', max: 2000 },
     { key: 'agenda', label: 'Agenda (event flow)', type: 'records', max: 4000, records: 'agenda' },
     { key: 'speakers', label: 'Speakers and topics', type: 'records', max: 4000, records: 'speakers' },
     { key: 'hike', label: 'Hike or climb (training on a trail)', type: 'select', max: 1, options: [['1', 'Yes']], shows: isTrainingEntry },
     { key: 'officers', label: 'Officers joining (climb officers and training officers)', type: 'records', max: 4000, records: 'officers', shows: isTrainingEntry },
+    { key: 'team', label: 'Team and shifts', type: 'records', max: 12000, records: 'team', shows: (d) => !isTrainingEntry(d), hint: 'Everyone can see these names on the event page: list only people who agreed. Picking an MMS account links the name to that member’s profile and record.' },
     { key: 'itinerary', label: 'Itinerary', type: 'records', max: 6000, records: 'itinerary', shows: isHike },
     { key: 'fees', label: 'Fees', type: 'records', max: 4000, records: 'fees', shows: isTrainingEntry, hint: 'What this session costs. Blank amount = TBA. Optional: only those who avail pay (e.g. a rental). Trainees only: officers and members joining the session don’t pay it. Speakers pay: speakers pay it too (otherwise they don’t).' },
-    { key: 'expenses', label: 'Expected expenses', type: 'records', max: 4000, records: 'expenses', shows: isTrainingEntry, hint: 'What trainees spend on their own (fare, food, rentals), so they can budget. Shown on the event page with an estimated total.' },
     { ...DETAILS, type: 'rich' },
-    LINK,
+    { ...LINK, hint: 'For a hike, paste the AllTrails link of its trail: the event page shows the map. More routes? Link each one in Details.' },
     { key: 'poster', label: 'Poster', type: 'image', max: 500 },
   ],
   media: [
@@ -128,7 +128,7 @@ export function entryActions(status: EntryStatus, who: { mine: boolean; canRevie
   const live = status === 'published';
   const mayAct = who.canReview || (who.mine && who.canPublish);
   return {
-    edit: (who.mine || who.canReview) && !live,
+    edit: mayAct, // saving publishes; a live page is edited in place, never taken down first
     publish: mayAct && !live,
     reject: who.canReview && status === 'pending',
     unpublish: mayAct && live,

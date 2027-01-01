@@ -188,6 +188,7 @@ test('a calendar editor publishes and deletes an event without releasing its ros
   if (!first) throw new Error('Published calendar entry was not stored.');
   const id = first.name.split('/').pop();
   await row.getByRole('button', { name: 'Unpublish' }).click();
+  await page.getByRole('dialog').getByRole('button', { name: 'Take it off the site' }).click();
   await row.getByRole('button', { name: 'Edit', exact: true }).click();
   await expect(page.getByLabel('Place', { exact: true })).toHaveValue('Training hall');
   const concurrent = await fetch(`${DOCS}/contentEntries/${id}?updateMask.fieldPaths=data.details`, {
@@ -217,6 +218,7 @@ test('a calendar editor publishes and deletes an event without releasing its ros
   const owner = await fetch(ownerUrl, { headers: { Authorization: 'Bearer owner' } });
   expect((await owner.json()).fields.entryId.stringValue).toBe(id);
   await row.getByRole('button', { name: 'Delete' }).click();
+  await page.getByRole('dialog').getByRole('button', { name: 'Delete entry' }).click();
   await expect(row).toHaveCount(0);
   const retiredOwner = await fetch(ownerUrl, { headers: { Authorization: 'Bearer owner' } });
   expect((await retiredOwner.json()).fields.retired.booleanValue).toBe(true);
@@ -291,7 +293,7 @@ test('an admin opens a climb page, sees its registrants link and edits it in pla
   await page.getByRole('button', { name: 'Edit climb' }).click();
   const editor = page.getByRole('dialog', { name: `Edit ${title}` });
   await expect(editor.getByLabel('Climb name (e.g. Bakun Trilogy) *')).toHaveValue(title);
-  await expect(page).toHaveURL(new RegExp(`/climbs/${id}$`));
+  await expect(page).toHaveURL(/\/climbs\/mt-test-[\w-]+$/); // its readable address
   await expect(editor.getByRole('button', { name: 'Delete' })).toHaveCount(0);
   await editor.getByLabel('Climb name (e.g. Bakun Trilogy) *').fill(`${title} renamed`);
   await editor.getByRole('button', { name: 'Save', exact: true }).click();

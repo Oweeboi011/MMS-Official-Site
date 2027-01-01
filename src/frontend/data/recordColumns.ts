@@ -1,6 +1,6 @@
 // Row editors for records fields; own module so the columns load with the editor, not every page.
 import type { RecordsKey } from './contentEntries';
-import type { Column } from './records';
+import type { Column, GroupWords } from './records';
 
 export const OFFICER_ROLES = ['Senior Team Leader', 'Team Leader', 'Assistant Team Leader', 'Scribe', 'Off-Site Monitoring'] as const;
 export const TRAINING_STAFF_ROLES = ['Training officer', 'Speaker'] as const; // Training records; Speaker sets speaker fees
@@ -29,7 +29,15 @@ const ITINERARY_COLUMNS: Column[] = [
   { key: 'time', label: 'Time', max: 40 },
   { key: 'activity', label: 'Activity', required: true, max: 200 },
 ];
-// Training money: fees trainees pay (like a climb's fee lines) and what they spend on their own.
+// Who serves at an event, by shift; people without an account stay as typed names.
+const TEAM_COLUMNS: Column[] = [
+  { key: 'shift', label: 'Shift', max: 120 },
+  { key: 'role', label: 'Role', required: true, max: 80, suggestions: ['Overall team lead', 'Team lead', 'Lead medic', 'Lead striker', 'Medic', 'Striker', 'Volunteer'] },
+  { key: 'uid', label: 'MMS account (admins; fills the name)', kind: 'account', fills: 'name' },
+  { key: 'name', label: 'Name', required: true, max: 120 },
+  { key: 'note', label: 'Note', max: 120 },
+];
+// Training money: fees trainees pay (like a climb's fee lines).
 const FEE_COLUMNS: Column[] = [
   { key: 'label', label: 'Fee', required: true, max: 120 },
   { key: 'amount', label: 'Amount (₱)', max: 12 },
@@ -38,13 +46,9 @@ const FEE_COLUMNS: Column[] = [
   { key: 'speakersPay', label: 'Speakers pay', kind: 'bool' },
   { key: 'note', label: 'Note', max: 200 },
 ];
-const EXPENSE_COLUMNS: Column[] = [
-  { key: 'item', label: 'Expense', required: true, max: 120 },
-  { key: 'amount', label: 'Estimate (₱)', max: 12 },
-  { key: 'note', label: 'Note', max: 200 },
-];
-export const RECORD_COLUMNS: Record<RecordsKey, Column[]> = { agenda: AGENDA_COLUMNS, speakers: SPEAKER_COLUMNS, officers: OFFICER_COLUMNS, itinerary: ITINERARY_COLUMNS, fees: FEE_COLUMNS, expenses: EXPENSE_COLUMNS };
-// Multi-day sessions: agenda and itinerary rows are edited under their day (+ Add day).
-export const RECORD_GROUP_BY: Partial<Record<RecordsKey, string>> = { agenda: 'day', itinerary: 'day' };
+export const RECORD_COLUMNS: Record<RecordsKey, Column[]> = { agenda: AGENDA_COLUMNS, speakers: SPEAKER_COLUMNS, officers: OFFICER_COLUMNS, itinerary: ITINERARY_COLUMNS, fees: FEE_COLUMNS, team: TEAM_COLUMNS };
+// Agenda and itinerary rows are edited under their day (+ Add day), a team under its shift.
+export const RECORD_GROUP_BY: Partial<Record<RecordsKey, string>> = { agenda: 'day', itinerary: 'day', team: 'shift' };
+export const RECORD_GROUP_WORDS: Partial<Record<RecordsKey, GroupWords>> = { team: { group: 'Shift', row: 'person' } };
 // Many columns with tick boxes: each row edits as a labelled card instead of a wide table.
 export const RECORD_CARDS: ReadonlySet<RecordsKey> = new Set(['fees']);

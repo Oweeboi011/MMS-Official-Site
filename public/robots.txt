@@ -2,5 +2,6 @@ User-agent: *
 Allow: /
 Disallow: /account
 Disallow: /admin
+Disallow: /climbs/*/register
 
 Sitemap: https://www.metropolitanms.org/sitemap.xml

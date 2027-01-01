@@ -50,10 +50,10 @@ export const supportingDiagrams = {
           ['record', 'In Trainee tracker, select the Oath taking event and tick Taken only after the trainee takes the oath.'],
         ],
       }),
-      membership: step([0, 6], 'Become a full-fledged member', 'Admin', 'Once MMS confirms membership, an admin updates the account. Graduation and the oath-taking record do not automatically change Membership stage.', {
+      membership: step([0, 6], 'Become a full-fledged member', 'Admin', 'Once MMS confirms membership, an admin updates the account. Graduation and the oath-taking record do not automatically change Membership stage. Trainee tracker lists accounts whose training is ahead of their stage (Trainee until graduated, Probationary after, Full-fledged once also inducted and the oath is taken), and an admin confirms each update.', {
         link: { to: '/admin/users', label: 'User accounts' },
         substeps: [
-          ['record', 'Under Membership, set Account type to Member and Membership stage to Full-fledged member. Record the confirmed Batch and Membership number when available.'],
+          ['record', 'In Trainee tracker → Membership stage, press Update and confirm. Or, in User accounts under Membership, set Account type to Member and Membership stage to Full-fledged member. Record the confirmed Batch and Membership number when available.'],
         ],
       }),
     },
@@ -307,7 +307,7 @@ export const supportingDiagrams = {
         link: { to: '/finance', label: 'Finance' },
         substeps: [
           ['record', 'List verified collections, recorded refunds, actual expenses and collected MMS income separately. Review receipts and expenses on the climb record.'],
-          ['manual', 'Compare site totals with receiving-account transactions and receipts. Unpaid balances and unverified proofs are not cash; expected expenses are not actual expenses.'],
+          ['manual', 'Compare site totals with receiving-account transactions and receipts. Unpaid balances and unverified proofs are not cash; budgets are not actual expenses.'],
           ['manual', 'Report a shortfall explicitly. If a surplus remains, state the amount actually handed over to ExeCom and keep its handover evidence.'],
         ],
       }),
@@ -340,7 +340,7 @@ export const supportingDiagrams = {
   }),
   sessionDelivery: workflow({
     id: 'training-session-delivery', title: 'Calendar training session, roster and attendance',
-    intro: 'A BMCM calendar session can be a class or a training hike. The calendar event holds its session fee and expected-expense schedule; its trainee roster records session access and attendance. A linked Training record handles the batch record, payment receipts and actual costs. It does not become a Training Climb registration.',
+    intro: 'A BMCM calendar session can be a class or a training hike. The calendar event holds its session fee schedule; its trainee roster records session access and attendance. A linked Training record handles the batch record, payment receipts and actual costs. It does not become a Training Climb registration.',
     audience: 'Trainees, training officers, event editors and TCom',
     startHere: 'Trainees start at the course schedule and event page. Officers start with the correct published event, then verify the roster before sharing private materials or marking attendance.',
     steps: {
@@ -354,13 +354,14 @@ export const supportingDiagrams = {
       publish: step([0, 1], 'Create and publish the session', 'Event editor · reviewer', 'Create the source calendar event with its course, schedule, location, content, speaker and officers. For hikes, add climb roles and the ITI. Use the source event page to correct it.', {
         link: { to: '/activities/calendar', label: 'Calendar of Activities' },
         substeps: [
-          ['record', 'Enter session-specific fee lines and expected attendee expenses in Edit event. The unreleased editor stores fee lines separately from the public event; expected expenses stay public estimates, not actual costs.'],
+          ['record', 'Enter session-specific fee lines in Edit event. Fee lines and Expenses are stored apart from the public event; only BOT, ExeCom and TCom see Expenses.'],
           ['manual', 'Check the agenda, materials, location and fee instructions before publishing; correct sample details rather than treating them as confirmed.'],
         ],
       }),
       record: step([0, 2], 'Link the batch Training record', 'Event editor · TCom', 'When registration or payment is managed through a Training record, link the correct existing record to the event. A fee shown on the calendar does not create an enrolment/payment record.', {
         substeps: [
           ['record', 'Use the event editor’s Training record field when the record exists and is confirmed.'],
+          ['automated', 'Officers and speakers with an account on the published event are registered on the linked record and told what to pay before the event. An Attended tick registers anyone missed.'],
           ['manual', 'If there is no suitable record, ask TCom/admin to confirm the batch record. Do not create a duplicate record or charge a second fee.'],
         ],
       }),
@@ -379,7 +380,7 @@ export const supportingDiagrams = {
         ],
       }),
       attendance: step([0, 6], 'Check the attendance record', 'Trainee · TCom', 'Use the event roster or the BMCM Trainee tracker to review recorded attendance. If it is wrong, ask the session officer to verify and correct the source event roster.'),
-      finance: step([1, 6], 'Review related course/session money', 'TCom · finance officer', 'The event editor holds session fee lines and expected attendee expenses. When linked, the Training record holds the related receipt/payment and actual-expense records; do not enter the same charge or cost twice.', { link: { to: '/finance', label: 'Finance' }, detailWorkflow: 'money' }),
+      finance: step([1, 6], 'Review related course/session money', 'TCom · finance officer', 'The event editor holds session fee lines and, without a Training record, the officers’ expenses. When linked, the Training record holds the related receipt/payment and actual-expense records; do not enter the same charge or cost twice.', { link: { to: '/finance', label: 'Finance' }, detailWorkflow: 'money' }),
       audit: step([0, 7], 'Carry evidence into TCom review', 'Training officers · TCom', 'TCom reviews delivery, attendance, safety and costs. Send findings and agreed follow-up through the current committee process; structured in-site review outcomes are not available.'),
     },
     connections: [['schedule', 'publish', 'Officer route'], ['schedule', 'roster', 'Trainee route'], ['publish', 'record'], ['record', 'roster'], ['roster', 'access'], ['access', 'resolve', 'Not on roster'], ['resolve', 'roster', 'After correction'], ['access', 'attend', 'Roster access'], ['attend', 'attendance'], ['attend', 'finance'], ['attendance', 'audit'], ['finance', 'audit']],
@@ -394,7 +395,7 @@ export const supportingDiagrams = {
         detailWorkflow: 'climb-preparation',
         link: { to: '/admin', label: 'Climbs admin' },
       }),
-      eligible: step([0, 1], 'Check Training eligibility', 'Trainee · site', 'Ordinary self-registration requires an MMS member account. The local release also checks the verified intake: BMCM is exempt from the BMC Proper prerequisite; later intakes require verified attendance tied to the same account.', { kind: 'decision' }),
+      eligible: step([0, 1], 'Check Training eligibility', 'Trainee · site', 'Ordinary self-registration requires an MMS member account. The site also checks Who can register on the Training record: a BMCM batch takes any MMS member; a later course needs attendance ticked on its BMC Proper session for the same account; blank means nobody can register or be added by an officer.', { kind: 'decision' }),
       fix: step([1, 2], 'Resolve an unverified account or intake', 'Trainee · TCom · admin', 'Ask an admin to check membership or TCom to verify the intake and attendance. Do not infer attendance from payment, graduation or a name on the roster. Existing registrations are not rewritten.', {
         kind: 'manual',
         link: { to: '/admin/users', label: 'User accounts' },
@@ -600,7 +601,7 @@ export const supportingDiagrams = {
     startHere: 'Before editing, decide whether the information belongs on a public page, a private account record or a restricted participant resource.',
     steps: {
       classify: step([0, 0], 'Decide what may be shared', 'Content owner · privacy officer', 'Confirm facts and consent. Public content may go to Page content; receipts, health, contact and emergency information stay in their authorized workflows.', { kind: 'decision' }),
-      draft: step([0, 1], 'Draft and review public content', 'Contributor · reviewer', 'Choose the destination page. Save a draft, submit for review if required, or publish if authorized. The public site uses published entries, not a draft or review queue.', { link: { to: '/content', label: 'Page content' } }),
+      draft: step([0, 1], 'Edit and publish public content', 'BOT · ExeCom · TCom · admin', 'Choose the destination page, edit, then Publish: it is the only way to save. A published page is edited in place. Unpublish asks first, then takes it off the site without deleting it.', { link: { to: '/content', label: 'Page content' } }),
       private: step([1, 1], 'Keep private material restricted', 'Registrant · authorized officers', 'Open documents while signed in with the right access. Do not forward receipts, medical information or a confidential roster as a public link or manifest. Route privacy concerns and requests to the privacy contact.', { link: { to: '/privacy', label: 'Privacy notice' } }),
       publish: step([0, 2], 'Publish and check the destination', 'Reviewer · admin', 'Check the public page after publishing. Media and album visibility differ: an anyone-with-link album is public to anyone who has the link. Respect opt-outs and use an MMS-owned album.'),
       announce: step([0, 3], 'Choose the right update channel', 'Admin · site', 'Announcements appear on Home. The first eligible listing of a climb or merch item can generate an announcement; a later edit is not a new launch. Use published release notes for site changes under What’s new.'),

@@ -1,4 +1,5 @@
 import Avatar from '../Avatar';
+import ConfirmForm from '../ConfirmForm';
 import ModalButton from '../ModalButton';
 import PrivateFilePreview from '../PrivateFilePreview';
 import { profilePath } from '../../data/memberDirectory';
@@ -25,7 +26,11 @@ function Payments({ reg, admin, run, busy, others }: RowProps) {
           {p.status === 'submitted' && (
             <>
               {' '}<button type="button" className="chip" disabled={busy} onClick={() => run(() => reviewRegistrationPayment(reg, i, 'verified', reviewer))}>Verify</button>
-              {' '}<button type="button" className="chip" disabled={busy} onClick={() => run(() => reviewRegistrationPayment(reg, i, 'rejected', reviewer))}>Reject</button>
+              {' '}<ModalButton label="Reject" title={`Reject payment · ${reg.name}`} disabled={busy} busy={busy}>{(close) => (
+                <ConfirmForm label="Reject payment" busy={busy} run={run} action={() => reviewRegistrationPayment(reg, i, 'rejected', reviewer)} close={close}>
+                  <p>The {peso(p.amount)} from {reg.name} will be marked rejected and won’t count as paid.</p>
+                </ConfirmForm>
+              )}</ModalButton>
             </>
           )}
         </li>

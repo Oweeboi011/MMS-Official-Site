@@ -27,14 +27,14 @@ function climbOf(doc, uid, joined, noShows, now) {
 
 async function registrationHistory(uid) {
   const registrations = await db.collection("registrations").where("userId", "==", uid)
-    .select("climbId", "status", "noShow").limit(REGISTRATION_LIMIT + 1).get();
+    .select("climbId", "status", "noShow", "autoRegistered").limit(REGISTRATION_LIMIT + 1).get();
   if (registrations.docs.length > REGISTRATION_LIMIT) throw new HttpsError("resource-exhausted", "Too many registrations to load recent climbs.");
   const joined = new Set();
   const noShows = new Set();
   for (const doc of registrations.docs) {
     const data = doc.data();
     if (data.noShow === true) noShows.add(text(data.climbId));
-    else if (data.status === "confirmed") joined.add(text(data.climbId));
+    else if (data.status === "confirmed" && data.autoRegistered !== true) joined.add(text(data.climbId));
   }
   return { joined, noShows };
 }

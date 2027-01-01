@@ -1,16 +1,16 @@
-import { SITE_ORIGIN } from '../lib/siteUrl';
 import { Suspense, lazy, useState, useSyncExternalStore } from 'react';
-import { Link, useParams } from 'react-router-dom';
+import { Link, Navigate, useParams } from 'react-router-dom';
 import ClimbActionBar from '../components/ClimbActionBar';
 import ClimbAside from '../components/ClimbAside';
 import ClimbItinerary from '../components/ClimbItinerary';
+import ClimbNotices from '../components/ClimbNotices';
 import ClimbMountains from '../components/ClimbMountains';
 import ClimbPhotos from '../components/ClimbPhotos';
 import ClimbWeather from '../components/ClimbWeather';
 import ContentBlocks from '../components/ContentBlocks';
 import ClimbMerch from '../components/merch/ClimbMerch';
+import PrintHead from '../components/PrintHead';
 import PageHero from '../components/PageHero';
-import RichText from '../components/RichText';
 import TrailMaps from '../components/TrailMaps';
 import { defaultPacking, type ClimbDetail } from '../data/climbDetail';
 import { climbTrail } from '../data/breadcrumbs';
@@ -20,13 +20,17 @@ import { leaveNoTrace } from '../data/leaveNoTrace';
 import type { ContentBlock } from '../data/subpages';
 import { readSignedInHint, subscribeSignedInHint } from '../lib/signedInHint';
 import { registrationEnabled } from '../services/firebaseEnv';
-import { useClimb } from '../services/useClimb';
+import { eventPath, recordEvent } from '../data/eventPaths';
+import { subpageContent } from '../data/subpages';
+import { useClimb, useClimbAddress } from '../services/useClimb';
+import { useLiveBlocks } from '../services/useSiteData';
 
 // Registrants-only section needs the Firebase SDK: its own chunk, only when registration is on.
 const RegistrantArea = lazy(() => import('../components/RegistrantArea'));
 const RegistrationProbe = lazy(() => import('../components/RegistrationProbe'));
 
 const SCHEDULE = '/activities/open-climbs';
+const CALENDAR = '/activities/calendar';
 const HERO_IMAGE = '/images/page-open-climbs.webp';
 const heroOf = (c: { poster?: string }) => c.poster ?? HERO_IMAGE; // the poster is the banner, like event pages
 
@@ -94,25 +98,6 @@ function Missing({ loading }: { loading: boolean }) {
   );
 }
 
-type Notice = ClimbDetail['notices'][number];
-const noticeList = (items: Notice[], label: string) => (
-  <ul className="climb-notices" aria-label={label}>{items.map((n) => <li key={n.message} className={n.pinned ? 'is-pinned' : undefined}>{n.pinned && <strong>Reminder: </strong>}<RichText text={n.message} />{n.date && <small className="climb-muted"> · {n.date}</small>}</li>)}</ul>
-);
-
-// Pinned reminders stay in view; other updates fold under "Updates (N)" so the climb's facts come first.
-// A finished climb drops them (stale reminders, menus).
-function ClimbNotices({ climb }: { climb: ClimbDetail }) {
-  if (climb.over || !climb.notices.length) return null;
-  const pinned = climb.notices.filter((n) => n.pinned);
-  const rest = climb.notices.filter((n) => !n.pinned);
-  return (
-    <>
-      {pinned.length > 0 && noticeList(pinned, 'Reminders')}
-      {rest.length > 0 && <details className="register-section climb-updates"><summary><strong>Updates</strong> ({rest.length})</summary>{noticeList(rest, 'Announcements')}</details>}
-    </>
-  );
-}
-
 // Only for climbs still ahead: itinerary, forecast, water warning.
 function ClimbInfo({ climb }: { climb: ClimbDetail }) {
   return (
@@ -127,14 +112,12 @@ function ClimbInfo({ climb }: { climb: ClimbDetail }) {
   );
 }
 
-export default function ClimbPage() {
-  const { id = '' } = useParams();
-  const climb = useClimb(id);
+function ClimbView({ climb, path }: { climb: ClimbDetail; path: string }) {
+  const id = climb.id ?? '';
   // Signed-in members get the registrants-only section (meetings, resources, who's joining) even before the switch;
   // visitors who aren't signed in never load the Firebase SDK here.
   const signedIn = useSyncExternalStore(subscribeSignedInHint, readSignedInHint, () => false);
   const [registered, setRegistered] = useState<MyClimb | null>(null);
-  if (!climb) return <Missing loading={climb === undefined} />;
   const note = notice(climb);
   return (
     <>
@@ -142,11 +125,11 @@ export default function ClimbPage() {
       <main>
         <section className="section page-section climb-page">
           <div className="shell climb-layout">
+            <PrintHead title={climb.title} dates={climb.dates} place={climb.location} path={path} />
             <ClimbAside climb={climb} id={id} registered={registered} />
             <ClimbActionBar climb={climb} id={id} registered={Boolean(registered)} />
             {signedIn && !climb.cancelled && !climb.over && <Suspense fallback={null}><RegistrationProbe climbId={id} onFound={setRegistered} /></Suspense>}
             <div className="climb-main">
-              <p className="print-only" aria-hidden="true"><strong>{climb.title}</strong><br />{[climb.dates, climb.location, `${SITE_ORIGIN}/climbs/${id}`].filter(Boolean).join(' · ')}</p>
               {note && <p className="climb-notice" role="note">{note}</p>}
               <ClimbNotices climb={climb} />
               <div className="climb-profile"><ContentBlocks blocks={profile(climb)} /></div>
@@ -165,4 +148,22 @@ export default function ClimbPage() {
       </main>
     </>
   );
+}
+
+// One page per event: a record linked from the calendar opens on that event's page (owner 2026-12-30).
+function TrainingRecord({ climb, path }: { climb: ClimbDetail; path: string }) {
+  const blocks = useLiveBlocks(CALENDAR, subpageContent[CALENDAR]);
+  if (!blocks) return <Missing loading />;
+  const event = recordEvent(blocks.flatMap((b) => (b.type === 'calendar' ? b.events : [])), climb.id ?? '');
+  return event ? <Navigate replace to={eventPath(event)} /> : <ClimbView climb={climb} path={path} />;
+}
+
+export default function ClimbPage() {
+  const { id = '' } = useParams();
+  const climb = useClimb(id);
+  const address = useClimbAddress(climb, id);
+  if (!climb) return <Missing loading={climb === undefined} />;
+  const path = `/climbs/${address ?? id}`;
+  if (!isTraining(climb)) return <ClimbView climb={climb} path={path} />;
+  return id === climb.id || id === address ? <TrainingRecord climb={climb} path={path} /> : <Missing loading />;
 }

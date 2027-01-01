@@ -1,12 +1,12 @@
 // contentEntries: officers submit page data, reviewers publish (rules: firestore.rules, ADR 0010).
-import { addDoc, collection, deleteDoc, doc, getDoc, getDocs, limit, orderBy, query, serverTimestamp, setDoc, updateDoc, where } from 'firebase/firestore/lite';
+import { addDoc, collection, deleteDoc, doc, getDoc, getDocs, limit, orderBy, query, runTransaction, serverTimestamp, setDoc, updateDoc, where } from 'firebase/firestore/lite';
 import { cleanData, toEntry, type Entry, type EntryStatus } from '../data/contentEntries';
 import { isContentReviewer, type ContentPage } from '../data/contentRights';
 import { logAudit } from './auditLog';
 import type { Account } from './auth';
 import { firebase } from './firebase';
 import { readOnlyMessage, writesEnabled } from './firebaseEnv';
-import { deleteCalendar, reviewCalendar, saveCalendar } from './trainingEventSave';
+import { checkEditVersion, deleteCalendar, reviewCalendar, saveCalendar } from './trainingEventSave';
 import { withSessionFees } from './trainingSessionFees';
 
 const entries = () => collection(firebase().db, 'contentEntries');
@@ -54,12 +54,19 @@ function writeEntry(account: Account, input: EntryInput, reviewer: boolean) {
     return saveCalendar(ref, input, extra, Boolean(input.id));
   }
   const body = { title: input.title.trim(), data: cleanData(input.page, input.data), status: input.status, updatedAt: serverTimestamp(), ...extra };
-  return input.id ? updateDoc(doc(firebase().db, 'contentEntries', input.id), body) : addDoc(entries(), body);
+  if (!input.id) return addDoc(entries(), body);
+  const ref = doc(firebase().db, 'contentEntries', input.id);
+  return runTransaction(firebase().db, async (tx) => {
+    const snap = await tx.get(ref);
+    if (!snap.exists()) throw new Error('This entry no longer exists.');
+    checkEditVersion(toEntry(snap.id, snap.data()), input.original, 'entry');
+    tx.update(ref, body);
+  });
 }
 
 export async function saveEntry(account: Account, input: EntryInput, reviewer: boolean): Promise<void> {
   if (!writesEnabled) throw new Error(readOnlyMessage);
-  if (input.page === 'calendar' && input.id && !input.original) throw new Error('Reopen this event before editing so its existing information can be checked.');
+  if (input.id && !input.original) throw new Error('Reopen this entry before editing so its existing information can be checked.');
   const write = writeEntry(account, input, reviewer);
   await write.catch((e: unknown) => { throw entrySaveError(e, input.page); });
   await logAudit({ action: `content ${input.id ? 'edited' : 'submitted'} (${input.status})`, targetType: 'content', targetId: input.id ?? input.page, targetLabel: input.title, details: input.page });

@@ -17,7 +17,7 @@ export default function Modal({ title, onClose, children, narrow, wide, cover, b
   // Old browsers (and jsdom) lack dialog.close(): close through onClose directly.
   const shut = () => (typeof ref.current?.close === 'function' ? ref.current.close() : onClose());
   return (
-    <dialog ref={ref} className={`modal${narrow ? ' modal-narrow' : ''}${wide ? ' modal-wide' : ''}${cover ? ' modal-cover' : ''}`} aria-label={title} onClose={onClose} onCancel={(e) => e.preventDefault()}>
+    <dialog ref={ref} className={`modal${narrow ? ' modal-narrow' : ''}${wide ? ' modal-wide' : ''}${cover ? ' modal-cover' : ''}`} aria-label={title} onClose={(e) => { if (e.target === e.currentTarget) onClose(); /* not a dialog opened from this one */ }} onCancel={(e) => e.preventDefault()}>
       {cover
         ? <button type="button" className="modal-x" aria-label="Close" disabled={busy} onClick={shut}>×</button>
         : (

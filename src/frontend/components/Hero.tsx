@@ -1,5 +1,6 @@
-import { Fragment } from 'react';
+import { Fragment, type CSSProperties } from 'react';
 import { Link } from 'react-router-dom';
+import { heroImage } from '../lib/asset';
 import { titleLines } from '../data/headings';
 import { useHeading } from '../services/useSiteData';
 import NextClimb from './NextClimb';
@@ -7,8 +8,7 @@ import NextClimb from './NextClimb';
 export default function Hero() {
   const h = useHeading('hero');
   return (
-    <header className="hero" id="home">
-
+    <header className="hero" id="home" style={{ '--hero-image': heroImage('/images/hero-pulag-sunrise.webp', 1) } as CSSProperties}>
       <div className="shell hero-content">
         {h.eyebrow && <div className="eyebrow">{h.eyebrow}</div>}
         <h1>{titleLines(h.title).map((line, i) => <Fragment key={line}>{i > 0 && <br />}{line}</Fragment>)}</h1>

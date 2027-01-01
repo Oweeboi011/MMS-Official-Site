@@ -1,10 +1,11 @@
 // Officer side of `registrations`; refunds are written by a server callable. Lazy: /admin/climbs/:id only.
 import { getFunctions, httpsCallable } from 'firebase/functions';
-import { Timestamp, addDoc, collection, doc, getDoc, getDocs, limit, orderBy, query, runTransaction, serverTimestamp, setDoc, updateDoc, where } from 'firebase/firestore/lite';
-import { manualPaymentPatch, noShowPatch, reviewPayment, splitPatches, toAdminReg, walkInDoc, type AdminReg, type Expense, type WalkIn } from '../data/adminRegistrations';
+import { Timestamp, addDoc, collection, doc, getDocs, limit, orderBy, query, runTransaction, serverTimestamp, setDoc, updateDoc, where } from 'firebase/firestore/lite';
+import { manualPaymentPatch, noShowPatch, reviewPayment, splitPatches, toAdminReg, walkInDoc, type AdminReg, type WalkIn } from '../data/adminRegistrations';
 import type { BulkAction, BulkStep } from '../data/bulkRegs';
 import { logAudit } from './auditLog';
 import { groupsToDoc } from '../data/feeEngine';
+import { RIDE_LABEL, travelPatch, type Travel } from '../data/travel';
 import { feeContext, feeContexts } from './feeContext';
 import { firebase } from './firebase';
 import { readOnlyMessage, writesEnabled } from './firebaseEnv';
@@ -107,19 +108,26 @@ export async function setPickupPoint(reg: AdminReg, pickupPoint: string) {
   await logAudit({ action: 'pickup point set', targetType: 'registration', targetId: reg.id, targetLabel: `${reg.name} · ${reg.title}`, details: pickupPoint || 'not set' });
 }
 
-// climbExpenses/{climbId}: admin-only cost lines (old app ExpensesCard: items [{ label, amount }]; session on trainings).
-export async function loadExpenses(climbId: string): Promise<Expense[]> {
-  const snap = await getDoc(doc(firebase().db, 'climbExpenses', climbId));
-  const items = snap.exists() && Array.isArray(snap.data().items) ? (snap.data().items as Record<string, unknown>[]) : [];
-  return items.map((i) => ({ label: String(i.label ?? ''), amount: Number(i.amount) || 0, ...(typeof i.session === 'string' && i.session.trim() && { session: i.session.trim() }), ...(Number(i.budget) > 0 && { budget: Number(i.budget) }) })).filter((i) => i.label);
-}
-
-export async function saveExpenses(climbId: string, items: Expense[]) {
+export async function setTravel(reg: AdminReg, travel: Travel) {
   if (!writesEnabled) throw new Error(readOnlyMessage);
-  await setDoc(doc(firebase().db, 'climbExpenses', climbId), { items, updatedAt: serverTimestamp() }, { merge: true });
-  await logAudit({ action: 'expenses saved', targetType: 'climb', targetId: climbId, details: `${items.length} line(s)` });
+  const fees = reg.ctx?.fees;
+  if (!fees) throw new Error('This climb’s fees did not load. Reload the page and try again.');
+  const { db } = firebase();
+  const ref = doc(db, 'registrations', reg.id);
+  await runTransaction(db, async (tx) => { // the latest ticks: the member may have changed theirs since this list loaded
+    const now = (await tx.get(ref)).data();
+    if (!now) throw new Error('This registration no longer exists.');
+    tx.update(ref, { ...travelPatch(now, fees, travel), updatedAt: serverTimestamp() });
+  });
+  await logAudit({ action: 'transport set', targetType: 'registration', targetId: reg.id, targetLabel: `${reg.name} · ${reg.title}`, details: RIDE_LABEL[travel.ride] });
 }
 
+export async function setVan(reg: AdminReg, vanId: string) {
+  await patch(reg.id, { vanId, updatedAt: serverTimestamp() });
+  await logAudit({ action: 'van set', targetType: 'registration', targetId: reg.id, targetLabel: `${reg.name} · ${reg.title}`, details: vanId ? 'assigned' : 'not set' });
+}
+
+// climbExpenses/{climbId}: admin-only cost lines (old app ExpensesCard: items [{ label, amount }]; session on trainings).
 // All registrations change together or not at all.
 export async function splitPayment(payer: AdminReg, index: number, shares: { reg: AdminReg; amount: number }[], actor: string) {
   if (!writesEnabled) throw new Error(readOnlyMessage);

@@ -1,5 +1,5 @@
 import SectionHead from './SectionHead';
-import { asset } from '../lib/asset';
+import { asset, imageSet } from '../lib/asset';
 import { useGallery, useSiteSettings } from '../services/useSiteData';
 
 export default function Gallery() {
@@ -14,6 +14,8 @@ export default function Gallery() {
             <img
               key={photo.src}
               src={asset(photo.src)}
+              srcSet={imageSet(photo.src)}
+              sizes="50vw"
               alt={photo.alt}
               loading="lazy"
               onError={(e) => { e.currentTarget.style.display = 'none'; }}

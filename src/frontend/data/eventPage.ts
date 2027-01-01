@@ -1,8 +1,8 @@
 // An event's own page: its blocks load only with that page (lazy), not with the calendar.
 import type { CalendarEvent } from '../lib/monthGrid';
-import { peso } from '../lib/peso';
-import { BULLET } from '../lib/richEdit';
-import { amountTotal, pesoLabel } from './feeModel';
+import { allTrailsEmbed } from '../lib/trailEmbeds';
+import type { TrailMap } from './climbDetail';
+import { needsTable } from './needsTable';
 import { OFFICER_ROLES } from './recordColumns';
 import { rowsFromForm } from './records';
 import type { ContentBlock } from './subpages';
@@ -10,27 +10,15 @@ import type { ContentBlock } from './subpages';
 const SOON = 'Posted soon by the organizers.';
 // Officer text renders as rich text (RichDoc): **bold**, *italic*, - lists, https links.
 const rich = (eyebrow: string, title: string, text?: string): ContentBlock => ({ type: 'rich', eyebrow, title, text: text || SOON });
-const lines = (text?: string) => (text ?? '').split('\n').map((l) => l.trim()).filter(Boolean);
-
-// What trainees spend on their own (fare, food, rentals), with the total of the amounts given.
-function expenseBlocks(e: CalendarEvent): ContentBlock[] {
-  const rows = rowsFromForm(e.expenses).filter((r) => cell(r, 'item'));
-  if (!rows.length) return [];
-  const total = amountTotal(rows.map((r) => cell(r, 'amount')));
-  const body = rows.map((r) => [cell(r, 'item'), pesoLabel(cell(r, 'amount')), cell(r, 'note')]);
-  return [{ type: 'table', eyebrow: 'Budget', title: 'Expected expenses.', columns: ['Expense', 'Estimated', 'Note'], rows: [...body, ['Total (estimate)', peso(total), '']] }];
-}
 
 function trainingBlocks(e: CalendarEvent): ContentBlock[] {
-  const needs = lines(e.needs);
+  const needs = needsTable(e.needs);
   return [
     { ...rich('Training', 'What trainees will do.', e.activities), collapse: true },
     { ...rich('Training', 'What is expected of trainees.', e.expectations), collapse: true },
-    // Plain lines: a checklist; any formatting (lists, bold, italic, links): rich text as typed.
-    needs.length && !needs.some((l) => BULLET.test(l) || l.includes('*') || l.includes(']('))
-      ? { type: 'checklist', eyebrow: 'Prepare', title: 'What trainees need.', items: needs }
+    needs // a table (owner 2026-12-30); text with links or italics shows as typed
+      ? { type: 'table', eyebrow: 'Prepare', title: 'What trainees need.', ...needs }
       : rich('Prepare', 'What trainees need.', e.needs),
-    ...expenseBlocks(e),
   ];
 }
 
@@ -54,6 +42,20 @@ function programBlocks(e: CalendarEvent): ContentBlock[] {
     blocks.push({ type: 'people', eyebrow: 'Speakers', title: 'Speakers and topics.', items: speakers.map((r) => ({ role: cell(r, 'topic') || 'Speaker', name: cell(r, 'name'), note: note(r), uid: cell(r, 'uid') || undefined })) });
   }
   return blocks;
+}
+
+type TeamMember = EventOfficer & { shift: string; note: string };
+export const eventTeam = (e: CalendarEvent): TeamMember[] => rowsFromForm(e.team).filter((r) => cell(r, 'name'))
+  .map((r) => ({ shift: cell(r, 'shift'), role: cell(r, 'role') || 'Volunteer', name: cell(r, 'name'), uid: cell(r, 'uid'), note: cell(r, 'note') }));
+
+// One set of people cards per shift, in the order entered.
+function teamBlocks(e: CalendarEvent): ContentBlock[] {
+  const shifts = new Map<string, TeamMember[]>();
+  for (const p of eventTeam(e)) shifts.set(p.shift, [...(shifts.get(p.shift) ?? []), p]);
+  return [...shifts].map(([shift, people]) => ({
+    type: 'people', eyebrow: 'Team and shifts', title: shift || 'The team.',
+    items: people.map(({ role, name, uid, note }) => ({ role, name, uid: uid || undefined, note: note || undefined })),
+  }));
 }
 
 // Officers show in the side panel (like a climb's) and count as participants, but are never stored as trainees. On a hike, climb roles get their own card.
@@ -96,9 +98,16 @@ function hikeBlocks(e: CalendarEvent): ContentBlock[] {
   ];
 }
 
+// A hike's AllTrails pages, one map each: the Link field, then the [label](link)s in its details.
+export function eventTrailMaps({ url, details = '' }: Pick<CalendarEvent, 'url' | 'details'>): TrailMap[] {
+  const listed = [...details.matchAll(/\[([^\][\n]{1,80})\]\((https:[^()\s]{1,500})\)/g)].map(([, label, link]) => ({ label, link }));
+  const all = [...(url && !listed.some((l) => l.link === url) ? [{ label: '', link: url }] : []), ...listed];
+  return all.filter((l) => allTrailsEmbed(l.link)).map((l) => ({ label: l.label, allTrailsUrl: l.link, googleMapsUrl: '', komootUrl: '' }));
+}
+
 // Details first; training sessions (tagged with a course) add their sections, "posted soon" until filled in.
 export function eventPageBlocks(e: CalendarEvent): ContentBlock[] {
   const about = rich('About', e.course ? 'Course details.' : 'Details.', e.details);
-  if (!e.course) return [about, ...(e.kind === 'Training' && e.hike ? hikeBlocks(e) : []), ...programBlocks(e)];
+  if (!e.course) return [about, ...(e.kind === 'Training' && e.hike ? hikeBlocks(e) : []), ...teamBlocks(e), ...programBlocks(e)];
   return [...(e.details ? [about] : []), ...(e.hike ? hikeBlocks(e) : []), ...programBlocks(e), ...trainingBlocks(e)];
 }

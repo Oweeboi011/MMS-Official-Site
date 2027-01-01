@@ -3,6 +3,7 @@ import { collection, doc, getDoc, getDocs, limit, query, runTransaction, serverT
 import type { Pledge } from '../data/donations';
 import { newestFirst, toMyClimb, type Details, type MyClimb } from '../data/myClimbs';
 import { buildRegistrationDoc, type ClimbRef, type FeeItem, type FeeLine, type RegistrationForm } from '../data/registration';
+import { travelPatch, type Travel } from '../data/travel';
 import { feeContext } from './feeContext';
 import type { FeeContext } from '../data/feeEngine';
 import { firebase } from './firebase';
@@ -73,6 +74,14 @@ export async function updateMyDetails(id: string, x: Details): Promise<void> {
 export async function setMyChoices(id: string, feeBreakdown: FeeLine[]): Promise<void> {
   if (!writesEnabled) throw new Error(readOnlyMessage);
   await updateDoc(doc(firebase().db, 'registrations', id), { feeBreakdown, updatedAt: serverTimestamp() });
+}
+
+// How they get there, with the van's fee ticked to match (rules: the owner's payment fields, travel and seatsOffered).
+export async function setMyTravel(row: MyClimb, fees: FeeItem[], travel: Travel): Promise<void> {
+  if (!writesEnabled) throw new Error(readOnlyMessage);
+  const ref = doc(firebase().db, 'registrations', row.id);
+  const now = (await getDoc(ref)).data() ?? {}; // latest ticks, not the ones on screen
+  await updateDoc(ref, { ...travelPatch(now, fees, travel), updatedAt: serverTimestamp() });
 }
 
 // Rules: memberIsUpdatingOwnPledge (donation + updatedAt only; null clears it).

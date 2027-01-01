@@ -1,6 +1,9 @@
 import { useState, type FormEvent } from 'react';
 import { existingMatch, signInLabel, type SignInInfo, type UserRow } from '../../data/users';
 import { createAccount, deleteAccount, setDisabled } from '../../services/users';
+import ConfirmForm from '../ConfirmForm';
+import ModalButton from '../ModalButton';
+import ConfirmButton from '../ConfirmButton';
 
 type Run = (a: () => Promise<void>) => Promise<boolean>;
 
@@ -43,37 +46,42 @@ export function AddAccount({ run, busy, rows }: { run: Run; busy: boolean; rows:
   );
 }
 
-// Says what goes (as functions/shared/accountDeletion.js does) and asks for the email typed; never your own account.
-export function DeleteAccount({ user, run, busy }: { user: UserRow; run: Run; busy: boolean }) {
-  const [confirm, setConfirm] = useState(false);
+interface DeleteProps { user: UserRow; run: Run; busy: boolean }
+
+const plain = (s: string) => s.trim().replace(/\s+/g, ' ');
+
+// Says what goes (as functions/shared/accountDeletion.js does) and asks for the email typed.
+function DeleteForm({ user, run, busy, close }: DeleteProps & { close: () => void }) {
   const [typed, setTyped] = useState('');
-  if (!confirm) return <button type="button" className="link-button" disabled={busy} onClick={() => setConfirm(true)}>Delete</button>;
   const id = `del-${user.uid}`;
+  const phrase = plain(user.email) || plain(user.name) || user.uid; // an account without an email still needs something typed
   return (
-    <span className="admin-refund" role="group" aria-label={`Delete ${user.email}`}>
-      <span>Deleting removes their sign-in and profile, saved details and photos, health and contact details on their registrations, uploaded climb files and notifications. Their tasks become unassigned. Registrations and payments stay for the records. This can&apos;t be undone.</span>
-      <label htmlFor={id}>Type {user.email} to confirm</label>
-      <input id={id} value={typed} autoComplete="off" onChange={(e) => setTyped(e.target.value)} />
-      <button type="button" className="chip" disabled={busy || typed.trim().toLowerCase() !== user.email.toLowerCase()} onClick={() => void run(() => deleteAccount(user.uid))}>Delete account</button>
-      <button type="button" className="link-button" onClick={() => { setConfirm(false); setTyped(''); }}>Keep</button>
-    </span>
+    <ConfirmForm label="Delete account" keep="Keep account" ready={plain(typed).toLowerCase() === phrase.toLowerCase()} busy={busy} run={run} action={() => deleteAccount(user.uid)} close={close}>
+      <p>Deleting removes their sign-in and profile, saved details and photos, health and contact details on their registrations, uploaded climb files and notifications. Their tasks become unassigned. Registrations and payments stay for the records.</p>
+      <p><strong>This can&apos;t be undone.</strong></p>
+      <div className="editor-field"><label htmlFor={id}>Type {phrase} to confirm</label><input id={id} value={typed} autoComplete="off" disabled={busy} onChange={(e) => setTyped(e.target.value)} /></div>
+    </ConfirmForm>
   );
 }
 
-// Users #14 (owner 2026-12-21): stop someone signing in without deleting anything; a second click confirms.
+// The page never offers this for your own account.
+export function DeleteAccount(props: DeleteProps) {
+  const { user, busy } = props;
+  return <ModalButton label="Delete" title={`Delete ${user.name || user.email || 'this account'}?`} disabled={busy} busy={busy}>{(close) => <DeleteForm {...props} close={close} />}</ModalButton>;
+}
+
+// Users #14 (owner 2026-12-21): stop someone signing in without deleting anything.
 export function SignInAccess({ user, signIn, self, run, busy }: { user: UserRow; signIn?: SignInInfo; self: boolean; run: Run; busy: boolean }) {
-  const [confirm, setConfirm] = useState(false);
   if (!signIn) return null;
   const next = !signIn.disabled;
+  const who = user.name || user.email;
   return (
     <div className="register-section">
       <p className="climb-muted">{signInLabel(signIn)}{signIn.disabled ? ' · sign-in disabled' : ''}</p>
-      {!self && !confirm && <button type="button" className="chip" disabled={busy} onClick={() => setConfirm(true)}>{next ? 'Disable sign-in' : 'Allow sign-in again'}</button>}
-      {confirm && (
-        <p role="alert">{next ? `${user.name || user.email} will be signed out and can't sign in until allowed again. Their records stay.` : 'They can sign in again.'}{' '}
-          <button type="button" className="chip" disabled={busy} onClick={() => { setConfirm(false); void run(() => setDisabled(user.uid, next)); }}>{next ? 'Yes, disable' : 'Yes, allow'}</button>{' '}
-          <button type="button" className="link-button" onClick={() => setConfirm(false)}>Cancel</button>
-        </p>
+      {!self && (
+        <ConfirmButton label={next ? 'Disable sign-in' : 'Allow sign-in again'} title={next ? `Disable sign-in for ${who}?` : `Let ${who} sign in again?`} confirm={next ? 'Yes, disable' : 'Yes, allow'} disabled={busy} run={run} action={() => setDisabled(user.uid, next)}>
+          <p>{next ? `${who} will be signed out and can’t sign in until allowed again. Their records stay.` : 'They can sign in again.'}</p>
+        </ConfirmButton>
       )}
     </div>
   );

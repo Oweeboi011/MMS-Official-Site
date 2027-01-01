@@ -1,6 +1,7 @@
 // Public reads of site content (item 22): Firestore REST + API key, rules allow them signed out. Any failure → null → sample content.
 import { decodeFields, decodeQuery, runQueryBody, type Doc, type Filter, type QueryOptions } from '../lib/firestoreRest';
 import { asset } from '../lib/asset';
+import { climbAddresses, climbIdAt, isAddress } from '../lib/climbAddress';
 import { manilaYearStart } from '../lib/manila';
 import { noteRead } from './readStatus';
 
@@ -80,6 +81,8 @@ export function announcementsLoader(limit: number) { // stable per limit, for us
   }
   return announcementsLoaders.get(limit)!;
 }
+// Marked BMC Proper sessions alone: the whole calendar is capped and could cut one off.
+export const loadProperEntries = () => once('entries:bmcProper', () => query('contentEntries', { where: [{ field: 'page', op: 'EQUAL', value: 'calendar' }, { field: 'status', op: 'EQUAL', value: 'published' }, { field: 'data.bmcProper', op: 'EQUAL', value: '1' }], limit: 100 }));
 // Approved reviews only (rules: published == true), newest first.
 export const loadReviews = () => once('reviews', () => query('reviews', { where: [{ field: 'published', op: 'EQUAL', value: true }], orderBy: { field: 'publishedAt', desc: true }, limit: 12 }));
 // Small admin-edited lists (rules: public read). Each page reads only its own.
@@ -112,8 +115,20 @@ export function climbsLoader(fromYear: number, onlyThatYear: boolean) { // stabl
 }
 // Planned climbs may have no start date yet, so the date-range query above misses them.
 export const loadPlannedClimbs = () => once('climbs:planned', () => query('climbs', { where: [{ field: 'status', op: 'EQUAL', value: 'planned' }], limit: 50 }));
-export const climbLoader = (id: string) =>
+export const loadClimbAddresses = () => loadClimbLog().then((docs) => docs && climbAddresses(docs));
+// By id, or by readable address (looked up in the climb list first).
+export const climbLoader = (id: string): Promise<Doc | null | undefined> =>
   once(`climb:${id}`, async () => {
+    if (isAddress(id)) {
+      const addresses = await loadClimbAddresses();
+      if (addresses === undefined) throw new Error('Climb list unavailable');
+      const found = addresses && climbIdAt(addresses, id);
+      if (found) {
+        const climb = await climbLoader(found);
+        if (climb === undefined) throw new Error('Climb unavailable'); // failed, not missing: can be retried
+        return climb;
+      }
+    }
     const doc = (await request(`/climbs/${encodeURIComponent(id)}`)) as { fields?: Parameters<typeof decodeFields>[0] } | null;
     return doc?.fields ? publicClimb({ id, ...decodeFields(doc.fields) }) : null;
   });
@@ -185,7 +200,7 @@ export function snapshotFor(id: string, s: Snapshot): Doc[] | Doc | null | undef
     case 'officers': return officersFrom(s, a);
     case 'settings': return settingsFrom(s);
     case 'climb': return climbFrom(s, a);
-    case 'climbs': return climbsIn(s, Number(a), b === 'true');
+    case 'climbs': return a === 'log' ? rowsOf(s.climbs)?.map(publicClimb) : climbsIn(s, Number(a), b === 'true');
     default: return listFrom(s, kind);
   }
 }

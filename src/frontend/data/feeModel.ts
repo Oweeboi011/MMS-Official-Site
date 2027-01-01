@@ -7,9 +7,6 @@ const amountOf = (text: string): number | null => {
   return Number.isNaN(n) ? null : n;
 };
 
-// Sum of estimates such as expected expenses; blank or TBA amounts add nothing.
-export const amountTotal = (amounts: string[]): number => amounts.reduce((sum, a) => sum + (amountOf(a) ?? 0), 0);
-
 export const pesoLabel = (text: string): string => {
   const n = amountOf(text);
   return n === null ? text || 'TBA' : `₱${n.toLocaleString('en-PH')}`;
@@ -33,7 +30,7 @@ export function feeModel(items: FeeItem[]) {
 }
 
 // A batch's fee lines tagged with one calendar session (ADR 0020), matched by title ignoring case and spacing.
-const sessionKey = (s: string) => s.toLowerCase().replace(/\s+/g, ' ').trim();
+export const sessionKey = (s: string) => s.toLowerCase().replace(/\s+/g, ' ').trim();
 export const sessionFees = (items: FeeItem[], session: string): FeeItem[] => items.filter((f) => f.session && sessionKey(f.session) === sessionKey(session));
 
 // A climb document's `fees` array as fee items (label required; a blank amount is TBA).

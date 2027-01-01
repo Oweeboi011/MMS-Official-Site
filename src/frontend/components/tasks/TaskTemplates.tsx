@@ -6,6 +6,7 @@ import { rowsToForm, rowsFromForm } from '../../data/records';
 import type { Account } from '../../services/auth';
 import { loadTemplates, removeTemplate, saveTemplate } from '../../services/tasks';
 import RecordsInput from '../RecordsInput';
+import ConfirmButton from '../ConfirmButton';
 
 type Run = (work: () => Promise<void>) => Promise<boolean>;
 
@@ -55,7 +56,7 @@ export default function TaskTemplates({ account, climbs, busy, run, onAdd }: { a
           <h3 className="fee-group">{t.name}</h3>
           <p className="climb-muted">{t.rows.map((r) => r.title).join(' · ')}</p>
           <UseTemplate t={t} climbs={climbs} busy={busy} onAdd={onAdd} />
-          {admin && <p><button type="button" className="chip" onClick={() => setEditing(t)}>Edit</button> <button type="button" className="chip" disabled={busy} onClick={() => act(() => removeTemplate(t))}>Delete template</button></p>}
+          {admin && <p><button type="button" className="chip" onClick={() => setEditing(t)}>Edit</button> <ConfirmButton label="Delete template" title={`Delete ${t.name}?`} confirm="Delete template" disabled={busy} run={run} action={async () => { await removeTemplate(t); setEditing(null); await reload(); }}><p>Tasks already added from it stay. This can’t be undone.</p></ConfirmButton></p>}
         </section>
       ))}
       {admin && !editing && <button type="button" className="btn" onClick={() => setEditing('new')}>New template</button>}

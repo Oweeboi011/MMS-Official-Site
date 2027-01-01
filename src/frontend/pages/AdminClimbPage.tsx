@@ -79,7 +79,7 @@ function TabPanel({ tab, climbId, climb, admin, rows, busy, run, meetingsStore }
     ),
     logistics: (
       <>
-        <TransportPanel regs={rows} points={climb?.pickupPoints} run={run} busy={busy} />
+        <TransportPanel climbId={climbId} regs={rows} points={climb?.pickupPoints} run={run} busy={busy} />
         <MeetingsEditor store={meetingsStore} title="Pre-climb meetings and resources (registrants only)" meetingsLabel="Pre-climb meetings" run={run} busy={busy} />
         {isAdmin && <ClimbContactsPanel climbId={climbId} title={ref.title} run={run} busy={busy} />}
         {isAdmin && <ClimbTasksPanel climbId={climbId} account={admin} start={climb?.start ? climb.start.toLocaleDateString('en-CA', { timeZone: 'Asia/Manila' }) : ''} />}

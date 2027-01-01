@@ -5,10 +5,11 @@
   "type": "module",
   "scripts": {
     "dev": "vite",
-    "build": "tsc -b && vite build",
+    "build": "tsc -b && vite build && node tools/resize-images.mjs",
     "preview": "vite preview",
     "typecheck": "tsc -b",
     "test": "vitest run",
+    "test:coverage": "vitest run --coverage",
     "test:watch": "vitest",
     "test:e2e": "playwright test -c .config/playwright.config.ts",
     "test:smoke": "playwright test -c .config/playwright.smoke.config.ts",
@@ -34,7 +35,8 @@
     "firebase": "13.4.0",
     "react": "^19.3.1",
     "react-dom": "^19.3.1",
-    "react-router-dom": "^7.18.7"
+    "react-router-dom": "^7.18.7",
+    "web-vitals": "5.3.0"
   },
   "devDependencies": {
     "@axe-core/playwright": "4.14.1",
@@ -49,6 +51,7 @@
     "@types/react": "^19.3.3",
     "@types/react-dom": "^19.0.0",
     "@vitejs/plugin-react": "^6.3.0",
+    "@vitest/coverage-v8": "^5.1.2",
     "axe-core": "4.14.1",
     "dependency-cruiser": "^18.9.0",
     "eslint": "^10.16.0",
@@ -73,6 +76,6 @@
     "eslint-plugin-jsx-a11y": {
       "eslint": "$eslint"
     },
-    "ws": "^8.23.1"
+    "ws": "^8.23.4"
   }
 }

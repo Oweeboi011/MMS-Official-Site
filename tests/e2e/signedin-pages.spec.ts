@@ -8,8 +8,8 @@ const DOCS = 'http://127.0.0.1:8080/v1/projects/demo-mms/databases/openclimbs/do
 const PASSWORD = 'Test-pass-123';
 const routes = [
   '/account/climbs', '/account/details', '/account/activities', '/content', '/account/whats-new', '/chat',
-  '/admin', '/admin/help', '/admin/insights', '/admin/sportfest', '/admin/sitemap', '/admin/site-content', '/admin/audit', '/admin/users', '/admin/treasurer', '/admin/contacts', '/admin/registrations',
-  '/admin/committees', '/admin/tasks', '/admin/climbs/sweep', '/admin/climbs/sweep/sheet',
+  '/admin', '/admin/help', '/admin/insights', '/admin/sportfest', '/admin/sitemap', '/admin/site-content', '/admin/audit', '/admin/users', '/admin/treasurer', '/admin/registrations',
+  '/admin/committees', '/admin/tasks', '/gear', '/admin/climbs/sweep', '/admin/climbs/sweep/sheet',
   '/activities/sportfest', '/community/leaderboards', '/activities/contacts',
 ];
 const viewports = [{ name: 'phone', width: 390, height: 844 }, { name: 'desktop', width: 1280, height: 800 }];

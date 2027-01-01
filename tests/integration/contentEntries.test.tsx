@@ -1,4 +1,4 @@
-import { fireEvent, screen } from '@testing-library/react';
+import { fireEvent, screen, within } from '@testing-library/react';
 import { renderAt } from '../helpers';
 
 const calls = vi.hoisted(() => ({ saved: [] as unknown[], reviewed: [] as string[], failure: undefined as Error | undefined }));
@@ -13,25 +13,28 @@ vi.mock('../../src/frontend/services/contentEntries', () => ({
     if (calls.failure) throw calls.failure;
     calls.saved.push(input);
   },
-  reviewEntry: async (_a: unknown, e: { id: string }, status: string, reviewer: boolean) => { calls.reviewed.push(`${e.id}:${status}:${reviewer}`); },
-  removeEntry: async () => undefined,
+  reviewEntry: async (_a: unknown, e: { id: string }, status: string, reviewer: boolean, why?: string) => { calls.reviewed.push([e.id, status, reviewer, why].filter((v) => v !== undefined).join(':')); },
+  removeEntry: async (e: { id: string }) => { calls.reviewed.push(`${e.id}:deleted`); },
   ENTRY_LIMIT: 300,
 }));
+
+// Not the row's own Publish in the list below the form.
+const publishForm = () => fireEvent.click(within(screen.getByLabelText('Title *').closest('form')!).getByRole('button', { name: 'Publish' }));
 
 describe('page content', () => {
   afterEach(() => { calls.failure = undefined; });
 
-  it('lets a TCom officer submit an entry for a page they own', async () => {
+  it('lets a TCom officer publish an entry for a page they own', async () => {
     who.account = { ...who.account, groups: ['tcom'] };
     renderAt('/content');
     fireEvent.click(await screen.findByRole('button', { name: 'New entry' }, { timeout: 5000 }));
     expect(screen.queryByRole('option', { name: 'Membership' })).not.toBeInTheDocument();
     fireEvent.change(screen.getByLabelText('Title *'), { target: { value: 'Pulag climb' } });
-    fireEvent.click(screen.getByRole('button', { name: 'Send for review' }));
+    publishForm();
     expect(await screen.findByText('Date is required.')).toBeInTheDocument();
     fireEvent.change(screen.getByLabelText('Date *'), { target: { value: '2026-12-05' } });
-    fireEvent.click(screen.getByRole('button', { name: 'Send for review' }));
-    await vi.waitFor(() => expect(calls.saved).toEqual([{ id: undefined, page: 'calendar', title: 'Pulag climb', data: { date: '2026-12-05' }, status: 'pending' }]));
+    publishForm();
+    await vi.waitFor(() => expect(calls.saved).toEqual([{ id: undefined, page: 'calendar', title: 'Pulag climb', data: { date: '2026-12-05' }, status: 'published' }]));
   });
 
   it('shows the review queue to ExeCom and lets them publish', async () => {
@@ -43,6 +46,25 @@ describe('page content', () => {
     await vi.waitFor(() => expect(calls.reviewed).toEqual(['e1:published:true']));
   });
 
+  it('asks in a dialog before rejecting (with the reason) or deleting an entry', async () => {
+    calls.reviewed = [];
+    who.account = { ...who.account, uid: 'x1', role: 'admin', groups: ['execom'] };
+    renderAt('/content');
+    fireEvent.click(await screen.findByRole('button', { name: 'Reject' }, { timeout: 5000 }));
+    const reject = within(screen.getByRole('dialog', { name: 'Reject Pulag climb?' }));
+    fireEvent.change(reject.getByLabelText(/Why is it rejected/), { target: { value: 'Wrong date' } });
+    fireEvent.click(reject.getByRole('button', { name: 'Reject entry' }));
+    await vi.waitFor(() => expect(calls.reviewed).toEqual(['e1:rejected:true:Wrong date']));
+    await vi.waitFor(() => expect(screen.queryByRole('dialog')).toBeNull());
+    await vi.waitFor(() => expect(screen.getAllByRole('button', { name: 'Delete' })[0]).toBeEnabled());
+    fireEvent.click(screen.getAllByRole('button', { name: 'Delete' })[0]);
+    expect(calls.reviewed).toHaveLength(1);
+    fireEvent.click(screen.getByRole('button', { name: 'Delete entry' }));
+    await vi.waitFor(() => expect(calls.reviewed).toHaveLength(2));
+    expect(calls.reviewed[1]).toMatch(/:deleted$/);
+    who.account = { ...who.account, role: 'member' };
+  });
+
   it('shows why a calendar entry could not be saved and keeps the form open', async () => {
     calls.failure = new Error('Ask an admin to check your access and deployed rules.');
     who.account = { ...who.account, uid: 'u1', groups: ['tcom'] };
@@ -50,7 +72,7 @@ describe('page content', () => {
     fireEvent.click(await screen.findByRole('button', { name: 'New entry' }, { timeout: 5000 }));
     fireEvent.change(screen.getByLabelText('Title *'), { target: { value: 'Training' } });
     fireEvent.change(screen.getByLabelText('Date *'), { target: { value: '2026-12-05' } });
-    fireEvent.click(screen.getByRole('button', { name: 'Send for review' }));
+    publishForm();
     expect(await screen.findByText('Not saved: Ask an admin to check your access and deployed rules.')).toBeInTheDocument();
     expect(screen.getByLabelText('Title *')).toHaveValue('Training');
   });

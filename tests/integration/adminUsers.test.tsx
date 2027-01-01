@@ -1,7 +1,7 @@
 import { fireEvent, screen, within } from '@testing-library/react';
 import { renderAt } from '../helpers';
 
-const svc = vi.hoisted(() => ({ roles: [] as string[][] }));
+const svc = vi.hoisted(() => ({ roles: [] as string[][], deleteFails: false }));
 vi.mock('../../src/frontend/services/useAccount', () => ({ useAccount: () => ({ status: 'signedIn', account: { uid: 'a1', email: 'me@x.com', role: 'admin', emailVerified: true } }) }));
 vi.mock('../../src/frontend/services/users', () => ({
   listUsers: async () => [
@@ -13,7 +13,10 @@ vi.mock('../../src/frontend/services/users', () => ({
   userClimbs: async () => [{ id: 'r1', climbId: 'c1', title: 'Mt. Pulag', date: 'Nov 20-22', statusLabel: 'Confirmed' }],
   setRole: async (uid: string, role: string) => { svc.roles.push([uid, role]); },
   createAccount: async (email: string) => { svc.roles.push(['create', email]); return { uid: 'n1', emailSent: false }; },
-  deleteAccount: async (uid: string) => { svc.roles.push(['delete', uid]); },
+  deleteAccount: async (uid: string) => {
+    if (svc.deleteFails) throw new Error('Try later');
+    svc.roles.push(['delete', uid]);
+  },
   setGroups: async (uid: string, groups: string[]) => { svc.roles.push(['groups', uid, groups.join('+')]); },
   loadSignInInfo: async () => [{ uid: 'u2', lastSignIn: Date.UTC(2026, 11, 20), methods: ['Google'], verified: false, disabled: false }],
   setDisabled: async (uid: string, disabled: boolean) => { svc.roles.push(['disabled', uid, String(disabled)]); },
@@ -48,7 +51,7 @@ describe('admin: accounts and roles', () => {
     expect(screen.getByLabelText('Role for me@x.com')).toBeDisabled();
     fireEvent.change(screen.getByLabelText('Role for ben@x.com'), { target: { value: 'admin' } });
     expect(svc.roles).toEqual([]); // admin needs a second click
-    const ask = screen.getByRole('group', { name: 'Confirm admin for ben@x.com' });
+    const ask = screen.getByRole('dialog', { name: 'Make Ben an admin?' });
     fireEvent.click(within(ask).getByRole('button', { name: 'Cancel' }));
     expect(svc.roles).toEqual([]);
     fireEvent.change(screen.getByLabelText('Role for ben@x.com'), { target: { value: 'admin' } });
@@ -76,14 +79,15 @@ describe('admin: accounts and roles', () => {
     expect(screen.getByRole('cell', { name: '2016-042' })).toBeInTheDocument();
   });
 
-  it('shows sign-in details and disables sign-in after a second click', async () => {
+  it('shows sign-in details and disables sign-in once confirmed', async () => {
     svc.roles = [];
     renderAt('/admin/users');
     expect(await screen.findByText(/Last sign-in Dec 20, 2026 · Google · email not verified/, {}, { timeout: 5000 })).toBeInTheDocument();
     fireEvent.click(screen.getByRole('button', { name: 'Ben' }));
     const dialog = await screen.findByRole('dialog', { name: 'Ben' });
     fireEvent.click(within(dialog).getByRole('button', { name: 'Disable sign-in' }));
-    fireEvent.click(within(dialog).getByRole('button', { name: 'Yes, disable' }));
+    expect(svc.roles).toEqual([]);
+    fireEvent.click(within(screen.getByRole('dialog', { name: 'Disable sign-in for Ben?' })).getByRole('button', { name: 'Yes, disable' }));
     await vi.waitFor(() => expect(svc.roles).toContainEqual(['disabled', 'u2', 'true']));
   });
 
@@ -134,11 +138,27 @@ describe('admin: accounts and roles', () => {
     expect(svc.roles).toContainEqual(['create', 'carlo@x.com']);
     expect(screen.getAllByRole('button', { name: 'Delete' })).toHaveLength(2); // Ben and Cara, not me
     fireEvent.click(screen.getAllByRole('button', { name: 'Delete' })[0]); // Ben (name order)
-    expect(screen.getByRole('button', { name: 'Delete account' })).toBeDisabled();
-    expect(screen.getByText(/Their tasks become unassigned/)).toBeInTheDocument();
-    fireEvent.change(screen.getByLabelText('Type ben@x.com to confirm'), { target: { value: 'BEN@x.com' } });
-    fireEvent.click(screen.getByRole('button', { name: 'Delete account' }));
+    const dialog = within(screen.getByRole('dialog', { name: 'Delete Ben?' }));
+    expect(dialog.getByRole('button', { name: 'Delete account' })).toBeDisabled();
+    expect(dialog.getByText(/Their tasks become unassigned/)).toBeInTheDocument();
+    fireEvent.change(dialog.getByLabelText('Type ben@x.com to confirm'), { target: { value: 'BEN@x.com' } });
+    svc.deleteFails = true;
+    fireEvent.click(dialog.getByRole('button', { name: 'Delete account' }));
+    expect(await dialog.findByRole('alert')).toHaveTextContent('Try later'); // stays open and says why
+    expect(svc.roles).not.toContainEqual(['delete', 'u2']);
+    svc.deleteFails = false;
+    fireEvent.click(dialog.getByRole('button', { name: 'Delete account' }));
     await vi.waitFor(() => expect(svc.roles).toContainEqual(['delete', 'u2']));
+    await vi.waitFor(() => expect(screen.queryByRole('dialog')).toBeNull());
+  });
+
+  it('keeps the account when the delete dialog is dismissed', async () => {
+    svc.roles = [];
+    renderAt('/admin/users');
+    fireEvent.click((await screen.findAllByRole('button', { name: 'Delete' }, { timeout: 5000 }))[0]);
+    fireEvent.click(screen.getByRole('button', { name: 'Keep account' }));
+    expect(screen.queryByRole('dialog')).toBeNull();
+    expect(svc.roles).toEqual([]);
   });
 
   it('lists stage and batch, and opens a detail panel (joined, added by) to correct a profile', async () => {

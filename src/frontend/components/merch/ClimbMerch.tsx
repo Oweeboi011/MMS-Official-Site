@@ -10,7 +10,7 @@ export default function ClimbMerch({ climbId }: { climbId: string }) {
   const items = (docs ?? []).map((d) => toMerch(String(d.id), d)).filter((m) => m.climbId === climbId);
   if (!items.length) return null;
   return (
-    <section className="section page-section" aria-label="Merch for this climb">
+    <section className="section page-section no-print" aria-label="Merch for this climb">
       <p className="eyebrow">Merch</p>
       <ul className="climb-merch">
         {items.map((m) => (

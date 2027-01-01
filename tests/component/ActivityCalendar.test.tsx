@@ -24,6 +24,7 @@ vi.mock('../../src/frontend/services/contentEntries', () => ({
   removeCalendarEvent: async (_a: unknown, e: { title: string }, _d: unknown, planned: boolean) => { edits.removed.push(`${e.title}:${planned}`); },
 }));
 vi.mock('../../src/frontend/services/auth', () => ({ currentAccount: async () => ({ uid: 'a1', email: 'a@x.com', role: 'admin', emailVerified: true, name: 'Admin' }) }));
+vi.mock('../../src/frontend/services/expenses', () => ({ loadExpenses: async () => [], saveExpenses: async () => undefined }));
 vi.mock('../../src/frontend/services/uploads', () => ({ uploadPoster: edits.upload }));
 
 const events: CalendarEvent[] = [
@@ -134,8 +135,8 @@ describe('ActivityCalendar', () => {
     fireEvent.click(within(dialog).getByRole('button', { name: 'Edit event' }));
     expect(await within(dialog).findByDisplayValue('Mt. Kinabalu')).toBeInTheDocument();
     expect(within(dialog).getByLabelText('Page')).toBeDisabled();
-    fireEvent.click(within(dialog).getByRole('button', { name: 'Send for review' }));
-    await vi.waitFor(() => expect(edits.saved).toEqual([{ id: undefined, page: 'calendar', title: 'Mt. Kinabalu', data: { date: '2026-11-29', endDate: '2026-12-02', kind: 'special', rosterId: '2026-11-29-mt-kinabalu' }, status: 'pending' }]));
+    fireEvent.click(within(dialog).getByRole('button', { name: 'Publish' }));
+    await vi.waitFor(() => expect(edits.saved).toEqual([{ id: undefined, page: 'calendar', title: 'Mt. Kinabalu', data: { date: '2026-11-29', endDate: '2026-12-02', kind: 'special', rosterId: '2026-11-29-mt-kinabalu' }, status: 'published' }]));
     expect(reload).toHaveBeenCalled();
     vi.unstubAllGlobals();
   });
@@ -191,6 +192,7 @@ describe('ActivityCalendar', () => {
     fireEvent.click(screen.getByRole('button', { name: 'Details' }));
     fireEvent.click(screen.getByRole('button', { name: 'Edit event' }));
     fireEvent.change(await screen.findByLabelText('Place'), { target: { value: 'New hall' } });
+    expect(await screen.findByRole('button', { name: 'Add expenses' })).toBeInTheDocument(); // any kind of event
     const sections = screen.getByRole('navigation', { name: 'Form sections' });
     fireEvent.click(within(sections).getByRole('button', { name: /Training/ }));
     fireEvent.change(screen.getByLabelText('What trainees will do'), { target: { value: 'Practice knots' } });

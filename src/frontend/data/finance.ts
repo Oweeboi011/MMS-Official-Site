@@ -1,6 +1,7 @@
 // financeSummary/current (refreshFinanceSummary, daily): money per climb and its team leader, per merch item; no registrant names. Plain data: no Firebase here. Mirrors firestore.rules.
 import { csvRows } from '../lib/csv';
 import { isOfficer } from './contentRights';
+import { sessionKey as sessionName } from './feeModel';
 import type { CalendarEvent } from '../lib/monthGrid';
 
 export const canSeeFinance = isOfficer; // admins and every group: BOT, ExeCom, TCom
@@ -13,7 +14,9 @@ export interface ClimbFinance extends Money { climbId: string; title: string; da
 const MERCH_MONEY = ['orders', 'pieces', 'expected', 'verified', 'inReview', 'outstanding', 'costs', 'net'] as const;
 type MerchMoney = Record<(typeof MERCH_MONEY)[number], number>;
 export interface MerchFinance extends MerchMoney { merchId: string; title: string; date: string; paidByMonth: Record<string, number> }
-export interface Finance { climbs: ClimbFinance[]; merch: MerchFinance[]; updatedAt: number }
+// Costs of calendar events that aren't climbs; they collect no payments, so net is minus the expenses.
+export interface EventFinance { entryId: string; title: string; date: string; live: boolean; expenses: number; budget: number }
+export interface Finance { climbs: ClimbFinance[]; merch: MerchFinance[]; events: EventFinance[]; updatedAt: number }
 
 const num = (v: unknown) => (typeof v === 'number' && Number.isFinite(v) ? v : 0);
 const millis = (v: unknown) => (v && typeof v === 'object' && 'toMillis' in v ? (v as { toMillis: () => number }).toMillis() : 0);
@@ -34,14 +37,26 @@ export function toFinance(d: Record<string, unknown> | undefined): Finance {
       merchId: String(r.merchId ?? ''), title: String(r.title ?? ''), date: String(r.date ?? ''), paidByMonth: byMonth(r.paidByMonth),
       ...(Object.fromEntries(MERCH_MONEY.map((k) => [k, num(r[k])])) as MerchMoney),
     })),
+    events: list(d?.events).map((r) => ({ entryId: String(r.entryId ?? ''), title: String(r.title ?? ''), date: String(r.date ?? ''), live: r.live === true, expenses: num(r.expenses), budget: num(r.budget) })),
   };
 }
 
-export const financeYears = (f: Finance) => [...new Set([...f.climbs, ...f.merch].map((c) => c.date.slice(0, 4)).filter(Boolean))].sort().reverse();
+// What registrations owe and have paid on one climb, or what one training session's fees add up to.
+export function feeTotals(f: Finance, climbId: string, session?: string): { fees: number; collected?: number } {
+  const row = f.climbs.find((c) => c.climbId === climbId);
+  // Tags differing only in case or spacing are separate rows in the summary.
+  if (session) return { fees: (row?.sessions ?? []).filter((s) => sessionName(s.session) === sessionName(session)).reduce((sum, s) => sum + s.fees, 0) };
+  return { fees: row?.expected ?? 0, collected: row?.verified ?? 0 };
+}
+
+export const financeYears = (f: Finance) => [...new Set([...f.climbs, ...f.merch, ...f.events].map((c) => c.date.slice(0, 4)).filter(Boolean))].sort().reverse();
 
 // Outstanding leaves out cancelled climbs: nobody owes for a climb that didn't happen.
 export const totalsOf = (rows: ClimbFinance[]): Money =>
   Object.fromEntries(MONEY.map((k) => [k, rows.reduce((s, r) => s + (k === 'outstanding' && r.cancelled ? 0 : r[k]), 0)])) as Money;
+
+export const eventCosts = (rows: EventFinance[]) => rows.reduce((s, r) => s + r.expenses, 0);
+export const eventOverBudget = (e: EventFinance) => e.budget > 0 && e.expenses > e.budget;
 
 // What needs a look: money waiting for review, climbs that lost money, done climbs still owed, nobody to remit.
 const pastAndLive = (c: ClimbFinance, today: string) => Boolean(c.date) && c.date < today && !c.cancelled;
@@ -93,7 +108,7 @@ export const sessionDates = (events: CalendarEvent[]): SessionDates =>
   new Map(events.filter((e) => e.trainingRecordId && !e.removed && e.start).map((e) => [sessionKey(e.trainingRecordId ?? '', e.title), e.start.slice(0, 10)]));
 
 export interface MonthMoney { month: string; collected: number; refunds: number; expenses: number; net: number; balance: number }
-export function monthly(climbs: ClimbFinance[], merch: MerchFinance[], dated: SessionDates = new Map()): MonthMoney[] {
+export function monthly(climbs: ClimbFinance[], merch: MerchFinance[], dated: SessionDates = new Map(), events: EventFinance[] = []): MonthMoney[] {
   const by = new Map<string, MonthMoney>();
   const put = (date: string, collected: number, refunds: number, expenses: number) => {
     const month = date.slice(0, 7) || 'No date';
@@ -119,8 +134,9 @@ export function monthly(climbs: ClimbFinance[], merch: MerchFinance[], dated: Se
     } else {
       put(m.date, m.verified, 0, 0);
     }
-    if (m.costs) put(m.date, 0, 0, m.costs);
   }
+  const costs = [...merch.map((m) => ({ date: m.date, spent: m.costs })), ...events.map((e) => ({ date: e.date, spent: e.expenses }))];
+  for (const c of costs.filter((x) => x.spent)) put(c.date, 0, 0, c.spent);
   // Running balance: every month's net so far (the shown period only, so it starts at zero).
   let balance = 0;
   return [...by.values()].sort((a, b) => a.month.localeCompare(b.month)).map((m) => {
@@ -135,12 +151,13 @@ export const monthsCsv = (months: MonthMoney[]) =>
 // Past climbs with money in whose report doesn't show the handover yet (Finance #11).
 export const notHandedOverCount = (climbs: ClimbFinance[], today: string) => climbs.filter((c) => financeFlags(c, today).some((f) => f.startsWith('Not handed over'))).length;
 
-export function financeCsv(climbs: ClimbFinance[], merch: MerchFinance[]): string {
+export function financeCsv(climbs: ClimbFinance[], merch: MerchFinance[], events: EventFinance[] = []): string {
   return csvRows([
     ['Type', 'Name', 'Date', 'Team leader', 'People / orders', 'Expected', 'Collected', 'In review', 'Outstanding', 'Refunds', 'Expenses', 'Net', 'Donations', 'MMS income', 'Session fees picked', 'Session expenses', 'Budget', 'Handover'],
     // Session lines break down their training's totals: own columns, so summing Expected or Expenses counts once.
     ...climbs.flatMap((c) => [[c.training ? 'Training' : 'Climb', c.title, c.date, c.teamLeader, c.people, c.expected, c.verified, c.inReview, c.outstanding, c.refunds, c.expenses, c.net, c.donations, c.mmsIncome, '', '', c.budget, c.handover], ...c.sessions.map((x) => ['Session', `${c.title}: ${x.session}`, c.date, '', '', '', '', '', '', '', '', '', '', '', x.fees, x.expenses, '', ''])]),
     ...merch.map((m) => ['Merch', m.title, m.date, '', m.orders, m.expected, m.verified, m.inReview, m.outstanding, 0, m.costs, m.net, 0, 0, '', '', '', '']),
+    ...events.map((e) => ['Event', e.title, e.date, '', '', 0, 0, 0, 0, 0, e.expenses, -e.expenses, 0, 0, '', '', e.budget, '']),
   ]);
 }
 
@@ -158,7 +175,8 @@ export function compareYears(data: Finance, year: string, today: string): { befo
     const m = pick(data.merch, y, end);
     const merch = m.reduce((n, x) => n + x.verified, 0);
     const costs = m.reduce((n, x) => n + x.costs, 0); // merch supplier costs count as expenses (Finance #13)
-    return { climbs: c.filter((x) => !x.cancelled).length, people: t.people, collected: t.verified + merch, expenses: t.expenses + costs, net: t.net + merch - costs, mmsIncome: t.mmsIncome };
+    const other = costs + eventCosts(pick(data.events, y, end));
+    return { climbs: c.filter((x) => !x.cancelled).length, people: t.people, collected: t.verified + merch, expenses: t.expenses + other, net: t.net + merch - other, mmsIncome: t.mmsIncome };
   };
   const a = sum(year, `${year}-12-31`);
   const b = sum(before, upTo);

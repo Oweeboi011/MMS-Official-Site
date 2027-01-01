@@ -18,7 +18,7 @@ function withSample(e: EventLike): EventLike {
 
 export function eventDraft(given: EventLike): { page: 'calendar'; title: string; data: Record<string, string> } {
   const e = withSample(given);
-  const fields: Record<string, string | undefined> = { date: e.start, endDate: e.end, place: e.detail, kind: KIND_KEY[(e.kind ?? '').toLowerCase()], details: e.details, url: e.url, poster: e.poster, course: e.course, trainingRecordId: e.trainingRecordId, bmcProper: e.bmcProper ? '1' : undefined, activities: e.activities, expectations: e.expectations, needs: e.needs, agenda: e.agenda, speakers: e.speakers, required: e.required ? '1' : undefined, hike: e.hike ? '1' : undefined, officers: e.officers, itinerary: e.itinerary, fees: e.fees, expenses: e.expenses };
+  const fields: Record<string, string | undefined> = { date: e.start, endDate: e.end, place: e.detail, kind: KIND_KEY[(e.kind ?? '').toLowerCase()], details: e.details, url: e.url, poster: e.poster, course: e.course, trainingRecordId: e.trainingRecordId, bmcProper: e.bmcProper ? '1' : undefined, activities: e.activities, expectations: e.expectations, needs: e.needs, agenda: e.agenda, speakers: e.speakers, required: e.required ? '1' : undefined, hike: e.hike ? '1' : undefined, officers: e.officers, itinerary: e.itinerary, fees: e.fees, team: e.team };
   const data: Record<string, string> = {};
   for (const f of FIELDS.calendar) {
     const v = fields[f.key];

@@ -1,4 +1,4 @@
-import { formatChecklist, parseChecklist, type CheckItem } from '../../data/taskChecklist';
+import { checklistRoom, formatChecklist, parseChecklist, type CheckItem } from '../../data/taskChecklist';
 
 type Person = { uid: string; name: string };
 
@@ -8,6 +8,7 @@ const oneLine = (v: string) => v.replace(/[\t\r\n]+/g, ' ');
 // Items live in the task as text lines; this edits them one row at a time, each with an optional remark and assignee.
 export default function ChecklistEditor({ value, people, onChange }: { value: string; people: Person[]; onChange: (v: string) => void }) {
   const items = parseChecklist(value);
+  const room = checklistRoom(value);
   const update = (next: typeof items) => onChange(formatChecklist(next));
   const patch = (n: number, change: Partial<CheckItem>) => update(items.map((x, i) => (i === n ? { ...x, ...change } : x)));
   // Someone who left the owner list stays selectable on items already assigned to them.
@@ -27,6 +28,7 @@ export default function ChecklistEditor({ value, people, onChange }: { value: st
           <button type="button" className="link-button" aria-label={`Remove row ${n + 1}`} onClick={() => update(items.filter((_, i) => i !== n))}>Remove</button>
         </div>
       ))}
+      {room && <p className="climb-notice" role="note">{room}</p>}
       <button type="button" className="chip" onClick={() => update([...items, { text: 'New item', done: false }])}>Add item</button>
     </fieldset>
   );

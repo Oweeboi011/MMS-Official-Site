@@ -20,8 +20,10 @@ import { registrationEnabled, writesEnabled } from '../services/firebaseEnv';
 import { savedForRegistration } from '../services/memberDetails';
 import { hasRegistered, register } from '../services/registrations';
 import { useAccount } from '../services/useAccount';
-import { useClimb } from '../services/useClimb';
+import { useClimb, useClimbAddress } from '../services/useClimb';
 import NotifyMe from '../components/NotifyMe';
+import TravelQuestion from '../components/TravelQuestion';
+import { asksTravel, travelExtras } from '../data/travel';
 import PrivateTrainingFees from '../components/PrivateTrainingFees';
 
 const HERO_IMAGE = '/images/page-open-climbs.webp';
@@ -122,6 +124,7 @@ function Form({ climb, account }: { climb: ClimbDetail; account: Account }) {
           {errors.guests && <p className="field-error" role="alert">{errors.guests}</p>}
         </fieldset>
       )}
+      {asksTravel(membersOnly, climb.feeItems) && <TravelQuestion id="reg-travel" fees={climb.feeItems} value={form.travel} onChange={(travel) => setForm((f) => ({ ...f, travel, extras: travelExtras(f.extras, travel) }))} />}
       <FeeBreakdown {...props} fees={climb.feeItems} startIso={startIso} userId={account.uid} staff={membersOnly ? staffOf(climb.officers) : undefined} />
       <WaiverConsent {...props} activity={[climb.title, climb.dates, climb.location].filter(Boolean).join(' · ')} />
       <button type="submit" className="btn btn-primary" disabled={status === 'saving'}>{status === 'saving' ? 'Registering…' : 'Register'}</button>
@@ -164,6 +167,7 @@ function Gate({ climb }: { climb: ClimbDetail }) {
 export default function RegisterPage() {
   const { id = '' } = useParams();
   const climb = useClimb(id);
+  useClimbAddress(climb, id, '/register');
   if (climb === undefined) return <Shell><p role="status">Loading…</p></Shell>;
   if (climb === null) return <Shell><p>This climb isn’t on the schedule.</p><Link className="btn" to="/activities/open-climbs">All open climbs</Link></Shell>;
   if (!writesEnabled) {

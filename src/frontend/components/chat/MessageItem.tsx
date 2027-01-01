@@ -1,6 +1,7 @@
 import { useState } from 'react';
 import { REACTIONS, reactionCounts, validateText, type Message, type Reaction, type ShownMessage } from '../../data/chat';
 import Avatar from '../Avatar';
+import ConfirmButton from '../ConfirmButton';
 
 const TIME = new Intl.DateTimeFormat('en-PH', { hour: 'numeric', minute: '2-digit', timeZone: 'Asia/Manila' });
 
@@ -54,7 +55,7 @@ function Actions({ message, mine, canRemove, onEdit, onRemove, onReact, myUid }:
       <div className="chat-actions">
         <button type="button" className="chat-action" aria-expanded={picking} onClick={() => setPicking((v) => !v)}>React</button>
         {mine && <button type="button" className="chat-action" onClick={onEdit}>Edit</button>}
-        {canRemove && <button type="button" className="chat-action" onClick={onRemove}>Remove</button>}
+        {canRemove && <ConfirmButton className="chat-action" label="Remove" title="Remove this message?" confirm="Remove message" action={async () => onRemove()}><p>Everyone in the chat will see “Message removed” instead.</p></ConfirmButton>}
       </div>
       {picking && (
         <div className="chat-picker" role="group" aria-label="Pick a reaction">

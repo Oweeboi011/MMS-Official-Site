@@ -2,6 +2,7 @@ import { doc, runTransaction, serverTimestamp, type DocumentReference, type Tran
 import { cleanData, FIELDS, isTrainingEntry } from '../data/contentEntries';
 import { eventId } from '../data/eventRsvp';
 import { rowsFromForm } from '../data/records';
+import { moveLegacyExpenses } from './expenses';
 import { firebase } from './firebase';
 import { sessionFeesInTransaction, sessionFeesRef } from './trainingSessionFees';
 
@@ -39,7 +40,7 @@ function storedData(value: unknown): Record<string, string> {
 
 function editData(next: Record<string, string>, previous?: Record<string, string>): Record<string, string> {
   if (!previous) return next;
-  const known = new Set([...FIELDS.calendar.map((field) => field.key), 'rosterId', 'removed']);
+  const known = new Set([...FIELDS.calendar.map((field) => field.key), 'rosterId', 'removed', 'expenses']); // expenses: old public lines, moved on save
   if (Object.keys(previous).some((key) => !known.has(key))) {
     throw new Error('This event contains unrecognized saved data. Ask an admin to review it before editing.');
   }
@@ -95,12 +96,12 @@ async function checkedSessionFees(tx: Transaction, entryId: string, legacy?: str
   return fees;
 }
 
-function checkEditVersion(previous: CalendarData | undefined, before: CalendarData | undefined): void {
+export function checkEditVersion(previous: CalendarData | undefined, before: CalendarData | undefined, what = 'event'): void {
   if (!previous || !before) return;
   const keys = Object.keys(previous.data);
   if (previous.title !== before.title || previous.status !== before.status ||
       keys.length !== Object.keys(before.data).length || keys.some((key) => previous.data[key] !== before.data[key])) {
-    throw new Error('This event changed after you opened it. Copy your edits, then reopen the event and try again.');
+    throw new Error(`This ${what} changed after you opened it. Copy your edits, then reopen the ${what} and try again.`);
   }
 }
 
@@ -109,6 +110,7 @@ export async function saveCalendar(ref: DocumentReference, next: CalendarData & 
     const previous = exists ? await entryForEdit(tx, ref) : undefined;
     checkEditVersion(previous, next.original);
     const prepared = await prepare(tx, ref, { ...next, data: editData(next.data, previous?.data) }, previous);
+    const moveExpenses = await moveLegacyExpenses(tx, ref.id, previous?.data.expenses);
     if (previous?.data.removed) prepared.data.removed = previous.data.removed;
     const { fees, ...data } = prepared.data;
     const body = { ...extra, title: next.title.trim(), data, status: next.status, updatedAt: serverTimestamp() };
@@ -116,6 +118,7 @@ export async function saveCalendar(ref: DocumentReference, next: CalendarData & 
     else tx.set(ref, body);
     if (fees) tx.set(sessionFeesRef(ref.id), { fees });
     else if (previous?.data.fees) tx.delete(sessionFeesRef(ref.id));
+    moveExpenses();
     claimRoster(tx, prepared);
   });
 }

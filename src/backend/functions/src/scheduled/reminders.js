@@ -9,6 +9,7 @@ import { isClimbCancelled, isClimbOver } from "../shared/climbStatus.js";
 import { remindOutstandingPaperwork } from "../shared/paperworkReminders.js";
 import { isThankYouDue, officerSummary, paymentReminder, upcomingReminder } from "./reminderMessages.js";
 import { digestSubject, manilaToday, overdueNotice, taskDigests } from "./taskReminderMessages.js";
+import { gearNotices } from "./gearReminderMessages.js";
 import { remindOpenClimbCloseouts } from "./closeouts.js";
 import { autoCompletePastClimbs } from "./autoComplete.js";
 import { withTrainingFees } from "../shared/trainingFees.js";
@@ -201,7 +202,7 @@ async function sendThankYous(regs, climbIds, climbs, now, counts) {
   for (const climbId of climbIds) {
     const climb = climbs[climbId];
     if (!isThankYouDue(climb, now)) continue;
-    const joiners = regs.filter((r) => r.climbId === climbId && r.status === "confirmed" && !r.noShow);
+    const joiners = regs.filter((r) => r.climbId === climbId && r.status === "confirmed" && !r.noShow && !r.autoRegistered);
     let complete = true;
     for (const reg of joiners) {
       if (!await thankJoiner(reg, climbId, climb, counts)) complete = false;
@@ -233,6 +234,14 @@ async function sendTaskDigests(now) {
   logger.info("[sendReminderNotifications] task digests", { owners: digests.size, handled });
 }
 
+// Like tasks, gear is new to this site, so it does not wait for REMINDERS_ENABLED. Bell only, no email.
+async function remindGearHolders(now) {
+  const gear = await db.collection("gear").select("name", "holders").get();
+  const notices = gearNotices(gear.docs.map((d) => d.data()), manilaToday(now));
+  for (const notice of notices) await createNotification(notice).catch(logFailure("Gear notice failed", { uid: notice.userId }));
+  logger.info("[sendReminderNotifications] gear notices", { people: notices.length });
+}
+
 export const sendReminderNotifications = onSchedule(
   {
     schedule: "every day 09:00",
@@ -243,6 +252,7 @@ export const sendReminderNotifications = onSchedule(
   },
   async () => {
     await sendTaskDigests(Date.now()).catch(logFailure("Task digests failed", {}));
+    await remindGearHolders(Date.now()).catch(logFailure("Gear reminders failed", {}));
     await autoCompletePastClimbs().catch(logFailure("Auto-complete failed", {}));
     // Off until the switch (like EMAILS_ENABLED): until then the old site runs reminders, and this copy of the data
     // would only produce stale in-app notices.

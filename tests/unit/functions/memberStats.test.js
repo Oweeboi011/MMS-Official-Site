@@ -20,6 +20,7 @@ describe("memberStats", () => {
       { userId: "cy", climbId: "old", status: "confirmed" },
       { userId: "guest", climbId: "recent", status: "confirmed" },
       { userId: "ben", climbId: "x", status: "confirmed" },
+      { userId: "cy", climbId: "recent", status: "confirmed", autoRegistered: true }, // listed as staff, never ticked
     ];
     const participants = [{ uid: "ben", eventId: "2026-06-01-bmcm", attended: true }];
     expect(memberStats({ users, regs, climbs, participants }, now)).toEqual({ members: 3, activeMembers: 2, batches: 2 });

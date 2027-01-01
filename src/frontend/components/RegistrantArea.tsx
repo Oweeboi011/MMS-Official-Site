@@ -36,5 +36,5 @@ export default function RegistrantArea({ climb }: { climb: ClimbDetail }) {
   let body = <p role="status">Checking your sign-in…</p>;
   if (state.status === 'signedIn') body = <Load climb={climb} />;
   else if (state.status !== 'loading') body = <p className="climb-muted">Registered for this climb? <Link to="/account/climbs">Sign in</Link> to see meeting details, resources and who’s joining.</p>;
-  return <section className="climb-block" aria-labelledby="climb-registrants"><h2 id="climb-registrants">For registrants</h2>{body}</section>;
+  return <section className="climb-block no-print" aria-labelledby="climb-registrants"><h2 id="climb-registrants">For registrants</h2>{body}</section>;
 }

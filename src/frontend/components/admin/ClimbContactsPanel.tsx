@@ -49,7 +49,7 @@ export default function ClimbContactsPanel({ climbId, title, run, busy }: { clim
       <Earlier items={earlierContacts(all, climbId, title, rows)} onAdd={(row) => setValue(rowsToForm([...rows, row]))} />
       {problem && <p role="alert" className="field-error">{problem}</p>}
       <button type="button" className="btn btn-primary" disabled={busy} onClick={save}>Save contacts</button>
-      <p className="climb-muted">Admins only. Saved with the climb so the next climb to this mountain can reuse them. <Link to="/admin/contacts">See every climb’s contacts</Link>.</p>
+      <p className="climb-muted">MMS members can see these; admins and contributors edit them. Saved with the climb so the next climb to this mountain can reuse them. <Link to="/activities/contacts">See every climb’s contacts</Link>.</p>
     </details>
   );
 }
