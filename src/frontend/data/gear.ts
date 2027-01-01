@@ -106,6 +106,9 @@ export function holdersByPerson(docs: Doc[]): Holder[] {
   return [...by.values()].sort((a, b) => b.pieces - a.pieces || a.name.localeCompare(b.name));
 }
 
+// The same list for these accounts only (a climb's roster).
+export const gearHeldBy = (docs: Doc[], uids: string[]) => holdersByPerson(docs.map((d) => ({ ...d, holders: holderRows(d.holders).filter((h) => uids.includes(String(h.uid ?? ''))) })));
+
 // Late returns, longest overdue first.
 export const overdueGear = (docs: Doc[], today?: string) => holdersByPerson(docs)
   .flatMap((h) => h.items.filter((i) => isOverdue(i.due, today)).map((i) => ({ ...i, name: h.name })))

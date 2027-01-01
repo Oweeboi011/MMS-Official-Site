@@ -1,4 +1,6 @@
+import { useSyncExternalStore } from 'react';
 import { Link } from 'react-router-dom';
+import { readFailures, subscribeReads } from '../services/readStatus';
 import { useClimbSchedule } from '../services/useSiteData';
 
 const slots = (n: number | undefined) => {
@@ -10,7 +12,9 @@ const slots = (n: number | undefined) => {
 // The product above the fold: the next real climb (sample rows have no id), or the calendar when none is posted.
 export default function NextClimb() {
   const { upcoming, loading } = useClimbSchedule(null);
-  if (loading) return null;
+  const failed = useSyncExternalStore(subscribeReads, readFailures, () => 0) > 0;
+  if (loading && failed) return null; // the page's "Try again" notice says why
+  if (loading) return <p className="hero-next" role="status"><span>Open climbs</span><strong>Loading…</strong><span>{'\u00a0'}</span></p>; // holds the space: the title above must not jump
   const next = upcoming.find((c) => c.id && c.status !== 'Planned');
   if (!next) {
     return (

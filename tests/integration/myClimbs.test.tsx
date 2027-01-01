@@ -152,7 +152,7 @@ describe('My Climbs with writes enabled and new intake paused', () => {
     expect(await screen.findByText(/fees recorded on your registration, not a current quote/)).toBeVisible();
     await waitFor(() => expect(screen.getByText('Payments (1)')).toBeVisible());
     expect(screen.getByText(/Balance at recorded prices ₱1,300/)).toBeVisible();
-    expect(screen.getByText('Contact an officer for current payment instructions.')).toBeVisible();
+    expect(await screen.findByText('Contact an officer for current payment instructions.')).toBeVisible(); // shows once the climb has loaded
     expect(screen.queryByText(/Please pay by|Pay your balance below/)).not.toBeInTheDocument();
     expect(screen.queryByRole('button', { name: 'Send payment' })).not.toBeInTheDocument();
   });

@@ -13,7 +13,14 @@ describe('climb-day sheet', () => {
     expect(rows.map((r) => r.name)).toEqual(['Ana', 'Ben']);
     expect(rows[1]).toMatchObject({ status: 'confirmed', guests: ['Jo', 'Guest 2 (name missing)'], emergency: 'Mia (Sister) 0918', medical: 'Asthma', waiver: 'signed: Ben R', balance: 0 });
     expect(rows[0]).toMatchObject({ status: 'pending', guests: [], waiver: 'NOT signed', balance: 1000, pledge: '₱200 cash on the day · books' });
-    expect(sheetTotals(rows)).toEqual({ people: 4, confirmed: 3, pending: 1, withMedical: 1, unsignedWaivers: 1, owing: 1 });
+    expect(sheetTotals(rows)).toEqual({ people: 4, confirmed: 3, pending: 1, withMedical: 1, unsignedWaivers: 1, certificates: 0, owing: 1 });
+  });
+
+  it('lists finisher certificates ordered, not medical ones', () => {
+    const fee = (label: string, selected = true) => ({ label, amount: '100', selected });
+    const rows = sheetRows([toAdminReg('a', { name: 'Ana', status: 'confirmed', feeBreakdown: [fee('Trail A - Certificate'), fee('Medical certificate'), fee('Trail B - Certificate', false), fee('Trail C - Certificate')], selfPaidFees: ['Trail C - Certificate'] })]);
+    expect(rows[0].certificates).toEqual(['Trail A - Certificate', 'Trail C - Certificate']); // C: paid directly
+    expect(sheetTotals(rows).certificates).toBe(2);
   });
 
   it('groups the roster by pickup point in the climb order, unassigned last', () => {
