@@ -85,3 +85,13 @@ describe('RecordsInput cards', () => {
     expect(rowsFromForm(onChange.mock.calls[0][0])[0].difficulty).toBe('6/9');
   });
 });
+
+it('keeps the group heading in place when its name changes, so a click on its button still lands', () => {
+  const columns = [{ key: 'shift', label: 'Shift' }, { key: 'name', label: 'Name' }];
+  const input = (shift: string) => <RecordsInput id="t" label="Team" columns={columns} groupBy="shift" groupWords={{ group: 'Shift', row: 'person' }} value={rowsToForm([{ shift, name: 'Ana' }])} disabled={false} onChange={vi.fn()} />;
+  const { rerender } = render(input('Shift 1'));
+  const add = screen.getByRole('button', { name: '+ Add person' });
+  rerender(input('Night'));
+  expect(screen.getByRole('button', { name: '+ Add person' })).toBe(add);
+  expect(screen.getByLabelText('Shift 1 name')).toHaveValue('Night');
+});
