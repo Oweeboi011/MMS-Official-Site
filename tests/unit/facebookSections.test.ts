@@ -20,6 +20,7 @@ describe('Facebook post sections', () => {
     expect(text('Itinerary')).toBe('🗓️ ITINERARY\nDay 1\n• 5:00 AM – Meet up\n• Trek\n\nDay 2\n• 6:00 AM – Summit');
     expect(text('Fees')).toBe('💰 FEES\n• Guide: ₱500\n• Guest fee: ₱200 (Guests only)');
     expect(s.find((x) => x.label === 'What to bring')?.on).toBe(false);
+    expect(labels(climbSections({ ...toClimbDetail(doc, new Date())!, over: true }))).not.toEqual(expect.arrayContaining(['Fees']));
     expect(labels(climbSections(toClimbDetail({ ...doc, type: 'training' }, new Date())!))).not.toContain('Fees');
   });
 
@@ -38,6 +39,7 @@ describe('Facebook post sections', () => {
   it('leaves out trainee text an event without a course does not show', () => {
     const e = { start: '2099-02-06', title: 'Clean-up', kind: 'Outreach', activities: 'Old', needs: 'Old', hike: true, itinerary: '[{"activity":"Old"}]' };
     expect(eventSections(e)).toEqual([]);
+    expect(labels(eventSections({ ...e, kind: 'Training', course: 'bmcm' }, true))).toEqual(['Itinerary']); // recap
     expect(labels(eventSections({ ...e, kind: 'Training', course: 'bmcm' }))).toEqual(['Itinerary', 'What trainees will do', 'What to bring']);
   });
 

@@ -20,7 +20,8 @@ import InductionList from '../components/admin/InductionList';
 import StageUpdates from '../components/admin/StageUpdates';
 import { loadAttendance, loadDues, loadRecords, saveRecord, setAttended, type Balances } from '../services/traineeTracker';
 import { useAccount } from '../services/useAccount';
-import { useCalendarEvents, useLiveBlocks } from '../services/useSiteData';
+import { useCalendarEvents } from '../services/useCalendarEvents';
+import { useLiveBlocks } from '../services/useSiteData';
 
 const CALENDAR = '/activities/calendar';
 const HERO_IMAGE = '/images/section-training.webp';

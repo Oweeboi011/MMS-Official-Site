@@ -96,13 +96,15 @@ describe('Post to Facebook groups', () => {
     expect(await screen.findByText(/Couldn’t copy/)).toBeInTheDocument();
   });
 
-  it('shows on an upcoming event for admins only, never on a past or sample one', async () => {
+  it('shows on events for admins only, as a recap once over, and never on a sample one', async () => {
     const event = { start: '2099-02-06', title: 'Tree planting', kind: 'Outreach', entryId: 'e1' };
     const page = (e: typeof event | Omit<typeof event, 'entryId'>, admin: boolean) =>
       <MemoryRouter><EventAside event={e} course="" who={{ uid: 'a', admin, member: true, editor: false }} onEdit={vi.fn()} /></MemoryRouter>;
     const { rerender } = render(page(event, true));
     expect(((await screen.findByRole('textbox')) as HTMLTextAreaElement).value).toContain('📌 Tree planting');
-    for (const [e, admin] of [[event, false], [{ ...event, start: '2020-02-06' }, true], [{ start: '2099-02-06', title: 'Sample', kind: 'Outreach' }, true]] as const) {
+    rerender(page({ ...event, start: '2020-02-06', entryId: 'e2' }, true));
+    expect(((await screen.findByRole('textbox')) as HTMLTextAreaElement).value).toContain('✅ Completed');
+    for (const [e, admin] of [[event, false], [{ start: '2099-02-06', title: 'Sample', kind: 'Outreach' }, true]] as const) {
       rerender(page(e, admin));
       expect(screen.queryByText('Post to Facebook groups')).not.toBeInTheDocument();
     }

@@ -5,13 +5,10 @@ import { Suspense, lazy, useState } from 'react';
 import GlossaryText from './GlossaryText';
 
 import type { ContentBlock } from '../data/subpages';
-import type { CalendarEvent } from '../lib/monthGrid';
-import { withoutLinkedRecords } from '../data/entryBlocks';
-import { useCalendarEvents } from '../services/useSiteData';
 
 const ProfileButton = lazy(() => import('./members/ProfileButton'));
 const Avatar = lazy(() => import('./Avatar'));
-const ActivityCalendar = lazy(() => import('./ActivityCalendar'));
+const CalendarBlock = lazy(() => import('./CalendarBlock'));
 
 const RichDoc = lazy(() => import('./RichDoc')); // only pages with officer rich text load it
 
@@ -73,16 +70,10 @@ function Table({ columns, rows, pageSize, links, label }: { columns: string[]; r
   );
 }
 
-// Calendar events and the Open Climbs schedule together.
-function CalendarBlock({ events }: { events: CalendarEvent[] }) {
-  const allEvents = withoutLinkedRecords(useCalendarEvents(events));
-  return <Suspense fallback={<p role="status">Loading calendar…</p>}><ActivityCalendar events={allEvents} /></Suspense>;
-}
-
 function Block({ block }: { block: ContentBlock }) {
   switch (block.type) {
     case 'calendar':
-      return <CalendarBlock events={block.events} />;
+      return <Suspense fallback={<p role="status">Loading calendar…</p>}><CalendarBlock events={block.events} /></Suspense>;
     case 'text':
       return (
         <div className="prose">

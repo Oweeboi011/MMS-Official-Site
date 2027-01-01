@@ -13,11 +13,13 @@ import { eventId } from '../data/eventRsvp';
 import { SAMPLE_SESSION_DETAILS } from '../data/sampleSessionDetails';
 import { subpageContent } from '../data/subpages';
 import { TRAINING_COURSES } from '../data/trainingCourses';
+import { climbOf } from '../data/calendarMerge';
 import { eventPath, isEventPage } from '../data/eventPaths';
 import { eventWhen } from '../data/trainingSessions';
 import type { CalendarEvent } from '../lib/monthGrid';
 import { useClimb } from '../services/useClimb';
 import { useSignedIn } from '../services/useSignedIn';
+import { useClimbEvents } from '../services/useCalendarEvents';
 import { useLiveBlocks } from '../services/useSiteData';
 
 const EventEditor = lazy(() => import('../components/EventEditor'));
@@ -83,7 +85,10 @@ export default function EventPage() {
   const { id = '' } = useParams();
   const { search, hash } = useLocation();
   const blocks = useLiveBlocks(CALENDAR, subpageContent[CALENDAR]);
+  const climbs = useClimbEvents();
   const event = blocks?.flatMap((b) => (b.type === 'calendar' ? b.events : [])).find((e) => !e.climbId && !e.removed && isEventPage(e, id));
+  const climb = event && !search.includes('own=1') && climbOf(event, climbs);
+  if (climb) return <Navigate replace to={{ pathname: eventPath(climb), search, hash }} />; // the climb's page holds the details
   if (event && eventPath(event) !== `/events/${id}`) return <Navigate replace to={{ pathname: eventPath(event), search, hash }} />;
   if (event) return <Event event={event} />;
   const loading = blocks === undefined;

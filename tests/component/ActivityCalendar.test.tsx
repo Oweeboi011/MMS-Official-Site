@@ -43,6 +43,22 @@ describe('ActivityCalendar', () => {
     expect(screen.getByRole('button', { name: 'Saturday, November 14, 1 activity' })).toHaveAttribute('aria-pressed', 'true');
   });
 
+  it('opens on the next activity as climbs load, until someone picks a day', () => {
+    const { rerender } = render(<ActivityCalendar events={events} />);
+    const sooner = [...events, { start: '2026-10-24', title: 'Kibungan', kind: 'Open Climb', climbId: 'c1' }];
+    rerender(<MemoryRouter><ActivityCalendar events={sooner} /></MemoryRouter>);
+    expect(screen.getByRole('heading', { level: 3, name: 'October 2026' })).toBeInTheDocument();
+    fireEvent.click(screen.getByRole('button', { name: 'Next month' }));
+    rerender(<MemoryRouter><ActivityCalendar events={[...sooner, { start: '2026-10-21', title: 'Talk', kind: 'Organization' }]} /></MemoryRouter>);
+    expect(screen.getByRole('heading', { level: 3, name: 'November 2026' })).toBeInTheDocument();
+  });
+
+  it('counts upcoming and past events', () => {
+    render(<ActivityCalendar events={events} />);
+    expect(screen.getByText('2 upcoming · 1 past')).toBeInTheDocument();
+    expect(screen.getByText('Show all 3 activities (1 past)')).toBeInTheDocument();
+  });
+
   it('moves between months and shows the picked day', () => {
     render(<ActivityCalendar events={events} />);
     fireEvent.click(screen.getByRole('button', { name: 'Previous month' }));
