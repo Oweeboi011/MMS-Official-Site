@@ -1,5 +1,5 @@
 import { Fragment, useEffect, useState } from 'react';
-import { FIELDS, validateEntry, type Entry, type FieldDef, type RecordsKey } from '../../data/contentEntries';
+import { cleanData, FIELDS, validateEntry, type Entry, type FieldDef, type RecordsKey } from '../../data/contentEntries';
 import { CONTENT_PAGES, rightsFor, type ContentPage } from '../../data/contentRights';
 import type { EntryInput } from '../../services/contentEntries';
 import PosterField from './PosterField';
@@ -113,7 +113,7 @@ export default function ContentEntryForm({ person, entry, draft, busy, onSave, o
   };
   const publish = async () => {
     if (locked) return;
-    const problem = validateEntry(page, title, data) || teamProblem(data);
+    const problem = validateEntry(page, title, data) || teamProblem(cleanData(page, data)); // a hidden team isn't saved, so never blocks
     setError(problem);
     const original = entry ? { title: entry.title, data: entry.data, status: entry.status } : undefined;
     if (!problem && (await onSave({ id: entry?.id, page, title, data, status: 'published', ...(original && { original }) }))) onCancel();

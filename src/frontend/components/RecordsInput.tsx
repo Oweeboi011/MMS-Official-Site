@@ -76,6 +76,9 @@ function nextGroup(rows: RecordRow[], key: string, word: string): string {
 
 function GroupHead({ name, words, span, index, disabled, onRename, onAdd }: { name: string; words: GroupWords; span: number; index: number; disabled: boolean; onRename: (v: string) => void; onAdd: () => void }) {
   const [draft, setDraft] = useState(name);
+  const [shownName, setShownName] = useState(name);
+  // Follows a rename without remounting: a new button would lose the click that ended the edit.
+  if (name !== shownName) { setShownName(name); setDraft(name); }
   const commit = () => { if (draft.trim() && draft !== name) onRename(draft); else setDraft(name); };
   return (
     <tr className="records-group">
@@ -161,7 +164,7 @@ export default function RecordsInput({ id, label, columns, groupBy, groupWords =
         <tbody>
           {rows.map((row, i) => (
             <Fragment key={i /* rows have no ids; position is the identity */}>
-              {startsGroup(i) && <GroupHead key={String(row[groupBy!])} name={String(row[groupBy!])} words={groupWords} span={shown.length + 1} index={rows.slice(0, i + 1).filter((_, j) => startsGroup(j)).length} disabled={disabled} onRename={(v) => rename(i, v)} onAdd={() => addTo(i)} />}
+              {startsGroup(i) && <GroupHead name={String(row[groupBy!])} words={groupWords} span={shown.length + 1} index={rows.slice(0, i + 1).filter((_, j) => startsGroup(j)).length} disabled={disabled} onRename={(v) => rename(i, v)} onAdd={() => addTo(i)} />}
               <tr>
                 {shown.map((c) => (
                   <td key={c.key}><Cell column={c} value={row[c.key] ?? ''} label={`${c.label}, row ${i + 1}`} disabled={disabled || accountControlled(columns, row, c.key)} onChange={(v, fill) => edit(i, c.key, v, fill)} /></td>
