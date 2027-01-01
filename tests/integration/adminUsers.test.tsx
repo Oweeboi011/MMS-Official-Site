@@ -223,10 +223,14 @@ describe('admin: accounts and roles', () => {
     expect(screen.getByText('cara@x.com')).toBeInTheDocument();
   });
 
-  it('shows everyone for an outdated link', async () => {
-    renderAt('/admin/users?show=batch:1999');
+  it('shows everyone for an unknown filter, but keeps an emptied batch', async () => {
+    const { unmount } = renderAt('/admin/users?show=nonsense');
     expect(await screen.findByText('ben@x.com', {}, { timeout: 5000 })).toBeInTheDocument();
     expect(screen.getByLabelText('Show')).toHaveValue('');
+    unmount();
+    renderAt('/admin/users?show=batch:1999');
+    expect(await screen.findByText(/No account matches/, {}, { timeout: 5000 })).toBeInTheDocument();
+    expect(screen.getByLabelText('Show')).toHaveValue('batch:1999');
   });
 
   it('says when sign-in details are loading or failed, not that nobody matches', async () => {

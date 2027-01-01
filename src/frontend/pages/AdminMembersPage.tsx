@@ -2,6 +2,7 @@ import BadgedAvatar from '../components/members/BadgedAvatar';
 import ShowMore, { useShowMore } from '../components/ShowMore';
 import { useEffect, useState, type ReactNode } from 'react';
 import { Link, useLocation, useNavigate, useParams, useSearchParams } from 'react-router-dom';
+import AddressSearchInput from '../components/AddressSearchInput';
 import AccountFlags from '../components/admin/AccountFlags';
 import AdminStats from '../components/admin/AdminStats';
 import BatchSummary from '../components/admin/BatchSummary';
@@ -148,7 +149,7 @@ function Directory({ uid }: { uid?: string }) {
       <BatchSummary rows={rows} onPick={(b) => set({ batch: b, view: 'members' })} />
       <Leaderboards rows={rows} />
       <div className="admin-filterbar">
-        <div className="editor-field filter-wide"><label htmlFor="dir-search">Search</label><input id="dir-search" type="search" placeholder="Name, email, batch, membership no. or post" value={text} onChange={(e) => set({ text: e.target.value })} /></div>
+        <div className="editor-field filter-wide"><label htmlFor="dir-search">Search</label><AddressSearchInput id="dir-search" placeholder="Name, email, batch, membership no. or post" value={text} onChange={(t) => set({ text: t })} /></div>
         <div className="editor-field"><label htmlFor="dir-view">Show</label>
           <select id="dir-view" value={view} onChange={(e) => set({ view: e.target.value as DirectoryView })}>{VIEWS.map(([v, l]) => <option key={v} value={v}>{l}</option>)}</select>
         </div>

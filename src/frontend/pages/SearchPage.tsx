@@ -1,5 +1,6 @@
 import { useMemo, useState } from 'react';
 import { Link, useSearchParams } from 'react-router-dom';
+import AddressSearchInput from '../components/AddressSearchInput';
 import PageHero from '../components/PageHero';
 import { buildSearchIndex } from '../data/searchIndex';
 import { liveSearchDocs } from '../data/liveSearch';
@@ -43,13 +44,12 @@ export default function SearchPage() {
           <div className="shell">
             <form role="search" className="search-form" onSubmit={(e) => e.preventDefault()}>
               <label htmlFor="site-search">Search the site</label>
-              <input
+              <AddressSearchInput
                 id="site-search"
-                type="search"
                 value={query}
                 placeholder="e.g. BMC, Pulag, SART"
                 // keepScroll: ScrollManager must not jump to the top on every keystroke.
-                onChange={(e) => setParams(e.target.value ? { q: e.target.value } : {}, { replace: true, state: { keepScroll: true } })}
+                onChange={(text) => setParams(text ? { q: text } : {}, { replace: true, state: { keepScroll: true } })}
               />
             </form>
             {query && <p className="search-count" aria-live="polite">{countLabel(hits.length, total)}</p>}
