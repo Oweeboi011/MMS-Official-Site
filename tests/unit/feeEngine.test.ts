@@ -56,6 +56,18 @@ describe('expected fees (current climb fees)', () => {
   });
 });
 
+it('charges a member joining a Training every line but trainees-only, with or without an account', () => {
+  const fees = [fee('Transport', '800'), fee('Course', '4500', { traineesOnly: true }), fee('Guest', '500', { isGuestFee: true })];
+  const climb = { type: 'training', fees, officers: [{ role: 'Lead', uid: 'u-ana' }] };
+  for (const userId of ['u-new', '']) {
+    for (const [memberType, owed] of [['member', 800], ['joiner', 1300]] as const) {
+      const reg = { id: 'j', userId, memberType, staffRole: 'joining' };
+      expect(expectedFees(reg, contextOf(climb)).total).toBe(owed);
+      expect(getExpectedTotal(reg, climb, {})).toBe(owed);
+    }
+  }
+});
+
 describe('guests', () => {
   const kid = { name: 'Mia', dateOfBirth: '2023-01-01' };
   const fees = [fee('Climb', '500'), fee('Transportation', '300', { optional: true, guestFreeUpToAge: 4 }), fee('Porter', '800', { optional: true, shareable: true })];

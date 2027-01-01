@@ -78,12 +78,12 @@ function sharedFee(fee, reg, priv) {
 
 // Training officers (listed on the record by account) skip trainees-only lines;
 // speakers (role naming "speaker") pay only speakersPay lines. Mirrors feeEngine.ts.
-// reg.staffRole: listed on a linked session, not on the record itself (shared/staffRegistration.js).
+// reg.staffRole: listed on a linked session (shared/staffRegistration.js), or "joining": a member, not a trainee.
 function staffRole(reg, climb) {
-  if (!climb || climb.type !== "training" || !reg?.userId) return null;
-  const listed = Array.isArray(climb.officers) ? climb.officers : [];
+  if (!climb || climb.type !== "training" || !reg) return null;
+  const listed = reg.userId && Array.isArray(climb.officers) ? climb.officers : [];
   const roles = listed.filter((o) => o && o.uid === reg.userId).map((o) => (/speaker/i.test(String(o.role ?? "")) ? "speaker" : "officer"));
-  if (!roles.length) return ["officer", "speaker"].includes(reg.staffRole) ? reg.staffRole : null;
+  if (!roles.length) return ["officer", "speaker", "joining"].includes(reg.staffRole) ? reg.staffRole : null;
   return roles.includes("officer") ? "officer" : "speaker";
 }
 
@@ -95,7 +95,7 @@ function staffOwesNothing(reg, climb, priv) {
 function staffOwes(fee, role) {
   if (!role || fee.optional) return true;
   if (fee.traineesOnly) return false;
-  return role === "officer" || fee.speakersPay === true;
+  return role !== "speaker" || fee.speakersPay === true;
 }
 
 function getFeeItems(reg, climb, priv) {
@@ -103,7 +103,7 @@ function getFeeItems(reg, climb, priv) {
   const role = staffRole(reg, climb);
   const fees = hasFees
     ? climb.fees.filter((fee) => {
-        if (fee.isGuestFee) return reg.memberType === "joiner" && !role;
+        if (fee.isGuestFee) return reg.memberType === "joiner" && (!role || role === "joining");
         if (!staffOwes(fee, role)) return false;
         if (!fee.optional) return true;
         const stored = (reg.feeBreakdown || []).find((f) => f.label === fee.label);

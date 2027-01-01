@@ -8,6 +8,7 @@ import type { FeeItem } from './registration';
 
 export type ServiceGroups = Record<string, string[][]>; // fee label → groups of registration ids sharing one unit
 type StaffRole = 'officer' | 'speaker';
+type Role = StaffRole | 'joining'; // joining: a member on a Training who isn't a trainee; officers set it, never the member
 // staff: Training record officers by account uid; they skip trainees-only lines, speakers pay only speakersPay lines.
 export interface FeeContext { fees: FeeItem[]; startIso: string; groups: ServiceGroups; training?: boolean; staff?: Record<string, StaffRole> }
 export interface OwedItem { label: string; amount: string; optional: boolean; isGuestFee: boolean; shareable: boolean; guestName?: string; unitAmount?: string; groupSize?: number }
@@ -75,24 +76,26 @@ function splitShare(unit: number, reg: FeeReg, group: string[]): number {
 
 const asItem = (f: FeeItem): OwedItem => ({ label: f.label, amount: f.amount, optional: f.optional, isGuestFee: f.isGuestFee, shareable: Boolean(f.shareable) });
 
-function staffOwes(f: FeeItem, role: StaffRole | undefined): boolean {
+function staffOwes(f: FeeItem, role: Role | undefined): boolean {
   if (!role || f.optional) return true;
   if (f.traineesOnly) return false;
-  return role === 'officer' || Boolean(f.speakersPay);
+  return role !== 'speaker' || Boolean(f.speakersPay);
 }
 
+const ROLES: Role[] = ['officer', 'speaker', 'joining'];
+
 // On the record's officer list, else the role saved when their session registered them (functions: staffRegistration.js).
-function staffRole(reg: FeeReg, ctx: FeeContext): StaffRole | undefined {
+function staffRole(reg: FeeReg, ctx: FeeContext): Role | undefined {
   const listed = typeof reg.userId === 'string' ? ctx.staff?.[reg.userId] : undefined;
   if (listed || !ctx.training) return listed;
-  return reg.staffRole === 'officer' || reg.staffRole === 'speaker' ? reg.staffRole : undefined;
+  return ROLES.find((r) => r === reg.staffRole);
 }
 
 function memberItems(reg: FeeReg, ctx: FeeContext): OwedItem[] {
   if (!ctx.fees.length) return breakdown(reg).filter((f) => f.selected).map((f) => ({ label: String(f.label ?? ''), amount: String(f.amount ?? ''), optional: Boolean(f.optional), isGuestFee: false, shareable: false }));
   const role = staffRole(reg, ctx);
   return ctx.fees.filter((f) => {
-    if (f.isGuestFee) return reg.memberType === 'joiner' && !role;
+    if (f.isGuestFee) return reg.memberType === 'joiner' && (!role || role === 'joining');
     return (!f.optional || isAvailing(reg, f.label)) && staffOwes(f, role);
   }).map(asItem);
 }
