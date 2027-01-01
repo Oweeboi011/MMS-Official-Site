@@ -11,12 +11,17 @@ import ClimbOfficers from './ClimbOfficers';
 import PrintButton from './PrintButton';
 import RegisterTraining from './RegisterTraining';
 import FeeSchedule, { FeeList } from './FeeSchedule';
-import type { CalendarEvent } from '../lib/monthGrid';
+import { eventPath } from '../data/eventPaths';
+import { eventPost } from '../data/facebookPost';
+import { SITE_ORIGIN } from '../lib/siteUrl';
+import { manilaDay } from '../lib/manila';
+import { isPast, type CalendarEvent } from '../lib/monthGrid';
 import { useClimb } from '../services/useClimb';
 import type { Who } from '../services/useSignedIn';
 import PrivateTrainingFees, { cancelledTrainingNotice, trainingFeeNotice } from './PrivateTrainingFees';
 import { dueLabel, type ClimbDetail } from '../data/climbDetail';
 
+const FacebookPost = lazy(() => import('./FacebookPost')); // admins only
 const EventExpenses = lazy(() => import('./EventExpenses')); // committees only
 
 interface Props { event: CalendarEvent; course: string; who: Who; onEdit: () => void }
@@ -151,6 +156,14 @@ function RecordCards({ id, record }: { id?: string; record: MaybeRecord }) {
   return <>{!record.over && !record.cancelled && <Requirements climb={record} />}<MemberContacts id={id} /></>;
 }
 
+// Real events still to come: never a sample, a past one or a cancelled Training.
+function GroupPost({ event, when, record }: { event: CalendarEvent; when: string; record: MaybeRecord }) {
+  if (!event.entryId || event.removed || record?.cancelled || isPast(event, manilaDay(new Date()))) return null;
+  if (event.trainingRecordId && (!record || record.postponed)) return null; // loading, failed or moved: nothing sure to announce
+  const text = eventPost(event, when, SITE_ORIGIN + eventPath(event), event.course === 'bmcm' || record?.type === 'Training');
+  return <Suspense fallback={null}><FacebookPost key={event.entryId} text={text} /></Suspense>;
+}
+
 // An event's summary card column, like a climb's: when and where, and what to do next.
 function EventAsideContent({ event, course, who, onEdit, record }: Props & { record: MaybeRecord }) {
   const when = `${dateLabel(event.start, event.end)}, ${(event.end ?? event.start).slice(0, 4)}`;
@@ -167,6 +180,7 @@ function EventAsideContent({ event, course, who, onEdit, record }: Props & { rec
       <Glance event={event} />
       {(event.kind === 'Training' || Boolean(event.course)) && <TrainingMoney event={event} who={who} record={record} />}
       {who.editor && <Expenses event={event} record={record} />}
+      {who.admin && <GroupPost event={event} when={when} record={record} />}
       <RecordCards id={event.trainingRecordId} record={record} />
       {(event.kind === 'Training' || Boolean(event.course)) && <Officers event={event} when={when} />}
     </aside>

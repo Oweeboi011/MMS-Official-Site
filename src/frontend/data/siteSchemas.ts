@@ -1,4 +1,5 @@
 // Admin editor fields per site collection. Mirrors src/backend/firebase/firestore.rules (rules are the real check).
+import { groupUrl } from './facebookPost';
 import { HEADING_BLOCKS } from './headings';
 import { leadershipRoleRank } from './leadershipRoles';
 import { flatCodec, groupedCodec, rowsFromForm, rowsProblem, rowsToForm, type Column, type RecordsCodec } from './records';
@@ -80,6 +81,10 @@ const published: Field[] = [
 const statColumns: Column[] = [
   { key: 'value', label: 'Number or short text', required: true, max: 20 },
   { key: 'label', label: 'Label', required: true, max: 60 },
+];
+const groupColumns: Column[] = [
+  { key: 'name', label: 'Group name', required: true, max: 60 },
+  { key: 'url', label: 'Group address', kind: 'link', required: true, max: 300 },
 ];
 const stepColumns: Column[] = [
   { key: 'tag', label: 'Tag (e.g. 01 / TRAIN)', required: true, max: 30 },
@@ -200,6 +205,7 @@ export const siteCollections: CollectionSpec[] = [
   },
   {
     id: 'siteSettings', label: 'Site settings', titleField: 'motto', singleton: 'site',
+    check: (v) => (rowsFromForm(v.facebookGroups).every((r) => !String(r.url ?? '').trim() || groupUrl(r.url)) ? null : 'Facebook groups: use the group’s address, like https://www.facebook.com/groups/123, or the link from its Share button.'),
     fields: [
       { key: 'previewNotice', label: 'Preview banner (blank = hidden)', kind: 'text', max: 300 },
       { key: 'motto', label: 'Motto', kind: 'text', max: 200 },
@@ -211,6 +217,7 @@ export const siteCollections: CollectionSpec[] = [
       { key: 'socials.instagram', label: 'Instagram', kind: 'link' },
       { key: 'socials.youtube', label: 'YouTube', kind: 'link' },
       { key: 'socials.tiktok', label: 'TikTok', kind: 'link' },
+      { key: 'facebookGroups', label: 'Facebook groups to post in', kind: 'records', columns: groupColumns, codec: flatCodec(groupColumns), hint: 'Shown to admins on climbs and events, to paste a ready-made post. Address like https://www.facebook.com/groups/123. Blank = the two MMS groups set at the start.' },
       { key: 'guestSteps', label: 'Guest steps: first climb (up to 6, Join MMS page)', kind: 'records', columns: stepColumns, codec: flatCodec(stepColumns) },
       { key: 'joinSteps', label: 'How to join steps (up to 6)', kind: 'records', columns: stepColumns, codec: flatCodec(stepColumns) },
       { key: 'journey', label: 'MMS journey cards (up to 4)', kind: 'records', columns: stepColumns, codec: flatCodec(stepColumns) },

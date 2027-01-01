@@ -39,7 +39,7 @@
 ## Privacy (RA 10173)
 
 - Consent + privacy notice at registration (what, why, who sees, how long).
-- Collect minimum. Auto-delete medical certs + receipts **90 days after the climb**; keep payment records.
+- Collect minimum. Uploaded documents and receipts are deleted automatically **two years after upload** (owner 2027-01-01; `storage-lifecycle.json`); payment records stay.
 - Private files (receipts, medical certificates, waivers, permits, forms): owner + admins in `storage.rules`. Saved as token-free links (`lib/storageUrl.ts`) and opened signed in (`PrivateFileLink`), so a copied link opens for no one else. Older uploads carried download tokens: revoke them once the release is live (security review 2026-12-15).
 - DPO assigned; NPC registration checked; breach → notify NPC + people within 72 h.
 - Albums: "anyone with link" = public → photo consent + takedown window (needs officer approval).

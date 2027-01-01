@@ -1,12 +1,14 @@
 import { isTraining } from '../data/climbs';
 import { lazy, Suspense, useSyncExternalStore } from 'react';
-import { Link } from 'react-router-dom';
+import { Link, useLocation } from 'react-router-dom';
 import { dueLabel, type ClimbDetail } from '../data/climbDetail';
 import type { MyClimb } from '../data/myClimbs';
 import { readSignedInHint, subscribeSignedInHint } from '../lib/signedInHint';
 import { AdminLinks, MemberContacts, Requirements } from './ClimbAsideCards';
 import AddToCalendar from './AddToCalendar';
 import { climbEntry } from '../data/calendar';
+import { climbPost } from '../data/facebookPost';
+import { SITE_ORIGIN } from '../lib/siteUrl';
 import ClimbOfficers from './ClimbOfficers';
 import FeeSchedule from './FeeSchedule';
 import PrintButton from './PrintButton';
@@ -18,6 +20,7 @@ import { CLIMB_FIRST } from '../data/joinLinks';
 import { useSignedIn } from '../services/useSignedIn';
 import PrivateTrainingFees, { cancelledTrainingNotice } from './PrivateTrainingFees';
 
+const FacebookPost = lazy(() => import('./FacebookPost')); // admins only
 const ExpensesCard = lazy(() => import('./ExpensesCard')); // committees only
 
 const SCHEDULE = '/activities/open-climbs';
@@ -114,6 +117,12 @@ function Expenses({ id, training }: { id: string; training: boolean }) {
   return useSignedIn().editor ? <Suspense fallback={null}><ExpensesCard key={id} id={id} store="climbExpenses" training={training} /></Suspense> : null;
 }
 
+function GroupPost({ climb }: { climb: ClimbDetail }) {
+  const { pathname } = useLocation(); // moves to the readable address after loading
+  const text = climbPost(climb, SITE_ORIGIN + pathname);
+  return useSignedIn().admin && text ? <Suspense fallback={null}><FacebookPost key={climb.id} text={text} /></Suspense> : null;
+}
+
 // The climb's summary card column: what to do, the numbers that matter, the cost and who to ask.
 export default function ClimbAside({ climb, id, registered }: { climb: ClimbDetail; id: string; registered: MyClimb | null }) {
   return (
@@ -131,6 +140,7 @@ export default function ClimbAside({ climb, id, registered }: { climb: ClimbDeta
       <ClimbOfficers officers={climb.officers} title={climb.title} dates={climb.dates} />
       <MemberContacts id={id} />
       {!climb.cancelled && <div className="aside-card no-print"><ShareClimb climb={climb} /></div>}
+      <GroupPost climb={climb} />
     </aside>
   );
 }
