@@ -161,12 +161,11 @@ describe('live content mapping', () => {
     }]);
   });
 
-  it('puts committees in order within a year, and terms without a year last', () => {
+  it('puts committees in order within a year, and unknown end years last', () => {
     const past = (body: string, name: string, term: string) => ({ body, role: 'X', name, current: false, term, order: 0 });
-    const blocks = leadershipBlocks([], [past('bot', 'Bea', '2024-2025'), past('tcomm', 'Tom', '2025'), past('execom', 'Eve', '2024–2025'), past('execom', 'Nia', ''), past('tcomm', 'Cut', '2020–2099')]);
-    const names = blocks.map((b) => [b.title, b.type === 'people' && b.items.map((p) => p.name)]);
-    expect(names.slice(1)).toEqual([['Past leaders, 2025', ['Eve', 'Tom', 'Bea']], ['Past leaders', ['Nia']]]);
-    expect(names[0][1]).toEqual(['Cut']); // cut short: never under a year still to come
+    const blocks = leadershipBlocks([], [past('bot', 'Bea', '2024-2025'), past('tcomm', 'Tom', '2025'), past('execom', 'Eve', '2024-25'), past('execom', 'Nia', ''), past('tcomm', 'Cut', '2020–2099')]);
+    // Cut left early: the year they left isn't saved, so no year is claimed.
+    expect(blocks.map((b) => [b.title, b.type === 'people' && b.items.map((p) => p.name)])).toEqual([['Past leaders, 2025', ['Eve', 'Tom', 'Bea']], ['Past leaders', ['Nia', 'Cut']]]);
   });
 
   it('carries an officer photo but ignores the stale Leadership batch (the account owns batch)', () => {

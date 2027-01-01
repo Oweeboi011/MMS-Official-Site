@@ -93,10 +93,11 @@ export function leadershipBlocks(blocks: ContentBlock[], docs: Doc[]): ContentBl
   return [...sections, ...pastByYear(officers)];
 }
 
-// The year a past term ended; one cut short counts under this year at the latest. 0: no year in the term.
+// The year a past term ended ("2020-21" counts as 2021). 0 when unknown: no year written, or left before the term was over.
 function endYear(term: string): number {
-  const last = Number(term.match(/\d{4}/g)?.at(-1) ?? 0);
-  return Math.min(last, manilaYear(new Date()));
+  const [, start = '', end = start] = /(\d{4})(?:\s*[-–—]\s*(\d{4}|\d{2}))?/.exec(term) ?? [];
+  const year = Number(end.length === 2 ? start.slice(0, 2) + end : end);
+  return year > manilaYear(new Date()) ? 0 : year;
 }
 
 // Past leaders per year their term ended, newest first; each year lists ExeCom, TCom, BOT, then the rest.
