@@ -77,3 +77,15 @@ it('asks for a missing team name, and saves a cleared team as empty', () => {
   fireEvent.click(screen.getByRole('button', { name: 'Publish' }));
   expect(onSave).toHaveBeenCalledWith(expect.objectContaining({ data: expect.objectContaining({ team: '' }) }));
 });
+
+it('ignores an unfinished team once the event becomes a training', () => {
+  const onSave = vi.fn().mockResolvedValue(false);
+  const team = JSON.stringify([{ shift: 'Shift 1', role: 'Medic', uid: '', name: '', note: '' }]);
+  render(<ContentEntryForm person={{ role: 'admin', groups: [] }} draft={{ page: 'calendar', title: 'Run', data: { date: '2027-02-06', kind: 'event', team } }} busy={false} onSave={onSave} onCancel={vi.fn()} onUpload={vi.fn()} />);
+  fireEvent.click(screen.getByRole('button', { name: 'Publish' }));
+  expect(screen.getByRole('alert')).toHaveTextContent('Team and shifts');
+  expect(onSave).not.toHaveBeenCalled();
+  fireEvent.change(screen.getByLabelText('Type'), { target: { value: 'training' } });
+  fireEvent.click(screen.getByRole('button', { name: 'Publish' }));
+  expect(onSave).toHaveBeenCalled();
+});
