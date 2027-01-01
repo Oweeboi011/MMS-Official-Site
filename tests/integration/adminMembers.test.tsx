@@ -38,9 +38,10 @@ describe('admin: members', () => {
     expect(within(ana).getByRole('link', { name: 'Ana' })).toHaveAttribute('href', '/admin/members/u1');
     expect(within(screen.getByRole('region', { name: 'Most climbs led' })).getByRole('link', { name: 'Ana' })).toBeInTheDocument();
     expect(within(ana).queryByText('ana@x.com')).not.toBeInTheDocument(); // emails hidden for screen sharing
-    fireEvent.click(screen.getByLabelText('Show emails'));
+    fireEvent.click(screen.getByRole('button', { name: 'Show emails' }));
     expect(within(ana).getByText('ana@x.com')).toBeInTheDocument();
-    fireEvent.change(screen.getByLabelText('Show'), { target: { value: 'members' } });
+    fireEvent.click(screen.getByRole('link', { name: /MMS members/ })); // a number opens its list
+    expect(screen.getByLabelText('Show')).toHaveValue('members');
     expect(within(table).queryByText('Ben')).not.toBeInTheDocument();
   });
 

@@ -2,13 +2,14 @@ import { useState, type FormEvent } from 'react';
 import { existingMatch, signInLabel, type SignInInfo, type UserRow } from '../../data/users';
 import { createAccount, deleteAccount, setDisabled } from '../../services/users';
 import ConfirmForm from '../ConfirmForm';
+import Modal from '../Modal';
 import ModalButton from '../ModalButton';
 import ConfirmButton from '../ConfirmButton';
 
 type Run = (a: () => Promise<void>) => Promise<boolean>;
 
 // #135: create an account for someone (e.g. a walk-in who wants to see their climbs).
-// Behind a button so the form isn't always open above the table; a name is required and look-alikes need a second click.
+// In a pop-up; a name is required and look-alikes need a second click.
 export function AddAccount({ run, busy, rows }: { run: Run; busy: boolean; rows: UserRow[] }) {
   const [open, setOpen] = useState(false);
   const [overrule, setOverrule] = useState('');
@@ -26,7 +27,9 @@ export function AddAccount({ run, busy, rows }: { run: Run; busy: boolean; rows:
       return setNote(`Looks like an existing account: ${match.name || match.email} (${match.email}). Press Add account again to create it anyway.`);
     }
     let sent = true;
-    const ok = await run(async () => { sent = (await createAccount(email, name)).emailSent; });
+    const ok = await run(async () => {
+      try { sent = (await createAccount(email, name)).emailSent; } catch (e) { setNote(`Not added: ${(e as Error).message}`); throw e; }
+    });
     if (!ok) return;
     setNote(sent ? 'Account created; a welcome email with a set-password link was sent.' : 'Account created. The welcome email isn’t set up yet: tell them to use “Forgot password” on the sign-in page.');
     setEmail('');
@@ -34,15 +37,23 @@ export function AddAccount({ run, busy, rows }: { run: Run; busy: boolean; rows:
     setOverrule('');
     setOpen(false);
   };
-  if (!open) return <p><button type="button" className="btn" onClick={() => setOpen(true)}>Add an account</button>{note && <span role="status"> {note}</span>}</p>;
+  const close = () => { setOpen(false); setNote(''); setOverrule(''); };
   return (
-    <form className="admin-filterbar" onSubmit={(e) => void submit(e)} noValidate>
-      <div className="editor-field filter-wide"><label htmlFor="new-email">New account email</label><input id="new-email" type="email" value={email} onChange={(e) => setEmail(e.target.value)} /></div>
-      <div className="editor-field"><label htmlFor="new-name">Name</label><input id="new-name" value={name} onChange={(e) => setName(e.target.value)} /></div>
-      <button type="submit" className="btn" disabled={busy}>Add account</button>
-      <button type="button" className="link-button" onClick={() => { setOpen(false); setNote(''); setOverrule(''); }}>Cancel</button>
-      {note && <p role="status">{note}</p>}
-    </form>
+    <>
+      {!open && note && <span role="status">{note}</span>}
+      <button type="button" className="btn btn-primary" onClick={() => { setNote(''); setOpen(true); }}>Add an account</button>
+      {open && (
+        <Modal title="Add an account" busy={busy} onClose={close}>
+          <form className="editor-form" onSubmit={(e) => void submit(e)} noValidate>
+            <p className="climb-muted">They get an email with a link to set their password.</p>
+            <div className="editor-field"><label htmlFor="new-name">Name</label><input id="new-name" value={name} onChange={(e) => setName(e.target.value)} /></div>
+            <div className="editor-field"><label htmlFor="new-email">New account email</label><input id="new-email" type="email" value={email} onChange={(e) => setEmail(e.target.value)} /></div>
+            {note && <p role="status">{note}</p>}
+            <div className="editor-actions"><button type="submit" className="btn btn-primary" disabled={busy}>Add account</button></div>
+          </form>
+        </Modal>
+      )}
+    </>
   );
 }
 

@@ -1,6 +1,7 @@
 import { runsClimbs } from '../data/contentRights';
 import { useEffect, useMemo, useState } from 'react';
 import { useSearchParams } from 'react-router-dom';
+import AddressSearchInput from '../components/AddressSearchInput';
 import AdminStats from '../components/admin/AdminStats';
 import PageHero from '../components/PageHero';
 import RegistrationTable, { AdminGate } from '../components/admin/RegistrationTable';
@@ -27,7 +28,7 @@ function Search({ admin }: { admin: Account }) {
   const flags = useClimbFlags();
   const [params, setParams] = useSearchParams();
   const f = readRegFilter(params, ALLOWED);
-  const setF = (next: RegFilter) => setParams(writeRegFilter(next), { replace: true });
+  const setF = (next: RegFilter) => setParams(writeRegFilter(next), { replace: true, state: { keepScroll: true } });
   const set = (key: keyof RegFilter) => (value: string) => setF({ ...f, [key]: value });
   const climbs = useMemo(() => [...new Map((rows ?? []).map((r) => [r.climbId, r.title])).entries()].sort((a, b) => a[1].localeCompare(b[1])), [rows]);
   if (!rows) return <p role="status">{message || 'Loading registrations…'}</p>;
@@ -44,7 +45,7 @@ function Search({ admin }: { admin: Account }) {
       <div className="admin-filterbar">
         <div className="editor-field filter-wide">
           <label htmlFor="reg-search">Search name, email, mobile or climb</label>
-          <input id="reg-search" type="search" value={f.text} onChange={(e) => set('text')(e.target.value)} />
+          <AddressSearchInput id="reg-search" value={f.text} onChange={set('text')} />
         </div>
         <div className="editor-field">
           <label htmlFor="reg-climb">Climb</label>

@@ -14,7 +14,7 @@ const SORTERS: Record<DirectorySort, (a: FullRow, b: FullRow) => number> = {
 export const sortDirectory = (rows: FullRow[], by: DirectorySort): FullRow[] => [...rows].sort(SORTERS[by]); // stable: ties keep name order
 
 export interface DirectoryState { text: string; view: DirectoryView; batch: string; stage: string; sort: DirectorySort }
-const DEFAULTS: DirectoryState = { text: '', view: 'all', batch: '', stage: '', sort: 'name' };
+export const DEFAULTS: DirectoryState = { text: '', view: 'all', batch: '', stage: '', sort: 'name' };
 const KEYS: Record<keyof DirectoryState, string> = { text: 'q', view: 'view', batch: 'batch', stage: 'stage', sort: 'sort' };
 const oneOf = <T extends string>(v: string | null, options: readonly T[], fallback: T): T => (options.includes(v as T) ? (v as T) : fallback);
 

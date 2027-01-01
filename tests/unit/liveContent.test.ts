@@ -80,7 +80,7 @@ describe('live content mapping', () => {
     expect(s.socials).toEqual([{ label: 'Facebook', href: 'https://fb.com/mms' }]);
   });
 
-  it('puts live officers into the leadership page, past ones newest term first', () => {
+  it('puts live officers into the leadership page, past ones by the year their term ended', () => {
     const docs = [
       { body: 'execom', role: 'Vice President', name: 'B', current: true, order: 2 },
       { body: 'execom', role: 'President', name: 'A', current: true, order: 1, photo: 'https://x/a' },
@@ -94,8 +94,8 @@ describe('live content mapping', () => {
     // No live TComm yet: left out, never filled with sample names.
     expect(blocks.find((b) => b.eyebrow === 'Training Committee')).toBeUndefined();
     expect(blocks.slice(-2)).toEqual([
-      { type: 'people', title: 'Past ExeCom leaders', items: [{ role: 'President', name: 'Old', note: '2018–2020' }] },
-      { type: 'people', title: 'Past BOT leaders', items: [{ role: 'Trustee', name: 'Older', uid: 'old-trustee', note: '2016–2018' }] },
+      { type: 'people', title: 'Past leaders, 2020', items: [{ role: 'President', name: 'Old', note: 'ExeCom · 2018–2020' }] },
+      { type: 'people', title: 'Past leaders, 2018', items: [{ role: 'Trustee', name: 'Older', uid: 'old-trustee', note: 'BOT · 2016–2018' }] },
     ]);
   });
 
@@ -156,9 +156,21 @@ describe('live content mapping', () => {
       { body: 'tcomm', role: 'TFO', name: 'Former', current: false, term: '2024', order: 0 },
     ]);
     expect(blocks).toEqual([{
-      type: 'people', title: 'Past TCom leaders',
-      items: [{ role: 'Training Finance Officer (TFO)', name: 'Former', note: '2024' }],
+      type: 'people', title: 'Past leaders, 2024',
+      items: [{ role: 'Training Finance Officer (TFO)', name: 'Former', note: 'TCom · 2024' }],
     }]);
+  });
+
+  it('puts committees in order within a year, and unknown end years last', () => {
+    const past = (body: string, name: string, term: string) => ({ body, role: 'X', name, current: false, term, order: 0 });
+    const blocks = leadershipBlocks([], [past('bot', 'Bea', '2024-2025'), past('tcomm', 'Tom', '2025'), past('execom', 'Eve', '2024-25'), past('execom', 'Nia', ''), past('tcomm', 'Cut', '2020–2099')]);
+    // Cut left early: the year they left isn't saved, so no year is claimed.
+    expect(blocks.map((b) => [b.title, b.type === 'people' && b.items.map((p) => p.name)])).toEqual([['Past leaders, 2025', ['Eve', 'Tom', 'Bea']], ['Past leaders', ['Nia', 'Cut']]]);
+  });
+
+  it.each([['Jan 2020 – Dec 2021', ', 2021'], ['2020 to 2021', ', 2021'], ['2018–2019, 2021–22', ', 2022'], ['2021 (elected 2020)', ', 2021'], ['Jan 2025 – Dec 2099', '']])('reads the latest year of a term typed as "%s"', (term, year) => {
+    const [block] = leadershipBlocks([], [{ body: 'bot', role: 'Trustee', name: 'A', current: false, term, order: 0 }]);
+    expect(block.title).toBe(`Past leaders${year}`);
   });
 
   it('carries an officer photo but ignores the stale Leadership batch (the account owns batch)', () => {
