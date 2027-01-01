@@ -1085,6 +1085,17 @@ await ok("officer clears gear photo, holders and notes", () => as("tcom1").doc("
 await no("plain member cannot edit gear", () => m2().doc("gear/g1").set({ total: 9 }, { merge: true }));
 await no("plain member cannot delete gear", () => m2().doc("gear/g1").delete());
 await no("gear rejects more than 50 holders", () => as("exec1").collection("gear").add(gear({ holders: Array.from({ length: 51 }, () => ({ name: "A", qty: "1" })) })));
+await env.withSecurityRulesDisabled(async (c) => {
+  await c.firestore().doc("gearHistory/h1").set({ gear: "Tent", gearId: "g1", uid: "m2", name: "Ben", kind: "took", qty: 1, due: "", at: new Date() });
+  await c.firestore().doc("gearHistory/h2").set({ gear: "Tent", gearId: "g1", uid: "other", name: "Ana", kind: "took", qty: 1, due: "", at: new Date() });
+});
+await ok("officer reads the borrow history", () => as("tcom1").collection("gearHistory").orderBy("at", "desc").limit(200).get());
+await ok("member reads their own borrow history", () => m2().collection("gearHistory").where("uid", "==", "m2").get());
+await no("member cannot read another's borrow history", () => m2().doc("gearHistory/h2").get());
+await no("member cannot list the whole borrow history", () => m2().collection("gearHistory").get());
+await no("signed-out visitor cannot read borrow history", () => anon().doc("gearHistory/h1").get());
+await no("officer cannot write borrow history", () => as("tcom1").collection("gearHistory").add({ gear: "Tent" }));
+await no("admin cannot delete borrow history", () => admin().doc("gearHistory/h1").delete());
 await ok("officer deletes gear", () => as("bot1").doc("gear/g1").delete());
 
 console.log("Firestore: event RSVPs (own answer only)");

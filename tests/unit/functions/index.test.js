@@ -602,7 +602,7 @@ describe("deleteUserAccount callable", () => {
     mockAdminAuth.deleteUser.mockResolvedValue();
     mockAdminAuth.getUser.mockResolvedValue({ metadata: { creationTime: "original" } });
     mockDeleteFiles.mockResolvedValue();
-    mockDb.collection = () => ({ where: () => ({ get: async () => ({ docs: [] }) }) });
+    mockDb.collection = () => ({ get: async () => ({ docs: [] }), where: () => ({ get: async () => ({ docs: [] }) }) });
     mockDb.runTransaction.mockImplementation(async (run) => {
       await run({
         get: async (ref) => ({ exists: records.has(ref.path), data: () => records.get(ref.path), get: (key) => records.get(ref.path)?.[key] }),
@@ -650,6 +650,7 @@ describe("deleteUserAccount callable", () => {
     mockDb.get.mockResolvedValueOnce({ exists: true, data: () => ({ role: "admin" }) });
     const scrub = vi.fn().mockResolvedValue();
     mockDb.collection = (name) => ({
+      get: async () => ({ docs: [] }),
       where: () => ({ get: async () => ({ docs: name === "tasks" ? [{ ref: { update: scrub } }] : [] }) }),
     });
     try {

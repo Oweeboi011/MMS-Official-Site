@@ -1,5 +1,6 @@
 import { FieldValue } from "firebase-admin/firestore";
 import { HttpsError } from "firebase-functions/v2/https";
+import { forgetGearHolder } from "./gearPrivacy.js";
 
 const prefixes = ["payment-proofs", "registration-form-uploads", "medical-cert-uploads", "permit-uploads", "waiver-doc-uploads"];
 const lockRef = (db, uid) => db.doc(`profileCorrections/${uid}`);
@@ -45,6 +46,7 @@ async function purgeAccount(db, uid) {
   await db.doc(`groupMembers/${uid}`).delete();
   const owned = await db.collection("tasks").where("ownerUid", "==", uid).get();
   await Promise.all(owned.docs.map((d) => d.ref.update({ ownerUid: "", ownerName: "" })));
+  await forgetGearHolder(db, uid);
   const notifs = await db.collection("notifications").where("userId", "==", uid).get();
   await Promise.all(notifs.docs.map((d) => d.ref.delete()));
   const { getStorage } = await import("firebase-admin/storage");

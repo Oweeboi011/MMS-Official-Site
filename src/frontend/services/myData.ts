@@ -11,9 +11,9 @@ export async function loadMyData(uid: string): Promise<Record<string, unknown>> 
   const account = await one('users');
   const member = account?.accountType === 'member'; // the stored type, as the rules read it
   const roster = (name: string) => (member ? mine(name, 'uid') : 'Shown to member accounts only. Ask an MMS admin if you joined a training.');
-  const [details, registrations, merchOrders, climbFeedback, notifyMe, notifications, training, trainingStaff, gearHeld] = await Promise.all([
+  const [details, registrations, merchOrders, climbFeedback, notifyMe, notifications, training, trainingStaff, gearHeld, gearHistory] = await Promise.all([
     one('memberDetails'), mine('registrations'), mine('merchOrders'), mine('feedback'), mine('eventRsvps', 'uid'), mine('notifications'),
-    roster('eventParticipants'), roster('eventStaffAttendance'), loadMyGear(),
+    roster('eventParticipants'), roster('eventStaffAttendance'), loadMyGear(), mine('gearHistory', 'uid'),
   ]);
-  return { account, details, registrations, merchOrders, climbFeedback, notifyMe, notifications, training, trainingStaff, gearHeld };
+  return { account, details, registrations, merchOrders, climbFeedback, notifyMe, notifications, training, trainingStaff, gearHeld, gearHistory };
 }

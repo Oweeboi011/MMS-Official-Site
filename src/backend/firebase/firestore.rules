@@ -1039,6 +1039,11 @@ service cloud.firestore {
       allow read, delete: if isOfficer();
       allow create, update: if isOfficer() && gearIsValid(request.resource.data);
     }
+    // Who took and returned gear, written by onGearWritten only. People can read their own (Download my data).
+    match /gearHistory/{id} {
+      allow read: if isOfficer() || (isSignedIn() && resource.data.uid == request.auth.uid);
+      allow write: if false;
+    }
 
     match /climbContacts/{climbId} {
       // Guides, LGU, homestays, transport per climb, reused on later climbs to the same mountain.

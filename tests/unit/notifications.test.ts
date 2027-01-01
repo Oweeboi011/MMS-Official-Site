@@ -6,6 +6,8 @@ describe('notifications', () => {
     expect(siteLink('/my-registrations')).toBe('/account/climbs');
     expect(siteLink('/feedback/abc')).toBe('/account/climbs');
     expect(siteLink('/admin/climbs/abc')).toBe('/admin/climbs/abc');
+    expect(siteLink('/account/details')).toBe('/account/details'); // gear reminders
+    expect(siteLink('/admin/closeouts')).toBe('/admin/closeouts'); // post-climb reports
     expect(siteLink('/admin/payments')).toBe('/admin/registrations');
     expect(siteLink('javascript:alert(1)')).toBe('/account/climbs');
   });
