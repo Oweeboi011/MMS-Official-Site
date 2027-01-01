@@ -1396,7 +1396,7 @@ service cloud.firestore {
       allow create, update: if isAdmin() && id == 'site' &&
         siteDoc(request.resource.data, [], ['previewNotice', 'motto', 'membershipEmail', 'contactName', 'contactPhone',
           'photoAlbumsUrl', 'socials', 'tickerItems', 'heroMeta', 'journey', 'joinSteps', 'guestSteps', 'stats', 'headings',
-          'gcashName', 'gcashNumber', 'gcashQrUrl']) &&
+          'gcashName', 'gcashNumber', 'gcashQrUrl', 'facebookGroups']) && shortList(request.resource.data, 'facebookGroups') &&
         shortText(request.resource.data, 'gcashName', 120) && shortText(request.resource.data, 'gcashNumber', 20) &&
         link(request.resource.data, 'gcashQrUrl', '^(https://.*)?$') &&
         shortText(request.resource.data, 'previewNotice', 300) &&

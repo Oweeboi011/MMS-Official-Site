@@ -623,6 +623,8 @@ await ok("admin writes 80 heading rows", () => admin().doc("siteSettings/site").
 await ok("admin sets the MMS payment QR", () => admin().doc("siteSettings/site").set({ gcashName: "MMS", gcashNumber: "0917", gcashQrUrl: "https://firebasestorage.googleapis.com/qr.png" }));
 await no("reject a non-https MMS QR", () => admin().doc("siteSettings/site").set({ gcashQrUrl: "javascript:alert(1)" }));
 await no("member can't change the MMS QR", () => as("m1").doc("siteSettings/site").set({ gcashQrUrl: "https://evil.example/qr.png" }));
+await ok("admin lists Facebook groups", () => admin().doc("siteSettings/site").set({ facebookGroups: [{ name: "MMS", url: "https://www.facebook.com/groups/1" }] }));
+await no("reject Facebook groups as text", () => admin().doc("siteSettings/site").set({ facebookGroups: "https://www.facebook.com/groups/1" }));
 await ok("admin writes guest steps", () => admin().doc("siteSettings/site").set({ guestSteps: [{ tag: "01", title: "Create a free account" }] }));
 await no("reject over 80 heading rows", () => admin().doc("siteSettings/site").set({ headings: Array.from({ length: 81 }, () => ({ block: "x" })) }));
 await no("reject ticker as text", () => admin().doc("siteSettings/site").set({ tickerItems: "Climb" }));
