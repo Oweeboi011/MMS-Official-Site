@@ -1,4 +1,5 @@
 // Facebook lets no outside app post to a group (Groups API ended 2024): admins copy this text, open a group and paste it.
+import { manilaDay } from '../lib/manila';
 import type { ClimbDetail } from './climbDetail';
 import type { CalendarEvent } from '../lib/monthGrid';
 import { climbAudience, isTraining } from './climbs';
@@ -26,16 +27,22 @@ export function facebookGroups(saved: Doc[] | null): FacebookGroup[] {
 
 const post = (lines: (string | false | undefined)[], link: string) => [...lines.filter(Boolean), '', link].join('\n');
 
-export type PostClimb = Pick<ClimbDetail, 'title' | 'dates' | 'location' | 'type' | 'status' | 'over' | 'cancelled' | 'postponed'>;
+export type PostClimb = Pick<ClimbDetail, 'title' | 'dates' | 'location' | 'type' | 'status' | 'over' | 'cancelled' | 'postponed' | 'start' | 'end'>;
 
 // A finished climb or event gets a recap: no invitation.
 const DONE = '✅ Completed';
+
+// A recap can be years old, and climb dates carry no year.
+const datesOf = (c: PostClimb) => {
+  const last = c.end ?? c.start;
+  return c.over && last && !/\d{4}/.test(c.dates) ? `${c.dates}, ${manilaDay(last).slice(0, 4)}` : c.dates;
+};
 
 // null: cancelled or postponed, nothing sure to announce.
 export function climbPost(c: PostClimb, url: string): string | null {
   if (c.cancelled || c.postponed) return null;
   const join = !isTraining(c) && canRegister(c as ClimbDetail);
-  return post([`🏔️ ${c.title}`, `📅 ${c.dates}`, c.location && `📍 ${c.location}`, c.over ? DONE : `👥 ${climbAudience(c)}`], `${join ? 'Details and registration' : 'Details'}: ${url}`);
+  return post([`🏔️ ${c.title}`, `📅 ${datesOf(c)}`, c.location && `📍 ${c.location}`, c.over ? DONE : `👥 ${climbAudience(c)}`], `${join ? 'Details and registration' : 'Details'}: ${url}`);
 }
 
 export const eventPost = (e: Pick<CalendarEvent, 'title' | 'detail' | 'course'>, when: string, url: string, { membersOnly = e.course === 'bmcm', past = false } = {}): string => post([
