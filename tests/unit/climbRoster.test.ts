@@ -1,5 +1,5 @@
 import { doc } from 'firebase/firestore/lite';
-import { climbsSpec } from '../../src/frontend/data/climbSchema';
+import { climbsSpec, climbsSpecFor } from '../../src/frontend/data/climbSchema';
 import { toForm } from '../../src/frontend/data/siteSchemas';
 import { deleteClimb, saveClimb } from '../../src/frontend/services/climbRoster';
 import { firebase } from '../../src/frontend/services/firebase';
@@ -63,6 +63,32 @@ it('moves the latest legacy schedule, not the normalized editor copy, on a title
   await saveRow(climbsSpec, 'c1', form, [], []);
   expect(fake.docs.get('climbs/c1')).not.toHaveProperty('fees');
   expect(fake.docs.get('trainingClimbFees/c1')).toEqual({ fees: current });
+});
+
+it('saves who can register, and leaves no session behind when a later course becomes BMCM', async () => {
+  fake.docs.set('climbs/c1', { type: 'training', rosterId: '2026-12-12-m--old', trainingIntake: { course: 'later', bmcProperEntryId: 'e1' } });
+  fake.docs.set('eventRosterOwners/2026-12-12-m--old', { entryId: '', climbId: 'c1' });
+  fake.docs.set('trainingClimbFees/c1', { fees: [] });
+  const save = (trainingIntake?: unknown) => saveRow(climbsSpec, 'c1', toForm(climbsSpec, { type: 'training', trainingIntake }), [], []);
+  await save({ course: 'bmcm' });
+  expect(fake.docs.get('climbs/c1')?.trainingIntake).toEqual({ course: 'bmcm', bmcProperEntryId: Symbol.for('deleteField') });
+  await save();
+  expect(fake.docs.get('climbs/c1')).not.toHaveProperty('trainingIntake');
+});
+
+it('leaves who can register alone when the form did not change it, or a contributor saves', async () => {
+  fake.docs.set('climbs/c1', { type: 'training', rosterId: '2026-12-12-m--old', trainingIntake: { course: 'bmcm' } });
+  fake.docs.set('eventRosterOwners/2026-12-12-m--old', { entryId: '', climbId: 'c1' });
+  fake.docs.set('trainingClimbFees/c1', { fees: [] });
+  const stale = toForm(climbsSpec, { title: 'Renamed', type: 'training' });
+  await saveRow(climbsSpec, 'c1', stale, ['trainingIntake.course', 'trainingIntake.bmcProperEntryId'], []);
+  await saveRow(climbsSpecFor(false), 'c1', stale, [], []);
+  expect(fake.docs.get('climbs/c1')).toMatchObject({ title: 'Renamed', trainingIntake: { course: 'bmcm' } });
+});
+
+it('creates a Training with its intake, without delete markers', async () => {
+  await saveRow(climbsSpec, null, toForm(climbsSpec, { type: 'training', startDate: '2027-01-16', trainingIntake: { course: 'bmcm' } }));
+  expect(fake.docs.get('climbs/new-id')?.trainingIntake).toEqual({ course: 'bmcm' });
 });
 
 it('rejects the whole edit if fees changed since opening the Training record', async () => {

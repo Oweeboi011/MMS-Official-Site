@@ -3,7 +3,7 @@ import { HEADING_BLOCKS } from './headings';
 import { leadershipRoleRank } from './leadershipRoles';
 import { flatCodec, groupedCodec, rowsFromForm, rowsProblem, rowsToForm, type Column, type RecordsCodec } from './records';
 
-type FieldKind = 'text' | 'longText' | 'lines' | 'records' | 'int' | 'bool' | 'select' | 'date' | 'link' | 'account';
+type FieldKind = 'text' | 'longText' | 'lines' | 'records' | 'int' | 'bool' | 'select' | 'date' | 'link' | 'account' | 'properSession';
 
 export interface Field {
   key: string; // dotted keys (socials.facebook) are nested maps in Firestore
@@ -41,6 +41,7 @@ export interface CollectionSpec {
   photoField?: string; // image link shown as a thumbnail beside the title in the list
   singleton?: string; // fixed doc id (siteSettings/site)
   readOnly?: boolean; // admins read and delete only (inquiries)…
+  fixed?: string[]; // shown but not editable or saved (the rules keep these for others)
   editable?: string[]; // …except these fields (follow-up)
   check?: (values: FormValues) => string | null; // cross-field rules
   todo?: (values: FormValues) => string[]; // advisory checklist shown above the form (not blocking)
@@ -259,7 +260,7 @@ export const siteCollections: CollectionSpec[] = [
 ];
 
 // Fields an admin may not change: all of a read-only collection except its `editable` ones.
-export const fixedFields = (spec: CollectionSpec) => (spec.readOnly ? spec.fields.map((f) => f.key).filter((k) => !spec.editable?.includes(k)) : []);
+export const fixedFields = (spec: CollectionSpec) => (spec.readOnly ? spec.fields.map((f) => f.key).filter((k) => !spec.editable?.includes(k)) : spec.fixed ?? []);
 
 const BODIES: Record<string, string> = { execom: 'Executive Committee (ExeCom)', tcomm: 'Training Committee (TCom)', bot: 'Board of Trustees (BOT)', appointed: 'Appointed (Financial Auditor, Tribe Representative)', batch: 'Batch officers (profiles only, not on Leadership)' };
 

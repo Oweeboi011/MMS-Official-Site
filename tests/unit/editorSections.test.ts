@@ -23,7 +23,7 @@ describe('editorSections (Edit climb)', () => {
   });
 
   it('keeps every field in exactly one section when all apply', () => {
-    const all = { ...toForm(climbsSpec), type: 'training', 'donationDrive.enabled': true, ...Object.fromEntries(climbsSpec.fields.filter((f) => f.kind === 'bool').map((f) => [f.key, true])) };
+    const all = { ...toForm(climbsSpec), type: 'training', 'trainingIntake.course': 'later', 'donationDrive.enabled': true, ...Object.fromEntries(climbsSpec.fields.filter((f) => f.kind === 'bool').map((f) => [f.key, true])) };
     expect(editorSections(climbsSpec, all).flatMap((s) => s.fields.map((f) => f.key))).toEqual(climbsSpec.fields.map((f) => f.key));
   });
 });
