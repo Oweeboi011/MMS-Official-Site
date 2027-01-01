@@ -19,5 +19,7 @@ describe('duplicate accounts', () => {
     expect([...r.keys()].sort()).toEqual(['1', '2', '3', '4']);
     expect(r.get('1')).toBe('Same email as j.uan@gmail.com');
     expect(r.get('3')).toBe('Same name as z@y.com');
+    const numbered = duplicateReasons([{ ...a('8', 'm@y.com', 'Mau R'), membership: { memberNo: '13-1' } }, { ...a('9', 'n@y.com', 'Romarate'), membership: { memberNo: '13-1' } }, { ...a('10', 'o@y.com', 'X'), membership: { memberNo: '' } }]);
+    expect([...numbered]).toEqual([['8', 'Same membership no. as n@y.com'], ['9', 'Same membership no. as m@y.com']]);
   });
 });

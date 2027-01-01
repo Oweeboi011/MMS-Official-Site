@@ -1,5 +1,5 @@
 // Possible duplicate accounts (owner ask 2026-12-17): same person signed up twice. Flags only; admins decide.
-interface Account { uid: string; email: string; name: string }
+interface Account { uid: string; email: string; name: string; membership?: { memberNo: string } }
 
 // Gmail ignores dots and anything after "+", so a.b+x@gmail.com is ab@gmail.com.
 export function emailKey(email: string): string {
@@ -13,7 +13,7 @@ export function nameKey(name: string): string {
   return name.toLowerCase().replace(/[^a-z0-9 ]/g, ' ').split(' ').filter(Boolean).sort().join(' ');
 }
 
-// uid → why it looks like a duplicate ("Same email as …", "Same name as …").
+// uid → why it looks like a duplicate ("Same email as …", "Same membership no. as …", "Same name as …").
 export function duplicateReasons(accounts: Account[]): Map<string, string> {
   const out = new Map<string, string>();
   const group = (key: (a: Account) => string, why: string) => {
@@ -31,6 +31,7 @@ export function duplicateReasons(accounts: Account[]): Map<string, string> {
     }
   };
   group((a) => (a.email.includes('@') ? emailKey(a.email) : ''), 'Same email as');
+  group((a) => a.membership?.memberNo?.trim() ?? '', 'Same membership no. as');
   group((a) => (nameKey(a.name).includes(' ') ? nameKey(a.name) : ''), 'Same name as'); // one-word names are too common
   return out;
 }

@@ -5,7 +5,8 @@ import type { UserRow } from '../../data/users';
 // Read-only on the Accounts table (Users #3: row ticks were easy to hit by accident); edited in the account detail.
 export function GroupsText({ user }: { user: UserRow }) {
   const names = GROUPS.filter(([k]) => user.groups.includes(k)).map(([, n]) => n);
-  return <>{names.join(', ') || <span className="climb-muted">None</span>}<br /><small>{rightsLabel(user)}</small></>;
+  if (!names.length && user.role === 'member') return <span className="climb-muted">None</span>;
+  return <>{names.join(', ') || 'None'}<br /><small>{rightsLabel(user)}</small></>;
 }
 
 export default function GroupBoxes({ user, busy, onChange }: { user: UserRow; busy: boolean; onChange: (groups: string[]) => void }) {
