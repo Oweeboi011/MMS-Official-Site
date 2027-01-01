@@ -344,6 +344,16 @@ const deleteSecondTraining = (removeSchedule) => {
 await no("deleting a Training record cannot strand its schedule", () => deleteSecondTraining(false));
 await ok("admin deletes a Training record and schedule and retires the roster together", () => deleteSecondTraining(true));
 
+console.log("Firestore: download my data reads only your own records");
+await seed();
+await env.withSecurityRulesDisabled((c) => c.firestore().doc("users/m1").update({ accountType: "member" }));
+for (const [name, field] of [["registrations", "userId"], ["merchOrders", "userId"], ["feedback", "userId"], ["notifications", "userId"], ["eventRsvps", "uid"], ["eventParticipants", "uid"], ["eventStaffAttendance", "uid"]]) {
+  await ok(`a member lists their own ${name}`, () => m1().collection(name).where(field, "==", "m1").get());
+}
+for (const name of ["registrations", "merchOrders", "feedback", "notifications"]) {
+  await no(`a member can't list someone else's ${name}`, () => m1().collection(name).where("userId", "==", "m2").get());
+}
+
 console.log("Firestore: payment history updates");
 await seed();
 await ok("first payment on unpaid (amountPaid null)", () => m1().doc("registrations/r_unpaid").update({ payments: FV.arrayUnion(newPay(200)), amountPaid: 200, paymentStatus: "submitted", paymentSubmittedAt: FV.serverTimestamp(), verifiedAt: null, verifiedBy: null }));
