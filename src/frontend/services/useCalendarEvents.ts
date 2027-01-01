@@ -3,21 +3,11 @@ import { climbEvents, toClimb } from '../data/climbs';
 import { withClimbEvents } from '../data/calendarMerge';
 import type { CalendarEvent } from '../lib/monthGrid';
 import { loadClimbLog } from './publicData';
-import { useClimbSchedule, useLoaded } from './useSiteData';
+import { useLoaded } from './useSiteData';
 
-// Every dated climb, past years too (live only; the sample climbs have no dates).
-function useDatedClimbs() {
-  const { upcoming, completed, loading } = useClimbSchedule(null, 'all');
-  const log = useLoaded(loadClimbLog);
+// The calendar's events plus every dated climb, past years too. A postponed climb whose date passed hasn't happened.
+export function useCalendarEvents(events: CalendarEvent[]): CalendarEvent[] {
   const now = new Date();
-  const listed = new Set([...completed, ...upcoming].map((c) => c.id));
-  const earlier = (log ?? []).flatMap((d) => toClimb(d, now) ?? []).filter((c) => !listed.has(c.id));
-  return { climbs: climbEvents([...earlier, ...completed, ...upcoming]), loading: loading || log === undefined };
+  const climbs = (useLoaded(loadClimbLog) ?? []).flatMap((d) => toClimb(d, now) ?? []).filter((c) => !(c.over && c.postponed));
+  return withClimbEvents(events, climbEvents(climbs));
 }
-
-export function useCalendar(events: CalendarEvent[]): { events: CalendarEvent[]; loading: boolean } {
-  const { climbs, loading } = useDatedClimbs();
-  return { events: withClimbEvents(events, climbs), loading };
-}
-
-export const useCalendarEvents = (events: CalendarEvent[]): CalendarEvent[] => useCalendar(events).events;

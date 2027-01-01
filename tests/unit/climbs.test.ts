@@ -103,6 +103,9 @@ describe('Open Climbs on the calendar', () => {
     expect(withClimbEvents([entry], [climb])).toEqual([climb]);
     expect(withClimbEvents([{ ...entry, end: '2026-11-09' }], [climb])).toHaveLength(2);
     for (const own of [{ kind: 'Outreach' }, { course: 'bmcm' }, { itinerary: '[{}]' }, { details: 'Its own plan' }]) expect(climbOf({ ...entry, ...own }, [climb])).toBeUndefined();
+    expect(withClimbEvents([{ ...entry, poster: 'https://x/p.jpg' }], [climb])).toEqual([expect.objectContaining({ climbId: 'c7', poster: 'https://x/p.jpg' })]);
+    const session = { ...entry, title: climb.title, course: 'bmcm', rosterId: undefined };
+    expect(withClimbEvents([session], [climb])).toHaveLength(2); // its attendance hangs on it
     expect(climbOf({ ...entry, start: '2026-11-01' }, [{ ...climb, rosterId: 'r7' }])?.climbId).toBe('c7'); // moved, same roster
   });
 

@@ -33,7 +33,7 @@ const DONE = '✅ Completed';
 
 // null: cancelled or postponed, nothing sure to announce.
 export function climbPost(c: PostClimb, url: string): string | null {
-  if (c.cancelled || (c.postponed && !c.over)) return null;
+  if (c.cancelled || c.postponed) return null;
   const join = !isTraining(c) && canRegister(c as ClimbDetail);
   return post([`🏔️ ${c.title}`, `📅 ${c.dates}`, c.location && `📍 ${c.location}`, c.over ? DONE : `👥 ${climbAudience(c)}`], `${join ? 'Details and registration' : 'Details'}: ${url}`);
 }
