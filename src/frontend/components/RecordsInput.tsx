@@ -38,6 +38,7 @@ function TextCell({ multiline, max, value, label, disabled, onChange }: { multil
 function Cell({ column, value, label, disabled, onChange }: { column: Column; value: string | boolean; label: string; disabled: boolean; onChange: (v: string | boolean, fill?: Fill) => void }) {
   const suggestionsId = useId();
   if (column.kind === 'bool') return <input type="checkbox" aria-label={label} checked={value === true} disabled={disabled} onChange={(e) => onChange(e.target.checked)} />;
+  if (column.kind === 'date') return <input type="date" aria-label={label} value={String(value)} disabled={disabled} onChange={(e) => onChange(e.target.value)} />;
   if (column.kind === 'account') return <AccountSelect label={label} value={String(value)} disabled={disabled} onChange={(uid, name) => onChange(uid, column.fills && uid ? { [column.fills]: name } : undefined)} />;
   if (column.kind === 'select') {
     return (

@@ -53,6 +53,7 @@ export { recordClimbCloseout, reviewClimbCloseout } from './callables/closeouts.
 export { onClimbCompletedForCloseout } from './triggers/closeouts.js';
 export { ensureAdminClaim, createUser, updateUserProfile, deleteUserAccount, listAccountNames, listExperienceLevels, getProfileFacts } from './callables/users.js';
 export { listSignInInfo, setAccountDisabled } from './callables/accountStatus.js';
+export { listMyGear } from './callables/myGear.js';
 export { getProfileClimbs } from './callables/profileClimbs.js';
 export { checkDuplicateAccount } from './callables/duplicateAccount.js';
 export { sendReleaseNoteEmail, previewReleaseNoteEmail, getReleaseNoteCommitOptions, generateReleaseNoteDraft } from './callables/releaseNotes.js';

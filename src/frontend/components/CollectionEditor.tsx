@@ -198,7 +198,7 @@ function EditorForm({ spec, values, others, locked, busy, canDelete, onChange, o
 
 // `initialId` opens that row once the list loads (/admin?edit=<id>). `only`: that row alone, no list or delete
 // (Edit climb on the climb page); `onSaved` runs after a save. `preset`: start a new row with these values.
-export default function CollectionEditor({ spec, onBusyChange, initialId, only = false, onSaved, preset }: { spec: CollectionSpec; onBusyChange?: (busy: boolean) => void; initialId?: string; only?: boolean; onSaved?: (id: string) => void; preset?: Parameters<typeof toForm>[1] }) {
+export default function CollectionEditor({ spec, onBusyChange, initialId, only = false, onSaved, preset, version }: { spec: CollectionSpec; onBusyChange?: (busy: boolean) => void; initialId?: string; only?: boolean; onSaved?: (id: string) => void; preset?: Parameters<typeof toForm>[1]; version?: number }) {
   const [selected, setSelected] = useState<string | null>(null);
   const [values, setValues] = useState<FormValues>(toForm(spec));
   const [locked, setLocked] = useState<string[]>([]);
@@ -245,7 +245,7 @@ export default function CollectionEditor({ spec, onBusyChange, initialId, only =
     } else if (initialId && list.some((r) => r.id === initialId)) {
       open(initialId, list);
     }
-  });
+  }, version);
 
   const run = async (action: () => Promise<void>) => {
     if (inFlight.current) return;
