@@ -9,6 +9,7 @@ export interface Column {
   options?: readonly string[];
   suggestions?: readonly string[];
 }
+export interface GroupWords { group: string; row: string } // what a group and its rows are called
 export type RecordRow = Record<string, string | boolean>;
 export interface RecordsCodec {
   decode: (stored: unknown) => RecordRow[];
