@@ -14,7 +14,7 @@ Developers: [DEVELOPER-GUIDE](DEVELOPER-GUIDE.md).
 | Section pages (`/about`, `/explore`, …) | every page in that section |
 | Main navigation | Home · About MMS · Climbs & Events (Explore, Activities) · Training · Community (Community, Media) · Join |
 | Banner | "Preview site": content is sample until officers confirm it |
-| My account (signed in) | one menu at the top right (phones: **Menu**): Profile, My climbs, Activities, Chats; Tasks and Page content for officers; Admin for admins; **Sign out**. The same pages show as tabs on every account page |
+| My account (signed in) | one menu at the top right (phones: **Menu**): Profile, My climbs, Activities, Calendar of Activities, Chats; Tasks and Page content for officers; Admin for admins; **Sign out**. The same pages show as tabs on every account page |
 | Dark theme | follows your device's light or dark setting automatically; there is no switch on the site |
 
 If browser storage is blocked, the account menu may take a moment to return after a refresh. If session recovery fails, use **Open sign in to retry**; blocking all browser storage may prevent the session from being saved.
