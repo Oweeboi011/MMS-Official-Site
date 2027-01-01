@@ -28,13 +28,16 @@ const post = (lines: (string | false | undefined)[], link: string) => [...lines.
 
 export type PostClimb = Pick<ClimbDetail, 'title' | 'dates' | 'location' | 'type' | 'status' | 'over' | 'cancelled' | 'postponed'>;
 
-// null: nothing to invite people to.
+// A finished climb or event gets a recap: no invitation.
+const DONE = '✅ Completed';
+
+// null: cancelled or postponed, nothing sure to announce.
 export function climbPost(c: PostClimb, url: string): string | null {
-  if (c.over || c.cancelled || c.postponed) return null;
+  if (c.cancelled || (c.postponed && !c.over)) return null;
   const join = !isTraining(c) && canRegister(c as ClimbDetail);
-  return post([`🏔️ ${c.title}`, `📅 ${c.dates}`, c.location && `📍 ${c.location}`, `👥 ${climbAudience(c)}`], `${join ? 'Details and registration' : 'Details'}: ${url}`);
+  return post([`🏔️ ${c.title}`, `📅 ${c.dates}`, c.location && `📍 ${c.location}`, c.over ? DONE : `👥 ${climbAudience(c)}`], `${join ? 'Details and registration' : 'Details'}: ${url}`);
 }
 
-export const eventPost = (e: Pick<CalendarEvent, 'title' | 'detail' | 'course'>, when: string, url: string, membersOnly = e.course === 'bmcm'): string => post([
-  `📌 ${e.title}`, `📅 ${when}`, e.detail && `📍 ${e.detail}`, membersOnly && '👥 MMS members only',
+export const eventPost = (e: Pick<CalendarEvent, 'title' | 'detail' | 'course'>, when: string, url: string, { membersOnly = e.course === 'bmcm', past = false } = {}): string => post([
+  `📌 ${e.title}`, `📅 ${when}`, e.detail && `📍 ${e.detail}`, past ? DONE : membersOnly && '👥 MMS members only',
 ], `Details: ${url}`);
