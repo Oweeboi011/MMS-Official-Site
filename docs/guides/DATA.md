@@ -35,7 +35,7 @@ Database `openclimbs` (`asia-southeast1`) and the default Storage bucket (`us-ea
 | `src/backend/firebase/firestore.rules` | who reads/writes each collection (tests: `tests/integration/rules.emulator.mjs`) |
 | `src/backend/firebase/firestore.indexes.json` | composite indexes |
 | `src/backend/firebase/storage.rules` | private files: receipts, medical certs, documents |
-| `src/backend/firebase/storage-lifecycle.json`, `cors.json` | delete uploads after 730 days; allowed origins (www + localhost). **Not applied to the bucket yet** (open item 20) |
+| `src/backend/firebase/storage-lifecycle.json`, `cors.json` | delete uploads after 730 days; allowed origins (www + localhost). Applied (deletion 2027-01-01) |
 
 ### Site content collections (open item 22)
 
