@@ -8,6 +8,7 @@ import AccountSelect from './admin/AccountSelect';
 import PhotosField from './admin/PhotosField';
 import PosterField from './admin/PosterField';
 import ProperSessionSelect from './admin/ProperSessionSelect';
+import QuickPicks from './admin/QuickPicks';
 import ReuseSelect from './admin/ReuseSelect';
 import RecordsInput from './RecordsInput';
 import Modal from './Modal';
@@ -72,19 +73,33 @@ const PICKERS: Partial<Record<Field['kind'], typeof Control>> = { account: Accou
 const IMAGE_NOUNS: Partial<Record<NonNullable<Field['upload']>, string>> = { qr: 'QR code', photo: 'photo' };
 const imageKind = (upload: NonNullable<Field['upload']>) => (IMAGE_NOUNS[upload] ? { noun: IMAGE_NOUNS[upload] } : { banner: true });
 
+const LOCKED = 'Stored in another format: kept as is (edit in the Firebase console).';
+
+function TickField({ locked, ...input }: InputProps & { locked: boolean }) {
+  const { label, hint } = input.field;
+  return (
+    <div>
+      <label className="consent-check"><Control {...input} /> {label}</label>
+      {[hint, locked && LOCKED].map((line) => line && <small key={line} className="climb-muted">{line}</small>)}
+    </div>
+  );
+}
+
 function FieldInput({ field, value, readOnly, locked, onChange, onUpload }: { field: Field; value: string | boolean; readOnly: boolean; locked: boolean; onChange: OnField; onUpload: Uploader }) {
   if (field.upload && !readOnly && !locked) {
     return field.upload === 'photos'
       ? <PhotosField id={`field-${field.key}`} label={field.label} hint={field.hint} value={String(value)} onChange={onChange} onUpload={onUpload} />
       : <PosterField def={{ key: field.key, label: field.label, type: 'image', max: 500 }} value={String(value)} onChange={onChange} onUpload={onUpload} {...imageKind(field.upload)} />;
   }
+  const disabled = readOnly || locked;
+  if (field.kind === 'bool') return <TickField {...{ field, value, disabled, locked, onChange }} />;
   const Input = PICKERS[field.kind] ?? Control;
   return (
     <div className={`editor-field editor-${field.kind}`}>
       <label htmlFor={`field-${field.key}`}>{field.label}{field.required ? ' *' : ''}</label>
-      <Input field={field} value={value} disabled={readOnly || locked} onChange={onChange} />
+      <Input {...{ field, value, disabled, onChange }} />
       {field.hint && <small>{field.hint}</small>}
-      {locked && <small>Stored in another format: kept as is (edit in the Firebase console).</small>}
+      {locked && <small>{LOCKED}</small>}
     </div>
   );
 }
@@ -111,7 +126,7 @@ function RowList({ spec, rows, selected, busy, onPick }: { spec: CollectionSpec;
   const shown = needle ? rows.filter((r) => columns.some((c) => c.get(r.data).toLowerCase().includes(needle))) : rows;
   return (
     <div className="editor-list">
-      {!spec.readOnly && <button type="button" className="btn btn-primary" disabled={busy} onClick={() => onPick(null)}>New</button>}
+      {!spec.readOnly && <button type="button" className="btn btn-primary" disabled={busy} onClick={() => onPick(null)}>{spec.small?.add ?? 'New'}</button>}
       {spec.findable && rows.length > 0 && <div className="editor-field"><label htmlFor={`find-${spec.id}`}>Find in the list</label><input id={`find-${spec.id}`} type="search" value={find} onChange={(e) => setFind(e.target.value)} /></div>}
       {rows.length > 0 && !shown.length && <p role="status">No match.</p>}
       {shown.length > 0 && (
@@ -147,6 +162,7 @@ interface FormProps {
   locked: string[];
   busy: boolean;
   canDelete: boolean;
+  isNew: boolean;
   onChange: (changed: FormValues) => void; // only the changed fields
   onSave: () => void;
   onDelete: () => Promise<void>;
@@ -165,7 +181,16 @@ function Todo({ items }: { items: string[] }) {
   return <div className="editor-todo" role="note"><strong>Before opening this climb:</strong><ul>{items.map((i) => <li key={i}>{i}</li>)}</ul></div>;
 }
 
-function EditorForm({ spec, values, others, locked, busy, canDelete, onChange, onSave, onDelete }: FormProps) {
+function SaveButton({ spec: { small }, values, isNew, disabled }: Pick<FormProps, 'spec' | 'values' | 'isNew'> & { disabled: boolean }) {
+  return (
+    <>
+      {small && <small role="status">{small.summary(values)}</small>}
+      <button type="submit" className="btn btn-primary" disabled={disabled}>{small && isNew ? small.add : 'Save'}</button>
+    </>
+  );
+}
+
+function EditorForm({ spec, values, others, locked, busy, canDelete, isNew, onChange, onSave, onDelete }: FormProps) {
   const fixed = fixedFields(spec);
   const readOnly = fixed.length === spec.fields.length;
   const [uploads, setUploads] = useState(0); // Save waits for these
@@ -177,7 +202,8 @@ function EditorForm({ spec, values, others, locked, busy, canDelete, onChange, o
     <Fragment key={f.key}>
       {heading && f.section && <h3 className="editor-section">{f.section}</h3>}
       <FieldInput field={f} value={values[f.key]} readOnly={fixed.includes(f.key)} locked={locked.includes(f.key)}
-        onChange={(v, also) => onChange({ [f.key]: v, ...also })} onUpload={upload} />
+        onChange={(v, also) => onChange({ [f.key]: v, ...(f.clears && { [f.clears]: '' }), ...also })} onUpload={upload} />
+      {f.picks && <QuickPicks label={f.label} options={f.picks(values)} value={String(values[f.key])} disabled={busy} onPick={(v) => onChange({ [f.key]: v })} />}
       {f.reuse && !readOnly && !locked.includes(f.key) && (
         <ReuseSelect id={`reuse-${f.key}`} options={f.reuse(values, others)} disabled={busy} onPick={(v) => onChange({ [f.key]: v })} />
       )}
@@ -190,7 +216,7 @@ function EditorForm({ spec, values, others, locked, busy, canDelete, onChange, o
         ? <EditorSections spec={spec} values={values} renderField={(f) => fieldRow(f, false)} />
         : spec.fields.filter((f) => !f.showIf || f.showIf(values)).map((f) => fieldRow(f, true))}
       <div className="editor-actions">
-        {!readOnly && <button type="submit" className="btn btn-primary" disabled={busy || uploads > 0}>Save</button>}
+        {!readOnly && <SaveButton spec={spec} values={values} isNew={isNew} disabled={busy || uploads > 0} />}
         {canDelete && (
           <ConfirmButton className="btn btn-dark" label="Delete" title={`Delete ${String(values[spec.titleField] ?? '') || 'this record'}?`} confirm="Delete for good" disabled={busy} action={onDelete}>
             <p>This removes it from {spec.label} for good. It can’t be undone.</p>
@@ -264,6 +290,8 @@ export default function CollectionEditor({ spec, onBusyChange, initialId, only =
     }
   };
 
+  const close = () => { ++openRequest.current; current.current = null; setSelected(null); setStatus(null); };
+
   const save = () => run(async () => {
     const final = spec.derive ? spec.derive(values) : values;
     const problem = validate(spec, final, locked);
@@ -277,7 +305,8 @@ export default function CollectionEditor({ spec, onBusyChange, initialId, only =
       const list = await reload();
       if (!list) return setStatus('Saved, but the list could not reload. Refresh the page.');
       const shown = list.some((r) => r.id === id);
-      if (current.current === id && shown) open(id, list); // admin may have moved on to another row
+      if (spec.small) close();
+      else if (current.current === id && shown) open(id, list); // admin may have moved on to another row
       setStatus(shown ? 'Saved.' : `Saved (beyond the first ${MAX_ROWS} shown).`);
       onSaved?.(id);
     } catch (e) {
@@ -305,10 +334,9 @@ export default function CollectionEditor({ spec, onBusyChange, initialId, only =
   const form = selected && (
     <OpenedForm opening={opening} onRetry={() => pick(selected)}>
       <EditorForm key={selected} spec={spec} values={values} others={others} locked={locked} busy={busy}
-        canDelete={selected !== NEW && !spec.singleton && !only} onChange={change} onSave={save} onDelete={remove} />
+        canDelete={selected !== NEW && !spec.singleton && !only} isNew={selected === NEW} onChange={change} onSave={save} onDelete={remove} />
     </OpenedForm>
   );
-  const close = () => { ++openRequest.current; current.current = null; setSelected(null); setStatus(null); };
   const title = selected === NEW ? spec.newTitle ?? `${spec.label}: new` : String(rows.find((r) => r.id === selected)?.data[spec.titleField] ?? '') || spec.label;
   return <Layout spec={spec} only={only} loaded={loaded} error={error} message={status ?? error} list={<RowList spec={spec} rows={rows} selected={selected} busy={busy} onPick={pick} />} link={<RowLink spec={spec} selected={selected} />} form={form || null} title={title} onClose={close} busy={busy} />;
 }
@@ -322,7 +350,7 @@ function Layout({ spec, only, loaded, error, message, list, link, form, title, o
   return (
     <div className={spec.singleton ? 'editor is-single' : 'editor'}>
       {loaded ? <Body {...{ spec, only, list, link, form }} /> : !error && <p>Loading…</p>}
-      {inModal ? <Modal title={title} onClose={onClose} busy={busy} wide>{link}{form}{status}</Modal> : status}
+      {inModal ? <Modal title={title} onClose={onClose} busy={busy} wide={!spec.small}>{link}{form}{status}</Modal> : status}
     </div>
   );
 }

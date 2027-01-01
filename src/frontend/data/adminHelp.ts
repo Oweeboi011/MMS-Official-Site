@@ -56,7 +56,7 @@ export const adminHelpTopics: HelpTopic[] = [
     id: 'content', title: 'Site content',
     steps: [
       'Announcements, Committees, Surveys, FAQs, Glossary, Media, Reviews and Site settings each have a tab in **Content → Site content** (`/admin/site-content`). Changes show on the public pages right away.',
-      '**Leadership** (positions and terms): open **Users**, click the person, then **MMS roles → Leadership positions and terms**. Add a position, or untick **Current** and add the **Term** when it ends.',
+      '**Leadership** (positions and terms): open **Users**, click the person, then **MMS roles → Leadership positions and terms**. Press **Add position**, pick the committee, position and term. It moves to past officers once the term’s years are over; untick **Serving now** if they step down early.',
       '**Release notes** tell members what changed on the site: publish one and members see it under **What’s new**.',
       'Only enter facts the officers have confirmed: names, fees, dates and trail classes.',
     ],
