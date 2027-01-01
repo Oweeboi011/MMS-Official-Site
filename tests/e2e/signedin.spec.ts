@@ -1,27 +1,18 @@
 import AxeBuilder from '@axe-core/playwright';
 import { expect, test, type Page } from '@playwright/test';
+import { DOCS, putDoc, seedAccount, signIn, str } from './emulator';
 
-// Real sign-in against the Auth and Firestore emulators (npm run test:e2e:signedin). Seeding goes straight to the
-// emulators' REST APIs, so the app's own rules still decide what the signed-in person can do.
-const AUTH = 'http://127.0.0.1:9099/identitytoolkit.googleapis.com/v1';
-const DOCS = 'http://127.0.0.1:8080/v1/projects/demo-mms/databases/openclimbs/documents';
-const PASSWORD = 'Test-pass-123';
+// Real sign-in against the Auth and Firestore emulators (npm run test:e2e:signedin).
 const stamp = Date.now();
 
 // Manila calendar days, like the app uses, so the due-soon note is on screen when axe runs.
 const manilaDay = (plusDays: number) => new Date(Date.now() + plusDays * 86_400_000).toLocaleDateString('en-CA', { timeZone: 'Asia/Manila' });
 
-const str = (v: string) => ({ stringValue: v });
-
 async function seedUser(label: string, groups: string[], role = 'member'): Promise<string> {
   const email = `${label}-${stamp}@example.test`;
-  const res = await fetch(`${AUTH}/accounts:signUp?key=demo-key`, { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ email, password: PASSWORD, returnSecureToken: true }) });
-  const { localId } = (await res.json()) as { localId: string };
-  const put = (path: string, fields: object) =>
-    fetch(`${DOCS}/${path}`, { method: 'PATCH', headers: { 'content-type': 'application/json', Authorization: 'Bearer owner' }, body: JSON.stringify({ fields }) });
-  const group = { arrayValue: { values: groups.map(str) } };
-  await put(`users/${localId}`, { role: str(role), email: str(email), name: str(label), ...(groups.length ? { groups: group } : {}) });
-  if (groups.length) await put(`groupMembers/${localId}`, { name: str(label), groups: group });
+  const group = { groups: { arrayValue: { values: groups.map(str) } } };
+  const uid = await seedAccount(email, role, label, groups.length ? group : {});
+  if (groups.length) await putDoc(`groupMembers/${uid}`, { name: str(label), ...group });
   return email;
 }
 
@@ -30,14 +21,6 @@ async function storedStatus(title: string): Promise<string> {
   const res = await fetch(`${DOCS}/tasks`, { headers: { Authorization: 'Bearer owner' } });
   const { documents = [] } = (await res.json()) as { documents?: { fields: { title: { stringValue: string }; status: { stringValue: string } } }[] };
   return documents.find((d) => d.fields.title.stringValue === title)?.fields.status.stringValue ?? '(missing)';
-}
-
-async function signIn(page: Page, email: string) {
-  await page.goto('/admin/tasks');
-  await page.getByLabel('Email').fill(email);
-  await page.getByLabel('Password').fill(PASSWORD);
-  await page.getByRole('button', { name: 'Sign in', exact: true }).click();
-  await expect(page.getByRole('button', { name: 'My account' })).toBeVisible();
 }
 
 // Violations as one readable line each, naming the elements, so a failure says what to fix.

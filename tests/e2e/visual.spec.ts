@@ -1,6 +1,6 @@
 import { expect, test } from '@playwright/test';
 
-// Key signed-out pages in both themes, on a phone and a desktop. The tracker and admin lists need a signed-in account.
+// Key signed-out pages in both themes, on a phone and a desktop. Signed-in pages: visual-signedin.spec.ts.
 const pages = { home: '/', climbs: '/activities/open-climbs', calendar: '/activities/calendar', join: '/membership/join', officers: '/about/leadership', mountains: '/explore/mountains' };
 const sizes = { phone: { width: 390, height: 844 }, desktop: { width: 1280, height: 800 } };
 

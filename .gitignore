@@ -10,5 +10,6 @@ test-results
 .azure
 .env*.local
 visual-base/
-visual-report.json
+visual-report*.json
+test-results-signedin/
 base/

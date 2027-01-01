@@ -4,7 +4,7 @@ import { defineConfig, devices } from '@playwright/test';
 // E2E runs against the production build (vite preview). Chromium only to keep it fast.
 export default defineConfig({
   testDir: '../tests/e2e',
-  testIgnore: /(signedin.*|visual)\.spec\.ts/, // need the emulators (test:e2e:signedin) or a base build (test:visual)
+  testIgnore: /(signedin.*|visual.*)\.spec\.ts/, // need the emulators (test:e2e:signedin) or a base build (test:visual)
   outputDir: '../test-results',
   fullyParallel: true,
   workers: 2, // more parallel tabs overload `vite preview` locally (goto aborts)
