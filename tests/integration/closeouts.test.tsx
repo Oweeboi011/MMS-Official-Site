@@ -62,6 +62,7 @@ vi.mock('../../src/frontend/services/climbCloseouts', () => ({
 
 describe('Open Climb closeout panel', () => {
   beforeEach(() => {
+    sessionStorage.clear(); // a draft the last test left unsaved
     service.report = null;
     service.saves = [];
     service.loads = 0;
