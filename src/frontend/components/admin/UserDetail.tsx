@@ -2,7 +2,7 @@ import DataTable from '../DataTable';
 import { useEffect, useMemo, useState, type FormEvent, type ReactNode } from 'react';
 import { Link } from 'react-router-dom';
 import type { MyClimb } from '../../data/myClimbs';
-import { leadershipSpec } from '../../data/siteSchemas';
+import { leadershipSpec } from '../../data/leadershipSpec';
 import { detailSteps, joinedLabel, missingOf, type SignInInfo, type UserRow } from '../../data/users';
 import { SignInAccess } from './AccountForms';
 import { setGroups, setMembership, setNickname, updateProfile, userClimbs } from '../../services/users';
@@ -97,7 +97,7 @@ export default function UserDetail({ user, signIn, self, addedBy, run, busy, mes
       <h3 className="fee-group">Committee access</h3>
       <GroupBoxes user={user} busy={busy} onChange={(groups) => void run(() => setGroups(user.uid, groups, user.email, user.name))} />
       <h3 className="fee-group">Leadership positions and terms</h3>
-      <p className="climb-muted">Shown on About → Leadership and on their profile card. Untick Current and add the term when a term ends.</p>
+      <p className="climb-muted">Shown on About → Leadership and on their profile card. A term moves to past officers by itself once its years are over.</p>
       <CollectionEditor spec={posts} onBusyChange={setPostsBusy} />
     </div>] },
     { title: 'Activity', filled: 0, total: 0, missing: [], fields: [<div key="activity"><h3 className="fee-group">Climbs and activity</h3><UserClimbs user={user} /></div>] },

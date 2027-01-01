@@ -1,4 +1,5 @@
-import { fixedFields, fromForm, leadershipSpec, lockedKeys, siteCollections, toForm, validate } from '../../src/frontend/data/siteSchemas';
+import { leadershipSpec } from '../../src/frontend/data/leadershipSpec';
+import { fixedFields, fromForm, lockedKeys, siteCollections, toForm, validate } from '../../src/frontend/data/siteSchemas';
 
 const spec = (id: string) => (id === 'officers' ? leadershipSpec('u1', 'Juan') : siteCollections.find((c) => c.id === id)!);
 const stamp = (d: Date) => ({ at: d.toISOString() });
@@ -79,5 +80,11 @@ describe('read-only collections with follow-up fields', () => {
     const spec = siteCollections.find((c) => c.id === 'inquiries')!;
     expect(fixedFields(spec)).toEqual(['name', 'email', 'phone', 'interest', 'message']);
     expect(fixedFields(siteCollections.find((c) => c.id === 'faqs')!)).toEqual([]);
+  });
+
+  it('sets Serving now from the term’s years, and keeps the tick only while it runs', () => {
+    const serving = (term: string, current: boolean) => spec('officers').derive!({ body: 'execom', role: 'President', term, current }).current;
+    expect([serving('2019', true), serving('2999', false)]).toEqual([false, true]);
+    expect([serving('2019–2999', false), serving('2019–2999', true), serving('', true)]).toEqual([false, true, true]);
   });
 });

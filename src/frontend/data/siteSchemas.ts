@@ -1,7 +1,6 @@
 // Admin editor fields per site collection. Mirrors src/backend/firebase/firestore.rules (rules are the real check).
 import { groupUrl } from './facebookPost';
 import { HEADING_BLOCKS } from './headings';
-import { leadershipRoleRank } from './leadershipRoles';
 import { flatCodec, groupedCodec, rowsFromForm, rowsProblem, rowsToForm, type Column, type RecordsCodec } from './records';
 
 type FieldKind = 'text' | 'longText' | 'lines' | 'records' | 'int' | 'bool' | 'select' | 'date' | 'link' | 'account' | 'properSession';
@@ -29,6 +28,8 @@ export interface Field {
   cards?: boolean; // records: each row as a card of labelled fields (many columns)
   fills?: string; // account: picking one also sets this field to the account's name
   reuse?: (current: FormValues, others: FormValues[]) => { from: string; value: string }[]; // copy from other docs
+  picks?: (values: FormValues) => string[]; // text: one-tap answers under the box
+  clears?: string; // select: a change blanks this field, whose answers depend on it
   showIf?: (values: FormValues) => boolean; // hidden (value kept) while false, e.g. training-only fields
 }
 
@@ -51,6 +52,7 @@ export interface CollectionSpec {
   where?: { field: string; value: string }; // list only matching docs (one account's posts)
   defaults?: Doc; // values a New row starts with (the account it belongs to)
   derive?: (values: FormValues) => FormValues; // fills hidden fields from the others before saving
+  small?: { add: string; summary: (values: FormValues) => string }; // short form: narrow pop-up that closes on save; `add` names its button, `summary` says what saving does
   newTitle?: string; // pop-up title for a New row, as an action ("New FAQ"); default "<label>: new"
   findable?: boolean; // a Find box above the list, over the columns shown
   columns?: ListColumn[]; // list table columns (default: just the titleField)
@@ -72,7 +74,7 @@ export const dayColumn = (label: string, key: string): ListColumn => ({
 
 export const listColumns = (spec: CollectionSpec): ListColumn[] => spec.columns ?? [column(spec.fields.find((f) => f.key === spec.titleField)?.label ?? 'Name', spec.titleField)];
 
-const order: Field = { key: 'order', label: 'Order', kind: 'int', required: true };
+export const order: Field = { key: 'order', label: 'Order', kind: 'int', required: true };
 const published: Field[] = [
   { key: 'published', label: 'Published', kind: 'bool' },
   { key: 'publishedAt', label: 'Publish date', kind: 'date', required: true },
@@ -269,31 +271,6 @@ export const siteCollections: CollectionSpec[] = [
 
 // Fields an admin may not change: all of a read-only collection except its `editable` ones.
 export const fixedFields = (spec: CollectionSpec) => (spec.readOnly ? spec.fields.map((f) => f.key).filter((k) => !spec.editable?.includes(k)) : spec.fixed ?? []);
-
-const BODIES: Record<string, string> = { execom: 'Executive Committee (ExeCom)', tcomm: 'Training Committee (TCom)', bot: 'Board of Trustees (BOT)', appointed: 'Appointed (Financial Auditor, Tribe Representative)', batch: 'Batch officers (profiles only, not on Leadership)' };
-
-// Leadership posts (public /about/leadership). Edited per account in Admin → Users (MMS roles), not Site content.
-export function leadershipSpec(uid: string, name: string): CollectionSpec {
-  return {
-    id: 'officers', label: 'Leadership positions', newTitle: 'Add leadership position', titleField: 'role', where: { field: 'uid', value: uid }, defaults: { uid, name },
-    columns: [column('Position', 'role'), { label: 'Body', get: (d) => BODIES[String(d.body)] ?? String(d.body ?? '') }, column('Term', 'term'), { label: 'Status', get: (d) => (d.current === true ? 'Current' : 'Past') }],
-    fields: [
-      { key: 'body', label: 'Body', kind: 'select', required: true, options: Object.keys(BODIES), optionLabels: BODIES },
-      { key: 'role', label: 'Position', kind: 'text', required: true, max: 120, hint: 'ExeCom: President, Vice President, Secretary, Treasurer, PRO. TCom: TCC, ATCC, TFO. Batch: BC, ABC, Secretary, Treasurer, PRO.' },
-      { key: 'batch', label: 'Batch year', kind: 'text', max: 4, hint: 'The training batch they serve, e.g. 2025.', showIf: (v) => v.body === 'batch' },
-      { key: 'current', label: 'Current term', kind: 'bool', defaultOn: true, hint: 'Untick to end a term early. Past positions need a term.' },
-      { key: 'term', label: 'Term', kind: 'text', max: 40, hint: 'Enter a year or range, e.g. 2026 or 2025–2027. Future terms appear under Upcoming leaders.' },
-      { key: 'name', label: 'Name shown on Leadership', kind: 'text', required: true, max: 120, hint: 'Filled from the account; change only if they go by another name.' },
-      { key: 'uid', label: 'MMS account', kind: 'text', max: 128, showIf: () => false },
-      { ...order, showIf: () => false },
-    ],
-    derive: (v) => ({ ...v, order: String(leadershipRoleRank(String(v.body), String(v.role)) + 1) }),
-    check: (v) => {
-      if (v.body === 'batch' && !/^\d{4}$/.test(String(v.batch ?? '').trim())) return 'Batch officers need their batch year, e.g. 2025.';
-      return v.current !== true && !String(v.term ?? '').trim() ? 'Past officers need a term.' : null;
-    },
-  };
-}
 
 export type FormValues = Record<string, string | boolean>;
 type RawValue = FormValues[string] | undefined;
