@@ -116,13 +116,14 @@ export interface SiteSettings {
   journey: JourneyStep[];
   headings: Headings; // home blocks and section pages; defaults for anything not overridden
   payTo: PayTo | null; // the MMS GCash / QR Ph for every payment (ADR 0019); never a sample
+  facebookGroups: Doc[] | null; // as saved (null = loading); data/facebookPost reads them
 }
 
 // While Firestore answers: show nothing rather than sample contacts someone might use.
 // The sample address is a placeholder: never show or mail it.
 const realEmail = (e: string): string => (e === membershipEmail ? '' : e);
-export const pendingSettings: SiteSettings = { previewNotice: '', motto: '', membershipEmail: '', contactName: '', contactPhone: '', photoAlbumsUrl: '', socials: [], joinSteps: [], guestSteps: [], journey: [], headings: defaultHeadings, payTo: null };
-export const sampleSettings: SiteSettings = { previewNotice, motto, membershipEmail: '', contactName, contactPhone, photoAlbumsUrl, socials, joinSteps, guestSteps, journey, headings: defaultHeadings, payTo: null };
+export const pendingSettings: SiteSettings = { previewNotice: '', motto: '', membershipEmail: '', contactName: '', contactPhone: '', photoAlbumsUrl: '', socials: [], joinSteps: [], guestSteps: [], journey: [], headings: defaultHeadings, payTo: null, facebookGroups: null };
+export const sampleSettings: SiteSettings = { previewNotice, motto, membershipEmail: '', contactName, contactPhone, photoAlbumsUrl, socials, joinSteps, guestSteps, journey, headings: defaultHeadings, payTo: null, facebookGroups: [] };
 
 const socialLabels: Record<string, string> = { facebook: 'Facebook', instagram: 'Instagram', youtube: 'YouTube', tiktok: 'TikTok' };
 
@@ -152,6 +153,7 @@ export function toSettings(d: Doc): SiteSettings {
     journey: stepsOf(d.journey, journey),
     headings: headingsOf(d.headings),
     payTo: payToOf(d),
+    facebookGroups: rows(d.facebookGroups),
   };
 }
 
