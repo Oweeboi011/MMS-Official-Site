@@ -19,7 +19,10 @@ function byPerson(rows, uidOf) {
 }
 
 const count = (rows = []) => rows.reduce((total, r) => total + r.qty, 0);
-const deletedCount = (rows) => count(rows.filter((r) => !r.uid && r.name === DELETED_HOLDER));
+const isDeleted = (r) => !r.uid && r.name === DELETED_HOLDER;
+// What gearPrivacy does, and nothing else: the same rows, with a name blanked.
+const onlyForgotten = (old, now) => old.length === now.length && now.some(isDeleted) &&
+  now.every((r, i) => r.qty === old[i].qty && r.due === old[i].due && (isDeleted(r) || (r.uid === old[i].uid && r.name === old[i].name)));
 
 // The earliest due date among the rows that are new or changed: what was just taken, not what they already had.
 function dueOfNew(had = [], has = []) {
@@ -35,7 +38,7 @@ function dueOfNew(had = [], has = []) {
 // kind: took, returned, or removed (the whole item was deleted, which doesn't say the gear came back).
 export function gearChanges(before, after) {
   const rows = [holdersOf(before), holdersOf(after)];
-  if (deletedCount(rows[1]) > deletedCount(rows[0])) return []; // gearPrivacy blanked a name; no gear moved
+  if (onlyForgotten(...rows)) return []; // no gear moved
   const uidOf = new Map(rows.flat().filter((r) => r.uid).map((r) => [r.name.toLowerCase(), r.uid]));
   const [had, has] = rows.map((r) => byPerson(r, uidOf));
   const gear = text((after ?? before)?.name);

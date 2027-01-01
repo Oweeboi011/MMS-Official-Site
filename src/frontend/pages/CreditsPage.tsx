@@ -17,7 +17,7 @@ export default function CreditsPage() {
             <ul className="credits">
               {photoCredits.map((c) => (
                 <li key={c.src}>
-                  <img src={asset(c.src)} srcSet={imageSet(c.src)} sizes="(min-width: 760px) 33vw, 100vw" alt="" loading="lazy" />
+                  <img src={asset(c.src)} srcSet={imageSet(c.src)} sizes="96px" alt="" loading="lazy" />
                   <div>
                     <strong>{c.place}</strong>
                     <span>

@@ -4,11 +4,11 @@ import { gearSpec } from './gear';
 import { toForm, validate, type FormValues } from './siteSchemas';
 
 const MAX_LISTED = 200; // the gear list shows this many (siteData MAX_ROWS)
-export const IMPORT_TEMPLATE = [['Gear', 'Total owned', 'Notes'], ['4-person tent', '3', 'Example row: replace it']];
+export const IMPORT_TEMPLATE = [['Gear', 'Total owned', 'Category', 'Stored at', 'Tags', 'Notes'], ['4-person tent', '3', 'Tents', '', '', 'Example row: replace it']];
 
 export interface GearPlan { add: FormValues[]; skipped: string[]; ignored: string[]; problems: string[] }
 
-const HEADS: Record<string, string> = { gear: 'name', name: 'name', item: 'name', 'total owned': 'total', owned: 'total', total: 'total', notes: 'notes' };
+const HEADS: Record<string, string> = { gear: 'name', name: 'name', item: 'name', 'total owned': 'total', owned: 'total', total: 'total', notes: 'notes', category: 'category', 'stored at': 'location', location: 'location', tags: 'tags' };
 const fieldOf = (head: string) => HEADS[head.toLowerCase().replace(/\s+/g, ' ')];
 const nameKey = (v: unknown) => String(v ?? '').trim().toLowerCase().replace(/\s+/g, ' ');
 const stop = (problem: string): GearPlan => ({ add: [], skipped: [], ignored: [], problems: [problem] });

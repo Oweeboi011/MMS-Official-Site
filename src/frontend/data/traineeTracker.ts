@@ -110,6 +110,10 @@ export const withDues = (rows: TraineeRow[], dues: Due[], incomplete = false): T
   return { ...r, dues: mine, balance, balanceText: balanceText(r.uid, all, balance, incomplete) };
 });
 
+// Why a trainee shows no amount (#860), so nobody reads a blank as paid up. '' = the amount is known, or not loaded.
+const UNCLEAR: [RegExp, string][] = [[/TBA$/, 'Some fees not set'], [/nknown$/, 'Balance unknown'], [/^No account$/, 'Balance: no account'], [/^Not registered$/, 'Not registered for fees'], [/^Waitlisted$/, 'Waitlisted']];
+export const unclearBalance = (r: TraineeRow) => UNCLEAR.find(([sign]) => sign.test(r.balanceText))?.[1] ?? '';
+
 export type TraineeSort = 'name' | 'attended' | 'status' | 'balance';
 const STATUS_ORDER: Record<TraineeStatus, number> = { behind: 0, 'on-track': 1, complete: 2 };
 const SORTS: Record<TraineeSort, (a: TraineeRow, b: TraineeRow) => number> = {

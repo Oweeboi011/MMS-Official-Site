@@ -12,7 +12,7 @@ describe('MMS gear', () => {
 
   it('lists owned, out, in storage and holders', () => {
     expect(heldCount(doc)).toBe(2);
-    expect(listColumns(gearSpec).map((c) => c.get(doc))).toEqual(['Tent 4p', '3', '2', '1', 'Ana (2)', '']);
+    expect(listColumns(gearSpec).map((c) => c.get(doc))).toEqual(['Tent 4p', '', '3', '2', '1', 'Ana (2)', '', '', '']);
   });
 
   it('needs an account per holder, and rejects bad counts and more held than owned', () => {
@@ -27,12 +27,13 @@ describe('MMS gear', () => {
 
   it('totals all gear and lists who holds what, most pieces first', () => {
     const docs = [doc, { name: 'Radio', total: 4, holders: [{ uid: 'u2', name: 'Ben', qty: '1', note: 'after Pulag' }, { uid: 'u1', name: 'Ana', qty: '1' }] }, { name: 'Rope', total: 2 }];
-    expect(gearSummary(docs)).toEqual({ items: 3, owned: 9, out: 4, inStorage: 5 });
+    expect(gearSummary(docs)).toEqual({ items: 3, owned: 9, out: 4, inStorage: 5, repair: [] });
+    expect(gearSummary([...docs, { name: 'Old tent', total: 5, condition: 'retired' }, { name: 'Stove', total: 1, condition: 'repair' }])).toEqual({ items: 4, owned: 10, out: 4, inStorage: 6, repair: ['Stove'] });
     expect(holdersByPerson(docs)).toEqual([
       { name: 'Ana', pieces: 3, items: [{ gear: 'Tent 4p', qty: 2, due: '', note: '' }, { gear: 'Radio', qty: 1, due: '', note: '' }] },
       { name: 'Ben', pieces: 1, items: [{ gear: 'Radio', qty: 1, due: '', note: 'after Pulag' }] },
     ]);
-    expect(gearCsv(docs).split(/\r?\n/)[0].replaceAll('"', '')).toBe('Gear,Owned,Out,In storage,Held by,Next due back,Notes');
+    expect(gearCsv(docs).split(/\r?\n/)[0].replaceAll('"', '')).toMatch(/^Gear,Owned,Out,In storage,Held by,Next due back,Notes,Category,Stored at,Condition,/);
   });
 
   it('flags late returns from the day after the due date, longest overdue first', () => {

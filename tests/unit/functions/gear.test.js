@@ -62,6 +62,10 @@ describe("gear history edge cases", () => {
     const row = held("a", "1", "2027-01-10");
     expect(gearChanges(tent(row), tent(row, row))).toMatchObject([{ kind: "took", qty: 1, due: "2027-01-10" }]);
   });
+  it("still records others when a deleted account's count changes in the same save", () => {
+    const gone = (qty) => ({ uid: "", name: "Deleted account", qty });
+    expect(gearChanges(tent(gone("1")), tent(gone("2"), held("a", "1")))).toMatchObject([{ name: "Deleted account", qty: 1 }, { uid: "a", kind: "took" }]);
+  });
   it("leaves out the name when the account was deleted before a retry", async () => {
     batch.set.mockClear();
     await onGearWritten({ id: "e2", time: new Date().toISOString(), params: { gearId: "g1" }, data: { after: { data: () => tent(held("gone", "1")) } } });
