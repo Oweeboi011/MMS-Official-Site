@@ -5,14 +5,15 @@ import type { EntryInput } from '../../services/contentEntries';
 import PosterField from './PosterField';
 import RichTextArea from './RichTextArea';
 import RecordsInput from '../RecordsInput';
-import { RECORD_CARDS, RECORD_COLUMNS, RECORD_GROUP_BY } from '../../data/recordColumns';
+import { RECORD_CARDS, RECORD_COLUMNS, RECORD_GROUP_BY, RECORD_GROUP_WORDS } from '../../data/recordColumns';
 import EventExpenses from '../EventExpenses';
+import { rowsFromForm, rowsProblem } from '../../data/records';
 import FeesSummary from './FeesSummary';
 import type { Uploader } from '../useUpload';
 import { EditorSteps, type EditorStep } from './EditorSections';
 import { listTrainingRecords, type Row } from '../../services/siteData';
 
-const recordsProps = (key?: RecordsKey) => ({ columns: key ? RECORD_COLUMNS[key] : [], groupBy: key ? RECORD_GROUP_BY[key] : undefined, cards: key ? RECORD_CARDS.has(key) : false });
+const recordsProps = (key?: RecordsKey) => ({ columns: key ? RECORD_COLUMNS[key] : [], groupBy: key ? RECORD_GROUP_BY[key] : undefined, groupWords: key ? RECORD_GROUP_WORDS[key] : undefined, cards: key ? RECORD_CARDS.has(key) : false });
 
 interface Person { role: string; groups: readonly string[] }
 
@@ -20,6 +21,7 @@ const EVENT_SECTIONS = [
   { title: 'Basics', keys: ['date', 'endDate', 'place', 'kind', 'course', 'trainingRecordId', 'bmcProper', 'required', 'hike'] },
   { title: 'Training', keys: ['activities', 'expectations', 'needs', 'officers'] },
   { title: 'Program', keys: ['agenda', 'speakers'] },
+  { title: 'Team', keys: ['team'] },
   { title: 'Hike', keys: ['itinerary'] },
   { title: 'Fees', keys: ['fees'] },
   { title: 'Details', keys: ['details', 'url', 'poster'] },
@@ -62,7 +64,7 @@ function Field({ def, value, onChange }: { def: FieldDef; value: string; onChang
   let input = <input id={id} type={def.type === 'text' ? 'text' : def.type} maxLength={def.max} value={value} onChange={(e) => onChange(e.target.value)} />;
   if (def.type === 'textarea') input = <textarea id={id} maxLength={def.max} value={value} onChange={(e) => onChange(e.target.value)} />;
   if (def.type === 'rich') input = <RichTextArea id={id} max={def.max} value={value} onChange={onChange} />;
-  if (def.type === 'records') input = <RecordsInput id={id} label={def.label} {...recordsProps(def.records)} value={value} disabled={false} onChange={onChange} />;
+  if (def.type === 'records') input = <RecordsInput id={id} label={def.label} {...recordsProps(def.records)} value={value} disabled={false} onChange={(v) => onChange(v === '[]' ? '' : v) /* no rows = not filled in */} />;
   if (def.type === 'select') {
     input = (
       <select id={id} value={value} onChange={(e) => onChange(e.target.value)}>
@@ -90,6 +92,9 @@ function Expenses({ entry, recordId }: { entry?: Entry; recordId?: string }) {
   return entry ? <EventExpenses entryId={entry.id} recordId={recordId || undefined} title={entry.title} /> : <p className="climb-muted">Expenses: save the event first, then add them here or on its page.</p>;
 }
 
+// A team row missing its name or role would vanish from the page or show a role nobody entered.
+const teamProblem = (data: Record<string, string>) => rowsProblem('Team and shifts', RECORD_COLUMNS.team, rowsFromForm(data.team)) ?? '';
+
 // New or edited entry; saving publishes it. Only pages the person may publish are offered (BOT, ExeCom, admins, TCom on its pages).
 export default function ContentEntryForm({ person, entry, draft, busy, onSave, onCancel, onUpload }: {
   person: Person; entry?: Entry; draft?: { page: ContentPage; title: string; data: Record<string, string> } | null; busy: boolean; onSave: (input: EntryInput) => Promise<boolean>; onCancel: () => void; onUpload: Uploader;
@@ -108,7 +113,7 @@ export default function ContentEntryForm({ person, entry, draft, busy, onSave, o
   };
   const publish = async () => {
     if (locked) return;
-    const problem = validateEntry(page, title, data);
+    const problem = validateEntry(page, title, data) || teamProblem(data);
     setError(problem);
     const original = entry ? { title: entry.title, data: entry.data, status: entry.status } : undefined;
     if (!problem && (await onSave({ id: entry?.id, page, title, data, status: 'published', ...(original && { original }) }))) onCancel();

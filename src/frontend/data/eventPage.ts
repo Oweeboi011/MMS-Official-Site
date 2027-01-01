@@ -44,6 +44,20 @@ function programBlocks(e: CalendarEvent): ContentBlock[] {
   return blocks;
 }
 
+type TeamMember = EventOfficer & { shift: string; note: string };
+export const eventTeam = (e: CalendarEvent): TeamMember[] => rowsFromForm(e.team).filter((r) => cell(r, 'name'))
+  .map((r) => ({ shift: cell(r, 'shift'), role: cell(r, 'role') || 'Volunteer', name: cell(r, 'name'), uid: cell(r, 'uid'), note: cell(r, 'note') }));
+
+// One set of people cards per shift, in the order entered.
+function teamBlocks(e: CalendarEvent): ContentBlock[] {
+  const shifts = new Map<string, TeamMember[]>();
+  for (const p of eventTeam(e)) shifts.set(p.shift, [...(shifts.get(p.shift) ?? []), p]);
+  return [...shifts].map(([shift, people]) => ({
+    type: 'people', eyebrow: 'Team and shifts', title: shift || 'The team.',
+    items: people.map(({ role, name, uid, note }) => ({ role, name, uid: uid || undefined, note: note || undefined })),
+  }));
+}
+
 // Officers show in the side panel (like a climb's) and count as participants, but are never stored as trainees. On a hike, climb roles get their own card.
 export type EventOfficer = { role: string; name: string; uid: string };
 const CLIMB_ROLES = new Set(OFFICER_ROLES.map((r) => r.toLowerCase()));
@@ -94,6 +108,6 @@ export function eventTrailMaps({ url, details = '' }: Pick<CalendarEvent, 'url' 
 // Details first; training sessions (tagged with a course) add their sections, "posted soon" until filled in.
 export function eventPageBlocks(e: CalendarEvent): ContentBlock[] {
   const about = rich('About', e.course ? 'Course details.' : 'Details.', e.details);
-  if (!e.course) return [about, ...(e.kind === 'Training' && e.hike ? hikeBlocks(e) : []), ...programBlocks(e)];
+  if (!e.course) return [about, ...(e.kind === 'Training' && e.hike ? hikeBlocks(e) : []), ...teamBlocks(e), ...programBlocks(e)];
   return [...(e.details ? [about] : []), ...(e.hike ? hikeBlocks(e) : []), ...programBlocks(e), ...trainingBlocks(e)];
 }
