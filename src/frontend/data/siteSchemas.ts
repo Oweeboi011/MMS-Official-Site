@@ -205,7 +205,7 @@ export const siteCollections: CollectionSpec[] = [
   },
   {
     id: 'siteSettings', label: 'Site settings', titleField: 'motto', singleton: 'site',
-    check: (v) => (rowsFromForm(v.facebookGroups).every((r) => groupUrl(r.url)) ? null : 'Facebook groups: use the group’s address, like https://www.facebook.com/groups/123, or the link from its Share button.'),
+    check: (v) => (rowsFromForm(v.facebookGroups).every((r) => !String(r.url ?? '').trim() || groupUrl(r.url)) ? null : 'Facebook groups: use the group’s address, like https://www.facebook.com/groups/123, or the link from its Share button.'),
     fields: [
       { key: 'previewNotice', label: 'Preview banner (blank = hidden)', kind: 'text', max: 300 },
       { key: 'motto', label: 'Motto', kind: 'text', max: 200 },

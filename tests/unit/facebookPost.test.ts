@@ -20,6 +20,7 @@ describe('Facebook group posts', () => {
     const form = (url: string) => ({ facebookGroups: JSON.stringify([{ name: 'MMS', url }]) });
     expect(check(form('https://www.facebook.com/groups/1'))).toBeNull();
     expect(check(form('https://www.facebook.com/mms'))).toMatch(/^Facebook groups:/);
+    expect(check(form(''))).toBeNull(); // an empty row never blocks the other settings
     expect(check({})).toBeNull();
   });
 
