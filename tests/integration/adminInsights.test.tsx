@@ -19,6 +19,8 @@ vi.mock('../../src/frontend/services/insights', () => ({
     return { configured: true, executionCount: 120, errorCount: 2 };
   },
   recentViews: async () => [{ at: Date.now(), path: '/activities/open-climbs', session: 's1' }, { at: Date.now(), path: '/climbs/c1', session: 's2' }],
+  recentVitals: async () => [{ at: 1, path: '/about', lcp: 3100, inp: 90, cls: 0.02 }],
+  weekPageErrors: async () => [{ id: 'w', type: 'client', source: 'route', message: 'Map failed', path: '/climbs/c9', at: 9 }, { id: 'x', type: 'client', source: 'route', message: 'Planted', path: 'https://evil.example/login', at: 8 }],
   recentErrors: async () => [{ id: 'e', type: 'client', source: 'route', message: 'Loading chunk failed', path: '/admin', at: 0 }, { id: 'f', type: 'client', source: 'route', message: 'Loading chunk failed', path: '/finance', at: 5 }],
 }));
 
@@ -29,6 +31,11 @@ describe('admin: insights', () => {
     expect(await screen.findByText('Not available: Brevo not set up')).toBeInTheDocument();
     expect(screen.getByText('/activities/open-climbs')).toBeInTheDocument();
     expect(screen.getByText(/Loading chunk failed/)).toBeInTheDocument();
+    expect(screen.getByRole('rowheader', { name: '/about Slow' })).toBeInTheDocument();
+    expect(screen.getByText('3.1 s')).toBeInTheDocument();
+    expect(screen.queryByRole('link', { name: /evil/ })).not.toBeInTheDocument();
+    expect(screen.getByText('Map failed')).toBeInTheDocument();
+    expect(screen.getByRole('link', { name: '/climbs/c9' })).toHaveAttribute('href', '/climbs/c9');
     expect(screen.getByText('/admin, /finance')).toBeInTheDocument(); // two reports, one group
     fireEvent.click(screen.getByRole('button', { name: 'Every error (2)' }));
     expect(screen.getAllByText('Loading chunk failed')).toHaveLength(2);

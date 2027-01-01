@@ -27,6 +27,12 @@ jobs:
         uses: ./.github/actions/setup
       - name: Static Analysis, Secret Scan & Tests
         run: npm run check
+      - name: Test Coverage (report only)
+        continue-on-error: true
+        run: |
+          set -o pipefail
+          NO_COLOR=1 npm run test:coverage | tee coverage.log
+          { echo '### Test coverage'; echo '```'; sed -n '/Coverage summary/,$p' coverage.log; echo '```'; } >> "$GITHUB_STEP_SUMMARY"
       - name: Dependency Vulnerability Audit
         run: npm run check:audit
       - name: Production Build

@@ -463,7 +463,18 @@ await no("oversized feedback denied", () => m1().doc("feedback/c1_m1").set({ ...
 const pv = { path: "/", climbId: null, userId: null, userRole: "guest", sessionId: "s", timestamp: FV.serverTimestamp() };
 await ok("guest page view with expireAt", () => anon().collection("pageViews").add({ ...pv, expireAt: TS.fromMillis(Date.now() + 90 * 864e5) }));
 await ok("guest page view without expireAt", () => anon().collection("pageViews").add(pv));
+const speed = () => ({ path: "/climbs/:id", lcp: 1800, cls: 0.02, timestamp: pv.timestamp, expireAt: TS.fromMillis(Date.now() + 90 * 864e5) });
+await ok("guest records page speed", () => anon().collection("webVitals").add(speed()));
+await no("page speed with an extra field denied", () => anon().collection("webVitals").add({ ...speed(), userId: "x" }));
+await no("page speed that is not a number denied", () => anon().collection("webVitals").add({ ...speed(), lcp: "fast" }));
+await no("member cannot read page speed", () => m2().collection("webVitals").get());
+await ok("admin reads page speed", () => admin().collection("webVitals").get());
 await no("page view expireAt 5y out denied", () => anon().collection("pageViews").add({ ...pv, expireAt: TS.fromMillis(Date.now() + 5 * 365 * 864e5) }));
+const crash = (path) => () => anon().collection("failedRequests").add({ type: "client", source: "x", message: "m", path, userId: null, createdAt: FV.serverTimestamp() });
+await ok("failed request on a page of the site", crash("/climbs/c1"));
+await ok("failed request on the home page", crash("/"));
+await no("failed request pointing at another site denied", crash("https://evil.example/"));
+await no("failed request with a //host path denied", crash("//evil.example"));
 await ok("failed request with expireAt", () => anon().collection("failedRequests").add({ type: "client", source: "x", message: "m", userId: null, createdAt: FV.serverTimestamp(), expireAt: TS.fromMillis(Date.now() + 90 * 864e5) }));
 await no("member cannot self-promote", () => m1().doc("users/m1").update({ role: "admin" }));
 await no("member cannot change their createdAt", () => m1().doc("users/m1").update({ createdAt: TS.now() }));

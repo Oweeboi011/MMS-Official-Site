@@ -4,10 +4,10 @@
 import { DATABASE_ID, firebaseConfig, firebaseConfigured, useEmulators, writesEnabled } from './firebaseEnv';
 import { isInjectedCsp } from '../lib/cspNoise';
 
-const enabled = firebaseConfigured && writesEnabled && !useEmulators && !import.meta.env.DEV && import.meta.env.MODE !== 'test';
+export const analyticsOn = firebaseConfigured && writesEnabled && !useEmulators && !import.meta.env.DEV && import.meta.env.MODE !== 'test';
 const RETAIN_MS = 90 * 86400_000;
 
-type Value = { stringValue: string } | { nullValue: null } | { timestampValue: string };
+export type Value = { stringValue: string } | { doubleValue: number } | { nullValue: null } | { timestampValue: string };
 const s = (v: string): Value => ({ stringValue: v.slice(0, 500) });
 const randomId = (bytes: number) => Array.from(crypto.getRandomValues(new Uint8Array(bytes)), (b) => b.toString(16).padStart(2, '0')).join('');
 
@@ -24,8 +24,8 @@ function sessionId(): string {
 }
 
 // One create with the server-time field set by Firestore (rules compare it to request.time).
-function create(collection: string, fields: Record<string, Value>, serverTimeField: string) {
-  if (!enabled) return;
+export function create(collection: string, fields: Record<string, Value>, serverTimeField: string) {
+  if (!analyticsOn) return;
   const { projectId, apiKey } = firebaseConfig;
   const root = `projects/${projectId}/databases/${DATABASE_ID}/documents`;
   const id = `${Date.now().toString(36)}${randomId(4)}`;

@@ -17,6 +17,7 @@ describe('MMS gear', () => {
 
   it('needs an account per holder, and rejects bad counts and more held than owned', () => {
     expect(validate(gearSpec, form([{ uid: 'u1', name: 'Ana', qty: '3', note: '' }]))).toBeNull();
+    expect(validate(gearSpec, form([{ uid: '', name: 'Deleted account', qty: '1', note: '' }]))).toBeNull();
     expect(validate(gearSpec, form([{ uid: '', name: 'Ana', qty: '1', note: '' }]))).toMatch(/Held by \(account\) is required/);
     expect(validate(gearSpec, form([{ uid: 'u1', name: 'Ana', qty: '0', note: '' }]))).toMatch(/whole number/);
     expect(validate(gearSpec, form([{ uid: 'u1', name: 'Ana', qty: 'two', note: '' }]))).toMatch(/whole number/);

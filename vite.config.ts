@@ -26,6 +26,7 @@ export default defineConfig({
     setupFiles: './tests/setup.ts',
     // No Firebase in tests even when .env.local configures it: pages render sample content, no network.
     env: { VITE_FIREBASE_API_KEY: '', VITE_FIREBASE_PROJECT_ID: '' },
+    coverage: { provider: 'v8', include: ['src/frontend/**/*.{ts,tsx}', 'src/backend/functions/src/**/*.js'], reporter: ['text-summary'] }, // report only, no threshold (#430)
     // One jsdom worker per core starved big machines (20 cores: 5 s findBy timeouts); 6 stays green under load.
     maxWorkers: 6,
     // jsdom only where a DOM is used (#429): unit files run in node unless they opt in with @vitest-environment jsdom.

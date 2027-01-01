@@ -1,10 +1,10 @@
 // @vitest-environment node
 import { describe, expect, it, vi } from "vitest";
 
-const batch = vi.hoisted(() => ({ set: vi.fn(), commit: vi.fn() }));
+const batch = vi.hoisted(() => ({ set: vi.fn(), get: vi.fn(async (path) => ({ exists: path !== "users/gone" })) }));
 vi.mock("firebase-functions/v2/firestore", () => ({ onDocumentWritten: (_options, run) => run }));
 vi.mock("firebase-functions/logger", () => ({ error: vi.fn() }));
-vi.mock("../../../src/backend/functions/src/shared/admin.js", () => ({ db: { doc: (path) => path, batch: () => batch } }));
+vi.mock("../../../src/backend/functions/src/shared/admin.js", () => ({ db: { doc: (path) => path, runTransaction: (run) => run(batch) } }));
 import { gearNotices } from "../../../src/backend/functions/src/scheduled/gearReminderMessages.js";
 import { gearChanges } from "../../../src/backend/functions/src/shared/gearHistory.js";
 import { forgetGearHolder } from "../../../src/backend/functions/src/shared/gearPrivacy.js";
@@ -54,6 +54,18 @@ describe("gear history", () => {
     await onGearWritten(event);
     expect(batch.set.mock.calls.map(([path]) => path)).toEqual(["gearHistory/e1-0", "gearHistory/e1-0"]);
     expect(batch.set.mock.calls[0][1]).toMatchObject({ gearId: "g1", kind: "took" });
+  });
+});
+
+describe("gear history edge cases", () => {
+  it("keeps the due date of a second loan identical to the first", () => {
+    const row = held("a", "1", "2027-01-10");
+    expect(gearChanges(tent(row), tent(row, row))).toMatchObject([{ kind: "took", qty: 1, due: "2027-01-10" }]);
+  });
+  it("leaves out the name when the account was deleted before a retry", async () => {
+    batch.set.mockClear();
+    await onGearWritten({ id: "e2", time: new Date().toISOString(), params: { gearId: "g1" }, data: { after: { data: () => tent(held("gone", "1")) } } });
+    expect(batch.set.mock.calls[0][1]).toMatchObject({ uid: "", name: "Deleted account", kind: "took" });
   });
 });
 

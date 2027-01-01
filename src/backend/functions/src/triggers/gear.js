@@ -2,7 +2,7 @@ import * as logger from "firebase-functions/logger";
 import { Timestamp } from "firebase-admin/firestore";
 import { onDocumentWritten } from "firebase-functions/v2/firestore";
 import { db } from "../shared/admin.js";
-import { gearChanges } from "../shared/gearHistory.js";
+import { DELETED_HOLDER, gearChanges } from "../shared/gearHistory.js";
 
 const GIVE_UP_MS = 6 * 3600 * 1000; // a fault that never clears must not retry for a week
 
@@ -15,7 +15,12 @@ export const onGearWritten = onDocumentWritten({ document: "gear/{gearId}", data
   }
   const changes = gearChanges(event.data.before?.data(), event.data.after?.data());
   if (!changes.length) return;
-  const batch = db.batch();
-  changes.forEach((change, i) => batch.set(db.doc(`gearHistory/${event.id}-${i}`), { ...change, gearId: event.params.gearId, at: Timestamp.fromDate(at) }));
-  await batch.commit();
+  // A late retry must not bring back the name of an account deleted meanwhile.
+  await db.runTransaction(async (tx) => {
+    const accounts = await Promise.all(changes.map((c) => c.uid ? tx.get(db.doc(`users/${c.uid}`)) : null));
+    changes.forEach((change, i) => {
+      const gone = accounts[i] && !accounts[i].exists;
+      tx.set(db.doc(`gearHistory/${event.id}-${i}`), { ...change, ...(gone && { uid: "", name: DELETED_HOLDER }), gearId: event.params.gearId, at: Timestamp.fromDate(at) });
+    });
+  });
 });

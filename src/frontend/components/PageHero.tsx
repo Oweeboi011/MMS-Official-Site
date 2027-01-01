@@ -1,6 +1,6 @@
 import { lazy, Suspense, type CSSProperties } from 'react';
 import { useLocation } from 'react-router-dom';
-import { asset } from '../lib/asset';
+import { heroImage } from '../lib/asset';
 import { hasWorkspaceBar, isToolPath, trailFor, type Crumb } from '../data/breadcrumbs';
 import Breadcrumbs from './Breadcrumbs';
 import { useDocumentMeta } from './useDocumentMeta';
@@ -32,7 +32,7 @@ export default function PageHero({ eyebrow, title, intro, image, compact, trail,
   const { pathname } = useLocation();
   return (
     <>
-      <header className={`hero page-hero${compact ? ' page-hero--compact' : ''}`} style={{ '--hero-image': `url("${asset(image)}")` } as CSSProperties}>
+      <header className={`hero page-hero${compact ? ' page-hero--compact' : ''}`} style={{ '--hero-image': heroImage(image) } as CSSProperties}>
         <div className="shell hero-content">
           <Trail title={here ?? title} trail={trail} tool={isToolPath(pathname)} />
           <div className="eyebrow">{eyebrow}</div>

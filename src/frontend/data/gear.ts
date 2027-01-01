@@ -10,7 +10,7 @@ const MAX_GEAR = 999; // rules: gearIsValid
 const MAX_HOLDERS = 50;
 
 const holderColumns: Column[] = [
-  { key: 'uid', label: 'Held by (account)', kind: 'account', fills: 'name', required: true },
+  { key: 'uid', label: 'Held by (account)', kind: 'account', fills: 'name', required: true, blankOk: (row) => row.name === 'Deleted account' },
   { key: 'name', label: 'Name (filled from the account)', required: true, max: 120 },
   { key: 'qty', label: 'How many', required: true, max: 3 },
   { key: 'due', label: 'Due back', kind: 'date' },
