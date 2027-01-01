@@ -15,8 +15,9 @@ export function trailOf(label: string): string | null {
 
 const labelsOf = (reg: ClimbReg, ctx: FeeContext) => new Set(feeItems(reg, ctx, true).map((i) => i.label));
 // Finisher certificates bought on a trail (a medical certificate is a document, not one of these).
+export const isFinisherCertificate = (label: string) => /certificate/i.test(label) && !/medic/i.test(label);
 export const certificateLabels = (ctx: FeeContext, trail: string) =>
-  ctx.fees.filter((f) => trailOf(f.label) === trail && /certificate/i.test(f.label) && !/medic/i.test(f.label)).map((f) => f.label);
+  ctx.fees.filter((f) => trailOf(f.label) === trail && isFinisherCertificate(f.label)).map((f) => f.label);
 export const certificateCount = (reg: ClimbReg, ctx: FeeContext, labels: string[]) =>
   (labels.length ? feeItems(reg, ctx, true).filter((i) => labels.includes(i.label)).length : 0);
 

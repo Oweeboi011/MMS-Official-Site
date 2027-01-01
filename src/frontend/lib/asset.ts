@@ -15,7 +15,7 @@ const PHOTO_SHAPE = 1.6; // width over height: a tall phone banner crops the pho
 // A background photo can't pick its own size: the smallest copy that covers a banner this share of the screen's height.
 export function heroImage(src: string, share = 0.5) {
   const height = Math.min(window.innerHeight * share, 820);
-  const need = Math.max(window.innerWidth, height * PHOTO_SHAPE) * Math.min(window.devicePixelRatio || 1, 1.5); // darkened photo: 1.5x is sharp enough
+  const need = Math.max(window.innerWidth, height * PHOTO_SHAPE) * Math.min(window.devicePixelRatio || 1, 1.4); // darkened photo: 1.4x is sharp enough
   const width = hasSizes(src) ? IMAGE_WIDTHS.find((w) => w >= need) : undefined;
   return `url("${width ? sized(src, width) : asset(src)}")`;
 }

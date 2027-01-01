@@ -118,16 +118,23 @@ const pageBodies: Record<string, ReactNode> = {
   '/community/leaderboards': <Suspense fallback={<p role="status">Loading…</p>}><MemberLeaderboards /></Suspense>,
 };
 
-// After the first page settles, fetch the on-demand public pages so moving between them doesn't flash "Loading…".
+const SETTLED_MS = 3000;
+interface Connection { saveData?: boolean; effectiveType?: string }
+const slowConnection = () => {
+  const c = (navigator as { connection?: Connection }).connection; // Chrome and Edge only; elsewhere: not slow
+  return c?.saveData === true || /2g|3g/.test(c?.effectiveType ?? '');
+};
+
+// Once the first page has loaded with its photos, fetch the on-demand public pages so moving between them doesn't
+// flash "Loading…". About 100 files, so not on slow or data-saving connections.
 function usePrefetchPages() {
   useEffect(() => {
-    const run = () => { void preloadPages().catch(() => undefined); };
-    if (typeof window.requestIdleCallback === 'function') { // Safari < 18 lacks it
-      const id = window.requestIdleCallback(run, { timeout: 4000 });
-      return () => window.cancelIdleCallback(id);
-    }
-    const timer = setTimeout(run, 2500);
-    return () => clearTimeout(timer);
+    if (slowConnection()) return;
+    let timer: ReturnType<typeof setTimeout> | undefined;
+    const settle = () => { timer = setTimeout(() => void preloadPages().catch(() => undefined), SETTLED_MS); };
+    if (document.readyState === 'complete') settle();
+    else window.addEventListener('load', settle, { once: true });
+    return () => { window.removeEventListener('load', settle); clearTimeout(timer); };
   }, []);
 }
 

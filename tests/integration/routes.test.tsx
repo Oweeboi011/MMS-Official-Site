@@ -10,7 +10,7 @@ describe('Home page', () => {
   it('renders the hero headline and official logo', () => {
     const { container } = renderAt('/');
     expect(screen.getByRole('heading', { level: 1 })).toHaveTextContent('Your first summitstarts here.');
-    expect(container.querySelector('.brand-mark img')).toHaveAttribute('src', '/mms-logo.png');
+    expect(container.querySelector('.brand-mark img')).toHaveAttribute('src', '/icons/logo-192.webp');
   });
 
   it('keeps section page lists on the section pages, not on home', () => {

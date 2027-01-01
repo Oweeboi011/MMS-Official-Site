@@ -1,4 +1,4 @@
-import { canSeeGear, dueText, gearCsv, gearSpec, gearSummary, heldCount, holdersByPerson, overdueGear } from '../../src/frontend/data/gear';
+import { canSeeGear, dueText, gearCsv, gearHeldBy, gearSpec, gearSummary, heldCount, holdersByPerson, overdueGear } from '../../src/frontend/data/gear';
 import { listColumns, toForm, validate } from '../../src/frontend/data/siteSchemas';
 
 const doc = { name: 'Tent 4p', total: 3, holders: [{ uid: 'u1', name: 'Ana', qty: '2' }] };
@@ -33,6 +33,7 @@ describe('MMS gear', () => {
       { name: 'Ana', pieces: 3, items: [{ gear: 'Tent 4p', qty: 2, due: '', note: '' }, { gear: 'Radio', qty: 1, due: '', note: '' }] },
       { name: 'Ben', pieces: 1, items: [{ gear: 'Radio', qty: 1, due: '', note: 'after Pulag' }] },
     ]);
+    expect(gearHeldBy(docs, ['u2']).map((h) => [h.name, h.pieces])).toEqual([['Ben', 1]]);
     expect(gearCsv(docs).split(/\r?\n/)[0].replaceAll('"', '')).toMatch(/^Gear,Owned,Out,In storage,Held by,Next due back,Notes,Category,Stored at,Condition,/);
   });
 
