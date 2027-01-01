@@ -4,12 +4,13 @@ import { useSearchParams } from 'react-router-dom';
 import PageHero from '../components/PageHero';
 import { AdminGate } from '../components/admin/RegistrationTable';
 import AdminStats from '../components/admin/AdminStats';
+import AddressSearchInput from '../components/AddressSearchInput';
 import AccountFlags from '../components/admin/AccountFlags';
 import { AddAccount } from '../components/admin/AccountForms';
 import { GroupsText } from '../components/admin/GroupBoxes';
 import UserDetail from '../components/admin/UserDetail';
 import { useAdminList } from '../components/admin/useAdminList';
-import { addedByLabel, batchCounts, missingOf, searchUsers, signInLabel, sortUsers, userFilter, usersCsv, USER_SORTS, type SignInInfo, type UserRow, type UserSort } from '../data/users';
+import { addedByLabel, batchCounts, missingOf, searchUsers, signInLabel, sortUsers, userFilter, usersCsv, USER_SORTS, type BatchCount, type SignInInfo, type UserRow, type UserSort } from '../data/users';
 import { downloadCsv } from '../lib/download';
 import { logAudit } from '../services/auditLog';
 import { duplicateReasons } from '../data/duplicateAccounts';
@@ -30,6 +31,14 @@ const SHOW: [string, string][] = [
   ['nobatch', 'No batch yet'], ['nonumber', 'No membership no. yet'],
   ['disabled', 'Sign-in disabled'], ['neversigned', 'Never signed in'], ['unverified', 'Email not verified'],
 ];
+// A batch in the address stays listed when its last account leaves, so the filter never turns into everyone by itself.
+function showOptions(batches: readonly BatchCount[], asked: string): [string, string][] {
+  const years = batches.filter((c) => c.batch).map((c) => c.batch);
+  const askedYear = /^batch:(\d{4})$/.exec(asked)?.[1];
+  if (askedYear && !years.includes(askedYear)) years.push(askedYear);
+  return [...SHOW, ...years.map((y): [string, string] => [`batch:${y}`, `Batch ${y}`])];
+}
+
 const SIGN_IN_VIEWS = ['disabled', 'neversigned', 'unverified'];
 
 // Sign-in details load after the accounts, and may fail: never report that as "no match".
@@ -120,8 +129,9 @@ function Users({ admin }: { admin: Account }) {
   const dupes = duplicateReasons(rows);
   const missing = new Map(rows.map((u) => [u.uid, missingOf(u)] as const).filter(([, m]) => m.length > 0));
   const batches = batchCounts(rows);
-  const options = [...SHOW, ...batches.filter((c) => c.batch).map((c): [string, string] => [`batch:${c.batch}`, `Batch ${c.batch}`])];
-  const show = options.find(([key]) => key === params.get('show'))?.[0] ?? ''; // an outdated link shows everyone
+  const asked = params.get('show') ?? '';
+  const options = showOptions(batches, asked);
+  const show = options.some(([key]) => key === asked) ? asked : '';
   const filterFor = (key: string) => userFilter(key, dupes, missing, signIns);
   const shown = sortUsers(searchUsers(rows, q).filter(filterFor(show)), sort);
   const open: UserRow | undefined = rows.find((u) => u.uid === openUid);
@@ -130,7 +140,7 @@ function Users({ admin }: { admin: Account }) {
       <AdminStats items={tiles(rows, filterFor, signIns)} />
       <BatchCounts counts={batches} onPick={(key) => setParams({ show: key }, { replace: true, state: { keepScroll: true } })} />
       <div className="admin-filterbar">
-        <div className="editor-field filter-wide"><label htmlFor="user-search">Search</label><input id="user-search" type="search" placeholder="Name, email, membership no. or batch" value={q} onChange={(e) => setQ(e.target.value)} /></div>
+        <div className="editor-field filter-wide"><label htmlFor="user-search">Search</label><AddressSearchInput id="user-search" placeholder="Name, email, membership no. or batch" value={q} onChange={setQ} /></div>
         <div className="editor-field"><label htmlFor="user-role">Show</label>
           <select id="user-role" value={show} onChange={(e) => setShow(e.target.value)}>{options.map(([v, l]) => <option key={v} value={v}>{l}</option>)}</select>
         </div>
