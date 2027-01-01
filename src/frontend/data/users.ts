@@ -100,6 +100,7 @@ export function userFilter(key: string, dupes: Map<string, string>, missing: Map
     // Sign-in flags need listSignInInfo; an account with no sign-in record at all (placeholder) isn't "never signed in" here.
     disabled: (u) => signIns.get(u.uid)?.disabled === true, neversigned: (u) => signIns.get(u.uid)?.lastSignIn === 0,
     unverified: (u) => signIns.get(u.uid)?.verified === false,
+    members: (u) => u.membership?.accountType === 'member',
     nobatch: (u) => isTaggable(u) && !u.membership?.memberSince,
     nonumber: (u) => isTaggable(u) && !u.membership?.memberNo,
   };

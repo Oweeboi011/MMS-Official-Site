@@ -4,7 +4,7 @@ import { Link } from 'react-router-dom';
 import type { MyClimb } from '../../data/myClimbs';
 import { leadershipSpec } from '../../data/leadershipSpec';
 import { detailSteps, joinedLabel, missingOf, type SignInInfo, type UserRow } from '../../data/users';
-import { SignInAccess } from './AccountForms';
+import { DeleteAccount, SignInAccess } from './AccountForms';
 import { setGroups, setMembership, setNickname, updateProfile, userClimbs } from '../../services/users';
 import CollectionEditor from '../CollectionEditor';
 import MemberRecord from '../MemberRecord';
@@ -90,6 +90,7 @@ export default function UserDetail({ user, signIn, self, addedBy, run, busy, mes
       {user.role === 'admin' && <p className="climb-muted">Emailing every member is granted by the owner outside the app (tools/admin/grant-email-members).</p>}
       <EditProfile key={user.uid + user.email + user.name} user={user} run={run} busy={busy} />
       <SignInAccess user={user} signIn={signIn} self={self} run={run} busy={busy} />
+      {!self && <div><h3 className="fee-group">Delete this account</h3><p className="climb-muted">For duplicates and test accounts. To only stop them signing in, disable sign-in instead.</p><DeleteAccount user={user} run={run} busy={busy} /></div>}
     </div>] },
     { title: 'Private details', filled: 0, total: 0, missing: [], fields: [<MemberDetailsPanel key="details" uid={user.uid} label={user.name || user.email} />] },
     { title: 'Membership', ...counts.membership, fields: [<MembershipForm key={user.uid + JSON.stringify(user.membership)} value={membership} busy={busy} run={run} onSave={(m) => setMembership(user.uid, m, user.email)} />] },

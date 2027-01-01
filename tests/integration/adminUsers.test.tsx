@@ -61,7 +61,7 @@ describe('admin: accounts and roles', () => {
     expect(screen.getByText('ben@x.com')).toBeInTheDocument();
     expect(screen.queryByText('me@x.com')).not.toBeInTheDocument();
     fireEvent.change(screen.getByLabelText('Show'), { target: { value: '' } });
-    fireEvent.change(screen.getByLabelText('Search email, name, membership no. or batch'), { target: { value: 'zzz' } });
+    fireEvent.change(screen.getByLabelText('Search'), { target: { value: 'zzz' } });
     expect(screen.queryByText('ben@x.com')).not.toBeInTheDocument();
   });
 
@@ -69,7 +69,7 @@ describe('admin: accounts and roles', () => {
     renderAt('/admin/users');
     expect(await screen.findByText('ben@x.com', {}, { timeout: 5000 })).toBeInTheDocument();
     expect(screen.getByText('All pages')).toBeInTheDocument();
-    expect(screen.getByText('No content rights')).toBeInTheDocument();
+    expect(screen.queryByText('No content rights')).not.toBeInTheDocument(); // nothing to say for a plain account
     expect(screen.queryByRole('group', { name: 'Groups for ben@x.com' })).not.toBeInTheDocument(); // edited in the account detail
   });
 
@@ -146,8 +146,11 @@ describe('admin: accounts and roles', () => {
     fireEvent.click(screen.getByRole('button', { name: 'Add account' }));
     expect(await screen.findByText(/Forgot password/)).toBeInTheDocument();
     expect(svc.roles).toContainEqual(['create', 'carlo@x.com']);
-    expect(screen.getAllByRole('button', { name: 'Delete' })).toHaveLength(2); // Ben and Cara, not me
-    fireEvent.click(screen.getAllByRole('button', { name: 'Delete' })[0]); // Ben (name order)
+    fireEvent.click(screen.getByRole('button', { name: 'Me' }));
+    expect(screen.queryByRole('button', { name: 'Delete' })).toBeNull(); // never your own
+    fireEvent.click(screen.getByRole('button', { name: 'Close' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Ben' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Delete' }));
     const dialog = within(screen.getByRole('dialog', { name: 'Delete Ben?' }));
     expect(dialog.getByRole('button', { name: 'Delete account' })).toBeDisabled();
     expect(dialog.getByText(/Their tasks become unassigned/)).toBeInTheDocument();
@@ -159,15 +162,16 @@ describe('admin: accounts and roles', () => {
     svc.deleteFails = false;
     fireEvent.click(dialog.getByRole('button', { name: 'Delete account' }));
     await vi.waitFor(() => expect(svc.roles).toContainEqual(['delete', 'u2']));
-    await vi.waitFor(() => expect(screen.queryByRole('dialog')).toBeNull());
+    await vi.waitFor(() => expect(screen.queryByRole('dialog', { name: 'Delete Ben?' })).toBeNull());
   });
 
   it('keeps the account when the delete dialog is dismissed', async () => {
     svc.roles = [];
     renderAt('/admin/users');
-    fireEvent.click((await screen.findAllByRole('button', { name: 'Delete' }, { timeout: 5000 }))[0]);
+    fireEvent.click(await screen.findByRole('button', { name: 'Ben' }, { timeout: 5000 }));
+    fireEvent.click(screen.getByRole('button', { name: 'Delete' }));
     fireEvent.click(screen.getByRole('button', { name: 'Keep account' }));
-    expect(screen.queryByRole('dialog')).toBeNull();
+    expect(screen.queryByRole('dialog', { name: 'Delete Ben?' })).toBeNull();
     expect(svc.roles).toEqual([]);
   });
 
@@ -198,11 +202,11 @@ describe('admin: accounts and roles', () => {
     expect(await screen.findByRole('dialog', { name: 'Ben' }, { timeout: 5000 })).toBeInTheDocument();
     expect(screen.getByRole('link', { name: 'Audit log entries for this account' })).toHaveAttribute('href', '/admin/audit?target=u2');
     fireEvent.click(within(screen.getByRole('dialog', { name: 'Ben' })).getByRole('button', { name: 'Close' }));
-    fireEvent.change(screen.getByLabelText('Search email, name, membership no. or batch'), { target: { value: 'batch 2015' } });
+    fireEvent.change(screen.getByLabelText('Search'), { target: { value: 'batch 2015' } });
     expect(screen.getByText('me@x.com')).toBeInTheDocument();
     expect(screen.queryByText('ben@x.com')).not.toBeInTheDocument();
     expect(screen.getByRole('button', { name: 'Download CSV (1)' })).toBeEnabled();
-    fireEvent.change(screen.getByLabelText('Search email, name, membership no. or batch'), { target: { value: '' } });
+    fireEvent.change(screen.getByLabelText('Search'), { target: { value: '' } });
     fireEvent.change(screen.getByLabelText('Show'), { target: { value: 'nogroup' } });
     expect(screen.queryByText('me@x.com')).not.toBeInTheDocument(); // in BOT
     fireEvent.change(screen.getByLabelText('Show'), { target: { value: 'group:bot' } });

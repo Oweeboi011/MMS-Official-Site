@@ -7,7 +7,7 @@ export default function AdminStats({ items }: { items: [string, string, boolean?
     <ul className="admin-stats">
       {items.map(([label, value, alert, to]) => {
         const body = <><strong>{value}</strong><span>{label}</span></>;
-        return <li key={label} className={alert ? 'is-alert' : undefined}>{to ? <Link to={to}>{body}</Link> : body}</li>;
+        return <li key={label} className={alert ? 'is-alert' : undefined}>{to ? <Link to={to} state={{ keepScroll: to.startsWith('?') /* filters this page */ }}>{body}</Link> : body}</li>;
       })}
     </ul>
   );

@@ -130,6 +130,7 @@ input[type="file"]::file-selector-button:hover { background: var(--ink-solid); }
   :is(.admin-table, .table-wrap, .records) :is(table, tbody, tr, th, td) { display: block; }
   :is(.admin-table, .table-wrap) tr { margin: 8px; padding: 8px; border: 1px solid var(--line); border-radius: 12px; }
   :is(.admin-table, .table-wrap, .records) :is(td, th) { border: 0; padding: 4px 0; white-space: normal; text-align: left; }
+  td[data-empty] { display: none; }
   :is(.admin-table, .table-wrap, .records) td[data-label]::before { content: attr(data-label) ': '; font-weight: 700; }
   .records td :is(input, select, textarea) { min-width: 0; }
   :is(.admin-table, .table-wrap) td.num { text-align: left; }
