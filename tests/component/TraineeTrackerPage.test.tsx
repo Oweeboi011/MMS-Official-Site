@@ -7,7 +7,8 @@ const session = { title: 'Wall', start: '2026-02-01', kind: 'Training', course: 
 const events = [session];
 const blocks = [{ type: 'calendar', events }];
 vi.mock('../../src/frontend/services/useAccount', () => ({ useAccount: () => ({ status: 'signedIn', account: { uid: 'o1', email: 'o@x.com', role: 'member', groups: svc.groups } }) }));
-vi.mock('../../src/frontend/services/useSiteData', () => ({ useLiveBlocks: () => blocks, useCalendarEvents: () => events }));
+vi.mock('../../src/frontend/services/useSiteData', () => ({ useLiveBlocks: () => blocks }));
+vi.mock('../../src/frontend/services/useCalendarEvents', () => ({ useCalendarEvents: () => events }));
 vi.mock('../../src/frontend/components/admin/InductionList', () => ({ default: () => null }));
 vi.mock('../../src/frontend/components/Avatar', () => ({ default: () => null }));
 vi.mock('../../src/frontend/services/traineeTracker', () => ({

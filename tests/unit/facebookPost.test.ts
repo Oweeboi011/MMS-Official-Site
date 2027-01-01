@@ -32,10 +32,13 @@ describe('Facebook group posts', () => {
     expect(training).not.toContain('📍');
     expect(training).not.toContain('registration');
     expect(climbPost({ ...climb, status: 'Closed' }, 'https://x/c')).not.toContain('registration');
-    for (const off of [{ postponed: true }, { cancelled: true }, { over: true }]) expect(climbPost({ ...climb, ...off }, 'https://x/c')).toBeNull();
+    expect(climbPost({ ...climb, over: true, status: 'Closed' }, 'https://x/c')).toBe('🏔️ Mt. Pulag\n📅 Feb 12–13, 2027\n📍 Benguet\n✅ Completed\n\nDetails: https://x/c');
+    expect(climbPost({ ...climb, dates: 'Feb 12–13', start: new Date('2024-02-12T00:00:00+08:00'), over: true, status: 'Closed' }, 'https://x/c')).toContain('📅 Feb 12–13, 2024');
+    for (const off of [{ postponed: true }, { cancelled: true }, { cancelled: true, over: true }, { postponed: true, over: true }]) expect(climbPost({ ...climb, ...off }, 'https://x/c')).toBeNull();
   });
 
   it('says who an event is for only when the site knows', () => {
+    expect(eventPost({ title: 'Session 1', course: 'bmcm' }, 'Feb 6, 2027', 'https://x/e', { past: true })).toBe('📌 Session 1\n📅 Feb 6, 2027\n✅ Completed\n\nDetails: https://x/e');
     expect(eventPost({ title: 'Session 1', detail: 'Tagaytay', course: 'bmcm' }, 'Feb 6, 2027', 'https://x/e')).toContain('👥 MMS members only');
     expect(eventPost({ title: 'Tree planting' }, 'Feb 6, 2027', 'https://x/e')).toBe('📌 Tree planting\n📅 Feb 6, 2027\n\nDetails: https://x/e');
   });

@@ -354,6 +354,26 @@ describe('pages read site content from Firestore', () => {
       expect(await screen.findByRole('link', { name: /Sign in to register/ })).toHaveAttribute('href', '/climbs/Rec1/register');
     });
 
+    it('keeps last year’s climbs on the calendar and sends an empty calendar copy to the climb', async () => {
+      const lastYear = new Date(Date.UTC(new Date().getUTCFullYear() - 1, 5, 10));
+      const iso = lastYear.toISOString().slice(0, 10);
+      live.climb = { id: 'Bak1', title: 'Bakun Trilogy', status: 'completed', type: 'major', startDate: lastYear, endDate: lastYear, description: 'Three peaks in three days.' };
+      live.climbs = [live.climb];
+      live.addresses = new Map([['Bak1', 'bakun-trilogy']]);
+      live.entries = [{ id: 'e9', page: 'calendar', status: 'published', title: 'Bakun Trilogy', data: { date: iso, endDate: iso, kind: 'climb' } }];
+      open('/events/e9');
+      expect(await screen.findByText(/Three peaks in three days/)).toBeInTheDocument();
+      expect(screen.getByTestId('at')).toHaveTextContent('/climbs/');
+    });
+
+    it('still opens the calendar copy from the financial report', async () => {
+      live.climbs = [{ id: 'Bak1', title: 'Bakun Trilogy', status: 'completed', type: 'major', startDate: '2026-11-28', endDate: '2026-11-30' }];
+      live.entries = [{ id: 'e9', page: 'calendar', status: 'published', title: 'Bakun Trilogy', data: { date: '2026-11-28', endDate: '2026-11-30', kind: 'climb' } }];
+      open('/events/e9?own=1');
+      expect(await screen.findByRole('heading', { level: 1, name: 'Bakun Trilogy' })).toBeInTheDocument();
+      expect(screen.getByTestId('at')).toHaveTextContent('/events/');
+    });
+
     it('says when a climb does not exist', async () => {
       renderAt('/climbs/nope');
       expect(await screen.findByRole('heading', { name: 'Climb not found' })).toBeInTheDocument();

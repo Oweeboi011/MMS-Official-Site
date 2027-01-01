@@ -157,12 +157,13 @@ function RecordCards({ id, record }: { id?: string; record: MaybeRecord }) {
   return <>{!record.over && !record.cancelled && <Requirements climb={record} />}<MemberContacts id={id} /></>;
 }
 
-// Real events still to come: never a sample, a past one or a cancelled Training.
+// Real events, an invitation before and a recap after: never a sample or a cancelled Training.
 function GroupPost({ event, when, record }: { event: CalendarEvent; when: string; record: MaybeRecord }) {
-  if (!event.entryId || event.removed || record?.cancelled || isPast(event, manilaDay(new Date()))) return null;
+  const past = isPast(event, manilaDay(new Date()));
+  if (!event.entryId || event.removed || record?.cancelled) return null;
   if (event.trainingRecordId && (!record || record.postponed)) return null; // loading, failed or moved: nothing sure to announce
-  const text = eventPost(event, when, SITE_ORIGIN + eventPath(event), event.course === 'bmcm' || record?.type === 'Training');
-  return <Suspense fallback={null}><FacebookPost key={event.entryId} text={text} sections={eventSections(event)} poster={event.poster} /></Suspense>;
+  const text = eventPost(event, when, SITE_ORIGIN + eventPath(event), { membersOnly: event.course === 'bmcm' || record?.type === 'Training', past });
+  return <Suspense fallback={null}><FacebookPost key={event.entryId} text={text} sections={eventSections(event, past)} poster={event.poster} /></Suspense>;
 }
 
 // An event's summary card column, like a climb's: when and where, and what to do next.

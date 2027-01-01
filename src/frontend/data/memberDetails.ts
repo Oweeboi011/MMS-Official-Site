@@ -31,19 +31,13 @@ export function validate(d: Details): string {
   return tooLong ? `Too long: ${tooLong} (max ${MAX[tooLong]} characters).` : '';
 }
 
-export function missingRegistrationDetails(d: Details): string[] {
-  return [
-    !d.fullName.trim() && 'full name',
-    !d.mobile.trim() && 'mobile number',
-    !d.ecName.trim() && 'emergency contact name',
-    !d.ecMobile.trim() && 'emergency contact mobile',
-    !d.ecRelationship.trim() && 'emergency contact relationship',
-  ].filter((field): field is string => typeof field === 'string');
-}
-
-// Fields a climb registration needs; blank ones are tagged on the profile form.
-export const REGISTRATION_FIELDS: readonly (keyof Details)[] = ['fullName', 'mobile', 'ecName', 'ecMobile', 'ecRelationship'];
+// What a climb registration needs; blank ones are tagged on the profile form and listed beside it.
+const NEEDED: readonly (readonly [keyof Details, string])[] = [
+  ['fullName', 'Full name'], ['mobile', 'Mobile number'], ['ecName', 'Emergency contact name'], ['ecMobile', 'Emergency contact mobile'], ['ecRelationship', 'Emergency contact’s relationship to you'],
+];
+export const REGISTRATION_FIELDS = NEEDED.map(([key]) => key);
 export const neededBlank = (d: Details, k: keyof Details) => REGISTRATION_FIELDS.includes(k) && !d[k].trim();
+export const missingRegistration = (d: Details) => NEEDED.filter(([key]) => neededBlank(d, key));
 export const detailsChanged = (a: Details, b: Details) => (Object.keys(a) as (keyof Details)[]).some((k) => a[k].trim() !== b[k].trim());
 
 // Trimmed values; a blank answer comes back as null so the service can delete the field (rules reject '' for the choices).

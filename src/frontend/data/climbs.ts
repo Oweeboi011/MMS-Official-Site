@@ -128,6 +128,6 @@ export function climbEvents(climbs: ScheduleClimb[]): CalendarEvent[] {
   return climbs.filter((c) => c.id && c.start).map((c) => ({
     start: manilaDay(c.start as Date), end: c.end ? manilaDay(c.end) : undefined, title: c.title, kind: isTraining(c) ? 'Training' : 'Open Climb',
     detail: c.location || undefined, details: [c.type, c.rating ? `${c.difficulty} (${c.rating})` : c.difficulty, c.postponed ? 'Postponed' : c.status].filter(Boolean).join(' \u00b7 '),
-    climbId: c.id, rosterId: c.rosterId, poster: c.poster,
+    climbId: c.id, rosterId: c.rosterId, poster: c.poster, postponed: c.postponed || undefined,
   }));
 }

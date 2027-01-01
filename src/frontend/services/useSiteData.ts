@@ -6,7 +6,7 @@ import {
   applyProgramPage, committeesBlocks, committeesPath, currentExecom, glossaryBlocks, glossaryPath, leadershipBlocks, leadershipPath, memberStatsBlocks, membersPath, pendingSettings, sampleSettings, storiesBlocks, storiesPath, toAnnouncement, toFaqs, toGallery, toGlossaryEntries, toSettings, toSurveys, toVideos,
   type SiteSettings,
 } from '../data/liveContent';
-import { announcedClimbs, climbEvents, isTraining, splitSchedule, toClimb, type ScheduleClimb } from '../data/climbs';
+import { announcedClimbs, isTraining, splitSchedule, toClimb, type ScheduleClimb } from '../data/climbs';
 import type { ProgramPageData } from '../data/pages';
 import type { ContentBlock } from '../data/subpages';
 import type { Doc } from '../lib/firestoreRest';
@@ -15,10 +15,9 @@ import { programSlug } from '../data/pages';
 import type { SiteSection, SiteSubpage } from '../data/sitemap';
 import { readAttempt, subscribeReads } from './readStatus';
 import { mountainBlocks, mountainsPath, type MountainPage } from '../data/mountains';
-import type { CalendarEvent } from '../lib/monthGrid';
 import { manilaYear } from '../lib/manila';
 import { climbLogBlocks, climbLogPath } from '../data/climbLog';
-import { ENTRY_PATHS, entryBlocks, entryPageOf, withClimbEvents, withSampleEvents } from '../data/entryBlocks';
+import { ENTRY_PATHS, entryBlocks, entryPageOf, withSampleEvents } from '../data/entryBlocks';
 import { announcementsLoader, climbsLoader, entriesLoader, loadClimbLog, loadPlannedClimbs, loadCommittees, loadMountainPage, loadCurrentOfficers, loadProgramPages, loadFaqs, loadGlossary, loadMedia, loadOfficers, loadReviews, loadSettings, loadSiteStats, loadSurveys, publicReadsEnabled } from './publicData';
 
 // undefined = loading or failed (show nothing); null = nothing there (not configured, no doc). `load` must be module-level.
@@ -158,12 +157,6 @@ export function useClimbSchedule(year: number | null, kind: keyof typeof KINDS =
   if (!listed.length && current) return kind === 'training' ? { upcoming: [], completed: [], loading: false } : sampleSchedule;
   const { upcoming, completed } = splitSchedule(listed, year ?? thisYear);
   return { upcoming: current ? upcoming : [], completed, loading: false };
-}
-
-// The calendar's events plus this year's Open Climbs (live only; the sample climbs have no dates).
-export function useCalendarEvents(events: CalendarEvent[]): CalendarEvent[] {
-  const { upcoming, completed } = useClimbSchedule(null, 'all');
-  return withClimbEvents(events, climbEvents([...completed, ...upcoming]));
 }
 
 export interface TermIndex { names: Map<string, string>; pattern: RegExp }

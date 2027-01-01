@@ -82,7 +82,6 @@ ul.climb-links { margin: 0 0 18px; padding: 0; list-style: none; }
 .my-climb-chip.is-payment { background: var(--paper); color: var(--muted); border: 1px solid var(--line); }
 .my-climb-money { display: flex; flex-wrap: wrap; gap: 8px 18px; align-items: baseline; margin: 0 0 12px; padding: 12px 16px; border-radius: 14px; background: var(--paper); color: var(--muted); font-size: .95rem; }
 .my-climb-money strong { margin-left: auto; color: var(--navy-ink); font-size: 1.1rem; }
-.cancel-box { display: grid; gap: 8px; margin-top: 12px; padding: 14px; border-radius: 14px; background: rgba(169, 46, 42, .06); }
 .pay-form, .doc-uploads { display: grid; gap: 8px; margin-top: 14px; padding-top: 14px; border-top: 1px solid var(--line); }
 .pay-form h3, .doc-uploads h3 { margin: 0; font-size: 1rem; }
 .pay-to { display: grid; grid-template-columns: minmax(0, 260px) minmax(0, 1fr); gap: 8px 18px; align-items: center; padding: 14px; border: 1px solid var(--line); border-radius: 14px; }

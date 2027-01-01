@@ -24,9 +24,13 @@ function plan(steps: Step[]): string {
 const steps = (json?: string): Step[] => rowsFromForm(json)
   .map((r) => ({ day: String(r.day ?? '').trim(), time: String(r.time ?? '').trim(), activity: String(r.activity ?? '').trim() })).filter((s) => s.activity);
 
+// Before it happens: what to pay, learn and bring. A recap leaves these out.
+const PREPARE = new Set(['Fees', 'What trainees will do', 'What is expected', 'What to bring']);
+const recap = (parts: PostSection[], past: boolean) => (past ? parts.filter((p) => !PREPARE.has(p.label)) : parts);
+
 export function climbSections(c: ClimbDetail): PostSection[] {
   const fees = isTraining(c) ? [] : c.fees.map(([fee, amount, who]) => `${fee}: ${amount}` + (who === 'Everyone' ? '' : ` (${who})`));
-  return [
+  return recap([
     ...section('📝', 'About', plainText(c.description), true),
     ...section('🥾', 'Trail facts', bullets(c.stats.map((s) => `${s.label}: ${s.value}`)), true),
     ...section('🗓️', 'Itinerary', plan(c.itinerary.flatMap((d, i) => d.entries.map((e) => ({ ...e, day: d.day || `Day ${i + 1}` })))), true),
@@ -34,10 +38,10 @@ export function climbSections(c: ClimbDetail): PostSection[] {
     ...section('📚', 'What trainees will do', plainText(c.courseDetails), true),
     ...section('✅', 'What is expected', plainText(c.expectations), false),
     ...section('🎒', 'What to bring', bullets(c.thingsToBring), false),
-  ];
+  ], c.over);
 }
 
-export const eventSections = (e: CalendarEvent): PostSection[] => [
+export const eventSections = (e: CalendarEvent, past = false): PostSection[] => recap([
   ...section('📝', 'About', plainText(e.details), true),
   ...section('🗓️', 'Agenda', plan(steps(e.agenda)), true),
   ...section('🥾', 'Itinerary', e.hike && (e.course || e.kind === 'Training') ? plan(steps(e.itinerary)) : '', true),
@@ -46,7 +50,7 @@ export const eventSections = (e: CalendarEvent): PostSection[] => [
     ...section('✅', 'What is expected', plainText(e.expectations), false),
     ...section('🎒', 'What to bring', plainText(e.needs), false),
   ] : []),
-];
+], past);
 
 // After the page's link: Facebook previews a post's first link, and the parts may hold others.
 export const withSections = (text: string, parts: PostSection[]): string => [text, ...parts.map((p) => p.text)].join('\n\n');
