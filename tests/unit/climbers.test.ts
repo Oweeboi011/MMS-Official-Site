@@ -2,7 +2,7 @@ import { certificateCount, certificateLabels, groupByAccommodation, groupByTrail
 import type { FeeContext } from '../../src/frontend/data/feeEngine';
 import { guestsProblem } from '../../src/frontend/data/guests';
 import type { FeeItem } from '../../src/frontend/data/registration';
-import { editForm, editPatch, feeDelta, guestFeeUnits } from '../../src/frontend/data/regEdit';
+import { canJoinOnly, editForm, editPatch, feeDelta, guestFeeUnits } from '../../src/frontend/data/regEdit';
 
 const fee = (label: string, amount: string, extra: Partial<FeeItem> = {}): FeeItem => ({ label, amount, note: '', optional: false, isGuestFee: false, ...extra });
 const ctx = (fees: FeeItem[], groups = {}): FeeContext => ({ fees, startIso: '2026-12-12', groups });
@@ -52,6 +52,24 @@ describe('officer edit of a registration', () => {
     expect(editPatch(d, ctx(fees), f, 'now').feeBreakdown.filter((x) => x.selected).map((x) => x.label)).toEqual(['Climb', 'Van', 'Mt. A - Guide', 'Mt. A - Permit']);
     expect(feeDelta('r', d, ctx(fees), f)).toEqual({ before: 1200, after: 1050 });
     expect(feeDelta('r', d, ctx(fees), editForm(d))).toBeNull();
+  });
+
+  it('lets an officer mark a Training registrant as joining only, and undo it', () => {
+    const training = { ...ctx([fee('Transport', '800'), fee('Course', '4500', { traineesOnly: true })]), training: true, staff: { lead: 'officer' as const } };
+    const trainee = { name: 'Ana', memberType: 'member', userId: 'a' };
+    const joining = { ...trainee, staffRole: 'joining' };
+    expect(feeDelta('r', trainee, training, { ...editForm(trainee), joining: true })).toEqual({ before: 5300, after: 800 });
+    expect(editPatch(joining, training, { ...editForm(joining), joining: false }, 'now')).toMatchObject({ staffRole: '' });
+    expect(editPatch({ ...trainee, staffRole: 'speaker' }, training, editForm(trainee), 'now')).not.toHaveProperty('staffRole');
+    expect([trainee, joining, { ...trainee, userId: 'lead' }, { ...trainee, staffRole: 'speaker' }].map((d) => canJoinOnly(d, training))).toEqual([true, true, false, false]);
+    const courseOnly = { ...training, fees: training.fees.slice(1) };
+    const tick = (d: Record<string, unknown>, c = training) => editPatch(d, c, { ...editForm(d), joining: true }, 'now');
+    expect(tick(trainee).feeBreakdown.map((x) => x.selected)).toEqual([true, false]);
+    expect(tick(trainee)).toMatchObject({ paymentStatus: 'unpaid' });
+    expect(tick(trainee, courseOnly)).toMatchObject({ paymentStatus: 'none' }); // owes nothing: not chased
+    expect(tick({ ...trainee, paymentStatus: 'submitted' }, courseOnly)).not.toHaveProperty('paymentStatus');
+    expect(editPatch({ ...joining, paymentStatus: 'none' }, courseOnly, { ...editForm(joining), joining: false }, 'now')).toMatchObject({ staffRole: '', paymentStatus: 'unpaid' });
+    expect(canJoinOnly(trainee, { ...training, training: false })).toBe(false);
   });
 
   it('offers guest skips per trail and per fee; checks guest details', () => {
