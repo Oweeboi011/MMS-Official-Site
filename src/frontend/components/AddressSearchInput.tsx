@@ -2,9 +2,15 @@ import { useState, type InputHTMLAttributes } from 'react';
 
 type Props = Omit<InputHTMLAttributes<HTMLInputElement>, 'value' | 'onChange' | 'onBlur' | 'type'> & { value: string; onChange: (text: string) => void };
 
-// A search kept in the address. The router updates late, so what is being typed is held here until you leave
-// the box; otherwise fast typing loses letters.
+// A search kept in the address. The router updates late, so fast typing would lose letters: what is typed is held
+// here until you leave the box, or the address changes to something not typed here (Back, a link).
 export default function AddressSearchInput({ value, onChange, ...rest }: Props) {
-  const [draft, setDraft] = useState<string | null>(null);
-  return <input {...rest} type="search" value={draft ?? value} onChange={(e) => { setDraft(e.target.value); onChange(e.target.value); }} onBlur={() => setDraft(null)} />;
+  const [typed, setTyped] = useState<string[]>([]);
+  const [seen, setSeen] = useState(value);
+  if (seen !== value) {
+    setSeen(value);
+    if (!typed.includes(value)) setTyped([]);
+  }
+  const type = (text: string) => { setTyped([...typed, text]); onChange(text); };
+  return <input {...rest} type="search" value={typed.at(-1) ?? value} onChange={(e) => type(e.target.value)} onBlur={() => setTyped([])} />;
 }

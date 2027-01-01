@@ -16,4 +16,14 @@ describe('AddressSearchInput', () => {
     rerender(box('')); // a link cleared the search
     expect(input).toHaveValue('');
   });
+
+  it('follows Back or a link even while the box is still focused', () => {
+    const box = (value: string) => <AddressSearchInput aria-label="Search" value={value} onChange={() => {}} />;
+    const { rerender } = render(box('old'));
+    const input = screen.getByLabelText('Search');
+    fireEvent.change(input, { target: { value: 'ana' } });
+    rerender(box('ana'));
+    rerender(box('old'));
+    expect(input).toHaveValue('old');
+  });
 });

@@ -95,7 +95,7 @@ export function leadershipBlocks(blocks: ContentBlock[], docs: Doc[]): ContentBl
 
 // The year a past term ended ("2020-21" counts as 2021). 0 when unknown: no year written, or left before the term was over.
 function endYear(term: string): number {
-  const [, start = '', end = start] = /(\d{4})(?:\s*[-–—]\s*(\d{4}|\d{2}))?/.exec(term) ?? [];
+  const [, start = '', end = start] = [...term.matchAll(/(\d{4})(?:\s*[-–—]\s*(\d{4}|\d{2}))?/g)].at(-1) ?? [];
   const year = Number(end.length === 2 ? start.slice(0, 2) + end : end);
   return year > manilaYear(new Date()) ? 0 : year;
 }
