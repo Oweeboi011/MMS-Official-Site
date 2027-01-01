@@ -650,6 +650,7 @@ describe("deleteUserAccount callable", () => {
     mockDb.get.mockResolvedValueOnce({ exists: true, data: () => ({ role: "admin" }) });
     const scrub = vi.fn().mockResolvedValue();
     mockDb.collection = (name) => ({
+      get: async () => ({ docs: [] }),
       where: () => ({ get: async () => ({ docs: name === "tasks" ? [{ ref: { update: scrub } }] : [] }) }),
     });
     try {
