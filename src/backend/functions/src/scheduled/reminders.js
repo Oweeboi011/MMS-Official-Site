@@ -7,11 +7,12 @@ import { shortName, getOfficerContacts, createNotification } from "../shared/reg
 import { db } from "../shared/admin.js";
 import { isClimbCancelled, isClimbOver } from "../shared/climbStatus.js";
 import { remindOutstandingPaperwork } from "../shared/paperworkReminders.js";
-import { isThankYouDue, officerSummary, paymentReminder, upcomingReminder } from "./reminderMessages.js";
+import { isPaymentReminderDay, isThankYouDue, officerSummary, paymentReminder, upcomingReminder } from "./reminderMessages.js";
 import { digestSubject, manilaToday, overdueNotice, taskDigests } from "./taskReminderMessages.js";
 import { gearNotices } from "./gearReminderMessages.js";
 import { remindOpenClimbCloseouts } from "./closeouts.js";
 import { autoCompletePastClimbs } from "./autoComplete.js";
+import { hideFinishedPayTo } from "./finishedPayTo.js";
 import { withTrainingFees } from "../shared/trainingFees.js";
 import { SITE_ORIGIN } from "../shared/siteUrl.js";
 
@@ -51,13 +52,15 @@ function syncParticipantLists(regs, climbIds, climbPrivates) {
   }));
 }
 
-// Payment, paperwork and upcoming-climb nudges; each re-surfaces as unread every run until resolved.
+const isGoingAhead = (climb) => !!climb && !isClimbCancelled(climb);
+
+// Payment, paperwork and upcoming-climb nudges; each re-surfaces as unread until resolved (payment: isPaymentReminderDay).
 async function remindRegistrant(reg, { climbs, climbPrivates, pricingFailures }, now, counts) {
   const climb = climbs[reg.climbId];
   const priv = climbPrivates[reg.climbId];
-  if (!reg.userId || isClimbCancelled(climb)) return;
+  if (!reg.userId || !isGoingAhead(climb)) return;
   let payment;
-  if (!pricingFailures.has(reg.climbId)) {
+  if (!pricingFailures.has(reg.climbId) && isPaymentReminderDay(climb, now)) {
     try {
       payment = paymentReminder(reg, climb, priv);
     } catch (err) {
@@ -69,7 +72,7 @@ async function remindRegistrant(reg, { climbs, climbPrivates, pricingFailures },
     await createNotification(payment);
     counts.paymentReminders++;
   }
-  if (climb && !isClimbOver(climb, now)) {
+  if (!isClimbOver(climb, now)) {
     await remindOutstandingPaperwork(reg, reg.id, climb, reg.climbTitle || climb.title || "your climb");
   }
   const upcoming = upcomingReminder(reg, climb, priv, now);
@@ -254,8 +257,8 @@ export const sendReminderNotifications = onSchedule(
     await sendTaskDigests(Date.now()).catch(logFailure("Task digests failed", {}));
     await remindGearHolders(Date.now()).catch(logFailure("Gear reminders failed", {}));
     await autoCompletePastClimbs().catch(logFailure("Auto-complete failed", {}));
-    // Off until the switch (like EMAILS_ENABLED): until then the old site runs reminders, and this copy of the data
-    // would only produce stale in-app notices.
+    await hideFinishedPayTo().catch(logFailure("Hiding finished climbs' GCash failed", {}));
+    // Switch: .env.<project> beside package.json. Bell notices only until EMAILS_ENABLED is on too.
     if (process.env.REMINDERS_ENABLED !== "true") {
       logger.info("[sendReminderNotifications] skipped: REMINDERS_ENABLED is off");
       return;

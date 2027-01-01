@@ -1,15 +1,19 @@
 // Pure builders for the daily reminders (scheduled/reminders.js): what to say, to whom, or null for nothing.
-import { getOutstanding, getCountedTotal, staffOwesNothing } from "../paymentMath.js";
+import { getExpectedTotal, getOutstanding, getCountedTotal, staffOwesNothing } from "../paymentMath.js";
 import { REQUIRED_DOC_TYPES } from "../requiredDocTypes.js";
 import { NO_SHOW_GRACE_MS, formatDueDate, getPaymentDueDate } from "../shared/registrationOps.js";
 import { isClimbCancelled, isClimbOver, isClimbPostponed } from "../shared/climbStatus.js";
 
 const UPCOMING_REMINDER_DAYS = new Set([7, 5, 3, 1]);
 const DAY_MS = 86400000;
+const MANILA_OFFSET_MS = 8 * 3600000;
+const THANK_YOU_WINDOW_MS = 30 * DAY_MS;
 const peso = (n) => `₱${n.toLocaleString("en-PH")}`;
 const plural = (n, word) => `${n} ${word}${n === 1 ? "" : "s"}`;
 
-const isUnpaid = (reg, climb, priv) => (reg.paymentStatus === "unpaid" || reg.paymentStatus === "rejected") && !staffOwesNothing(reg, climb, priv);
+// Registrations start as "unpaid"; with no fee to pay MMS there is nothing to chase.
+const isUnpaid = (reg, climb, priv) => (reg.paymentStatus === "unpaid" || reg.paymentStatus === "rejected") &&
+  !staffOwesNothing(reg, climb, priv) && getExpectedTotal(reg, climb, priv) > 0;
 
 // Members may pay in batches, so chase the outstanding amount, not just the status.
 export function paymentReminder(reg, climb, priv) {
@@ -36,6 +40,10 @@ export function paymentReminder(reg, climb, priv) {
     id: `payment_${reg.id}`,
   };
 }
+
+// Every day before a climb; Mondays only once it is over, so old balances don't nag daily.
+export const isPaymentReminderDay = (climb, now) =>
+  isClimbPostponed(climb) || !isClimbOver(climb, now) || new Date(now + MANILA_OFFSET_MS).getUTCDay() === 1;
 
 // Only the next upcoming pre-climb meeting; past ones don't belong in a "coming up" nudge.
 export function nextMeetingText(priv, now) {
@@ -80,9 +88,10 @@ export function officerSummary(climb, climbRegs, now) {
   return { unpaidCount, missingDocsCount, message: `${climb.title || "Your climb"}: ${parts.join(", ")}.` };
 }
 
-// Once per climb, a day after it ends (leads mark no-shows first).
+// Once per climb, a day after it ends (leads mark no-shows first) and never for one that ended over 30 days ago.
 export function isThankYouDue(climb, now) {
   if (!climb || climb.thankYouSentAt || !climb.endDate?.toDate) return false;
   if (isClimbCancelled(climb) || isClimbPostponed(climb)) return false;
-  return climb.endDate.toDate().getTime() + NO_SHOW_GRACE_MS <= now;
+  const ended = climb.endDate.toDate().getTime();
+  return ended + NO_SHOW_GRACE_MS <= now && now - ended <= THANK_YOU_WINDOW_MS;
 }

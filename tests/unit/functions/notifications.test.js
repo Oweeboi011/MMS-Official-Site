@@ -3,6 +3,7 @@ import { beforeEach, vi } from "vitest";
 // Ported from mms-open-climbs (jest → vitest). Emails on here: tests exercise the send path.
 process.env.EMAILS_ENABLED = "true";
 process.env.REMINDERS_ENABLED = "true";
+const FEES = [{ label: "Guide fee", amount: "500" }];
 // jest config had resetMocks: reset before every test, ahead of the file's own beforeEach.
 beforeEach(() => { vi.resetAllMocks(); });
 /**
@@ -1421,7 +1422,7 @@ describe("sendReminderNotifications — cancelled climbs", () => {
       paymentStatus: "unpaid",
       climbTitle: "Mt. Pulag",
     };
-    climbStore["climb-1"] = {
+    climbStore["climb-1"] = { fees: FEES,
       title: "Mt. Pulag",
       status: "open",
       cancellationStatus: "postponed",
@@ -1438,7 +1439,10 @@ describe("sendReminderNotifications — cancelled climbs", () => {
 });
 
 describe("sendReminderNotifications — finished climbs", () => {
-  it("drops document nags and officer emails but still chases the balance", async () => {
+  afterEach(() => { vi.useRealTimers(); });
+
+  it.each([["Monday", "2026-11-16", true], ["Tuesday", "2026-11-17", false]])("drops document nags and officer emails; chases the balance on Mondays only (%s)", async (_day, date, chased) => {
+    vi.useFakeTimers({ toFake: ["Date"], now: new Date(`${date}T09:00:00+08:00`) });
     regStore["reg-1"] = {
       climbId: "climb-1",
       userId: "user-1",
@@ -1448,7 +1452,7 @@ describe("sendReminderNotifications — finished climbs", () => {
       paymentStatus: "unpaid",
       climbTitle: "Mt. Pulag",
     };
-    climbStore["climb-1"] = {
+    climbStore["climb-1"] = { fees: FEES,
       title: "Mt. Pulag",
       status: "open",
       requiresMedicalCert: true,
@@ -1460,7 +1464,7 @@ describe("sendReminderNotifications — finished climbs", () => {
 
     await scheduleHandler({});
 
-    expect(notifStore["payment_reg-1"]).toMatchObject({ type: "payment_reminder" });
+    expect(notifStore["payment_reg-1"]?.type).toBe(chased ? "payment_reminder" : undefined);
     expect(notifStore["medcert_reg-1"]).toBeUndefined();
     expect(global.fetch).not.toHaveBeenCalled();
   });
@@ -1488,7 +1492,7 @@ describe("payment reminders with a due date", () => {
       paymentStatus: "unpaid",
       climbTitle: "Mt. Pulag",
     };
-    climbStore["climb-1"] = {
+    climbStore["climb-1"] = { fees: FEES,
       title: "Mt. Pulag",
       status: "open",
       startDate: { toDate: () => new Date("2099-10-10T00:00:00+08:00") },
@@ -1505,7 +1509,7 @@ describe("payment reminders with a due date", () => {
       paymentStatus: "unpaid",
       climbTitle: "Mt. Pulag",
     };
-    climbStore["climb-1"] = {
+    climbStore["climb-1"] = { fees: FEES,
       title: "Mt. Pulag",
       status: "open",
       paymentDueDate: "2026-10-05",
@@ -1942,11 +1946,11 @@ describe("sendReminderNotifications", () => {
       climbId: "climb-2",
       climbTitle: "Far Climb",
     };
-    climbStore["climb-1"] = {
+    climbStore["climb-1"] = { fees: FEES,
       title: "Mt. Pulag",
       startDate: { toDate: () => new Date(Date.now() + 3 * 86400000 - 60000) },
     };
-    climbStore["climb-2"] = {
+    climbStore["climb-2"] = { fees: FEES,
       title: "Far Climb",
       startDate: { toDate: () => new Date(Date.now() + 30 * 86400000) },
     };
@@ -2059,7 +2063,7 @@ describe("sendReminderNotifications", () => {
       climbId: "climb-1",
       climbTitle: "Mt. Pulag",
     };
-    climbStore["climb-1"] = {
+    climbStore["climb-1"] = { fees: FEES,
       title: "Mt. Pulag",
       startDate: { toDate: () => new Date(Date.now() + 7 * 86400000 - 60000) },
     };
@@ -2368,7 +2372,7 @@ describe("sendReminderNotifications", () => {
       climbTitle: "Mt. Pulag",
       registrationFormUpload: null,
     };
-    climbStore["climb-1"] = {
+    climbStore["climb-1"] = { fees: FEES,
       title: "Mt. Pulag",
       requiresRegistrationForm: true,
       officers: [

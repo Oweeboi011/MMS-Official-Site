@@ -32,6 +32,7 @@ const climbs = await q('climbs', { where: { fieldFilter: { ...field('startDate')
 for (const row of climbs ?? []) {
   const fields = row.document?.fields;
   if (fields?.type?.stringValue === 'training') delete fields.fees;
+  for (const key of ['gcashName', 'gcashNumber', 'gcashQrUrl']) delete fields?.[key]; // hidden once a climb is over; this file outlives that
 }
 
 const snapshot = {

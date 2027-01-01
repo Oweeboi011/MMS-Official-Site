@@ -1,18 +1,26 @@
-import { isThankYouDue, nextMeetingText, officerSummary, paymentReminder, upcomingReminder } from "../../../src/backend/functions/src/scheduled/reminderMessages.js";
+import { isPaymentReminderDay, isThankYouDue, nextMeetingText, officerSummary, paymentReminder, upcomingReminder } from "../../../src/backend/functions/src/scheduled/reminderMessages.js";
 
 const NOW = Date.UTC(2026, 10, 10, 1);
 const ts = (ms) => ({ toDate: () => new Date(ms) });
 const DAY = 86400000;
+const fees = [{ label: "Guide fee", amount: "500" }];
 
 describe("daily reminder messages", () => {
   it("nudges unpaid registrants and stays quiet once paid", () => {
     const reg = { id: "r1", userId: "u1", climbTitle: "Tarak Ridge", paymentStatus: "unpaid", payments: [] };
-    expect(paymentReminder(reg, {})).toMatchObject({
+    expect(paymentReminder(reg, { fees })).toMatchObject({
       id: "payment_r1", type: "payment_reminder", title: "Payment still pending",
       message: "Don't forget to submit your GCash payment proof for Tarak Ridge.",
     });
 
-    expect(paymentReminder({ ...reg, paymentStatus: "verified" }, {})).toBeNull();
+    expect(paymentReminder({ ...reg, paymentStatus: "verified", amountPaid: 500 }, { fees })).toBeNull();
+  });
+
+  it("stays quiet when there is no fee to pay, though registrations start as unpaid", () => {
+    const reg = { id: "r1", userId: "u1", paymentStatus: "unpaid", payments: [] };
+    expect(paymentReminder(reg, {})).toBeNull();
+    expect(paymentReminder(reg, { fees: [{ label: "Entrance", amount: "TBA" }] })).toBeNull();
+    expect(officerSummary({ title: "Free", officers: ["o1"], endDate: ts(NOW + DAY) }, [reg], NOW)).toBeNull();
   });
 
   it("never asks an officer or speaker with nothing to pay", () => {
@@ -31,7 +39,7 @@ describe("daily reminder messages", () => {
   });
 
   it("reminds confirmed joiners 7/5/3/1 days out, with the next meeting and unpaid note", () => {
-    const climb = { title: "Pulag", dateLabel: "Dec 5-7", startDate: ts(NOW + 3 * DAY - 1000) };
+    const climb = { title: "Pulag", fees, dateLabel: "Dec 5-7", startDate: ts(NOW + 3 * DAY - 1000) };
     const priv = { preClimbMeetings: [{ date: "2026-11-01" }, { date: "2026-11-12", time: "7 PM", location: "Online" }] };
     const reg = { id: "r1", userId: "u1", climbId: "c1", status: "confirmed", paymentStatus: "unpaid" };
     const n = upcomingReminder(reg, climb, priv, NOW);
@@ -44,7 +52,7 @@ describe("daily reminder messages", () => {
   });
 
   it("summarises outstanding items for officers", () => {
-    const climb = { title: "Pulag", officers: ["o1"], startDate: ts(NOW + 10 * DAY), endDate: ts(NOW + 11 * DAY) };
+    const climb = { title: "Pulag", fees, officers: ["o1"], startDate: ts(NOW + 10 * DAY), endDate: ts(NOW + 11 * DAY) };
     const regs = [{ paymentStatus: "unpaid" }, { paymentStatus: "rejected" }, { paymentStatus: "verified" }];
     expect(officerSummary(climb, regs, NOW)).toEqual({ unpaidCount: 2, missingDocsCount: 0, message: "Pulag: 2 unpaid/rejected registrants." });
     expect(officerSummary(climb, [{ paymentStatus: "verified" }], NOW)).toBeNull();
@@ -56,5 +64,17 @@ describe("daily reminder messages", () => {
     expect(isThankYouDue(ended, NOW)).toBe(true);
     expect(isThankYouDue({ ...ended, thankYouSentAt: ts(NOW) }, NOW)).toBe(false);
     expect(isThankYouDue({ endDate: ts(NOW - 1000) }, NOW)).toBe(false);
+    expect(isThankYouDue({ endDate: ts(NOW - 29 * DAY) }, NOW)).toBe(true);
+    expect(isThankYouDue({ endDate: ts(NOW - 31 * DAY) }, NOW)).toBe(false);
+  });
+
+  it("asks for a balance daily before the climb and on Mondays (Manila) after it", () => {
+    const upcoming = { status: "open", endDate: ts(NOW + 5 * DAY) };
+    const over = { status: "completed", endDate: ts(NOW - 200 * DAY) };
+    const postponed = { status: "open", cancellationStatus: "postponed", endDate: ts(NOW - 9 * DAY) };
+    const week = Array.from({ length: 7 }, (_, i) => NOW + i * DAY); // from Tue 2026-11-10, 09:00 Manila
+    expect(week.slice(0, 5).every((t) => isPaymentReminderDay(upcoming, t))).toBe(true);
+    expect(week.every((t) => isPaymentReminderDay(postponed, t))).toBe(true);
+    expect(week.filter((t) => isPaymentReminderDay(over, t))).toEqual([Date.UTC(2026, 10, 16, 1)]);
   });
 });

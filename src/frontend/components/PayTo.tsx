@@ -1,10 +1,14 @@
-import { payToOr, type PayTo as Pay } from '../data/payTo';
+import { payToOr } from '../data/payTo';
+import type { ClimbPayTo } from '../services/useClimbPayTo';
 import { useSiteSettings } from '../services/useSiteData';
 import GcashButton from './GcashModal';
 
 // Where to send money (ADR 0007, 0019): the climb's or order's own GCash, else the MMS QR from Site settings.
-export default function PayTo({ pay: own, what }: { pay: Pay | null; what: string }) {
-  const pay = payToOr(own, useSiteSettings().payTo);
+export default function PayTo({ pay: own, what }: { pay: ClimbPayTo; what: string }) {
+  const mms = useSiteSettings().payTo;
+  if (own === undefined) return <p role="status">Loading payment details…</p>;
+  if (own === 'failed') return <p className="field-error" role="alert">Payment details didn’t load. Reload the page, or ask the climb officers where to pay.</p>;
+  const pay = payToOr(own, mms);
   if (!pay) return <p className="climb-muted">Payment details for this {what} aren’t posted yet. The officers will share them.</p>;
   return (
     <div className="pay-to">
