@@ -71,7 +71,8 @@ test.describe('response headers', () => {
 for (const path of ['/account/sign-in', '/admin', '/admin/sitemap']) {
   test(`${path} loads with no CSP violations`, async ({ page }) => {
     const violations: string[] = [];
-    page.on('console', (m) => { if (/Content Security Policy|violates the following/i.test(m.text())) violations.push(m.text().slice(0, 160)); });
+    // Our policy is enforced; "report-only" notices are Google's own, from inside its reCAPTCHA frame.
+    page.on('console', (m) => { if (!/report-only/i.test(m.text()) && /Content Security Policy|violates the following/i.test(m.text())) violations.push(m.text().slice(0, 160)); });
     await page.goto(path);
     await expect(page.getByRole('heading', { level: 1 })).toBeVisible();
     await page.waitForLoadState('networkidle');

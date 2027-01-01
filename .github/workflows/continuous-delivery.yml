@@ -63,6 +63,20 @@ jobs:
           VITE_FIREBASE_APP_ID: ${{ vars.VITE_FIREBASE_APP_ID }}
           VITE_APP_CHECK_SITE_KEY: ${{ vars.VITE_APP_CHECK_SITE_KEY }}
 
+  # Scores only (#436): never blocks a release. SEO reads low on purpose, previews are noindex (ADR 0026).
+  lighthouse:
+    name: Lighthouse scores (Preview)
+    needs: deploy
+    if: needs.deploy.result == 'success' && needs.deploy.outputs.skipped != '1' && github.ref_name == 'development'
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    continue-on-error: true
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v7
+      - name: Score three pages
+        run: node scripts/lighthouse.mjs https://preview.mms-official-site-1qd.pages.dev / /activities/open-climbs /membership/join
+
   open-release-pr:
     name: Open production release PR
     needs: deploy

@@ -1,6 +1,14 @@
 {
   "indexes": [
     {
+      "collectionGroup": "failedRequests",
+      "queryScope": "COLLECTION",
+      "fields": [
+        { "fieldPath": "type", "order": "ASCENDING" },
+        { "fieldPath": "createdAt", "order": "DESCENDING" }
+      ]
+    },
+    {
       "collectionGroup": "releaseNotes",
       "queryScope": "COLLECTION",
       "fields": [
@@ -86,6 +94,7 @@
   ],
   "fieldOverrides": [
     { "collectionGroup": "pageViews", "fieldPath": "expireAt", "ttl": true, "indexes": [] },
+    { "collectionGroup": "webVitals", "fieldPath": "expireAt", "ttl": true, "indexes": [] },
     { "collectionGroup": "failedRequests", "fieldPath": "expireAt", "ttl": true, "indexes": [] },
     { "collectionGroup": "messages", "fieldPath": "expireAt", "ttl": true, "indexes": [] }
   ]

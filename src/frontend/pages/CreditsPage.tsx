@@ -1,6 +1,6 @@
 import { Link } from 'react-router-dom';
 import PageHero from '../components/PageHero';
-import { asset } from '../lib/asset';
+import { asset, imageSet } from '../lib/asset';
 import { photoCredits } from '../data/credits';
 
 export default function CreditsPage() {
@@ -17,7 +17,7 @@ export default function CreditsPage() {
             <ul className="credits">
               {photoCredits.map((c) => (
                 <li key={c.src}>
-                  <img src={asset(c.src)} alt="" loading="lazy" />
+                  <img src={asset(c.src)} srcSet={imageSet(c.src)} sizes="96px" alt="" loading="lazy" />
                   <div>
                     <strong>{c.place}</strong>
                     <span>

@@ -106,16 +106,21 @@ function RowPhoto({ spec, row }: { spec: CollectionSpec; row: Row }) {
 
 function RowList({ spec, rows, selected, busy, onPick }: { spec: CollectionSpec; rows: Row[]; selected: string | null; busy: boolean; onPick: (id: string | null) => void }) {
   const columns = listColumns(spec);
+  const [find, setFind] = useState('');
+  const needle = find.trim().toLowerCase();
+  const shown = needle ? rows.filter((r) => columns.some((c) => c.get(r.data).toLowerCase().includes(needle))) : rows;
   return (
     <div className="editor-list">
       {!spec.readOnly && <button type="button" className="btn btn-primary" disabled={busy} onClick={() => onPick(null)}>New</button>}
-      {rows.length > 0 && (
+      {spec.findable && rows.length > 0 && <div className="editor-field"><label htmlFor={`find-${spec.id}`}>Find in the list</label><input id={`find-${spec.id}`} type="search" value={find} onChange={(e) => setFind(e.target.value)} /></div>}
+      {rows.length > 0 && !shown.length && <p role="status">No match.</p>}
+      {shown.length > 0 && (
         <div className="admin-table">
           <table>
             <caption className="sr-only">{spec.label}</caption>
             <thead><tr>{columns.map((c) => <th key={c.label} scope="col">{c.label}</th>)}</tr></thead>
             <tbody>
-              {rows.map((r) => (
+              {shown.map((r) => (
                 <tr key={r.id} className={r.id === selected ? 'is-active' : undefined}>
                   {columns.map((c, i) => {
                     const text = c.get(r.data) || (i === 0 ? r.id : '');

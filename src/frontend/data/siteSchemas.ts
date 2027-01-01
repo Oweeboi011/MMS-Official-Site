@@ -51,6 +51,7 @@ export interface CollectionSpec {
   defaults?: Doc; // values a New row starts with (the account it belongs to)
   derive?: (values: FormValues) => FormValues; // fills hidden fields from the others before saving
   newTitle?: string; // pop-up title for a New row, as an action ("New FAQ"); default "<label>: new"
+  findable?: boolean; // a Find box above the list, over the columns shown
   columns?: ListColumn[]; // list table columns (default: just the titleField)
   rowLink?: (id: string) => { to: string; label: string }; // page for the selected row
 }

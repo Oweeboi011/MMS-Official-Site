@@ -5,6 +5,7 @@ export interface Column {
   kind?: 'text' | 'bool' | 'link' | 'select' | 'date' | 'account'; // date: YYYY-MM-DD; account: a site account's uid (admin picker)
   fills?: string; // account: picking one also sets this column to the account's name
   required?: boolean;
+  blankOk?: (row: RecordRow) => boolean; // rows where a required cell may stay empty
   max?: number;
   options?: readonly string[];
   suggestions?: readonly string[];
@@ -83,10 +84,11 @@ function cellProblem(c: Column, text: string): string | null {
   return c.kind === 'select' && !c.options?.includes(text) ? ': pick one of the options.' : null;
 }
 
+const mayBeBlank = (c: Column, row: RecordRow) => !String(row[c.key] ?? '').trim() && c.blankOk?.(row) === true;
 export function rowsProblem(label: string, columns: Column[], rows: RecordRow[]): string | null {
   for (const [i, row] of rows.entries()) {
     if (blank(columns, row)) continue;
-    for (const c of columns.filter((col) => col.kind !== 'bool')) {
+    for (const c of columns.filter((col) => col.kind !== 'bool' && !mayBeBlank(col, row))) {
       const problem = cellProblem(c, String(row[c.key] ?? '').trim());
       if (problem) return `${label}, row ${i + 1}, ${c.label}${problem.startsWith(':') ? '' : ' '}${problem}`;
     }
