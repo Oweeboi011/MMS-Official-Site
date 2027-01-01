@@ -73,6 +73,14 @@ describe('collection editor', () => {
     expect(dialog.getByText('Replace photo')).toBeInTheDocument();
   });
 
+  it('reloads the list without losing what is typed in an open form', async () => {
+    const { rerender } = render(<MemoryRouter><CollectionEditor spec={gearSpec} version={0} /></MemoryRouter>);
+    fireEvent.click(await screen.findByRole('button', { name: 'Rope' }));
+    fireEvent.change(screen.getByLabelText(/Total owned/), { target: { value: '9' } });
+    await act(async () => rerender(<MemoryRouter><CollectionEditor spec={gearSpec} version={1} /></MemoryRouter>));
+    expect(screen.getByLabelText(/Total owned/)).toHaveValue(9);
+  });
+
   const startUpload = async () => {
     let finish: (url: string) => void = () => {};
     vi.mocked(uploadMyPoster).mockReturnValueOnce(new Promise((resolve) => { finish = resolve; }));

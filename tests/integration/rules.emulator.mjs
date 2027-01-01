@@ -1061,6 +1061,15 @@ console.log("Firestore: MMS gear (officers)");
 const gear = (extra = {}) => ({ name: "Tent 4p", total: 3, holders: [{ name: "Ana", qty: "2", note: "" }], notes: "", updatedAt: FV.serverTimestamp(), ...extra });
 for (const who of ["tcom1", "exec1", "bot1"]) await ok(`${who} adds gear`, () => as(who).collection("gear").add(gear()));
 await ok("officer reads gear", () => as("bot1").collection("gear").get());
+await ok("officer imports 200 gear items in one batch", () => {
+  const db = as("tcom1");
+  const batch = db.batch();
+  for (let i = 0; i < 200; i++) {
+    batch.set(db.collection("gear").doc(), { name: `Item ${i}`, total: 1, updatedAt: FV.serverTimestamp() });
+  }
+  return batch.commit();
+});
+await ok("officer sets a due date", () => as("exec1").collection("gear").add(gear({ holders: [{ uid: "u1", name: "Ana", qty: "1", due: "2027-01-10" }] })));
 await ok("admin adds gear", () => admin().collection("gear").add(gear()));
 await no("plain member cannot read gear", () => m2().collection("gear").get());
 await no("plain member cannot add gear", () => m2().collection("gear").add(gear()));

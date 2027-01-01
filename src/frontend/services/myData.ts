@@ -1,6 +1,7 @@
 // Everything the rules let you read about yourself. Any failed read fails the whole download: never a partial file.
 import { collection, doc, getDoc, getDocs, query, where } from 'firebase/firestore/lite';
 import { firebase } from './firebase';
+import { loadMyGear } from './myGear';
 
 export async function loadMyData(uid: string): Promise<Record<string, unknown>> {
   const { db } = firebase();
@@ -10,9 +11,9 @@ export async function loadMyData(uid: string): Promise<Record<string, unknown>> 
   const account = await one('users');
   const member = account?.accountType === 'member'; // the stored type, as the rules read it
   const roster = (name: string) => (member ? mine(name, 'uid') : 'Shown to member accounts only. Ask an MMS admin if you joined a training.');
-  const [details, registrations, merchOrders, climbFeedback, notifyMe, notifications, training, trainingStaff] = await Promise.all([
+  const [details, registrations, merchOrders, climbFeedback, notifyMe, notifications, training, trainingStaff, gearHeld] = await Promise.all([
     one('memberDetails'), mine('registrations'), mine('merchOrders'), mine('feedback'), mine('eventRsvps', 'uid'), mine('notifications'),
-    roster('eventParticipants'), roster('eventStaffAttendance'),
+    roster('eventParticipants'), roster('eventStaffAttendance'), loadMyGear(),
   ]);
-  return { account, details, registrations, merchOrders, climbFeedback, notifyMe, notifications, training, trainingStaff };
+  return { account, details, registrations, merchOrders, climbFeedback, notifyMe, notifications, training, trainingStaff, gearHeld };
 }
