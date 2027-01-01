@@ -12,7 +12,7 @@ export default function GearIHold() {
     return () => { live = false; };
   }, []);
   return (
-    <section className="register-section" aria-labelledby="my-gear">
+    <section className="register-section aside-card" aria-labelledby="my-gear">
       <h2 id="my-gear">MMS gear I hold</h2>
       {error && <p role="alert" className="field-error">{error}</p>}
       {!gear && !error && <p role="status">Loading…</p>}

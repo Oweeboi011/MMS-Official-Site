@@ -18,16 +18,18 @@ describe('my details', () => {
   it('loads saved details, nudges for an emergency contact, and saves tribe', async () => {
     renderAt('/account/details');
     expect(await screen.findByDisplayValue('0917', {}, { timeout: 5000 })).toBeInTheDocument();
-    expect(screen.getByText('Profile incomplete for climb registration:').parentElement).toHaveTextContent('full name');
-    expect(screen.getByText(/Add an emergency contact/)).toBeInTheDocument();
-    expect(screen.getByText('Account details to verify:').parentElement).toHaveTextContent('account type.');
+    expect(screen.getByRole('link', { name: 'Full name' })).toHaveAttribute('href', '#d-fullName');
+    expect(screen.getByRole('link', { name: 'Emergency contact name' })).toBeInTheDocument();
+    expect(screen.getByText(/For an MMS admin to confirm:/)).toHaveTextContent('account type');
     expect(screen.getByLabelText('Add photo')).toBeInTheDocument();
     expect(screen.getByText('a@x.com')).toBeInTheDocument();
-    expect(screen.getByText(/of 5 details a climb registration needs are filled/)).toBeInTheDocument();
+    expect(screen.getByText('1 of 5 details filled')).toBeInTheDocument();
     expect(screen.getAllByText('Needed to register').length).toBeGreaterThan(0);
     expect(screen.getByRole('button', { name: 'Save details' })).toBeDisabled(); // nothing changed yet
     fireEvent.change(screen.getByLabelText('Full name'), { target: { value: 'Ana Reyes' } });
     expect(screen.getByText('Unsaved changes')).toBeInTheDocument();
+    expect(screen.getByText('2 of 5 details filled')).toBeInTheDocument(); // follows what is typed
+    expect(screen.queryByRole('link', { name: 'Full name' })).not.toBeInTheDocument();
     fireEvent.change(screen.getByLabelText('Nickname'), { target: { value: 'Annie' } });
     fireEvent.change(screen.getByLabelText('Sportsfest tribe'), { target: { value: 'mangyan' } });
     fireEvent.click(screen.getByRole('button', { name: 'Save details' }));

@@ -22,7 +22,7 @@ export default function MyTasks({ account }: { account: Account }) {
   if (!officer || tasks === null) return null;
   const today = manilaToday();
   return (
-    <section className="register-section" aria-label="My tasks">
+    <section className="register-section aside-card" aria-label="My tasks">
       <h2>My tasks</h2>
       {tasks.length === 0 ? <p className="climb-muted">Nothing assigned to you right now.</p> : (
         <ul className="plain-list">

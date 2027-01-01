@@ -15,9 +15,9 @@ export default function PublicPhotoToggle({ uid }: { uid: string }) {
     );
   };
   return (
-    <div className="editor-field editor-bool">
-      <label><input type="checkbox" checked={on === true} disabled={on === null} onChange={(e) => toggle(e.target.checked)} /> Show my photo on public pages where I&apos;m listed</label>
-      <small>For example your Leadership card. Anyone visiting the site will see it. Members already see your photo inside the site.</small>
+    <div>
+      <label className="consent-check"><input type="checkbox" checked={on === true} disabled={on === null} onChange={(e) => toggle(e.target.checked)} /> Show my photo on public pages where I&apos;m listed</label>
+      <small className="climb-muted">For example your Leadership card. Anyone visiting the site will see it.</small>
       {message && <p role="status">{message}</p>}
     </div>
   );
