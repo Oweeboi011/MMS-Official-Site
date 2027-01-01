@@ -34,6 +34,11 @@ const nextDue = (d: Doc) => holderRows(d.holders).map(dueOf).filter(Boolean).sor
 const heldBy = (d: Doc) => holderRows(d.holders).map((h) => `${String(h.name ?? '')} (${String(h.qty ?? '')})`);
 const total = (d: Doc) => (typeof d.total === 'number' ? d.total : 0);
 
+const CONDITIONS = { good: 'Good', repair: 'Needs repair', retired: 'Retired' } as const;
+const conditionOf = (d: Doc) => CONDITIONS[d.condition as keyof typeof CONDITIONS] ?? '';
+const isRetired = (d: Doc) => d.condition === 'retired'; // kept for the record, left out of the totals
+const dayOf = (v: unknown) => (v && typeof v === 'object' && 'toDate' in v ? manilaDay((v as { toDate: () => Date }).toDate()) : '');
+
 function check(values: FormValues): string | null {
   const rows = rowsFromForm(values.holders).filter((r) => String(r.name ?? '').trim());
   if (rows.length > MAX_HOLDERS) return `Who has it now: at most ${MAX_HOLDERS} rows.`;
@@ -44,28 +49,39 @@ function check(values: FormValues): string | null {
 }
 
 export const gearSpec: CollectionSpec = {
-  id: 'gear', label: 'Gear', newTitle: 'New gear item', titleField: 'name', photoField: 'photo', orderBy: { field: 'name' }, check,
+  id: 'gear', label: 'Gear', newTitle: 'New gear item', titleField: 'name', photoField: 'photo', orderBy: { field: 'name' }, check, findable: true,
   columns: [
     column('Gear', 'name'),
+    column('Category', 'category'),
     column('Owned', 'total'),
     { label: 'Out', get: (d) => String(heldCount(d)) },
     { label: 'In storage', get: (d) => String(Math.max(total(d) - heldCount(d), 0)) },
     { label: 'Held by', get: (d) => heldBy(d).join(', ') },
     { label: 'Next due back', get: (d) => dueText(nextDue(d)) },
+    { label: 'Condition', get: conditionOf },
+    column('Stored at', 'location'),
   ],
   fields: [
     { key: 'name', label: 'Gear', kind: 'text', required: true, max: 120, hint: 'e.g. 4-person tent, rope 50 m, radio.' },
     { key: 'photo', label: 'Photo', kind: 'link', upload: 'photo' },
     { key: 'total', label: 'Total owned', kind: 'int', required: true, range: [0, MAX_GEAR] },
     { key: 'holders', label: 'Who has it now', kind: 'records', columns: holderColumns, codec: flatCodec(holderColumns), hint: 'One row per person holding some. Due back: late ones are flagged from the day after. Remove the row when it is returned to storage. The person sees the gear, how many and the due date on their Profile, not your note.' },
-    { key: 'notes', label: 'Notes (condition, where stored)', kind: 'longText', max: 1000 },
+    { key: 'category', label: 'Category', kind: 'text', max: 60, section: 'Details', hint: 'e.g. Tents, Ropes, Radios. Use the same word each time so Find lists them together.' },
+    { key: 'location', label: 'Stored at', kind: 'text', max: 120 },
+    { key: 'condition', label: 'Condition', kind: 'select', options: Object.keys(CONDITIONS), optionLabels: CONDITIONS, hint: 'Retired: stays on the list, left out of the totals.' },
+    { key: 'checkedAt', label: 'Last checked', kind: 'date' },
+    { key: 'tags', label: 'Tags or serial numbers', kind: 'longText', max: 500 },
+    { key: 'boughtAt', label: 'Bought on', kind: 'date' },
+    { key: 'value', label: 'Price each (₱)', kind: 'int', range: [0, 1_000_000] },
+    { key: 'notes', label: 'Notes', kind: 'longText', max: 1000 },
   ],
 };
 
-export function gearSummary(docs: Doc[]) {
+export function gearSummary(all: Doc[]) {
+  const docs = all.filter((d) => !isRetired(d));
   const owned = docs.reduce((t, d) => t + total(d), 0);
   const out = docs.reduce((t, d) => t + heldCount(d), 0);
-  return { items: docs.length, owned, out, inStorage: docs.reduce((t, d) => t + Math.max(total(d) - heldCount(d), 0), 0) };
+  return { items: docs.length, owned, out, inStorage: docs.reduce((t, d) => t + Math.max(total(d) - heldCount(d), 0), 0), repair: docs.filter((d) => d.condition === 'repair').map((d) => String(d.name ?? '')) };
 }
 
 export interface MyGear { gear: string; qty: number; due: string } // listMyGear
@@ -104,7 +120,7 @@ export function historyText({ kind, qty, due }: GearEvent): string {
 export const matchesHistory = (e: GearEvent, find: string) => `${e.gear} ${e.name}`.toLowerCase().includes(find.trim().toLowerCase());
 
 export const gearCsv = (docs: Doc[]) => csvRows([
-  ['Gear', 'Owned', 'Out', 'In storage', 'Held by', 'Next due back', 'Notes'],
+  ['Gear', 'Owned', 'Out', 'In storage', 'Held by', 'Next due back', 'Notes', 'Category', 'Stored at', 'Condition', 'Last checked', 'Tags', 'Bought on', 'Price each'],
   ...docs.map((d) => [String(d.name ?? ''), String(total(d)), String(heldCount(d)), String(Math.max(total(d) - heldCount(d), 0)),
-    heldBy(d).join('; '), nextDue(d), String(d.notes ?? '')]),
+    heldBy(d).join('; '), nextDue(d), String(d.notes ?? ''), String(d.category ?? ''), String(d.location ?? ''), conditionOf(d), dayOf(d.checkedAt), String(d.tags ?? ''), dayOf(d.boughtAt), String(d.value ?? '')]),
 ]);

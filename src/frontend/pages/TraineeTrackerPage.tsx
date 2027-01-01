@@ -9,7 +9,7 @@ import { dateLabel } from '../data/entryBlocks';
 import { eventId } from '../data/eventRsvp';
 import { subpageContent } from '../data/subpages';
 import { eventPath } from '../data/eventPaths';
-import { filterTrainees, recordIds, sessionTotals, trackerCsvRows, trainees, viewTrainees, withDues, yearSessions, type Attendance, type TraineeFilter, type TraineeRecord, type TraineeRow, type TraineeSort } from '../data/traineeTracker';
+import { filterTrainees, recordIds, sessionTotals, trackerCsvRows, trainees, viewTrainees, unclearBalance, withDues, yearSessions, type Attendance, type TraineeFilter, type TraineeRecord, type TraineeRow, type TraineeSort } from '../data/traineeTracker';
 import { csvRows } from '../lib/csv';
 import { downloadCsv } from '../lib/download';
 import { peso } from '../lib/peso';
@@ -86,7 +86,8 @@ const activeFilter = (f: TraineeFilter, money: boolean): TraineeFilter => (f ===
 
 // Complete / Behind (names the required sessions already missed) / On track (only future required sessions left).
 function Status({ row, sessions }: { row: TraineeRow; sessions: CalendarEvent[] }) {
-  return <>{badge(row, sessions)} <span className="climb-muted">{row.attended.length}/{sessions.length}</span>{row.balance > 0 && <> <span className="trainee-badge is-behind" title={row.dues.map((d) => `${d.record}: ${peso(d.amount)}`).join(', ')}>⚠ {peso(row.balance)} balance</span></>}</>;
+  const unclear = unclearBalance(row);
+  return <>{badge(row, sessions)} <span className="climb-muted">{row.attended.length}/{sessions.length}</span>{row.balance > 0 && <> <span className="trainee-badge is-behind" title={row.dues.map((d) => `${d.record}: ${peso(d.amount)}`).join(', ')}>⚠ {peso(row.balance)} balance</span></>}{unclear && <> <span className="climb-muted">{unclear}</span></>}</>;
 }
 
 function badge(row: TraineeRow, sessions: CalendarEvent[]) {
@@ -263,7 +264,8 @@ function Tracker({ account, events }: { account: Account; events: CalendarEvent[
   const [busy, setBusy] = useState(false);
   const { dues, money, problem, loading, heading } = useDues(sessions, year, account);
   const filter = activeFilter(picked, money);
-  const rows = data ? withDues(trainees(sessions, data.rows, data.records), dues, problem !== '') : [];
+  const list = data ? trainees(sessions, data.rows, data.records) : [];
+  const rows = money ? withDues(list, dues, problem !== '') : list;
   const count = (f: TraineeFilter) => filterTrainees(rows, f).length;
   const run = (job: () => Promise<unknown>) => {
     setBusy(true);

@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { batchRecords, filterTrainees, personKey, recordIds, sessionTotals, trackerCsvRows, trainees, viewTrainees, withDues, yearSessions } from '../../src/frontend/data/traineeTracker';
+import { batchRecords, filterTrainees, personKey, recordIds, sessionTotals, trackerCsvRows, trainees, unclearBalance, viewTrainees, withDues, yearSessions } from '../../src/frontend/data/traineeTracker';
 
 const s = (title: string, start: string, extra = {}) => ({ title, start, kind: 'Training', course: 'bmcm', ...extra });
 const sessions = yearSessions([s('Night trek', '2027-02-10'), s('Orientation', '2027-01-03', { required: true }), s('Wall', '2027-02-01', { required: true }),
@@ -94,6 +94,9 @@ describe('trainee tracker views', () => {
   it('never exports an unknown balance as 0', () => {
     const list = trainees(sessions, [at('a', 'x', 'u1', 'Paid'), at('b', 'x', 'u2', 'Unregistered'), at('c', 'x', '', 'Walk-in')].map((a) => ({ ...a, eventId: '2027-02-01-m--wall' })), [], '2027-01-01');
     const owed = withDues(list, [{ uid: 'u1', recordId: 'c1', record: 'Hike', amount: 0 }]);
+    expect(owed.map(unclearBalance)).toEqual(['', 'Not registered for fees', 'Balance: no account']);
+    expect(list.map(unclearBalance)).toEqual(['', '', '']); // not loaded: says nothing
+    expect(unclearBalance(withDues(list, [{ uid: 'u1', recordId: 'c1', record: 'Hike', amount: 500, tba: true }])[0])).toBe('Some fees not set');
     expect(owed[0].dues).toEqual([]);
     expect(trackerCsvRows(sessions, owed, 'Balance').slice(1).map((r) => [r[0], r.at(-1)])).toEqual([['Paid', '0'], ['Unregistered', 'Not registered'], ['Walk-in', 'No account']]);
     const text = (dues: Parameters<typeof withDues>[1], incomplete = false) => withDues(list, dues, incomplete)[0].balanceText;

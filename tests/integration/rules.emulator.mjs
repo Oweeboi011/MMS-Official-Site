@@ -1081,6 +1081,9 @@ await ok("officer imports 200 gear items in one batch", () => {
   return batch.commit();
 });
 await ok("officer sets a due date", () => as("exec1").collection("gear").add(gear({ holders: [{ uid: "u1", name: "Ana", qty: "1", due: "2027-01-10" }] })));
+await ok("officer adds gear details", () => as("exec1").collection("gear").add(gear({ category: "Tents", location: "HQ", condition: "repair", checkedAt: TS.now(), tags: "T-01", boughtAt: TS.now(), value: 4500 })));
+await no("gear with an unknown condition denied", () => as("exec1").collection("gear").add(gear({ condition: "broken" })));
+await no("gear with a negative price denied", () => as("exec1").collection("gear").add(gear({ value: -1 })));
 await ok("admin adds gear", () => admin().collection("gear").add(gear()));
 await no("plain member cannot read gear", () => m2().collection("gear").get());
 await no("plain member cannot add gear", () => m2().collection("gear").add(gear()));

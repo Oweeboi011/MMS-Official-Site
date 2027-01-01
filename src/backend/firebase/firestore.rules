@@ -1047,7 +1047,12 @@ service cloud.firestore {
 
     // MMS gear: count owned and who holds it (holders: [{name, qty, note}]; rules can't check list items).
     function gearIsValid(d) {
-      return d.keys().hasAll(['name', 'total']) && d.keys().hasOnly(['name', 'photo', 'total', 'holders', 'notes', 'updatedAt']) &&
+      return d.keys().hasAll(['name', 'total']) && d.keys().hasOnly(['name', 'photo', 'total', 'holders', 'notes', 'updatedAt',
+          'category', 'location', 'condition', 'checkedAt', 'tags', 'boughtAt', 'value']) &&
+        shortText(d, 'category', 60) && shortText(d, 'location', 120) && shortText(d, 'tags', 500) &&
+        d.get('condition', '') in ['', 'good', 'repair', 'retired'] &&
+        (!('checkedAt' in d) || d.checkedAt is timestamp) && (!('boughtAt' in d) || d.boughtAt is timestamp) &&
+        (!('value' in d) || (d.value is int && d.value >= 0 && d.value <= 1000000)) &&
         link(d, 'photo', '^https://.*') && text(d, 'name', 1, 120) && d.total is int && d.total >= 0 && d.total <= 999 &&
         (!('holders' in d) || (d.holders is list && d.holders.size() <= 50)) && shortText(d, 'notes', 1000) &&
         (!('updatedAt' in d) || d.updatedAt is timestamp);

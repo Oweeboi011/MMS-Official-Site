@@ -6,11 +6,11 @@ import { analyticsOn, create, type Value } from './analytics';
 export function watchVitals() {
   const path = vitalsRoute(location.pathname);
   if (!analyticsOn || !path) return;
-  const start = location.pathname;
+  const entries = history.length; // a climb opened by id swaps in its readable address: same page, no new entry
   const seen: Record<string, Value> = {};
   let left = false; // figures keep growing on later pages of the app: only the first page's count
   const keep = (name: string, places: number) => ({ value }: { value: number }) => {
-    left ||= location.pathname !== start;
+    left ||= history.length !== entries || vitalsRoute(location.pathname) !== path;
     if (!left) seen[name] = { doubleValue: Number(value.toFixed(places)) };
   };
   const live = { reportAllChanges: true };

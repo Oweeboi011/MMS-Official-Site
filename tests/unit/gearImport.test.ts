@@ -18,6 +18,7 @@ describe('parseCsv', () => {
 describe('planGearImport', () => {
   const plan = (text: string, listed: string[] = []) => planGearImport(text, listed);
   it('adds new gear, leaves listed gear alone and names columns it skips', () => {
+    expect(plan('Gear,Owned,Category,Stored at,Tags\nTent,1,Tents,HQ,T-01').add[0]).toMatchObject({ category: 'Tents', location: 'HQ', tags: 'T-01' });
     const p = plan('Gear,Owned,Held by,Notes\nTent 4p,3,Ana (2),Green\nrope  50 m,2,,', ['Rope 50 m']);
     expect(p.problems).toEqual([]);
     expect(p.add).toMatchObject([{ name: 'Tent 4p', total: '3', notes: 'Green' }]);

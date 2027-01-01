@@ -23,8 +23,9 @@ export default function GearSummary({ version }: { version: number }) {
   const late = overdueGear(docs);
   return (
     <section className="register-section">
-      <AdminStats items={[['Gear items', String(s.items)], ['Pieces owned', String(s.owned)], ['Out with people', String(s.out)], ['In storage', String(s.inStorage)], ['Overdue', String(late.length), late.length > 0]]} />
+      <AdminStats items={[['Gear items', String(s.items)], ['Pieces owned', String(s.owned)], ['Out with people', String(s.out)], ['In storage', String(s.inStorage)], ['Overdue', String(late.length), late.length > 0], ['Needs repair', String(s.repair.length), s.repair.length > 0]]} />
       {late.length > 0 && <div className="climb-notice" role="note">Overdue gear<ul>{late.map((i, n) => <li key={n}>{i.name}: {i.gear} × {i.qty}, {dueText(i.due).replace('Overdue, ', '')}</li>)}</ul></div>}
+      {s.repair.length > 0 && <p role="note">Needs repair: {s.repair.join(', ')}</p>}
       <details>
         <summary><strong>Who has gear</strong> ({holders.length} {holders.length === 1 ? 'person' : 'people'})</summary>
         {holders.length === 0 ? <p className="climb-muted">Everything is in storage.</p> : (
