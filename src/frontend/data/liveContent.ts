@@ -1,5 +1,6 @@
 // Firestore docs (item 22) → the shapes pages already render. Sample content in content.ts stays the fallback.
 import type { Doc } from '../lib/firestoreRest';
+import { manilaYear } from '../lib/manila';
 import { surveyState } from '../lib/survey';
 import {
   contactName, contactPhone, membershipEmail, motto, photoAlbumsUrl, previewNotice, socials,
@@ -75,6 +76,8 @@ export const leadershipPath = '/about/leadership';
 const bodyByEyebrow: Record<string, string> = { 'Executive Committee': 'execom', 'Training Committee': 'tcomm', 'Board of Trustees': 'bot', 'Appointed officers': 'appointed' };
 const bodyLabel: Record<string, string> = { execom: 'ExeCom', tcomm: 'TCom', bot: 'BOT', appointed: 'Appointed' };
 
+const withTerm = (o: OfficerDoc) => ({ ...roleAndName(o), note: [bodyLabel[o.body] ?? o.body, o.term].filter(Boolean).join(' · ') });
+
 // Current officers stay under their bodies; past and upcoming terms use separate sections.
 export function leadershipBlocks(blocks: ContentBlock[], docs: Doc[]): ContentBlock[] {
   const officers = docs.map(toOfficer).filter((o) => o.body !== 'batch'); // batch officers: profiles only (owner 2026-12-21)
@@ -85,21 +88,28 @@ export function leadershipBlocks(blocks: ContentBlock[], docs: Doc[]): ContentBl
   });
   const upcoming = officers.filter((o) => o.status === 'future')
     .sort((a, b) => a.term.localeCompare(b.term) || a.body.localeCompare(b.body) || byHierarchy(a, b))
-    .map((o) => ({ ...roleAndName(o), note: [bodyLabel[o.body] ?? o.body, o.term].filter(Boolean).join(' · ') }));
+    .map(withTerm);
   if (upcoming.length) sections.push({ type: 'people', title: 'Upcoming leaders', items: upcoming });
-  return [...sections, ...pastByBody(officers)];
+  return [...sections, ...pastByYear(officers)];
 }
 
-// Past terms grouped per committee (ExeCom, TCom, then the rest), newest term first.
-function pastByBody(officers: OfficerDoc[]): ContentBlock[] {
+// The year a past term ended; one cut short counts under this year at the latest. 0: no year in the term.
+function endYear(term: string): number {
+  const last = Number(term.match(/\d{4}/g)?.at(-1) ?? 0);
+  return Math.min(last, manilaYear(new Date()));
+}
+
+// Past leaders per year their term ended, newest first; each year lists ExeCom, TCom, BOT, then the rest.
+function pastByYear(officers: OfficerDoc[]): ContentBlock[] {
   const past = officers.filter((o) => o.status === 'past');
   const bodies = [...new Set([...Object.keys(bodyLabel), ...past.map((o) => o.body)])];
-  return bodies.flatMap((body): ContentBlock[] => {
-    const items = past.filter((o) => o.body === body)
-      .sort((a, b) => b.term.localeCompare(a.term) || byHierarchy(a, b))
-      .map((o) => ({ ...roleAndName(o), ...(o.term && { note: o.term }) }));
-    return items.length ? [{ type: 'people', title: `Past ${bodyLabel[body] ?? body} leaders`, items }] : [];
-  });
+  const years = [...new Set(past.map((o) => endYear(o.term)))].sort((a, b) => b - a);
+  return years.map((year): ContentBlock => ({
+    type: 'people', title: year ? `Past leaders, ${year}` : 'Past leaders',
+    items: past.filter((o) => endYear(o.term) === year)
+      .sort((a, b) => bodies.indexOf(a.body) - bodies.indexOf(b.body) || b.term.localeCompare(a.term) || byHierarchy(a, b))
+      .map(withTerm),
+  }));
 }
 
 export interface SiteSettings {
