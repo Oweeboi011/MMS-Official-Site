@@ -2,7 +2,7 @@
 import { manilaDay } from '../lib/manila';
 import type { ClimbDetail } from './climbDetail';
 import type { CalendarEvent } from '../lib/monthGrid';
-import { climbAudience, isTraining } from './climbs';
+import { climbAudience } from './climbs';
 import { canRegister } from './eventRsvp';
 
 type Doc = Record<string, unknown>;
@@ -29,6 +29,10 @@ const post = (lines: (string | false | undefined)[], link: string) => [...lines.
 
 export type PostClimb = Pick<ClimbDetail, 'title' | 'dates' | 'location' | 'type' | 'status' | 'over' | 'cancelled' | 'postponed' | 'start' | 'end'>;
 
+// Owner 2027-01-02: while registration is open, say that both happen on the site.
+const ON_SITE = ['📝 Register on the MMS site', '💳 Any payments are done on the site after you register'];
+const linkLabel = (join: boolean) => (join ? 'Details and registration' : 'Details');
+
 // A finished climb or event gets a recap: no invitation.
 const DONE = '✅ Completed';
 
@@ -41,10 +45,10 @@ const datesOf = (c: PostClimb) => {
 // null: cancelled or postponed, nothing sure to announce.
 export function climbPost(c: PostClimb, url: string): string | null {
   if (c.cancelled || c.postponed) return null;
-  const join = !isTraining(c) && canRegister(c as ClimbDetail);
-  return post([`🏔️ ${c.title}`, `📅 ${datesOf(c)}`, c.location && `📍 ${c.location}`, c.over ? DONE : `👥 ${climbAudience(c)}`], `${join ? 'Details and registration' : 'Details'}: ${url}`);
+  const join = canRegister(c as ClimbDetail);
+  return post([`🏔️ ${c.title}`, `📅 ${datesOf(c)}`, c.location && `📍 ${c.location}`, c.over ? DONE : `👥 ${climbAudience(c)}`, ...(join ? ON_SITE : [])], `${linkLabel(join)}: ${url}`);
 }
 
-export const eventPost = (e: Pick<CalendarEvent, 'title' | 'detail' | 'course'>, when: string, url: string, { membersOnly = e.course === 'bmcm', past = false } = {}): string => post([
-  `📌 ${e.title}`, `📅 ${when}`, e.detail && `📍 ${e.detail}`, past ? DONE : membersOnly && '👥 MMS members only',
-], `Details: ${url}`);
+export const eventPost = (e: Pick<CalendarEvent, 'title' | 'detail' | 'course'>, when: string, url: string, { membersOnly = e.course === 'bmcm', past = false, join = false } = {}): string => post([
+  `📌 ${e.title}`, `📅 ${when}`, e.detail && `📍 ${e.detail}`, past ? DONE : membersOnly && '👥 MMS members only', ...(join ? ON_SITE : []),
+], `${linkLabel(join)}: ${url}`);

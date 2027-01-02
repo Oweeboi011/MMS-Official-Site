@@ -12,6 +12,7 @@ import PrintButton from './PrintButton';
 import RegisterTraining from './RegisterTraining';
 import FeeSchedule, { FeeList } from './FeeSchedule';
 import { eventPath } from '../data/eventPaths';
+import { canRegister } from '../data/eventRsvp';
 import { eventPost } from '../data/facebookPost';
 import { eventSections } from '../data/facebookSections';
 import { SITE_ORIGIN } from '../lib/siteUrl';
@@ -157,12 +158,15 @@ function RecordCards({ id, record }: { id?: string; record: MaybeRecord }) {
   return <>{!record.over && !record.cancelled && <Requirements climb={record} />}<MemberContacts id={id} /></>;
 }
 
+// Same condition as the page's Register button.
+const takesRegistrations = (record: MaybeRecord) => record?.type === 'Training' && canRegister(record);
+
 // Real events, an invitation before and a recap after: never a sample or a cancelled Training.
 function GroupPost({ event, when, record }: { event: CalendarEvent; when: string; record: MaybeRecord }) {
   const past = isPast(event, manilaDay(new Date()));
   if (!event.entryId || event.removed || record?.cancelled) return null;
   if (event.trainingRecordId && (!record || record.postponed)) return null; // loading, failed or moved: nothing sure to announce
-  const text = eventPost(event, when, SITE_ORIGIN + eventPath(event), { membersOnly: event.course === 'bmcm' || record?.type === 'Training', past });
+  const text = eventPost(event, when, SITE_ORIGIN + eventPath(event), { membersOnly: event.course === 'bmcm' || record?.type === 'Training', past, join: !past && takesRegistrations(record) });
   return <Suspense fallback={null}><FacebookPost key={event.entryId} text={text} sections={eventSections(event, past)} poster={event.poster} /></Suspense>;
 }
 
