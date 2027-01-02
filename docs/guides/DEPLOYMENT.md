@@ -160,7 +160,7 @@ Set a secret in **your own terminal** (it prompts; never paste the value into a 
 
 ## Domain `metropolitanms.org`
 
-- **MMS owns the domain.** Registered 2023-01-05 at Namecheap; expires **2027-01-05**, auto-renew **off**. 2026-11-05: Namecheap "Change Ownership" push from the personal account to the MMS Namecheap account; MMS must accept it, then turn auto-renew on (renewal US$18.98/yr). Registrant contacts → MMS: **after** the Cloudflare transfer below if that's planned (a registrant change locks transfers 60 days), otherwise any time.
+- **MMS owns the domain.** Registered 2023-01-05 at Namecheap; renewed 2027-01-02, expires **2028-01-05** (registry checked 2027-01-02). Auto-renew was **off** before the renewal: check it is on. 2026-11-05: Namecheap "Change Ownership" push from the personal account to the MMS Namecheap account; MMS must accept it, then turn auto-renew on (renewal US$18.98/yr). Registrant contacts → MMS: **after** the Cloudflare transfer below if that's planned (a registrant change locks transfers 60 days), otherwise any time.
 - DNS: zone in the MMS Cloudflare account (Free), nameservers `magnolia` / `syeef`.ns.cloudflare.com. Root + `www` = proxied CNAME → `mms-official-site-1qd.pages.dev`; both attached as Pages custom domains. No MX: no email on the domain.
 - Canonical host: `www`.
 
