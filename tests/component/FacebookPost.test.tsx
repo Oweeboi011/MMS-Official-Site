@@ -1,4 +1,4 @@
-import { fireEvent, render, screen } from '@testing-library/react';
+import { fireEvent, render, screen, waitFor } from '@testing-library/react';
 import { MemoryRouter } from 'react-router-dom';
 import ClimbAside from '../../src/frontend/components/ClimbAside';
 import EventAside from '../../src/frontend/components/EventAside';
@@ -84,6 +84,37 @@ describe('Post to Facebook groups', () => {
     expect(screen.getByRole('link', { name: /^Open poster/ })).toHaveAttribute('href', 'https://img.test/p');
     vi.unstubAllGlobals();
     save.mockRestore();
+  });
+
+  it('re-reads the page on coming back to the tab, and says when that fails', async () => {
+    const refresh = vi.fn(async () => undefined as void);
+    const { unmount } = render(<FacebookPost text={'Pulag'} sections={[]} refresh={refresh} />);
+    expect(refresh).not.toHaveBeenCalled();
+    fireEvent(document, new Event('visibilitychange'));
+    expect(refresh).toHaveBeenCalledOnce();
+    refresh.mockRejectedValueOnce(new Error('offline'));
+    fireEvent(document, new Event('visibilitychange'));
+    expect(await screen.findByText(/Couldn’t check for newer changes/)).toBeInTheDocument();
+    fireEvent(document, new Event('visibilitychange'));
+    await waitFor(() => expect(screen.queryByText(/Couldn’t check/)).not.toBeInTheDocument());
+    unmount();
+    fireEvent(document, new Event('visibilitychange'));
+    expect(refresh).toHaveBeenCalledTimes(3);
+  });
+
+  it('shows published changes at once, and warns when your own text is older than the page', () => {
+    const { rerender } = render(<FacebookPost text={'Jan 8'} sections={[]} />);
+    const box = screen.getByRole('textbox');
+    rerender(<FacebookPost text={'Jan 9'} sections={[]} />);
+    expect(box).toHaveValue('Jan 9');
+    fireEvent.change(box, { target: { value: 'Jan 9, join us' } });
+    expect(screen.queryByRole('alert')).not.toBeInTheDocument();
+    rerender(<FacebookPost text={'Jan 10'} sections={[]} />);
+    expect(box).toHaveValue('Jan 9, join us');
+    expect(screen.getByRole('alert')).toHaveTextContent('This page changed after you edited the text');
+    fireEvent.click(screen.getByRole('button', { name: 'Undo my changes' }));
+    expect(box).toHaveValue('Jan 10');
+    expect(screen.queryByRole('alert')).not.toBeInTheDocument();
   });
 
   it('says so when copying is refused', async () => {

@@ -18,6 +18,7 @@ import { eventSections } from '../data/facebookSections';
 import { SITE_ORIGIN } from '../lib/siteUrl';
 import { manilaDay } from '../lib/manila';
 import { isPast, type CalendarEvent } from '../lib/monthGrid';
+import { refreshEntries } from '../services/publicData';
 import { useClimb } from '../services/useClimb';
 import type { Who } from '../services/useSignedIn';
 import PrivateTrainingFees, { cancelledTrainingNotice, trainingFeeNotice } from './PrivateTrainingFees';
@@ -161,13 +162,15 @@ function RecordCards({ id, record }: { id?: string; record: MaybeRecord }) {
 // Same condition as the page's Register button.
 const takesRegistrations = (record: MaybeRecord) => record?.type === 'Training' && canRegister(record);
 
+const refreshCalendar = () => refreshEntries('calendar');
+
 // Real events, an invitation before and a recap after: never a sample or a cancelled Training.
 function GroupPost({ event, when, record }: { event: CalendarEvent; when: string; record: MaybeRecord }) {
   const past = isPast(event, manilaDay(new Date()));
   if (!event.entryId || event.removed || record?.cancelled) return null;
   if (event.trainingRecordId && (!record || record.postponed)) return null; // loading, failed or moved: nothing sure to announce
   const text = eventPost(event, when, SITE_ORIGIN + eventPath(event), { membersOnly: event.course === 'bmcm' || record?.type === 'Training', past, join: !past && takesRegistrations(record) });
-  return <Suspense fallback={null}><FacebookPost key={event.entryId} text={text} sections={eventSections(event, past)} poster={event.poster} /></Suspense>;
+  return <Suspense fallback={null}><FacebookPost key={event.entryId} text={text} sections={eventSections(event, past)} poster={event.poster} refresh={refreshCalendar} /></Suspense>;
 }
 
 // An event's summary card column, like a climb's: when and where, and what to do next.

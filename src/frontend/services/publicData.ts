@@ -3,7 +3,7 @@ import { decodeFields, decodeQuery, runQueryBody, type Doc, type Filter, type Qu
 import { asset } from '../lib/asset';
 import { climbAddresses, climbIdAt, isAddress } from '../lib/climbAddress';
 import { manilaYearStart } from '../lib/manila';
-import { noteRead } from './readStatus';
+import { noteRead, retryReads } from './readStatus';
 
 import { DATABASE_ID, FIRESTORE_EMULATOR, firebaseConfig, firebaseConfigured, useEmulators } from './firebaseEnv';
 
@@ -64,12 +64,20 @@ async function query(collection: string, options: QueryOptions): Promise<Doc[] |
 }
 
 // Published page data (contentEntries, ADR 0010): one read per page. Rules allow a list only when it asks for published.
+const readEntries = (page: string) => query('contentEntries', { where: [{ field: 'page', op: 'EQUAL', value: page }, { field: 'status', op: 'EQUAL', value: 'published' }], limit: 200 });
 const entryLoaders = new Map<string, () => Promise<Doc[] | null | undefined>>();
 export function entriesLoader(page: string) { // stable per page, for useLoaded
   if (!entryLoaders.has(page)) {
-    entryLoaders.set(page, () => once(`entries:${page}`, () => query('contentEntries', { where: [{ field: 'page', op: 'EQUAL', value: page }, { field: 'status', op: 'EQUAL', value: 'published' }], limit: 200 })));
+    entryLoaders.set(page, () => once(`entries:${page}`, () => readEntries(page)));
   }
   return entryLoaders.get(page)!;
+}
+// Changes published elsewhere show on an open page. A failed read throws and leaves the page as it is.
+export async function refreshEntries(page: string): Promise<void> {
+  const docs = await readEntries(page);
+  if (!docs) throw new Error('No answer');
+  cache.set(`entries:${page}`, Promise.resolve(docs));
+  retryReads();
 }
 
 // Each page reads only what it shows (Firestore bills per document returned; free quota 50k/day).
