@@ -137,8 +137,8 @@ a.hero-next:hover { border-color: #f2d65d; }
 
 
 .stats { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; margin-top: 34px; }
-.stat { min-height: 145px; padding: 22px; border-radius: 22px; background: var(--surface); border: 1px solid var(--line); }
-.stat strong { display: block; color: var(--navy-ink); font-size: clamp(2rem, 9vw, 3.7rem); line-height: 1; letter-spacing: -.06em; }
+.stat { overflow-wrap: anywhere; min-height: 145px; padding: 22px; border-radius: 22px; background: var(--surface); border: 1px solid var(--line); }
+.stat strong { display: block; color: var(--navy-ink); font-size: clamp(1.5rem, 9vw, 3.7rem); line-height: 1; letter-spacing: -.06em; }
 .stat span { display: block; margin-top: 12px; color: var(--muted); font-size: .82rem; font-weight: 750; text-transform: uppercase; letter-spacing: .06em; }
 
 .journey { color: #fff; background: var(--ink-solid); }

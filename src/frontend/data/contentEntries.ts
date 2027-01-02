@@ -6,7 +6,7 @@ export type EntryStatus = 'draft' | 'pending' | 'published' | 'rejected';
 export const STATUS_LABEL: Record<EntryStatus, string> = { draft: 'Draft', pending: 'Waiting for review', published: 'Published', rejected: 'Rejected' };
 
 export type RecordsKey = 'agenda' | 'speakers' | 'officers' | 'itinerary' | 'fees' | 'team';
-export interface FieldDef { key: string; label: string; type: 'text' | 'textarea' | 'rich' | 'records' | 'date' | 'url' | 'select' | 'image'; max: number; required?: boolean; options?: readonly (readonly [string, string])[]; records?: RecordsKey; hint?: string; shows?: (data: Record<string, string>) => boolean } // records: its columns in recordColumns (editor only)
+export interface FieldDef { key: string; label: string; type: 'text' | 'textarea' | 'rich' | 'records' | 'date' | 'url' | 'select' | 'image' | 'photos'; max: number; required?: boolean; options?: readonly (readonly [string, string])[]; records?: RecordsKey; hint?: string; shows?: (data: Record<string, string>) => boolean } // records: its columns in recordColumns (editor only)
 
 // Training on a trail carries what a climb does: officers and an itinerary.
 export const isTrainingEntry = (d: Record<string, string>) => d.kind === 'training' || Boolean(d.course);
@@ -39,6 +39,7 @@ export const FIELDS: Record<ContentPage, FieldDef[]> = {
     { ...DETAILS, type: 'rich' },
     { ...LINK, hint: 'For a hike, paste the AllTrails link of its trail: the event page shows the map. More routes? Link each one in Details.' },
     { key: 'poster', label: 'Poster', type: 'image', max: 500 },
+    { key: 'photos', label: 'Photos', type: 'photos', max: 8000 },
   ],
   media: [
     { key: 'kind', label: 'Type', type: 'select', max: 20, required: true, options: [['album', 'Photo album'], ['video', 'Video'], ['publication', 'Publication'], ['archive', 'Archive item']] },

@@ -30,7 +30,7 @@
 /* Climb page: profile facts are reference data, not hero numbers. */
 .climb-profile .stats { grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: 10px; margin-top: 18px; }
 .climb-profile .stat { min-height: 0; padding: 14px 16px; border-radius: 14px; }
-.climb-profile .stat strong { font-size: clamp(1.1rem, 2.4vw, 1.5rem); line-height: 1.2; letter-spacing: -.02em; overflow-wrap: anywhere; }
+.climb-profile .stat strong { font-size: clamp(1.1rem, 2.4vw, 1.5rem); line-height: 1.2; letter-spacing: -.02em; }
 .climb-profile .stat span { margin-top: 6px; font-size: .72rem; }
 .climb-profile h2 { font-size: clamp(1.5rem, 3.2vw, 2.2rem); }
 
