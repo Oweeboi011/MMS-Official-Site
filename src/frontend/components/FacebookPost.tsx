@@ -1,17 +1,28 @@
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { facebookGroups } from '../data/facebookPost';
 import { withSections, type PostSection } from '../data/facebookSections';
 import { saveBlob } from '../lib/download';
 import { useSiteSettings } from '../services/useSiteData';
 
-// Admins only: a ready-made post to paste in the MMS Facebook groups.
-export default function FacebookPost({ text: base, sections, poster }: { text: string; sections: PostSection[]; poster?: string }) {
+const CHECK_FAILED = 'Couldn’t check for newer changes. Reload the page before you copy.';
+
+// Admins only: a ready-made post to paste in the MMS Facebook groups. `refresh` re-reads the page's data on coming back to the tab.
+export default function FacebookPost({ text: base, sections, poster, refresh }: { text: string; sections: PostSection[]; poster?: string; refresh?: () => Promise<void> }) {
   const [ticks, setTicks] = useState<Record<string, boolean>>({});
   const included = (s: PostSection) => ticks[s.label] ?? s.on;
   const ready = withSections(base, sections.filter(included));
-  const [edited, setEdited] = useState<string | null>(null); // kept when the ready text changes underneath (readable address)
-  const text = edited ?? ready;
+  const [edited, setEdited] = useState<{ text: string; from: string } | null>(null); // kept when the ready text changes underneath
+  const text = edited?.text ?? ready;
   const [status, setStatus] = useState('');
+  useEffect(() => {
+    if (!refresh) return undefined;
+    const back = () => {
+      if (document.visibilityState !== 'visible') return;
+      refresh().then(() => setStatus((s) => (s === CHECK_FAILED ? '' : s)), () => setStatus(CHECK_FAILED));
+    };
+    document.addEventListener('visibilitychange', back);
+    return () => document.removeEventListener('visibilitychange', back);
+  }, [refresh]);
   const groups = facebookGroups(useSiteSettings().facebookGroups);
   const copy = async () => {
     try {
@@ -47,7 +58,8 @@ export default function FacebookPost({ text: base, sections, poster }: { text: s
         </fieldset>
       )}
       <label htmlFor="fb-post-text" className="climb-muted">Change the text if you like, copy it, then paste it in each group.</label>
-      <div className="rich-input"><textarea id="fb-post-text" rows={14} value={text} onChange={(e) => setEdited(e.target.value)} /></div>
+      <div className="rich-input"><textarea id="fb-post-text" rows={14} value={text} onChange={(e) => setEdited({ text: e.target.value, from: edited?.from ?? ready })} /></div>
+      {edited && edited.from !== ready && <p role="alert" className="field-error">This page changed after you edited the text. Press Undo my changes to get the latest.</p>}
       <div className="share-climb">
         <button type="button" className="btn btn-primary" onClick={() => void copy()}>Copy post</button>
         {poster && !blocked && <button type="button" className="btn" onClick={() => void savePoster(poster)}>Save poster</button>}

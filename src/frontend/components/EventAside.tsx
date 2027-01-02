@@ -1,4 +1,4 @@
-import { lazy, Suspense, useEffect, useState, type ReactNode } from 'react';
+import { lazy, Suspense, useCallback, useEffect, useState, type ReactNode } from 'react';
 import { Link } from 'react-router-dom';
 import { eventEntry } from '../data/calendar';
 import { dateLabel } from '../data/entryBlocks';
@@ -18,6 +18,7 @@ import { eventSections } from '../data/facebookSections';
 import { SITE_ORIGIN } from '../lib/siteUrl';
 import { manilaDay } from '../lib/manila';
 import { isPast, type CalendarEvent } from '../lib/monthGrid';
+import { refreshEvents } from '../services/publicData';
 import { useClimb } from '../services/useClimb';
 import type { Who } from '../services/useSignedIn';
 import PrivateTrainingFees, { cancelledTrainingNotice, trainingFeeNotice } from './PrivateTrainingFees';
@@ -164,10 +165,11 @@ const takesRegistrations = (record: MaybeRecord) => record?.type === 'Training' 
 // Real events, an invitation before and a recap after: never a sample or a cancelled Training.
 function GroupPost({ event, when, record }: { event: CalendarEvent; when: string; record: MaybeRecord }) {
   const past = isPast(event, manilaDay(new Date()));
+  const refresh = useCallback(() => refreshEvents(event.trainingRecordId), [event.trainingRecordId]);
   if (!event.entryId || event.removed || record?.cancelled) return null;
   if (event.trainingRecordId && (!record || record.postponed)) return null; // loading, failed or moved: nothing sure to announce
   const text = eventPost(event, when, SITE_ORIGIN + eventPath(event), { membersOnly: event.course === 'bmcm' || record?.type === 'Training', past, join: !past && takesRegistrations(record) });
-  return <Suspense fallback={null}><FacebookPost key={event.entryId} text={text} sections={eventSections(event, past)} poster={event.poster} /></Suspense>;
+  return <Suspense fallback={null}><FacebookPost key={event.entryId} text={text} sections={eventSections(event, past)} poster={event.poster} refresh={refresh} /></Suspense>;
 }
 
 // An event's summary card column, like a climb's: when and where, and what to do next.
