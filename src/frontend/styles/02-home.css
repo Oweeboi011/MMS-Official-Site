@@ -37,7 +37,7 @@ ul.climb-links { margin: 0 0 18px; padding: 0; list-style: none; }
 .trail-frame iframe { display: block; width: 100%; border: 0; border-radius: 16px; }
 .trail-frame figcaption { margin-top: 6px; font-size: .85rem; }
 .photo-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(140px, 1fr)); gap: 8px; }
-.photo-grid button { padding: 0; border: 0; border-radius: 12px; overflow: hidden; cursor: zoom-in; aspect-ratio: 4 / 3; }
+.photo-grid button { width: 100%; padding: 0; border: 0; border-radius: 12px; overflow: hidden; cursor: zoom-in; aspect-ratio: 4 / 3; }
 .photo-grid img { width: 100%; height: 100%; object-fit: cover; display: block; }
 .lightbox { position: fixed; inset: 0; z-index: 100; display: grid; place-items: center; gap: 12px; padding: 16px; background: rgba(8, 12, 18, .94); }
 .lightbox img { max-width: 100%; max-height: 80vh; object-fit: contain; }

@@ -138,7 +138,7 @@ function ClimbView({ climb, path }: { climb: ClimbDetail; path: string }) {
               <ClimbMerch climbId={id} />
               <ContentBlocks blocks={outreach(climb)} />
               <ClimbMountains mountains={climb.mountains} />
-              <ClimbPhotos photos={climb.photos} title={climb.title} />
+              <ClimbPhotos photos={climb.photos.map((url) => ({ url }))} title={climb.title} />
               {!climb.cancelled && <ClimbInfo climb={climb} />}
               <TrailMaps maps={climb.trailMaps} title={climb.title} />
               <ContentBlocks blocks={prep(climb)} />

@@ -6,9 +6,11 @@ import TrailMaps from '../components/TrailMaps';
 import PrintHead from '../components/PrintHead';
 import PageHero from '../components/PageHero';
 import ClimbNotices from '../components/ClimbNotices';
+import ClimbPhotos from '../components/ClimbPhotos';
 import EventAside from '../components/EventAside';
 import { pageTrail } from '../data/breadcrumbs';
 import { eventPageBlocks, eventStaff, eventTrailMaps } from '../data/eventPage';
+import { eventPhotos } from '../data/eventPhotos';
 import { eventId } from '../data/eventRsvp';
 import { SAMPLE_SESSION_DETAILS } from '../data/sampleSessionDetails';
 import { subpageContent } from '../data/subpages';
@@ -62,6 +64,7 @@ function Event({ event: given }: { event: CalendarEvent }) {
             <div className="climb-main">
               {!event.entryId && <p className="climb-notice" role="note">Sample event: the organizers will post the real details.</p>}
               <div className="climb-profile"><ContentBlocks blocks={eventPageBlocks(event)} /></div>
+              <ClimbPhotos photos={eventPhotos(event.photos)} title={event.title} />
               <TrailMaps maps={eventTrailMaps(event)} title={event.detail ?? event.title} />
               {event.trainingRecordId && <RecordArea id={event.trainingRecordId} signedIn={Boolean(who.uid)} />}
               {(event.kind === 'Training' || Boolean(event.course)) && <Suspense fallback={null}><TraineeArea eventId={id} /><TrainingParticipants eventId={id} staff={eventStaff(event)} recordId={event.trainingRecordId} /></Suspense>}
