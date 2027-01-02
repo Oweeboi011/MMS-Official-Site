@@ -364,7 +364,7 @@ label.fee-row-main { cursor: pointer; }
 .profile-org { margin: 8px 0 0; font-size: .86rem; color: var(--muted); }
 .officer .profile-name-link { padding: 0; font: inherit; }
 .profile-button { display: inline-flex; flex-direction: column; align-items: flex-start; min-width: 0; max-width: 100%; vertical-align: top; }
-.profile-name-link { display: block; min-width: 0; max-width: 100%; overflow-wrap: anywhere; }
+.profile-name-link { display: block; min-height: 24px; min-width: 0; max-width: 100%; overflow-wrap: anywhere; }
 .profile-button-summary { display: grid; gap: 4px; min-width: 0; max-width: 100%; margin-top: 4px; color: var(--muted); font-size: .8rem; line-height: 1.35; }
 .profile-button-summary small { display: block; min-width: 0; max-width: 100%; overflow-wrap: anywhere; }
 .officer .profile-button { color: var(--ink); font-size: 1rem; font-weight: 400; letter-spacing: normal; text-transform: none; }
