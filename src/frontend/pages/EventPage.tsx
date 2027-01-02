@@ -7,10 +7,12 @@ import PrintHead from '../components/PrintHead';
 import PageHero from '../components/PageHero';
 import ClimbNotices from '../components/ClimbNotices';
 import ClimbPhotos from '../components/ClimbPhotos';
+import Poster from '../components/Poster';
 import EventAside from '../components/EventAside';
 import { pageTrail } from '../data/breadcrumbs';
 import { eventPageBlocks, eventStaff, eventTrailMaps } from '../data/eventPage';
 import { eventPhotos } from '../data/eventPhotos';
+import type { ContentBlock } from '../data/subpages';
 import { eventId } from '../data/eventRsvp';
 import { SAMPLE_SESSION_DETAILS } from '../data/sampleSessionDetails';
 import { subpageContent } from '../data/subpages';
@@ -46,11 +48,16 @@ function RecordArea({ id, signedIn }: { id: string; signedIn: boolean }) {
   return <><ClimbNotices climb={record} />{signedIn && <Suspense fallback={null}><RegistrantArea climb={record} /><EventTransport record={record} /></Suspense>}</>;
 }
 
+const isAbout = (b: ContentBlock) => b.eyebrow === 'About';
+
 function Event({ event: given }: { event: CalendarEvent }) {
   const event = withSample(given);
   const id = eventId(event);
   const who = useSignedIn();
   const course = courseName(event.course);
+  const blocks = eventPageBlocks(event);
+  const about = blocks.filter(isAbout);
+  const withoutPoster = about.length ? [] : eventPageBlocks({ ...event, poster: undefined }).filter(isAbout);
   const [editing, setEditing] = useState(false);
   const [busy, setBusy] = useState(false);
   return (
@@ -63,7 +70,11 @@ function Event({ event: given }: { event: CalendarEvent }) {
             <EventAside event={event} course={course} who={who} onEdit={() => setEditing(true)} />
             <div className="climb-main">
               {!event.entryId && <p className="climb-notice" role="note">Sample event: the organizers will post the real details.</p>}
-              <div className="climb-profile"><ContentBlocks blocks={eventPageBlocks(event)} /></div>
+              <div className="climb-profile">
+                <ContentBlocks blocks={about} />
+                <Poster src={event.poster} title={event.title} fallback={<ContentBlocks blocks={withoutPoster} />} />
+                <ContentBlocks blocks={blocks.filter((b) => !isAbout(b))} />
+              </div>
               <ClimbPhotos photos={eventPhotos(event.photos)} title={event.title} />
               <TrailMaps maps={eventTrailMaps(event)} title={event.detail ?? event.title} />
               {event.trainingRecordId && <RecordArea id={event.trainingRecordId} signedIn={Boolean(who.uid)} />}

@@ -117,13 +117,13 @@ Single tracker. Claude reads this before every commit and updates it in the same
 
 **Launch readiness, January 2027 (audit 2026-12-21, read-only on production):** The code is release-ready. Batches 25–30 shipped, the stale page-file reload and the offline banner are in, and the error log noise is filtered. Gaps that only MMS can close:
 
-1. **Domain expires 2027-01-05** (#31; registry RDAP checked 2026-12-21, not renewed yet): accept the Namecheap push and turn auto-renew on, or the site goes dark in January.
+1. ~~Domain expires 2027-01-05~~ Renewed to 2028-01-05 (#31; registry checked 2027-01-02). Left: accept the Namecheap push and turn auto-renew on.
 2. **Site settings are empty in production:** there is no `siteSettings/site`, so the footer has no contact, phone, membership email, motto or social links. Fill these in at Admin → Site settings; the Facebook page URL is still open with the leads (#40).
 3. **Public lists are empty** (FAQs, glossary, committees, announcements, media, surveys): those pages show built-in or sample copy until officers publish entries (#38, #51).
 4. **MMS-owned GCash/bank account** for payments (#50) and **Brevo + SPF/DKIM** before email is turned on (#35).
 5. **Rollouts that need paused writes** (#677 roster cutover, registration uniqueness, #692 committee roles) still wait for a scheduled window and the owner's go.
 
-**Board status 2027-01-01:** every open issue is labelled `blocked`; its latest comment says who it waits on and the next step. Most urgent: renew the domain (#31) by 2027-01-05, 6 PM Manila.
+**Board status 2027-01-01:** every open issue is labelled `blocked`; its latest comment says who it waits on and the next step.
 
 **Owner decisions 2027-01-01:** daily reminders on as bell notices, old climbs included (balances Mondays once a climb is over, feedback requests within 30 days of its end; [ADR 0016](../adr/0016-REGISTRATION-ON-THIS-SITE.md)); a finished climb's own GCash moves to its registrants only ([ADR 0019](../adr/0019-MMS-PAYMENT-QR.md)); names of deleted accounts stay in task history (#457, [ADR 0012](../adr/0012-COMMITTEE-TASK-TRACKER.md)); UI ideas list #505 closed, new ideas get their own issue.
 
@@ -166,7 +166,7 @@ The lifecycle, closeout drill-down and committee review guidance distinguish gen
 | 1 | [#28](https://github.com/Oweeboi011/MMS-Official-Site/issues/28) **Blocked.** MMS Google Cloud billing account; move `mms-official-site-513809` to it, recreate budget there. Interim (2026-11-06): on Owee's "Owee Billing Main" with budget `mms-official-site hard stop` (US$1.70, this project only → `billing-budget`). MMS Gmail owner invite pending; once a member, switch Auth Google support email to it | MMS Gmail owner, Owee | Open Climbs phase 1 |
 | 2 | [#29](https://github.com/Oweeboi011/MMS-Official-Site/issues/29) ~~Grant **Project Billing Manager** to `729371585953-compute@developer.gserviceaccount.com` (hard stop can't unlink billing without it)~~ (done 2026-11-06) | Owee | — |
 | 3 | [#30](https://github.com/Oweeboi011/MMS-Official-Site/issues/30) ~~Merge PR #2, release v1.0.0~~ (done 2026-11-05) | Owee | — |
-| 4 | [#31](https://github.com/Oweeboi011/MMS-Official-Site/issues/31) **Blocked.** Accept Namecheap push (MMS account), auto-renew on (expires 2027-01-05); add Owee as Cloudflare Super Administrator | MMS Gmail owner | Domain safety |
+| 4 | [#31](https://github.com/Oweeboi011/MMS-Official-Site/issues/31) **Blocked.** Accept Namecheap push (MMS account), auto-renew on (renewed 2027-01-02, expires 2028-01-05); add Owee as Cloudflare Super Administrator | MMS Gmail owner | Domain safety |
 | 5 | [#32](https://github.com/Oweeboi011/MMS-Official-Site/issues/32) ~~Cloudflare API token + account id → repo secrets~~ (done 2026-11-10): CD run deployed the preview from Actions | MMS Cloudflare owner | |
 | 6 | [#33](https://github.com/Oweeboi011/MMS-Official-Site/issues/33) **Done 2027-01-01.** Firebase console/CLI reachable from company laptops | Owee | Phase 1 |
 | 7 | [#34](https://github.com/Oweeboi011/MMS-Official-Site/issues/34) **Blocked.** Old project's password hash parameters (private, never in repo/chat). | Owee | Phase 2 |
@@ -221,6 +221,7 @@ The lifecycle, closeout drill-down and committee review guidance distinguish gen
 | 56 | [#953](https://github.com/Oweeboi011/MMS-Official-Site/issues/953) **Sponsored training fees** (owner ask 2027-01-02, [ADR 0027](../adr/0027-SPONSORED-TRAINING-FEES.md)): each Training fee line can be sponsored for trainees, speakers, TCom or ExeCom. Done 2027-01-02, live in v1.119.0 (rules, functions, app) | Owee | — |
 | 57 | [#956](https://github.com/Oweeboi011/MMS-Official-Site/issues/956) **Insights, Site map and Site workflow pages** (owner ask 2027-01-02): Insights opens on what needs attention, with linked numbers, plain service figures and one error list. Site map opens on the to-do list and stays admins only. Site workflow has search, shows members their topics first, and steps first on phones. Done 2027-01-02, live in v1.119.0. **Failed runs** now counts failed runs (it used to add up memory bytes). | Owee | — |
 | 58 | [#958](https://github.com/Oweeboi011/MMS-Official-Site/issues/958) **Event photos** (owner ask 2027-01-02): any calendar event holds photos with captions (`contentEntries.data.photos`), shown on its page with a full-size view. **Done 2027-01-02.** Live in v1.120.0; Traslacion 2027 has both route maps. MMS-SART pin is approximate until the SART chair confirms it | Owee | — |
+| 59 | [#963](https://github.com/Oweeboi011/MMS-Official-Site/issues/963) ~~Poster on event pages~~ (done 2027-01-02, owner ask): the whole poster shows after Details, as on climb pages; it stands in for details not written yet. App only, live with the next release | Owee | — |
 
 **Leadership profiles (2026-12-18):** `/about/leadership` lists current ExeCom and TCom in their own sections, with **Upcoming leaders** for listed future terms and past leaders grouped by the year their term ended (**Past leaders, 2025**, …; owner 2027-01-01). Member cards show current MMS roles only, while profile modals show current and past roles with terms. Year-based terms use inclusive Manila years; expired terms move to the archive even if still marked current. Batch comes only from the linked account; stale `officers.batch` values are ignored. **Profile callables:** `getProfileFacts` and `getProfileClimbs` deployed to `asia-southeast1` on 2026-12-18 (were 404); verify signed-in cards.
 
@@ -482,7 +483,7 @@ Not recommended: payment gateway for now (fees + KYC; revisit per ADR 0007) · S
 | Network TLS interception breaks `gcloud` | can't apply bucket settings | certain on company network | console or another network (item 20) |
 | CD skips the deploy if a Cloudflare secret is missing or empty (it still reports success) | merged code not live, silently | low | check the run log after a merge; token set 2026-11-10; `npm run deploy:prod` as fallback |
 | Content never confirmed by officers (items 11, 13–17) | sample data public (banner off since 2026-12-09) | medium | content list with owners; banner says "sample" |
-| Domain expiry 2027-01-05, auto-renew off (item 4) | site goes dark | medium | accept Namecheap push, auto-renew on |
+| Domain expiry 2028-01-05, auto-renew to confirm (item 4) | site goes dark | low | accept Namecheap push, auto-renew on |
 | Secrets typed into shells/chat | leak | medium (happened once, prefix only) | prompt-only secret entry; fine-grained, expiring tokens; rotate on doubt |
 | Manual payment verification (no gateway) | slow confirmations; officer workload; fake receipts | medium | reference-no. check vs statement; R5b helper; refund policy approved first; revisit gateway if volume grows |
 | Personal wallet used to receive payments | MMS money mixed with an officer's | medium until item 23 | MMS-owned account only |

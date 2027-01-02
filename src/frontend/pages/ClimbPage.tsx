@@ -11,6 +11,7 @@ import ContentBlocks from '../components/ContentBlocks';
 import ClimbMerch from '../components/merch/ClimbMerch';
 import PrintHead from '../components/PrintHead';
 import PageHero from '../components/PageHero';
+import Poster from '../components/Poster';
 import TrailMaps from '../components/TrailMaps';
 import { defaultPacking, type ClimbDetail } from '../data/climbDetail';
 import { climbTrail } from '../data/breadcrumbs';
@@ -64,16 +65,6 @@ function profile(climb: ClimbDetail): ContentBlock[] {
     ...training(climb),
     ...(about ? [{ type: 'text' as const, eyebrow: 'About the climb', paragraphs: paras(about) }] : []),
   ];
-}
-
-// The climb's poster, after About the climb (owner ask 2026-12-09); full size in a new tab.
-function Poster({ climb }: { climb: ClimbDetail }) {
-  if (!climb.poster) return null;
-  return (
-    <section className="section page-section climb-poster" aria-label="Poster">
-      <a href={climb.poster} target="_blank" rel="noopener noreferrer"><img src={climb.poster} alt={`Poster: ${climb.title} (opens full size in a new tab)`} loading="lazy" /></a>
-    </section>
-  );
 }
 
 function outreach(climb: ClimbDetail): ContentBlock[] {
@@ -134,7 +125,7 @@ function ClimbView({ climb, path }: { climb: ClimbDetail; path: string }) {
               <ClimbNotices climb={climb} />
               <div className="climb-profile"><ContentBlocks blocks={profile(climb)} /></div>
               {(registrationEnabled || signedIn) && !climb.cancelled && <Suspense fallback={null}><RegistrantArea climb={climb} /></Suspense>}
-              <Poster climb={climb} />
+              <Poster src={climb.poster} title={climb.title} />
               <ClimbMerch climbId={id} />
               <ContentBlocks blocks={outreach(climb)} />
               <ClimbMountains mountains={climb.mountains} />
