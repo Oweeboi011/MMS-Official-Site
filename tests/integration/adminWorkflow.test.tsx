@@ -78,6 +78,39 @@ describe('admin: site workflow', () => {
     expect(screen.queryByRole('navigation', { name: 'Workflow topics' })).not.toBeInTheDocument();
   });
 
+  it('shows members their own topics first, officer topics on request', async () => {
+    account.role = 'member';
+    account.membership = { accountType: 'member' };
+    account.groups = [];
+    renderAt('/admin/workflow');
+    const topics = within(await screen.findByRole('navigation', { name: 'Workflow topics' }, wait));
+    expect(topics.queryByRole('button', { name: 'Operations' })).not.toBeInTheDocument();
+    fireEvent.click(topics.getByRole('button', { name: 'Show officer topics' }));
+    expect(topics.getByRole('button', { name: 'Operations' })).toBeInTheDocument();
+  });
+
+  it('opens a searched step inside its workflow', async () => {
+    renderAt('/admin/workflow');
+    fireEvent.change(await screen.findByRole('searchbox', { name: 'Search steps and pages' }, wait), { target: { value: 'officer confirms the place' } });
+    fireEvent.click(within(screen.getByRole('region', { name: 'Search results' })).getByRole('button', { name: /Officer confirms the place/ }));
+    expect(screen.getByRole('region', { name: 'Open Climb registration outcomes' })).toBeVisible();
+    expect(screen.getByRole('button', { name: /Back to Open Climb lifecycle/ })).toBeVisible();
+    expect(screen.queryByRole('region', { name: 'Search results' })).not.toBeInTheDocument();
+    expect(document.activeElement).toHaveTextContent('Officer confirms the place');
+    fireEvent.click(screen.getByRole('button', { name: /Back to Open Climb lifecycle/ }));
+    expect(document.activeElement?.tagName).toBe('H3'); // the step they came from
+  });
+
+  it('on a phone shows the steps first and the diagram on request', async () => {
+    vi.stubGlobal('matchMedia', (q: string) => ({ matches: q.includes('max-width'), addEventListener() {}, removeEventListener() {} }));
+    renderAt('/admin/workflow');
+    const show = await screen.findByRole('button', { name: 'Show diagram' }, wait);
+    expect(screen.getByText('Read every step').closest('details')).toHaveAttribute('open');
+    fireEvent.click(show);
+    expect(screen.getByRole('checkbox', { name: 'Animate arrows' })).toBeVisible();
+    vi.unstubAllGlobals();
+  });
+
   it('connects registration and field work to both required Open Climb reports', async () => {
     renderAt('/admin/workflow');
     const topics = await screen.findByRole('navigation', { name: 'Workflow topics' }, wait);

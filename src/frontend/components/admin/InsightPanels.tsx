@@ -1,18 +1,22 @@
 import DataTable from '../DataTable';
 import { Link } from 'react-router-dom';
 import {
-  docCompliance, failuresByDay, noticeVolume, oldestPending, overdueUnpaid, paymentBreakdown, paymentTurnaround, repeatedFailures, staleDrafts, waiverRate, weeklyRegistrations,
+  docCompliance, noticeVolume, oldestPending, overdueUnpaid, paymentBreakdown, paymentTurnaround, staleDrafts, waiverRate, weeklyRegistrations,
 } from '../../data/insightStats';
+import { plainName } from '../../data/serviceFigures';
 import type { InsightData } from '../../services/insightData';
 import AdminStats from './AdminStats';
 
 const when = (ms: number) => (ms ? new Date(ms).toLocaleDateString('en-PH', { month: 'short', day: 'numeric', year: 'numeric', timeZone: 'Asia/Manila' }) : '—');
 
-export function Bars({ rows, tone }: { rows: [string, number][]; tone?: 'good' | 'warn' | 'bad' }) {
+type Bar = [label: string, n: number, tone?: 'good' | 'warn' | 'bad'];
+
+// One scale for the whole list, so the bars compare.
+export function Bars({ rows }: { rows: Bar[] }) {
   const max = Math.max(...rows.map(([, n]) => n), 1);
   return (
     <ul className="bar-rows">
-      {rows.map(([label, n]) => (
+      {rows.map(([label, n, tone]) => (
         <li key={label}>
           <span className="bar-label">{label}</span>
           <span className="bar-track"><span className={tone ? 'bar-fill is-' + tone : 'bar-fill'} style={{ width: `${(n / max) * 100}%` }} /></span>
@@ -34,7 +38,7 @@ export function Overview({ data }: { data: InsightData }) {
   const turnaround = paymentTurnaround(data.regs);
   return (
     <AdminStats items={[
-      ['Climbs', String(data.climbs.length)], ['Active registrations', String(live.length)], ['Accounts', String(data.users)],
+      ['Climbs', String(data.climbs.length), false, '/admin'], ['Active registrations', String(live.length), false, '/admin/registrations'], ['Accounts', data.users === null ? '—' : String(data.users), false, '/admin/users'],
       ['Waiver completion', `${waiverRate(data.regs)}%`], ['Avg payment turnaround', turnaround ? `${turnaround.avgDays.toFixed(1)} days` : '—'],
     ]} />
   );
@@ -46,9 +50,7 @@ export function Money({ data, now }: { data: InsightData; now: number }) {
     <div className="panel-grid">
       <Panel title="Registrations, last 8 weeks"><Bars rows={weeklyRegistrations(data.regs, now)} /></Panel>
       <Panel title="Payment status">
-        <Bars tone="good" rows={[['Verified', p.verified]]} />
-        <Bars tone="warn" rows={[['Submitted, awaiting review', p.submitted]]} />
-        <Bars tone="bad" rows={[['Unpaid', p.unpaid], ['Rejected', p.rejected]]} />
+        <Bars rows={[['Verified', p.verified, 'good'], ['Submitted, awaiting review', p.submitted, 'warn'], ['Unpaid', p.unpaid, 'bad'], ['Rejected', p.rejected, 'bad']]} />
       </Panel>
     </div>
   );
@@ -77,7 +79,16 @@ export function Attention({ data, now }: { data: InsightData; now: number }) {
   const overdue = overdueUnpaid(data.regs, now);
   const drafts = staleDrafts(data.climbs, now);
   const oldest = oldestPending(data.regs);
+  const { submitted, unpaid } = paymentBreakdown(data.regs);
+  const pending = data.regs.filter((r) => r.status === 'pending').length;
   return (
+    <>
+    <AdminStats items={[
+      ['Payments to review', String(submitted), submitted > 0, '/admin/registrations?payment=submitted'],
+      ['Unpaid registrations', String(unpaid), false, '/admin/registrations?payment=unpaid'],
+      ['Pending confirmation', String(pending), pending > 0, '/admin/registrations?status=pending'],
+      ['Old draft climbs', String(drafts.length), drafts.length > 0],
+    ]} />
     <div className="panel-grid">
       <Panel title="Oldest unpaid or rejected">
         {overdue.length === 0 ? none('Nothing overdue.') : (
@@ -86,27 +97,18 @@ export function Attention({ data, now }: { data: InsightData; now: number }) {
           </DataTable>
         )}
       </Panel>
-      <Panel title="Stale draft climbs (30+ days)">
-        {drafts.length === 0 ? none('No stale drafts.') : <DataTable caption="Stale draft climbs" head={['Climb', 'Days']} num={['Days']}>{drafts.map(({ climb, ageDays }) => <tr key={climb.id}><th scope="row">{climb.title || 'Untitled'}</th><td className="num">{ageDays}</td></tr>)}</DataTable>}
+      <Panel title="Climbs in draft for 30+ days">
+        {drafts.length === 0 ? none('No old drafts.') : <DataTable caption="Climbs in draft for 30+ days" head={['Climb', 'Days']} num={['Days']}>{drafts.map(({ climb, ageDays }) => <tr key={climb.id}><th scope="row"><Link to={`/admin/climbs/${climb.id}`}>{climb.title || 'Untitled'}</Link></th><td className="num">{ageDays}</td></tr>)}</DataTable>}
       </Panel>
       <Panel title="Oldest pending registration">
-        {oldest ? <p><strong>{oldest.name}</strong> for <strong>{oldest.title}</strong>, waiting since {when(oldest.createdAt)}.</p> : none('No pending registrations awaiting action.')}
+        {oldest ? <p><Link to={`/admin/climbs/${oldest.climbId}`}>{oldest.name}</Link> for <strong>{oldest.title}</strong>, waiting since {when(oldest.createdAt)}.</p> : none('No pending registrations awaiting action.')}
       </Panel>
     </div>
+    </>
   );
 }
 
-export function Failures({ data, now }: { data: InsightData; now: number }) {
-  const repeated = repeatedFailures(data.failures);
-  return (
-    <div className="panel-grid">
-      <Panel title="Failed requests, last 14 days"><Bars tone="bad" rows={failuresByDay(data.failures, now).map(([d, n]) => [d.slice(5), n])} /></Panel>
-      <Panel title="Notifications by type (latest 500)">{data.noticeTypes.length ? <Bars rows={noticeVolume(data.noticeTypes)} /> : none('No notifications.')}</Panel>
-      <Panel title="Repeated failures (3+)">
-        {repeated.length === 0 ? none('Nothing repeating.') : (
-          <ul className="plain-list">{repeated.map((f) => <li key={f.source + f.message}><strong>{f.count}×</strong> {f.source}: {f.message.slice(0, 120)}</li>)}</ul>
-        )}
-      </Panel>
-    </div>
-  );
+export function Notices({ types }: { types: string[] | null }) {
+  if (!types) return <p role="alert">Couldn’t load the notifications.</p>;
+  return types.length ? <Bars rows={noticeVolume(types).map(([type, n]) => [plainName(type), n])} /> : none('No notifications.');
 }

@@ -82,9 +82,9 @@ export async function addWalkIn(climb: { id: string; title: string; dateLabel: s
   await logAudit({ action: w.uid ? 'registered by officer' : 'walk-in added', targetType: 'registration', targetId: id, targetLabel: `${w.name} · ${climb.title}`, details: w.cash ? `cash ₱${w.cash}` : '' });
 }
 
-// Newest 300 across all climbs, for search (old app AllRegistrations).
+// Newest 1,000 across all climbs, for search (old app AllRegistrations).
 export async function recentRegistrations(): Promise<AdminReg[]> {
-  const snap = await getDocs(query(collection(firebase().db, 'registrations'), orderBy('createdAt', 'desc'), limit(300)));
+  const snap = await getDocs(query(collection(firebase().db, 'registrations'), orderBy('createdAt', 'desc'), limit(1000)));
   const ctx = await feeContexts(snap.docs.map((d) => String(d.data().climbId ?? '')));
   return snap.docs.map((d) => toAdminReg(d.id, d.data(), ctx.get(String(d.data().climbId ?? ''))));
 }

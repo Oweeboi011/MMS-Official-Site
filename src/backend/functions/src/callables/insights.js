@@ -73,10 +73,10 @@ export const getFunctionHealth = onCall(async (request) => {
     const now = Math.floor(Date.now() / 1000);
     const dayAgo = now - 24 * 3600;
 
-    async function sumMetric(metricType) {
+    async function sumMetric(metricType, where = "") {
       const [timeSeries] = await client.listTimeSeries({
         name: projectPath,
-        filter: `metric.type = "${metricType}"`,
+        filter: `metric.type = "${metricType}"${where}`,
         interval: {
           startTime: { seconds: dayAgo },
           endTime: { seconds: now },
@@ -92,16 +92,16 @@ export const getFunctionHealth = onCall(async (request) => {
       return total;
     }
 
-    const [executionCount, errorCount] = await Promise.all([
+    const [executionCount, failedCount] = await Promise.all([
       sumMetric("cloudfunctions.googleapis.com/function/execution_count"),
-      sumMetric("cloudfunctions.googleapis.com/function/user_memory_bytes").catch(() => 0),
+      sumMetric("cloudfunctions.googleapis.com/function/execution_count", ' AND metric.labels.status != "ok"').catch(() => null),
     ]);
 
     return {
       configured: true,
       windowHours: 24,
       executionCount,
-      errorCount,
+      failedCount,
     };
   } catch (err) {
     logger.warn("[getFunctionHealth] Not available", { err: err.message });

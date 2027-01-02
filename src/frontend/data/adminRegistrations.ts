@@ -246,12 +246,20 @@ export function readRegFilter(params: URLSearchParams, allowed: Partial<Record<k
 export const writeRegFilter = (f: RegFilter) => Object.fromEntries(FILTER_KEYS.filter((k) => f[k]).map((k) => [k, f[k]]));
 
 const owes = (r: AdminReg) => r.status !== 'cancelled' && (r.total > r.paid || r.tba);
+
+// Payment state as officers act on it: nobody to chase or review when cancelled, or when there is nothing to pay.
+export function hasPaymentStatus(r: AdminReg, status: string): boolean {
+  if (String(r.raw.paymentStatus ?? 'unpaid') !== status) return false;
+  if (status === 'unpaid' && r.paymentLabel === 'Nothing to pay') return false;
+  return r.status !== 'cancelled' || !['unpaid', 'submitted'].includes(status);
+}
+
 function paymentMatches(r: AdminReg, payment: string): boolean {
   if (!payment) return true;
   if (payment === 'balance_due') return owes(r);
   if (payment === 'overpaid') return overpaidBy(r) > 0;
   if (payment === 'mismatch') return statusMismatch(r);
-  return String(r.raw.paymentStatus ?? 'unpaid') === payment;
+  return hasPaymentStatus(r, payment);
 }
 
 // Search + status (as before) + climb, payment state and "missing required documents" (old app AllRegistrations).
