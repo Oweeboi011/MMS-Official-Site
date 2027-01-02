@@ -23,6 +23,14 @@ export const STATE_LABEL: Record<PageState, string> = {
   readonly: 'Read-only',
   unverified: 'Not verified here',
 };
+export const STATE_HELP: [PageState, string][] = [
+  ['live', 'shows real data.'],
+  ['partial', 'works, but some data is missing.'],
+  ['sample', 'shows placeholder text officers haven’t confirmed yet.'],
+  ['off', 'a feature not switched on yet.'],
+  ['readonly', 'can’t save changes on this copy of the site.'],
+  ['unverified', 'set on the server, where this page can’t check it.'],
+];
 const SAMPLE = 'Sample copy, not confirmed by officers.';
 const EDIT = '/admin/site-content';
 const SUBMIT = '/content';
@@ -132,10 +140,26 @@ export function stateCounts(pages: MapPage[]): Record<PageState, number> {
   return counts;
 }
 
+// '' = the to-do list: every page not live yet. Otherwise one status, or all.
+export const filterPages = (pages: MapPage[], show: string): MapPage[] =>
+  pages.filter((p) => show === 'all' || (show ? p.state === show : p.state !== 'live'));
+
+// The numbers on top, each opening its pages; statuses nobody has are left out.
+export function statusTiles(pages: MapPage[]): [string, string, boolean, string][] {
+  const counts = stateCounts(pages);
+  const todo = pages.length - counts.live;
+  const states = (Object.keys(STATE_LABEL) as PageState[]).filter((s) => counts[s] > 0);
+  return [
+    ['To do', String(todo), todo > 0, '?status='],
+    ...states.map((s): [string, string, boolean, string] => [STATE_LABEL[s], String(counts[s]), false, `?status=${s}`]),
+    ['All pages and features', String(pages.length), false, '?status=all'],
+  ];
+}
+
 // Officer to-do: every page not live yet, as CSV rows (header first).
 export const todoRows = (pages: MapPage[]): string[][] => [
   ['Area', 'Page', 'Path', 'Status', 'What is missing', 'Fix at'],
-  ...pages.filter((p) => p.state !== 'live').map((p) => [p.area, p.label, p.path, STATE_LABEL[p.state], p.note, p.fix ?? '']),
+  ...filterPages(pages, '').map((p) => [p.area, p.label, p.path, STATE_LABEL[p.state], p.note, p.fix ?? '']),
 ];
 
 // Site map list search: page name, path, area or what is missing.

@@ -1,5 +1,5 @@
 import { csvRows } from '../lib/csv';
-import type { AdminReg } from './adminRegistrations';
+import { hasPaymentStatus, type AdminReg } from './adminRegistrations';
 import { REQUIRED_DOCS } from './requiredDocs';
 
 // Figures for the admin Insights page, ported from the old app's App Insights (mms-open-climbs). Pure: the page loads
@@ -17,8 +17,6 @@ export function toClimbFacts(id: string, d: Record<string, unknown>): ClimbFacts
   };
 }
 
-export interface Failure { source: string; message: string; createdAt: number }
-
 const active = (regs: AdminReg[]) => regs.filter((r) => r.status !== 'cancelled');
 const paymentStatus = (r: AdminReg) => String(r.raw.paymentStatus ?? 'unpaid');
 
@@ -29,7 +27,7 @@ export const waiverRate = (regs: AdminReg[]): number => {
 
 export function paymentBreakdown(regs: AdminReg[]) {
   const live = active(regs);
-  const count = (s: string) => live.filter((r) => paymentStatus(r) === s).length;
+  const count = (s: string) => live.filter((r) => hasPaymentStatus(r, s)).length;
   return { total: live.length, verified: count('verified'), submitted: count('submitted'), unpaid: count('unpaid'), rejected: count('rejected') };
 }
 
@@ -67,26 +65,14 @@ export function weeklyRegistrations(regs: AdminReg[], now: number, weeks = 8): [
   });
 }
 
-export function failuresByDay(failures: Failure[], now: number, days = 14): [string, number][] {
+export function failuresByDay(failures: { at: number }[], now: number, days = 14): [string, number][] {
   const counts = new Map<string, number>();
   for (let i = days - 1; i >= 0; i -= 1) counts.set(day(now - i * DAY), 0);
   for (const f of failures) {
-    const key = day(f.createdAt);
+    const key = day(f.at);
     if (counts.has(key)) counts.set(key, (counts.get(key) ?? 0) + 1);
   }
   return [...counts.entries()];
-}
-
-// The same failure (source + message) seen `min` or more times.
-export function repeatedFailures(failures: Failure[], min = 3, limit = 8) {
-  const seen = new Map<string, { source: string; message: string; count: number }>();
-  for (const f of failures) {
-    const key = `${f.source}::${f.message}`;
-    const entry = seen.get(key) ?? { source: f.source || 'unknown', message: f.message, count: 0 };
-    entry.count += 1;
-    seen.set(key, entry);
-  }
-  return [...seen.values()].filter((e) => e.count >= min).sort((a, b) => b.count - a.count).slice(0, limit);
 }
 
 export function noticeVolume(types: string[]): [string, number][] {

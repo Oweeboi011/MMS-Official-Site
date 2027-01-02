@@ -240,6 +240,7 @@ label.fee-row-main { cursor: pointer; }
 
 /* Dashboard: linked stat tiles and row links. */
 .admin-stats li a { display: block; margin: -10px -12px; padding: 10px 12px; color: inherit; text-decoration: none; border-radius: 14px; }
+.admin-stats a[aria-current] { box-shadow: inset 0 0 0 2px var(--ink); }
 .admin-stats li a:hover, .admin-stats li a:focus-visible { background: rgba(37, 43, 115, .05); }
 .row-links { display: grid; gap: 4px; white-space: nowrap; }
 .status-chip.is-site-partial, .status-chip.is-pending { background: rgba(225, 184, 39, .2); border-color: rgba(225, 184, 39, .5); color: #6b5300; }

@@ -1,5 +1,5 @@
-import { toAdminReg } from '../../src/frontend/data/adminRegistrations';
-import { docCompliance, errorGroups, errorsCsv, failuresByDay, noticeVolume, oldestPending, overdueUnpaid, paymentBreakdown, paymentTurnaround, repeatedFailures, staleDrafts, trafficSummary, waiverRate, weeklyRegistrations } from '../../src/frontend/data/insightStats';
+import { NO_FILTER, filterRegs, toAdminReg } from '../../src/frontend/data/adminRegistrations';
+import { docCompliance, errorGroups, errorsCsv, failuresByDay, noticeVolume, oldestPending, overdueUnpaid, paymentBreakdown, paymentTurnaround, staleDrafts, trafficSummary, waiverRate, weeklyRegistrations } from '../../src/frontend/data/insightStats';
 
 const NOW = Date.UTC(2026, 10, 10, 4); // Nov 10 noon, Manila
 const DAY = 86400000;
@@ -18,6 +18,10 @@ describe('insight stats', () => {
     expect(waiverRate(regs)).toBe(33);
     expect(paymentBreakdown(regs)).toEqual({ total: 3, verified: 1, submitted: 0, unpaid: 1, rejected: 1 });
     expect(waiverRate([])).toBe(0);
+    const covered = { ...reg('f', {}), paymentLabel: 'Nothing to pay' };
+    expect(paymentBreakdown([...regs, covered]).unpaid).toBe(1);
+    const all = [...regs, covered, reg('g', { status: 'cancelled' })]; // the number and the list it opens agree
+    expect(filterRegs(all, { ...NO_FILTER, payment: 'unpaid' }, new Map()).map((r) => r.id)).toEqual(['b']);
   });
 
   it('averages the days from sent to verified', () => {
@@ -36,14 +40,12 @@ describe('insight stats', () => {
     const weeks = weeklyRegistrations(regs, NOW, 4);
     expect(weeks).toHaveLength(4);
     expect(weeks.reduce((s, [, n]) => s + n, 0)).toBe(4);
-    const days = failuresByDay([{ source: 's', message: 'm', createdAt: NOW - 3_600_000 }, { source: 's', message: 'm', createdAt: NOW - 40 * DAY }], NOW, 14);
+    const days = failuresByDay([{ at: NOW - 3_600_000 }, { at: NOW - 40 * DAY }], NOW, 14);
     expect(days).toHaveLength(14);
     expect(days.reduce((s, [, n]) => s + n, 0)).toBe(1);
   });
 
-  it('finds repeated failures, notice volume, overdue payments, stale drafts and the oldest pending', () => {
-    const fail = (message: string) => ({ source: 'email', message, createdAt: NOW });
-    expect(repeatedFailures([fail('a'), fail('a'), fail('a'), fail('b')])).toEqual([{ source: 'email', message: 'a', count: 3 }]);
+  it('finds notice volume, overdue payments, stale drafts and the oldest pending', () => {
     expect(noticeVolume(['x', 'y', 'x', ''])).toEqual([['x', 2], ['y', 1], ['other', 1]]);
     expect(overdueUnpaid(regs, NOW).map((o) => [o.reg.id, o.ageDays])).toEqual([['b', 20], ['c', 9]]);
     expect(staleDrafts([{ id: 'd', title: 'D', status: 'draft', createdAt: NOW - 45 * DAY, requires: {} }, { id: 'e', title: 'E', status: 'draft', createdAt: NOW - DAY, requires: {} }], NOW).map((s) => s.climb.id)).toEqual(['d']);
