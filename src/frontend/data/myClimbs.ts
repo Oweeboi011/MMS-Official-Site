@@ -3,7 +3,7 @@ import type { Doc } from '../lib/firestoreRest';
 import { feeTotal, type FeeItem, type FeeLine, type MemberType } from './registration';
 import { pledgeInBalance, pledgeOf, type Pledge } from './donations';
 import { REQUIRED_DOCS } from './requiredDocs';
-import { feeItems, itemLabel, selfPaidItems, sumFeeAmounts, type FeeContext, type OwedItem } from './feeEngine';
+import { feeItems, itemLabel, selfPaidItems, sponsoredItems, sumFeeAmounts, type FeeContext, type OwedItem } from './feeEngine';
 import { getHeadcount } from './guests';
 import { travelOf, type Travel } from './travel';
 
@@ -34,6 +34,7 @@ export interface MyClimb {
   trainingFees?: FeeItem[];
   pricingUnavailable?: boolean;
   selfPaid: FeeLine[]; // fees paid directly to the venue or locals, not owed to MMS
+  sponsored: (FeeLine & { by: string })[]; // Training fees covered for them (ADR 0027)
   headcount: number; // the member plus their guests
   participant: MemberType; // member or joiner (guest fee)
   choices: string[]; // optional services ticked (feeBreakdown), changeable before paying
@@ -79,10 +80,10 @@ const asLine = (i: OwedItem): FeeLine => ({ label: itemLabel(i), amount: i.amoun
 
 // With the climb's fee context: what is owed today (old app getExpectedTotal); without: the stored snapshot.
 function owed(id: string, d: Doc, ctx?: FeeContext) {
-  if (!ctx) return { ...feeTotal(lines(d.feeBreakdown)), list: lines(d.feeBreakdown).filter((l) => l.selected), self: [] };
+  if (!ctx) return { ...feeTotal(lines(d.feeBreakdown)), list: lines(d.feeBreakdown).filter((l) => l.selected), self: [], sponsored: [] };
   const reg = { id, ...d };
   const items = feeItems(reg, ctx);
-  return { ...sumFeeAmounts(items), list: items.map(asLine), self: selfPaidItems(reg, ctx).map(asLine) };
+  return { ...sumFeeAmounts(items), list: items.map(asLine), self: selfPaidItems(reg, ctx).map(asLine), sponsored: sponsoredItems(reg, ctx).map((i) => ({ ...asLine(i), by: i.sponsoredBy ?? '' })) };
 }
 
 // Training speakers can owe nothing: no line, no pledge.
@@ -102,7 +103,7 @@ export function toMyClimb(id: string, d: Doc, ctx?: FeeContext): MyClimb {
   return {
     id, climbId: str(d.climbId), title: str(d.climbTitle) || 'Climb', date: str(d.climbDate),
     status, statusLabel: STATUS[status] ?? status, paymentLabel: paymentLabelOf(d, money.list.length + total > 0, ctx),
-    paymentStatus: str(d.paymentStatus) || 'unpaid', fees: money.list, selfPaid: money.self, headcount: getHeadcount(d), participant: d.memberType === 'member' ? 'member' : 'joiner',
+    paymentStatus: str(d.paymentStatus) || 'unpaid', fees: money.list, selfPaid: money.self, sponsored: money.sponsored, headcount: getHeadcount(d), participant: d.memberType === 'member' ? 'member' : 'joiner',
     choices: lines(d.feeBreakdown).filter((l) => l.optional && l.selected).map((l) => l.label), verifiedAt: millis(d.verifiedAt),
     refunded: (Array.isArray(d.refunds) ? d.refunds : []).reduce((t: number, r) => t + (Number(((r ?? {}) as Doc).amount) || 0), 0),
     pledge, total, tba, paid: typeof d.amountPaid === 'number' ? d.amountPaid : 0, createdAt: millis(d.createdAt),

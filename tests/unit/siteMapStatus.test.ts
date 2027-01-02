@@ -1,4 +1,4 @@
-import { searchPages, siteMapPages, todoRows, stateCounts, STATE_LABEL, type PageFacts } from '../../src/frontend/data/siteMapStatus';
+import { filterPages, statusTiles, searchPages, siteMapPages, todoRows, stateCounts, STATE_LABEL, type PageFacts } from '../../src/frontend/data/siteMapStatus';
 
 const empty: PageFacts = { counts: {}, settings: {}, openClimbs: 0, registrationOpen: false, writesEnabled: false };
 const find = (pages: ReturnType<typeof siteMapPages>, path: string) => pages.find((p) => p.path === path);
@@ -63,6 +63,16 @@ describe('siteMapPages', () => {
     expect(hit.length).toBeGreaterThan(0);
     expect(hit.every((p) => [p.label, p.path, p.area, p.note].some((v) => v.toLowerCase().includes(pages[0].path.toLowerCase())))).toBe(true);
     expect(searchPages(pages, 'zzz-no-such-page')).toEqual([]);
+  });
+});
+
+describe('status tiles', () => {
+  const page = (path: string, state: 'live' | 'sample') => ({ path, label: path, area: 'X', state, note: '' });
+  const pages = [page('/a', 'live'), page('/b', 'sample'), page('/c', 'sample')];
+
+  it('opens on what is left to do, and each number matches the pages it opens', () => {
+    expect(statusTiles(pages).map(([label, n]) => [label, n])).toEqual([['To do', '2'], ['Live', '1'], ['Sample copy', '2'], ['All pages and features', '3']]);
+    for (const [label, n, , to] of statusTiles(pages)) expect(filterPages(pages, to.replace('?status=', '')), label).toHaveLength(Number(n));
   });
 });
 

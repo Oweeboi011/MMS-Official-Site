@@ -38,10 +38,16 @@ describe('climbs editor', () => {
 
 describe('climbs editor lists', () => {
   const field = (key: string) => climbsSpec.fields.find((f) => f.key === key)!;
+  it('takes sponsored fees on Trainings only', () => {
+    const fees = JSON.stringify([{ label: 'Venue', amount: '500', sponsorTcom: true }]);
+    expect(climbsSpec.check!({ ...base, type: 'minor', fees })).toMatch(/only Trainings/);
+    expect(climbsSpec.check!({ ...base, type: 'training', fees }) ?? '').not.toMatch(/only Trainings/);
+  });
+
   it('round-trips fees with their flags', () => {
     const fees = [
-      { label: 'Guest Fee', amount: '450', note: '', optional: true, isGuestFee: true, shareable: false, guestFreeUpToAge: '', requiresMedCert: false, traineesOnly: false, speakersPay: false, mmsIncome: false, session: '' },
-      { label: 'Equipment', amount: '800', note: '', optional: true, isGuestFee: false, shareable: true, guestFreeUpToAge: '4', requiresMedCert: true, traineesOnly: true, speakersPay: true, mmsIncome: true, session: 'Session 1' },
+      { label: 'Guest Fee', amount: '450', note: '', optional: true, isGuestFee: true, shareable: false, guestFreeUpToAge: '', requiresMedCert: false, traineesOnly: false, speakersPay: false, sponsorTrainees: false, sponsorSpeakers: false, sponsorTcom: false, sponsorExecom: false, sponsoredBy: '', mmsIncome: false, session: '' },
+      { label: 'Equipment', amount: '800', note: '', optional: true, isGuestFee: false, shareable: true, guestFreeUpToAge: '4', requiresMedCert: true, traineesOnly: true, speakersPay: true, sponsorTrainees: true, sponsorSpeakers: false, sponsorTcom: true, sponsorExecom: false, sponsoredBy: 'MMS funds', mmsIncome: true, session: 'Session 1' },
     ];
     const form = toForm(climbsSpec, { fees });
     expect(fromForm(climbsSpec, { ...base, fees: form.fees }, stamp).fees).toEqual(fees);

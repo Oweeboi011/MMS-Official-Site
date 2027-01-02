@@ -1,5 +1,5 @@
 // Pure builders for the daily reminders (scheduled/reminders.js): what to say, to whom, or null for nothing.
-import { getExpectedTotal, getOutstanding, getCountedTotal, staffOwesNothing } from "../paymentMath.js";
+import { getExpectedTotal, getOutstanding, getCountedTotal, owesNothing } from "../paymentMath.js";
 import { REQUIRED_DOC_TYPES } from "../requiredDocTypes.js";
 import { NO_SHOW_GRACE_MS, formatDueDate, getPaymentDueDate } from "../shared/registrationOps.js";
 import { isClimbCancelled, isClimbOver, isClimbPostponed } from "../shared/climbStatus.js";
@@ -13,7 +13,7 @@ const plural = (n, word) => `${n} ${word}${n === 1 ? "" : "s"}`;
 
 // Registrations start as "unpaid"; with no fee to pay MMS there is nothing to chase.
 const isUnpaid = (reg, climb, priv) => (reg.paymentStatus === "unpaid" || reg.paymentStatus === "rejected") &&
-  !staffOwesNothing(reg, climb, priv) && getExpectedTotal(reg, climb, priv) > 0;
+  !owesNothing(reg, climb, priv) && getExpectedTotal(reg, climb, priv) > 0;
 
 // Members may pay in batches, so chase the outstanding amount, not just the status.
 export function paymentReminder(reg, climb, priv) {

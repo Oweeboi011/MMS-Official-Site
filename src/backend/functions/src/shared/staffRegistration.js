@@ -1,7 +1,7 @@
 // Owner 2026-12-30: officers and speakers of a training event register on its linked Training record by themselves,
 // when listed on the published event (so they can pay before it) or, if missed, when ticked Attended.
 import { FieldValue } from "firebase-admin/firestore";
-import { getExpectedTotal, staffOwesNothing } from "../paymentMath.js";
+import { getExpectedTotal, owesNothing } from "../paymentMath.js";
 
 const LISTED = ["open", "closed"];
 const text = (v) => (typeof v === "string" ? v.trim() : "");
@@ -44,24 +44,28 @@ export function newStaff(before, after) {
 
 // dueDate: blank once it has passed (someone ticked Attended after the event).
 export function amountDueText(reg, climb, dueDate) {
-  if (staffOwesNothing(reg, climb)) return "You have nothing to pay.";
+  if (owesNothing(reg, climb)) return "You have nothing to pay.";
   const total = getExpectedTotal(reg, climb);
   if (total <= 0) return "Check My Climbs for the fees.";
   const when = dueDate ? ` before the event, by ${dueDate}` : "";
   return `Please pay ₱${total.toLocaleString("en-PH")}${when}: send your GCash proof from My Climbs.`;
 }
 
+// Kept on the registration, so a later committee change never reprices it (sponsored fees, ADR 0027).
+const committeesOf = (user) => (Array.isArray(user?.groups) ? user.groups : []);
+
 // Status "none" = nothing to pay, so a speaker never counts as unpaid; a fee added later is still chased.
 function registration(climbId, climb, person, user, eventTitle) {
-  const owesNothing = staffOwesNothing({ userId: person.uid, staffRole: person.role }, climb);
+  const committees = committeesOf(user);
+  const free = owesNothing({ userId: person.uid, staffRole: person.role, committees }, climb);
   const now = FieldValue.serverTimestamp();
   return {
     climbId, climbTitle: climb.title || "", climbDate: climb.dateLabel || "", climbLocation: climb.location || "",
     userId: person.uid, name: text(user.displayName) || person.name, email: text(user.email).toLowerCase(), mobile: text(user.mobile),
     memberType: user.accountType === "member" ? "member" : "joiner",
     emergencyContact: { name: "", mobile: "", relationship: "" }, medicalConditions: "", experienceLevel: "",
-    waiverSigned: false, status: "confirmed", confirmedAt: now, paymentStatus: owesNothing ? "none" : "unpaid", amountPaid: null, paymentProofs: [], payments: [],
-    adminNotes: `Registered automatically: ${person.role} at ${eventTitle}.`, addedByAdmin: true, autoRegistered: true, staffRole: person.role,
+    waiverSigned: false, status: "confirmed", confirmedAt: now, paymentStatus: free ? "none" : "unpaid", amountPaid: null, paymentProofs: [], payments: [],
+    adminNotes: `Registered automatically: ${person.role} at ${eventTitle}.`, addedByAdmin: true, autoRegistered: true, staffRole: person.role, ...(committees.length && { committees }),
     createdAt: now, updatedAt: now,
   };
 }
@@ -94,7 +98,8 @@ export async function registerStaff(db, climbId, person, eventTitle, statuses = 
       const regRef = db.doc(`registrations/${claimSnap.data().registrationId}`);
       const reg = (await tx.get(regRef)).data();
       if (!gainsRole(reg, person.role)) return "already registered";
-      tx.update(regRef, { staffRole: person.role, updatedAt: FieldValue.serverTimestamp() });
+      const committees = committeesOf(user);
+      tx.update(regRef, { staffRole: person.role, ...(!reg.committees && committees.length && { committees }), updatedAt: FieldValue.serverTimestamp() });
       return "role added";
     }
     const regRef = db.collection("registrations").doc();

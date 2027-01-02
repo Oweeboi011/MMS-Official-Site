@@ -43,6 +43,10 @@ Some Trainings charge officers and speakers too (transport, climb, food). They r
 Officers and speakers are participants of the Training, counted with the trainees, but they are not trainees.
 _Avoid_: assuming officers and speakers never pay; adding them to the trainee list
 
+**Sponsored fee**:
+A Training fee someone else covers for trainees, speakers, TCom or ExeCom, chosen per fee line and per Training. They owe nothing for it; the amount is reported as sponsored, never as collected or outstanding.
+_Avoid_: setting the amount to 0, which hides what was covered; calling a fee paid directly to a venue sponsored
+
 **MMS income**:
 The organization's own funds from fees: new members' registration fee and the Open Climb guest fee. Separate from money that runs a climb or training and from donations for a drive's beneficiary.
 _Avoid_: treating every collected fee as MMS income

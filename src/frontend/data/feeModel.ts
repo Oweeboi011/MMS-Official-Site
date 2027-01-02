@@ -12,18 +12,29 @@ export const pesoLabel = (text: string): string => {
   return n === null ? text || 'TBA' : `₱${n.toLocaleString('en-PH')}`;
 };
 
+// Who a Training fee line can be sponsored for (ADR 0027): field, and how to name them.
+const SPONSOR_FOR = [['sponsorTrainees', 'trainees'], ['sponsorSpeakers', 'speakers'], ['sponsorTcom', 'TCom'], ['sponsorExecom', 'ExeCom']] as const;
+export const sponsorFields = SPONSOR_FOR.map(([field]) => field);
+
+export function sponsorNote(f: FeeItem): string {
+  const who = SPONSOR_FOR.filter(([field]) => f[field]).map(([, name]) => name).join(', ');
+  const by = f.sponsoredBy ? ` by ${f.sponsoredBy}` : '';
+  return who && `Sponsored for ${who}${by}`;
+}
+
+const sumOf = (items: FeeItem[]) => items.reduce((sum, f) => sum + (amountOf(f.amount) ?? 0), 0);
+
 export function feeModel(items: FeeItem[]) {
   const guest = items.find((f) => f.isGuestFee) ?? null;
   const required = items.filter((f) => !f.isGuestFee && !f.optional);
   const optional = items.filter((f) => !f.isGuestFee && f.optional);
   const amounts = required.map((f) => amountOf(f.amount));
-  const total = amounts.reduce<number>((sum, n) => sum + (n ?? 0), 0);
-  const traineesOnly = required.filter((f) => f.traineesOnly).reduce((sum, f) => sum + (amountOf(f.amount) ?? 0), 0);
   return {
-    required, optional, guest, total,
-    // Training: trainees pay `total`; members joining skip trainees-only lines.
-    memberTotal: total - traineesOnly,
-    hasTraineesOnly: required.some((f) => f.traineesOnly),
+    required, optional, guest,
+    // Training: trainees skip lines sponsored for them; members joining skip trainees-only lines.
+    total: sumOf(required.filter((f) => !f.sponsorTrainees)),
+    memberTotal: sumOf(required.filter((f) => !f.traineesOnly)),
+    joiningDiffers: required.some((f) => f.traineesOnly || f.sponsorTrainees),
     hasTba: amounts.some((n) => n === null),
     hasAmount: amounts.some((n) => n !== null),
   };
@@ -33,6 +44,11 @@ export function feeModel(items: FeeItem[]) {
 export const sessionKey = (s: string) => s.toLowerCase().replace(/\s+/g, ' ').trim();
 export const sessionFees = (items: FeeItem[], session: string): FeeItem[] => items.filter((f) => f.session && sessionKey(f.session) === sessionKey(session));
 
+const sponsorOf = (f: Record<string, unknown>): Partial<FeeItem> => ({
+  ...Object.fromEntries(sponsorFields.filter((k) => f[k] === true).map((k) => [k, true])),
+  ...(typeof f.sponsoredBy === 'string' && f.sponsoredBy.trim() && { sponsoredBy: f.sponsoredBy.trim() }),
+});
+
 // A climb document's `fees` array as fee items (label required; a blank amount is TBA).
 export function feeItemsFromDoc(fees: unknown): FeeItem[] {
   return (Array.isArray(fees) ? fees : []).map((f) => (f ?? {}) as Record<string, unknown>).filter((f) => typeof f.label === 'string' && f.label).map((f) => ({
@@ -41,6 +57,7 @@ export function feeItemsFromDoc(fees: unknown): FeeItem[] {
     ...(f.requiresMedCert === true && { requiresMedCert: true }),
     ...(f.traineesOnly === true && { traineesOnly: true }),
     ...(f.speakersPay === true && { speakersPay: true }),
+    ...sponsorOf(f),
     ...(typeof f.session === 'string' && f.session.trim() && { session: f.session.trim() }),
     ...(Number.isFinite(Number.parseFloat(String(f.guestFreeUpToAge ?? ''))) && { guestFreeUpToAge: Number.parseFloat(String(f.guestFreeUpToAge)) }),
   }));

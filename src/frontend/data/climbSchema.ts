@@ -1,5 +1,6 @@
 // Admin editor for `climbs` (old Open Climbs shape, read by data/climbs.ts). Rules: admins write, anyone reads.
-import { flatCodec, groupedCodec, type Column } from './records';
+import { flatCodec, groupedCodec, rowsFromForm, type Column } from './records';
+import { sponsorFields } from './feeModel';
 import { fromSameMountain } from './climbReuse';
 import { setupGaps } from './climbSetup';
 import { intakeFields, intakeKeys, intakeProblem } from './trainingIntake';
@@ -20,6 +21,11 @@ const feeColumns: Column[] = [
   { key: 'requiresMedCert', label: 'Climbing fee (med cert)', kind: 'bool' },
   { key: 'traineesOnly', label: 'Trainees only (Training)', kind: 'bool' },
   { key: 'speakersPay', label: 'Speakers pay (Training)', kind: 'bool' },
+  { key: 'sponsorTrainees', label: 'Sponsored for trainees (Training)', kind: 'bool' },
+  { key: 'sponsorSpeakers', label: 'Sponsored for speakers (Training)', kind: 'bool' },
+  { key: 'sponsorTcom', label: 'Sponsored for TCom (Training)', kind: 'bool' },
+  { key: 'sponsorExecom', label: 'Sponsored for ExeCom (Training)', kind: 'bool' },
+  { key: 'sponsoredBy', label: 'Sponsored by (e.g. MMS funds) (Training)', max: 80 },
   { key: 'mmsIncome', label: 'MMS income (e.g. new member registration fee)', kind: 'bool' },
   { key: 'session', label: 'Training session (trainings only)', max: 80 },
 ];
@@ -68,15 +74,19 @@ function dateProblem(v: FormValues): string | null {
   return v.endDate && String(v.endDate) < String(v.startDate) ? 'End date is before the start date.' : null;
 }
 
+const isTrainingClimb = (v: FormValues) => v.type === 'training';
+
+// Only Trainings price by role and committee; elsewhere the fee would still be charged.
+const sponsorProblem = (v: FormValues) => (!isTrainingClimb(v) && rowsFromForm(v.fees).some((r) => sponsorFields.some((k) => r[k] === true))
+  ? 'Fees: only Trainings can have sponsored fees. Untick Sponsored for, or lower the amount.' : null);
+
 function check(v: FormValues): string | null {
   const rating = String(v.difficulty ?? '').trim();
   if (rating && !/^[1-9]\/9$/.test(rating)) return 'Difficulty: write it as N/9, e.g. 4/9.';
   const leak = privateDetailIn(String(v.announcements ?? ''));
   if (leak) return `Announcements are public and one has ${leak}. Put meetings in "Pre-climb meetings and resources (registrants only)" and numbers in Contacts, both on the climb's Registrations page.`;
-  return dateProblem(v) ?? intakeProblem(v);
+  return dateProblem(v) ?? intakeProblem(v) ?? sponsorProblem(v);
 }
-
-const isTrainingClimb = (v: FormValues) => v.type === 'training';
 const driveOn = (v: FormValues) => v['donationDrive.enabled'] === true;
 
 // One line per section, shown under its heading: what it is for and what to leave blank.
@@ -139,7 +149,7 @@ export const climbsSpec: CollectionSpec = {
       { key: t.requiresField, label: `Require: ${t.label}`, kind: 'bool', ...(i === 0 && { section: 'Required documents' }) },
       { key: t.sampleUrlField, label: `${t.label}: template / sample link`, kind: 'link', showIf: (v) => v[t.requiresField] === true },
     ]),
-    { key: 'fees', label: 'Fees', kind: 'records', columns: feeColumns, codec: flatCodec(feeColumns), section: 'Fees and payment', hint: 'One row per fee. Amount in pesos, or TBA. Optional: registrants choose it (e.g. transport). Guest fee: guests only, never members. Shared unit: one porter or room split by a group (Registrations page). Guests free up to age: e.g. 4 = kids 4 and under skip it. Climbing fee (med cert): when the climb needs a medical certificate, only people paying a ticked fee must attach one (none ticked = everyone). Training session: on a training batch, name the session a fee is for (e.g. Session 3: Rope work) so its money shows per session; leave blank for the course fee. Training: officers listed on the record pay every line except Trainees only; speakers (role Speaker) pay only Speakers pay lines. MMS income: the organization’s own money (e.g. new members’ registration fee); guest fees count automatically. Both show on Finance.' },
+    { key: 'fees', label: 'Fees', kind: 'records', columns: feeColumns, codec: flatCodec(feeColumns), section: 'Fees and payment', hint: 'One row per fee. Amount in pesos, or TBA. Optional: registrants choose it (e.g. transport). Guest fee: guests only, never members. Shared unit: one porter or room split by a group (Registrations page). Guests free up to age: e.g. 4 = kids 4 and under skip it. Climbing fee (med cert): when the climb needs a medical certificate, only people paying a ticked fee must attach one (none ticked = everyone). Sponsored for (trainings): those people don’t pay this fee; keep the real amount and name who covers it. Training session: on a training batch, name the session a fee is for (e.g. Session 3: Rope work) so its money shows per session; leave blank for the course fee. Training: officers listed on the record pay every line except Trainees only; speakers (role Speaker) pay only Speakers pay lines. MMS income: the organization’s own money (e.g. new members’ registration fee); guest fees count automatically. Both show on Finance.' },
     { key: 'pickupPoints', label: 'Transport pickup points (one per line, e.g. Cubao)', kind: 'lines', max: 80, hint: 'Only when a fee with "transport" in its name is sold. Assign riders under Registrations → Logistics.' },
     { key: 'gcashName', label: 'Own GCash account name (blank = MMS QR)', kind: 'text', max: 120, hint: 'Leave the three GCash fields blank to use the MMS QR (Site settings → Payment).' },
     { key: 'gcashNumber', label: 'GCash number', kind: 'text', max: 20, hint: 'E.g. 0917 123 4567. After the climb is completed or cancelled, the daily job hides all three fields from the public; registrants still see them under Pay.' },

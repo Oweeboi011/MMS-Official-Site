@@ -6,10 +6,10 @@ import { VITALS_MAX, type Vital } from '../data/webVitals';
 import { firebase } from './firebase';
 
 export const INSIGHTS = [
-  ['getFunctionHealth', 'Functions (24 h)'],
+  ['getFunctionHealth', 'Server functions, last 24 hours'],
   ['getStorageUsage', 'Storage'],
   ['getBillingCost', 'Billing this month'],
-  ['getEmailStats', 'Email (Brevo)'],
+  ['getEmailStats', 'Email, last 30 days'],
 ] as const;
 
 export async function callInsight(name: string): Promise<Record<string, unknown>> {
@@ -21,18 +21,15 @@ const millis = (v: unknown) => (v && typeof v === 'object' && 'toMillis' in v ? 
 
 const toError = (d: QueryDocumentSnapshot) => ({ id: d.id, type: String(d.data().type ?? ''), source: String(d.data().source ?? ''), message: String(d.data().message ?? ''), path: String(d.data().path ?? ''), at: millis(d.data().createdAt) });
 
-export async function recentErrors(max = 50) {
-  const snap = await getDocs(query(collection(firebase().db, 'failedRequests'), orderBy('createdAt', 'desc'), limit(max)));
+export const ERRORS_MAX = 300;
+
+// Newest errors, from pages and the server.
+export async function recentErrors() {
+  const snap = await getDocs(query(collection(firebase().db, 'failedRequests'), orderBy('createdAt', 'desc'), limit(ERRORS_MAX)));
   return snap.docs.map(toError);
 }
 
 const daysAgo = (days: number) => new Date(Date.now() - days * 86400_000);
-
-// Errors visitors hit on pages in the last 7 days (max 500 reads); server errors stay in Recent errors.
-export async function weekPageErrors() {
-  const snap = await getDocs(query(collection(firebase().db, 'failedRequests'), where('type', '==', 'client'), where('createdAt', '>=', daysAgo(7)), orderBy('createdAt', 'desc'), limit(500)));
-  return snap.docs.map(toError);
-}
 
 const figure = (v: unknown) => (typeof v === 'number' ? v : null);
 export async function recentVitals(): Promise<Vital[]> {

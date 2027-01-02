@@ -45,7 +45,7 @@ const diagrams = {
       access: step([1, 2], 'Check eligibility and permissions', 'Site · admin', 'The site checks account type, site role, committee groups and the current activity. Admins maintain account access. Being named as a speaker or officer in a public event does not by itself grant management rights.', { kind: 'decision' }),
       self: step([0, 3], 'Use your own account pages', 'Signed-in member or guest', 'My climbs shows your registration, fees and documents; My orders shows merchandise orders; Activities and What’s new show account activity and site updates. You do not gain access to other people’s records.'),
       member: step([1, 3], 'Recognize MMS membership', 'Admin · MMS member', 'An admin records MMS membership, stage and batch. A guest account can use guest registration for Open Climbs; an MMS member account can qualify for member pricing and Training Climb registration. An account on the trainee roster controls private session links.'),
-      staff: step([2, 3], 'Open authorized tools', 'Committee officer · contributor · admin', 'Role and committee membership determine which tools are available. For example TCom can manage Training records, contributors can manage climbs, and Site workflow and User accounts are admin-only. Menu visibility is not a substitute for permission checks.'),
+      staff: step([2, 3], 'Open authorized tools', 'Committee officer · contributor · admin', 'Role and committee membership determine which tools are available. For example TCom can manage Training records, contributors can manage climbs, and User accounts is admin-only. Menu visibility is not a substitute for permission checks.'),
       leadership: step([1, 4], 'Link published leadership', 'Admin', 'Record position, committee, term and linked account when publishing officer cards. The public presentation uses published leadership; permission assignments and private account fields are maintained separately.', { link: { to: '/admin/users', label: 'User accounts' } }),
     },
     connections: [['signIn', 'profile'], ['profile', 'access'], ['access', 'self', 'Own data'], ['access', 'member', 'Member eligibility'], ['access', 'staff', 'Management rights'], ['member', 'leadership'], ['staff', 'leadership']],
@@ -329,14 +329,15 @@ const diagrams = {
   }),
 };
 
+// officer: a topic for running the site; members see those after Show officer topics.
 export const siteWorkflowSections = [
-  { title: 'Start here', diagrams: [diagrams.overview, diagrams.accounts, supportingDiagrams.membership] },
-  { title: 'Calendar & publishing', diagrams: [diagrams.calendar, supportingDiagrams.publishing] },
-  { title: 'Climbs', diagrams: [diagrams.openClimbs, diagrams.preparation] },
-  { title: 'Training', diagrams: [supportingDiagrams.bmcm, diagrams.training] },
-  { title: 'Finance & reports', diagrams: [diagrams.money, diagrams.reports, supportingDiagrams.merchandise] },
-  { title: 'Operations', diagrams: [diagrams.operations, supportingDiagrams.committee, supportingDiagrams.releases] },
-] satisfies { title: string; diagrams: [SiteWorkflow, ...SiteWorkflow[]] }[];
+  { title: 'Start here', officer: false, diagrams: [diagrams.overview, diagrams.accounts, supportingDiagrams.membership] },
+  { title: 'Calendar & publishing', officer: true, diagrams: [diagrams.calendar, supportingDiagrams.publishing] },
+  { title: 'Climbs', officer: false, diagrams: [diagrams.openClimbs, diagrams.preparation] },
+  { title: 'Training', officer: false, diagrams: [supportingDiagrams.bmcm, diagrams.training] },
+  { title: 'Finance & reports', officer: true, diagrams: [diagrams.money, diagrams.reports, supportingDiagrams.merchandise] },
+  { title: 'Operations', officer: true, diagrams: [diagrams.operations, supportingDiagrams.committee, supportingDiagrams.releases] },
+] satisfies { title: string; officer: boolean; diagrams: [SiteWorkflow, ...SiteWorkflow[]] }[];
 
 export const siteWorkflowCatalog = new Map(
   [...Object.values(diagrams), ...Object.values(supportingDiagrams)].map((item) => [item.id, item] as const),

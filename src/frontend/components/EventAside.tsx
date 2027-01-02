@@ -12,6 +12,7 @@ import PrintButton from './PrintButton';
 import RegisterTraining from './RegisterTraining';
 import FeeSchedule, { FeeList } from './FeeSchedule';
 import { eventPath } from '../data/eventPaths';
+import { canRegister } from '../data/eventRsvp';
 import { eventPost } from '../data/facebookPost';
 import { eventSections } from '../data/facebookSections';
 import { SITE_ORIGIN } from '../lib/siteUrl';
@@ -79,15 +80,15 @@ function RecordFees({ id, title, who, record, estimates }: { id: string; title: 
 function InformationalAmounts({ fees }: { fees: string }) {
   const items = feeItemsFromDoc(rowsFromForm(fees));
   if (!items.length) return null;
-  const { required, optional, total, memberTotal, hasTraineesOnly, hasTba, hasAmount } = feeModel(items);
+  const { required, optional, total, memberTotal, joiningDiffers, hasTba, hasAmount } = feeModel(items);
   const tba = hasTba && <small> (excl. TBA items)</small>;
   const guests = items.filter((f) => f.isGuestFee).map((f) => (f.optional ? { ...f, note: ['Optional, only if availed', f.note].filter(Boolean).join(' · ') } : f));
   return (
     <>
       <p className="fee-help">Calendar amounts are estimates, not payable fee totals.</p>
       {required.length > 0 && <FeeList items={required} caption="Estimated fees" />}
-      {hasAmount && <p className="fee-total"><span>{hasTraineesOnly ? 'Estimated trainee total' : 'Estimated total'}{tba}</span><strong>{pesoLabel(String(total))}</strong></p>}
-      {hasAmount && hasTraineesOnly && <p className="fee-total"><span>Members joining, estimated{tba}</span><strong>{pesoLabel(String(memberTotal))}</strong></p>}
+      {hasAmount && <p className="fee-total"><span>{joiningDiffers ? 'Estimated trainee total' : 'Estimated total'}{tba}</span><strong>{pesoLabel(String(total))}</strong></p>}
+      {hasAmount && joiningDiffers && <p className="fee-total"><span>Members joining, estimated{tba}</span><strong>{pesoLabel(String(memberTotal))}</strong></p>}
       {optional.length > 0 && <><h3 className="fee-group">Optional, only if availed</h3><FeeList items={optional} caption="Estimated optional fees" /></>}
       {guests.length > 0 && <><h3 className="fee-group">Guests only</h3><FeeList items={guests} caption="Estimated guest fees" /></>}
     </>
@@ -157,12 +158,15 @@ function RecordCards({ id, record }: { id?: string; record: MaybeRecord }) {
   return <>{!record.over && !record.cancelled && <Requirements climb={record} />}<MemberContacts id={id} /></>;
 }
 
+// Same condition as the page's Register button.
+const takesRegistrations = (record: MaybeRecord) => record?.type === 'Training' && canRegister(record);
+
 // Real events, an invitation before and a recap after: never a sample or a cancelled Training.
 function GroupPost({ event, when, record }: { event: CalendarEvent; when: string; record: MaybeRecord }) {
   const past = isPast(event, manilaDay(new Date()));
   if (!event.entryId || event.removed || record?.cancelled) return null;
   if (event.trainingRecordId && (!record || record.postponed)) return null; // loading, failed or moved: nothing sure to announce
-  const text = eventPost(event, when, SITE_ORIGIN + eventPath(event), { membersOnly: event.course === 'bmcm' || record?.type === 'Training', past });
+  const text = eventPost(event, when, SITE_ORIGIN + eventPath(event), { membersOnly: event.course === 'bmcm' || record?.type === 'Training', past, join: !past && takesRegistrations(record) });
   return <Suspense fallback={null}><FacebookPost key={event.entryId} text={text} sections={eventSections(event, past)} poster={event.poster} /></Suspense>;
 }
 

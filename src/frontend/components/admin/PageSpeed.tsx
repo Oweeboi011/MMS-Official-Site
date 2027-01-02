@@ -1,12 +1,8 @@
-import { errorGroups, type ErrorRow } from '../../data/insightStats';
 import { speedByRoute, VITALS_MAX, type Vital } from '../../data/webVitals';
 import { manilaStamp } from '../../lib/manila';
 import DataTable from '../DataTable';
 
-const TOP = 10;
-const onSite = (path: string) => /^\/(?![/\\])/.test(path); // visitors write these rows: never link off the site
-
-export function PageSpeed({ rows }: { rows: Vital[] }) {
+export default function PageSpeed({ rows }: { rows: Vital[] }) {
   const routes = speedByRoute(rows);
   if (!routes.length) return <p className="climb-muted">No page speed recorded in the last 28 days.</p>;
   return (
@@ -22,20 +18,5 @@ export function PageSpeed({ rows }: { rows: Vital[] }) {
         ))}
       </DataTable>
     </>
-  );
-}
-
-export function TopErrors({ rows }: { rows: ErrorRow[] }) {
-  const groups = errorGroups(rows).slice(0, TOP);
-  if (!groups.length) return <p className="climb-muted">No page errors in the last 7 days.</p>;
-  return (
-    <DataTable caption="Top page errors, last 7 days" head={['Times', 'Last seen', 'Message', 'Pages']} num={['Times']}>
-      {groups.map((g) => (
-        <tr key={`${g.source}|${g.message}`}>
-          <td className="num">{g.count}</td><td>{manilaStamp(g.last)}</td><td className="long-text">{g.message}</td>
-          <td>{g.pages.map((p) => (onSite(p) ? <a key={p} className="chip" href={p}>{p}</a> : <span key={p}>{p} </span>))}</td>
-        </tr>
-      ))}
-    </DataTable>
   );
 }

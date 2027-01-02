@@ -23,7 +23,7 @@ export function sheetRows(regs: AdminReg[]): SheetRow[] {
         guests: getGuests(r.raw).map((g, i) => str(g?.name) || `Guest ${i + 1} (name missing)`),
         type: r.memberType, mobile: r.mobile, emergency, medical: str(r.raw.medicalConditions),
         waiver: r.waiver ? `signed: ${r.waiver.name}` : 'NOT signed', docs: r.uploaded.length, balance: memberBalance(r), tba: r.tba, pledge, pickup: r.pickup,
-        certificates: [...r.fees, ...r.selfPaid].map((f) => f.label).filter(isFinisherCertificate),
+        certificates: [...r.fees, ...r.selfPaid, ...r.sponsored].map((f) => f.label).filter(isFinisherCertificate),
       };
     });
 }

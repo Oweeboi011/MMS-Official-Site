@@ -6,7 +6,7 @@ import { FieldValue } from "firebase-admin/firestore";
 import { db } from "../shared/admin.js";
 import { isClimbCancelled } from "../shared/climbStatus.js";
 import { withTrainingFees } from "../shared/trainingFees.js";
-import { getExpectedTotal, getFeeItems, getPaymentEntries, getRefundedTotal, outstandingAfterVerification } from "../paymentMath.js";
+import { getExpectedTotal, getFeeItems, getPaymentEntries, getRefundedTotal, getSponsoredTotal, outstandingAfterVerification } from "../paymentMath.js";
 
 // Money per climb, training (with its sessions) and merch item for BOT, ExeCom and TCom: totals only, no registrant names, so they never need
 // registrations access (RA 10173). The team leader (who remits) is already public on the climb page.
@@ -69,7 +69,7 @@ export function summarizeFinance(climbs, regs, expenses, privates = new Map(), c
       const c = climbs.get(id);
       rows.set(id, { climbId: id, title: String(c?.title ?? "Unknown climb"), date: dateOf(c), cancelled: c ? isClimbCancelled(c) : false, teamLeader: teamLeaderOf(c),
         training: c?.type === "training",
-        people: 0, expected: 0, verified: 0, inReview: 0, refunds: 0, expenses: 0, budget: 0, donations: 0, donationsCollected: 0, mmsIncome: 0, outstanding: 0,
+        people: 0, expected: 0, verified: 0, inReview: 0, refunds: 0, expenses: 0, budget: 0, donations: 0, donationsCollected: 0, mmsIncome: 0, sponsored: 0, outstanding: 0,
         handover: handoverOf(closeouts.get(id)) });
     }
     return rows.get(id);
@@ -81,6 +81,7 @@ export function summarizeFinance(climbs, regs, expenses, privates = new Map(), c
       x.people += 1;
       const expected = getExpectedTotal(r, climbs.get(r.climbId), privates.get(r.climbId));
       x.expected += expected;
+      x.sponsored += getSponsoredTotal(r, climbs.get(r.climbId), privates.get(r.climbId));
       x.outstanding += outstandingAfterVerification(r, expected);
       x.donations += Number(r.donation?.cashPledge) || 0; // for the drive's beneficiary, not the organization's money
       x.mmsIncome += mmsIncomeOf(r, climbs.get(r.climbId), privates.get(r.climbId));
@@ -97,7 +98,7 @@ export function summarizeFinance(climbs, regs, expenses, privates = new Map(), c
   const list = [...rows.values()]
     .map((x) => ({ ...x, net: x.verified - x.refunds - x.expenses - x.donationsCollected }))
     .sort((a, b) => b.date.localeCompare(a.date));
-  const totals = Object.fromEntries(["expected", "verified", "inReview", "refunds", "expenses", "outstanding", "net", "donations", "donationsCollected", "mmsIncome"].map((k) => [k, list.reduce((s, x) => s + x[k], 0)]));
+  const totals = Object.fromEntries(["expected", "verified", "inReview", "refunds", "expenses", "outstanding", "net", "donations", "donationsCollected", "mmsIncome", "sponsored"].map((k) => [k, list.reduce((s, x) => s + x[k], 0)]));
   return { climbs: list, totals };
 }
 

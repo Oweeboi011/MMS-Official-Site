@@ -1,6 +1,6 @@
-import { expectedFees, feeItems, type FeeContext } from '../../data/feeEngine';
+import { expectedFees, feeItems, sponsoredItems, type FeeContext } from '../../data/feeEngine';
 import { pesoLabel } from '../../data/feeModel';
-import { feeLines, feeTotal, type FeeItem, type FeeLine } from '../../data/registration';
+import { feeLines, type FeeItem, type FeeLine } from '../../data/registration';
 import { isTransportFee } from '../../data/travel';
 import type { SectionProps } from './RegisterFields';
 import { peso } from '../../lib/peso';
@@ -29,14 +29,14 @@ function Row({ fee, line, onToggle }: { fee: FeeItem; line: FeeLine; onToggle?: 
 }
 
 // What you'll owe: included fees (the guest fee if you're a guest), then add-ons you tick, then the total.
-export default function FeeBreakdown({ fees, startIso, form, set, userId, staff }: SectionProps & { fees: FeeItem[]; startIso: string; userId?: string; staff?: FeeContext['staff'] }) {
+export default function FeeBreakdown({ fees, startIso, form, set, userId, training, staff, committees }: SectionProps & { fees: FeeItem[]; startIso: string; userId?: string; training?: boolean; staff?: FeeContext['staff']; committees?: string[] }) {
   if (!fees.length) return null;
   const lines = feeLines(fees, form.memberType, form.extras);
-  const { tba } = feeTotal(lines);
   // Guests owe per-person fees too (an infant may be free by age); Training officers and speakers skip some lines.
-  const reg = { id: 'new', userId, memberType: form.memberType, feeBreakdown: lines, guests: form.guests };
-  const ctx = { fees, startIso, groups: {}, staff };
-  const { total } = expectedFees(reg, ctx);
+  const reg = { id: 'new', userId, committees, memberType: form.memberType, feeBreakdown: lines, guests: form.guests };
+  const ctx = { fees, startIso, groups: {}, training, staff };
+  const { total, tba } = expectedFees(reg, ctx);
+  const sponsored = sponsoredItems(reg, ctx);
   const owes = new Set(feeItems(reg, ctx).filter((i) => !i.guestName).map((i) => i.label));
   const rows = fees.map((fee, i) => ({ fee, line: lines[i] }));
   const included = rows.filter(({ fee, line }) => (fee.isGuestFee ? line.selected : !fee.optional && owes.has(fee.label))); // members never see the guest fee
@@ -54,6 +54,12 @@ export default function FeeBreakdown({ fees, startIso, form, set, userId, staff 
         <>
           <h3 className="fee-group">Add-ons <small>tick what you’ll avail</small></h3>
           <ul className="fee-lines">{addOns.map((r) => <Row key={r.fee.label} {...r} onToggle={(on) => set('extras', { ...form.extras, [r.fee.label]: on })} />)}</ul>
+        </>
+      )}
+      {sponsored.length > 0 && (
+        <>
+          <h3 className="fee-group">Sponsored <small>you don’t pay these</small></h3>
+          <ul className="fee-lines">{sponsored.map((s) => <li key={s.label} className="fee-row"><span className="fee-row-main"><span className="fee-row-text"><span className="fee-row-label">{s.label}</span>{s.sponsoredBy && <small>Sponsored by {s.sponsoredBy}</small>}</span></span><span className="fee-row-amount">{peso(0)}</span></li>)}</ul>
         </>
       )}
       <p className="fee-total"><span>Total{party(form.guests.length)}</span><strong>{peso(total)}{tba ? ' + TBA' : ''}</strong></p>
