@@ -2,6 +2,7 @@ import { Fragment, useEffect, useState } from 'react';
 import { cleanData, FIELDS, validateEntry, type Entry, type FieldDef, type RecordsKey } from '../../data/contentEntries';
 import { CONTENT_PAGES, rightsFor, type ContentPage } from '../../data/contentRights';
 import type { EntryInput } from '../../services/contentEntries';
+import EventPhotosField from './EventPhotosField';
 import PosterField from './PosterField';
 import RichTextArea from './RichTextArea';
 import RecordsInput from '../RecordsInput';
@@ -24,7 +25,7 @@ const EVENT_SECTIONS = [
   { title: 'Team', keys: ['team'] },
   { title: 'Hike', keys: ['itinerary'] },
   { title: 'Fees', keys: ['fees'] },
-  { title: 'Details', keys: ['details', 'url', 'poster'] },
+  { title: 'Details', keys: ['details', 'url', 'poster', 'photos'] },
 ];
 
 function eventSteps(data: Record<string, string>): EditorStep<FieldDef>[] {
@@ -105,11 +106,12 @@ export default function ContentEntryForm({ person, entry, draft, busy, onSave, o
   const [title, setTitle] = useState(start?.title ?? '');
   const [data, setData] = useState<Record<string, string>>(start?.data ?? {});
   const [error, setError] = useState('');
-  const [uploading, setUploading] = useState(false);
+  const [uploads, setUploads] = useState(0); // the poster and photos can upload at the same time
+  const uploading = uploads > 0;
   const locked = busy || uploading;
   const upload: Uploader = async (file, onProgress) => {
-    setUploading(true);
-    try { return await onUpload(file, onProgress); } finally { setUploading(false); }
+    setUploads((n) => n + 1);
+    try { return await onUpload(file, onProgress); } finally { setUploads((n) => n - 1); }
   };
   const publish = async () => {
     if (locked) return;
@@ -122,6 +124,7 @@ export default function ContentEntryForm({ person, entry, draft, busy, onSave, o
     const props = { def, value: data[def.key] ?? '', onChange: (v: string) => setData((d) => ({ ...d, [def.key]: v })) };
     if (def.key === 'trainingRecordId') return <TrainingRecordField key={def.key} value={props.value} onChange={props.onChange} />;
     if (def.key === 'fees') return <Fragment key={def.key}><Field {...props} /><FeesSummary fees={props.value} /></Fragment>;
+    if (def.type === 'photos') return <EventPhotosField key={def.key} {...props} onUpload={upload} />;
     return def.type === 'image' ? <PosterField key={def.key} {...props} onUpload={upload} /> : <Field key={def.key} {...props} />;
   };
   return (

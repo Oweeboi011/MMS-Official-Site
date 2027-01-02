@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { entryActions, type Entry } from '../data/contentEntries';
 import { isContentReviewer, rightsFor } from '../data/contentRights';
 import { eventDraft } from '../data/eventDraft';
@@ -58,9 +58,11 @@ function Form({ account, event, entry, onDone, onBusyChange }: { account: Accoun
       onBusyChange(false);
     }
   };
+  const uploads = useRef(0);
   const upload: Uploader = async (file, progress) => {
+    uploads.current += 1;
     onBusyChange(true);
-    try { return await uploadPoster(account.uid, file, progress); } finally { onBusyChange(false); }
+    try { return await uploadPoster(account.uid, file, progress); } finally { uploads.current -= 1; onBusyChange(uploads.current > 0); }
   };
   return (
     <>

@@ -35,12 +35,15 @@ export function dateLabel(start: string, end = ''): string {
 
 const given = (v: string | undefined) => v || undefined;
 const https = (v: string | undefined) => (/^https:\/\//i.test(v ?? '') ? v : undefined);
+// Text fields an event shows as entered; blank = not filled in.
+const TEXT_KEYS = ['details', 'course', 'trainingRecordId', 'activities', 'expectations', 'needs', 'agenda', 'speakers', 'officers', 'itinerary', 'team', 'photos', 'rosterId'] as const;
 const toEvent = (i: Item): CalendarEvent => {
   const d = i.data;
+  const yes = (k: string) => d[k] === '1' || undefined;
   return {
+    ...Object.fromEntries(TEXT_KEYS.map((k) => [k, given(d[k])])),
     start: d.date ?? '', end: given(d.endDate), title: i.title, kind: optionLabel('calendar', 'kind', d.kind ?? ''), detail: given(d.place),
-    details: given(d.details), url: https(d.url), poster: https(d.poster), course: given(d.course), trainingRecordId: given(d.trainingRecordId), bmcProper: d.bmcProper === '1' || undefined, activities: given(d.activities),
-    expectations: given(d.expectations), needs: given(d.needs), agenda: given(d.agenda), speakers: given(d.speakers), required: d.required === '1' || undefined, hike: d.hike === '1' || undefined, officers: given(d.officers), itinerary: given(d.itinerary), team: given(d.team), entryId: i.id, rosterId: given(d.rosterId), removed: d.removed === '1' || undefined,
+    url: https(d.url), poster: https(d.poster), bmcProper: yes('bmcProper'), required: yes('required'), hike: yes('hike'), removed: yes('removed'), entryId: i.id,
   };
 };
 
@@ -140,4 +143,4 @@ export function withSampleEvents(live: ContentBlock[], samples: ContentBlock[] |
 }
 
 // A calendar event as the editors and sample lists pass it around.
-export type EventLike = { start: string; end?: string; title: string; kind?: string; detail?: string; details?: string; url?: string; poster?: string; course?: string; trainingRecordId?: string; bmcProper?: boolean; rosterId?: string; activities?: string; expectations?: string; needs?: string; agenda?: string; speakers?: string; required?: boolean; hike?: boolean; officers?: string; itinerary?: string; fees?: string; team?: string };
+export type EventLike = { start: string; end?: string; title: string; kind?: string; detail?: string; details?: string; url?: string; poster?: string; course?: string; trainingRecordId?: string; bmcProper?: boolean; rosterId?: string; activities?: string; expectations?: string; needs?: string; agenda?: string; speakers?: string; required?: boolean; hike?: boolean; officers?: string; itinerary?: string; fees?: string; team?: string; photos?: string };

@@ -20,7 +20,7 @@ function announced(e: CalendarEvent, climbs: CalendarEvent[]): CalendarEvent | u
 
 // Where a bare entry's page sends visitors; an entry with its own content keeps its page.
 export function climbOf(e: CalendarEvent, climbs: CalendarEvent[]): CalendarEvent | undefined {
-  const own = e.url || e.details || e.itinerary || e.agenda || e.speakers || e.officers || e.team;
+  const own = e.url || e.details || e.itinerary || e.agenda || e.speakers || e.officers || e.team || e.photos;
   return own ? undefined : announced(e, climbs);
 }
 
