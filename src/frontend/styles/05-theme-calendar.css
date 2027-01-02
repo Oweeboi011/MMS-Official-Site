@@ -206,7 +206,6 @@ h1:focus { outline: none; }
   .nav-inner:has(.nav-bell) .desktop-links { gap: 0; font-size: .8rem; }
   .nav-inner:has(.nav-bell) .desktop-links :is(a, summary) { padding: 8px 8px; }
   .nav-inner:has(.nav-bell) .desktop-links summary { gap: 6px; }
-  .nav-inner:has(.nav-bell) .nav-account { padding: 8px 11px; margin-left: 4px; }
 }
 
 /* Task board: status columns with coloured headers, collapsible lanes per person or committee, edit panel beside it. */
