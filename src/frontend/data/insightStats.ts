@@ -98,7 +98,7 @@ export function noticeVolume(types: string[]): [string, number][] {
 // Not paid (or payment rejected) and waiting longest.
 export function overdueUnpaid(regs: AdminReg[], now: number, limit = 10) {
   return active(regs)
-    .filter((r) => ['unpaid', 'rejected'].includes(paymentStatus(r)) && r.createdAt > 0)
+    .filter((r) => ['unpaid', 'rejected'].includes(paymentStatus(r)) && r.paymentLabel !== 'Nothing to pay' && r.createdAt > 0)
     .map((r) => ({ reg: r, ageDays: Math.floor((now - r.createdAt) / DAY) }))
     .sort((a, b) => b.ageDays - a.ageDays)
     .slice(0, limit);

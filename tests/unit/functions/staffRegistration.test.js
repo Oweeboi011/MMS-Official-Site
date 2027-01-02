@@ -84,6 +84,13 @@ describe("registering", () => {
     expect(docs["registrations/new"].staffRole).toBe("officer");
   });
 
+  it("saves their committees, so fees sponsored for those are not owed (ADR 0027)", async () => {
+    docs["users/o1"] = { groups: ["tcom"], memberNo: "1" };
+    docs["trainingClimbFees/b27"] = { fees: [{ label: "Entrance", amount: "190", sponsorTcom: true }] };
+    await add(leslie);
+    expect(docs["registrations/new"]).toMatchObject({ committees: ["tcom"], paymentStatus: "none" });
+  });
+
   it("keeps a registration they made, adding only the role; a cancelled one stays cancelled", async () => {
     docs["registrationClaims/s1/climbs/b27"] = { registrationId: "r1" };
     docs["registrations/r1"] = { status: "pending", amountPaid: 500 };

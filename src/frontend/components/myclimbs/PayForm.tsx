@@ -47,7 +47,7 @@ export default function PayForm({ row, climb, uid, onDone }: Props) {
   const draft = async () => {
     try { await saveChoices(); onDone(); } catch (err) { setMessage(`Not saved. ${(err as Error).message}`); }
   };
-  const needsCert = medCertNeededForPayment(climb.requiredDocs.map((d) => d.key), climb.feeItems, row.uploaded, row.fees.map((l) => l.label));
+  const needsCert = medCertNeededForPayment(climb.requiredDocs.map((d) => d.key), climb.feeItems, row.uploaded, [...row.fees, ...row.sponsored].map((l) => l.label));
   const [message, setMessage] = useState('');
   const { progress, busy, run } = useUpload();
   const pay = useClimbPayTo(climb);

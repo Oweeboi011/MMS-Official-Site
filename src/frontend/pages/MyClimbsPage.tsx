@@ -81,7 +81,7 @@ function PaymentLog({ row }: { row: MyClimb }) {
 
 function Money({ row, balance }: { row: MyClimb; balance: number }) {
   const tba = row.tba ? ' + TBA' : '';
-  return <p className="my-climb-money"><span>{row.pricingUnavailable ? 'Recorded total' : 'Total'} {peso(row.total)}{tba}</span><span>Paid {peso(submittedAmount(row))}</span>{row.refunded > 0 && <span>Refunded {peso(row.refunded)}</span>}<strong>{row.pricingUnavailable ? 'Balance at recorded prices' : 'Balance'} {peso(balance)}{tba}</strong></p>;
+  return <p className="my-climb-money"><span>{row.pricingUnavailable ? 'Recorded total' : 'Total'} {peso(row.total)}{tba}</span><span>Paid {peso(submittedAmount(row))}</span>{row.refunded > 0 && <span>Refunded {peso(row.refunded)}</span>}{row.sponsored.map((s) => <span key={s.label}>{s.label}: sponsored{s.by && ` by ${s.by}`}</span>)}<strong>{row.pricingUnavailable ? 'Balance at recorded prices' : 'Balance'} {peso(balance)}{tba}</strong></p>;
 }
 
 // #169 sent receipts + #141 printable waiver.

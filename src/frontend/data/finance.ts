@@ -6,7 +6,7 @@ import type { CalendarEvent } from '../lib/monthGrid';
 
 export const canSeeFinance = isOfficer; // admins and every group: BOT, ExeCom, TCom
 
-const MONEY = ['people', 'expected', 'verified', 'inReview', 'refunds', 'expenses', 'budget', 'outstanding', 'net', 'donations', 'mmsIncome'] as const;
+const MONEY = ['people', 'expected', 'verified', 'inReview', 'refunds', 'expenses', 'budget', 'outstanding', 'net', 'donations', 'mmsIncome', 'sponsored'] as const;
 type Money = Record<(typeof MONEY)[number], number>;
 interface SessionMoney { session: string; fees: number; expenses: number } // training batches (ADR 0020)
 // handover (Finance #11): remittance status from the Open Climb report, e.g. 'handed over'.
@@ -94,7 +94,7 @@ export const CLIMB_COLUMNS = [
   { key: 'people', label: 'People', always: true }, { key: 'expected', label: 'Expected', always: true },
   { key: 'verified', label: 'Collected', always: true }, { key: 'inReview', label: 'In review' },
   { key: 'outstanding', label: 'Outstanding' }, { key: 'refunds', label: 'Refunds' }, { key: 'expenses', label: 'Expenses' }, { key: 'budget', label: 'Budget' },
-  { key: 'net', label: 'Net', always: true }, { key: 'donations', label: 'Donations' }, { key: 'mmsIncome', label: 'MMS income' },
+  { key: 'net', label: 'Net', always: true }, { key: 'donations', label: 'Donations' }, { key: 'mmsIncome', label: 'MMS income' }, { key: 'sponsored', label: 'Sponsored' },
 ] as const satisfies { key: keyof Money; label: string; always?: boolean }[];
 export const shownColumns = (rows: ClimbFinance[]) =>
   CLIMB_COLUMNS.filter((c) => ('always' in c && c.always) || rows.some((r) => r[c.key] !== 0));
@@ -153,11 +153,11 @@ export const notHandedOverCount = (climbs: ClimbFinance[], today: string) => cli
 
 export function financeCsv(climbs: ClimbFinance[], merch: MerchFinance[], events: EventFinance[] = []): string {
   return csvRows([
-    ['Type', 'Name', 'Date', 'Team leader', 'People / orders', 'Expected', 'Collected', 'In review', 'Outstanding', 'Refunds', 'Expenses', 'Net', 'Donations', 'MMS income', 'Session fees picked', 'Session expenses', 'Budget', 'Handover'],
+    ['Type', 'Name', 'Date', 'Team leader', 'People / orders', 'Expected', 'Collected', 'In review', 'Outstanding', 'Refunds', 'Expenses', 'Net', 'Donations', 'MMS income', 'Session fees picked', 'Session expenses', 'Budget', 'Handover', 'Sponsored fees'],
     // Session lines break down their training's totals: own columns, so summing Expected or Expenses counts once.
-    ...climbs.flatMap((c) => [[c.training ? 'Training' : 'Climb', c.title, c.date, c.teamLeader, c.people, c.expected, c.verified, c.inReview, c.outstanding, c.refunds, c.expenses, c.net, c.donations, c.mmsIncome, '', '', c.budget, c.handover], ...c.sessions.map((x) => ['Session', `${c.title}: ${x.session}`, c.date, '', '', '', '', '', '', '', '', '', '', '', x.fees, x.expenses, '', ''])]),
-    ...merch.map((m) => ['Merch', m.title, m.date, '', m.orders, m.expected, m.verified, m.inReview, m.outstanding, 0, m.costs, m.net, 0, 0, '', '', '', '']),
-    ...events.map((e) => ['Event', e.title, e.date, '', '', 0, 0, 0, 0, 0, e.expenses, -e.expenses, 0, 0, '', '', e.budget, '']),
+    ...climbs.flatMap((c) => [[c.training ? 'Training' : 'Climb', c.title, c.date, c.teamLeader, c.people, c.expected, c.verified, c.inReview, c.outstanding, c.refunds, c.expenses, c.net, c.donations, c.mmsIncome, '', '', c.budget, c.handover, c.sponsored], ...c.sessions.map((x) => ['Session', `${c.title}: ${x.session}`, c.date, '', '', '', '', '', '', '', '', '', '', '', x.fees, x.expenses, '', '', ''])]),
+    ...merch.map((m) => ['Merch', m.title, m.date, '', m.orders, m.expected, m.verified, m.inReview, m.outstanding, 0, m.costs, m.net, 0, 0, '', '', '', '', '']),
+    ...events.map((e) => ['Event', e.title, e.date, '', '', 0, 0, 0, 0, 0, e.expenses, -e.expenses, 0, 0, '', '', e.budget, '', '']),
   ]);
 }
 

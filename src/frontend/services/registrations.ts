@@ -16,14 +16,14 @@ export async function hasRegistered(climbId: string, uid: string): Promise<boole
   return !snap.empty;
 }
 
-export async function register(climb: ClimbRef, user: { uid: string; email: string }, form: RegistrationForm, fees: FeeItem[]): Promise<string> {
+export async function register(climb: ClimbRef, user: { uid: string; email: string }, form: RegistrationForm, fees: FeeItem[], committees: string[] = []): Promise<string> {
   if (!writesEnabled) throw new Error(readOnlyMessage);
   const db = firebase().db;
   const ref = doc(collection(db, 'registrations'));
   const claim = doc(db, 'registrationClaims', user.uid, 'climbs', climb.id);
   await runTransaction(db, async (tx) => {
     if ((await tx.get(claim)).exists()) throw new Error('You already have a registration for this climb.');
-    tx.set(ref, buildRegistrationDoc(climb, user, form, fees, serverTimestamp()));
+    tx.set(ref, { ...buildRegistrationDoc(climb, user, form, fees, serverTimestamp()), ...(committees.length && { committees }) });
     tx.set(claim, { registrationId: ref.id });
   });
   return ref.id;

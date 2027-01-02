@@ -1,7 +1,7 @@
 import * as logger from "firebase-functions/logger";
 import { onDocumentCreated, onDocumentUpdatedWithAuthContext, onDocumentDeleted } from "firebase-functions/v2/firestore";
 import { FieldValue } from "firebase-admin/firestore";
-import { getPaymentEntries } from "../paymentMath.js";
+import { getPaymentEntries, owesNothing } from "../paymentMath.js";
 import { REQUIRED_DOC_TYPES } from "../requiredDocTypes.js";
 import { sendEmail } from "../email/sendEmail.js";
 import { tplRegistrationConfirmation, tplStatusUpdate, tplOfficerNewRegistration, tplOfficerStatusUpdate } from "../email/templates.js";
@@ -102,6 +102,16 @@ async function noticeAutoRegistered(reg, regId, climb) {
   });
 }
 
+// Every fee on the Training sponsored for them: saved as "none", as for staff, so never counted as unpaid.
+// Fees unreadable: keep the usual notice.
+async function stillUnpaid(reg, regId, climb) {
+  if (reg.paymentStatus !== "unpaid") return false;
+  const priced = await withTrainingFees(db, reg.climbId, climb).catch(() => null);
+  if (!owesNothing(reg, priced)) return true;
+  await db.doc(`registrations/${regId}`).update({ paymentStatus: "none" });
+  return false;
+}
+
 async function handleNewRegistration(reg, regId) {
   const climbSnap = await climbRef(reg.climbId).get();
   if (!climbSnap.exists) {
@@ -121,7 +131,7 @@ async function handleNewRegistration(reg, regId) {
     await noticeAutoRegistered(reg, regId, climb);
     return;
   }
-  if (reg.paymentStatus === "unpaid" && reg.userId) {
+  if ((await stillUnpaid(reg, regId, climb)) && reg.userId) {
     await createNotification({
       userId: reg.userId,
       type: "payment_reminder",

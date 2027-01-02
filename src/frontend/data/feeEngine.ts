@@ -11,8 +11,8 @@ type StaffRole = 'officer' | 'speaker';
 type Role = StaffRole | 'joining'; // joining: a member on a Training who isn't a trainee; officers set it, never the member
 // staff: Training record officers by account uid; they skip trainees-only lines, speakers pay only speakersPay lines.
 export interface FeeContext { fees: FeeItem[]; startIso: string; groups: ServiceGroups; training?: boolean; staff?: Record<string, StaffRole> }
-export interface OwedItem { label: string; amount: string; optional: boolean; isGuestFee: boolean; shareable: boolean; guestName?: string; unitAmount?: string; groupSize?: number }
-export interface FeeReg { id: string; userId?: unknown; staffRole?: unknown; memberType?: unknown; feeBreakdown?: unknown; guests?: unknown; selfPaidFees?: unknown; status?: unknown }
+export interface OwedItem { label: string; amount: string; optional: boolean; isGuestFee: boolean; shareable: boolean; guestName?: string; unitAmount?: string; groupSize?: number; sponsoredBy?: string } // sponsoredBy: covered, not owed ('' = nobody named)
+export interface FeeReg { id: string; userId?: unknown; staffRole?: unknown; committees?: unknown; memberType?: unknown; feeBreakdown?: unknown; guests?: unknown; selfPaidFees?: unknown; status?: unknown }
 
 function parseFeeAmount(amount: unknown): number | null {
   const n = Number.parseFloat(String(amount ?? '').replace(/[^0-9.]/g, ''));
@@ -91,13 +91,22 @@ function staffRole(reg: FeeReg, ctx: FeeContext): Role | undefined {
   return ROLES.find((r) => r === reg.staffRole);
 }
 
+// Covered on this Training for the person's part in it, or for a committee saved on the registration (never self-declared).
+function isSponsored(f: FeeItem, reg: FeeReg, ctx: FeeContext): boolean {
+  if (!ctx.training || f.isGuestFee) return false;
+  const role = staffRole(reg, ctx);
+  const committees = Array.isArray(reg.committees) ? reg.committees : [];
+  return Boolean((!role && f.sponsorTrainees) || (role === 'speaker' && f.sponsorSpeakers)
+    || (f.sponsorTcom && committees.includes('tcom')) || (f.sponsorExecom && committees.includes('execom')));
+}
+
 function memberItems(reg: FeeReg, ctx: FeeContext): OwedItem[] {
   if (!ctx.fees.length) return breakdown(reg).filter((f) => f.selected).map((f) => ({ label: String(f.label ?? ''), amount: String(f.amount ?? ''), optional: Boolean(f.optional), isGuestFee: false, shareable: false }));
   const role = staffRole(reg, ctx);
   return ctx.fees.filter((f) => {
     if (f.isGuestFee) return reg.memberType === 'joiner' && (!role || role === 'joining');
     return (!f.optional || isAvailing(reg, f.label)) && staffOwes(f, role);
-  }).map(asItem);
+  }).map((f) => ({ ...asItem(f), ...(isSponsored(f, reg, ctx) && { sponsoredBy: f.sponsoredBy ?? '' }) }));
 }
 
 function priced(item: OwedItem, reg: FeeReg, groups: ServiceGroups): OwedItem {
@@ -115,12 +124,16 @@ function allItems(reg: FeeReg, ctx: FeeContext): OwedItem[] {
   return [...memberItems(reg, ctx).map((i) => priced(i, reg, ctx.groups)), ...(ctx.fees.length ? guestItems(reg, ctx) : [])];
 }
 
-// Lines owed to MMS; includeSelfPaid keeps the paid-directly ones (who takes part, e.g. accommodation lists).
-export function feeItems(reg: FeeReg, ctx: FeeContext, includeSelfPaid = false): OwedItem[] {
-  const own = includeSelfPaid ? [] : selfPaidOf(reg);
-  return allItems(reg, ctx).filter((i) => !own.includes(i.label));
+const isCovered = (i: OwedItem) => i.sponsoredBy !== undefined;
+
+// Lines owed to MMS; includeNotOwed keeps the paid-directly and sponsored ones (who takes part, e.g. accommodation lists).
+export function feeItems(reg: FeeReg, ctx: FeeContext, includeNotOwed = false): OwedItem[] {
+  const items = allItems(reg, ctx);
+  return includeNotOwed ? items : items.filter((i) => !isCovered(i) && !selfPaidOf(reg).includes(i.label));
 }
 
-export const selfPaidItems = (reg: FeeReg, ctx: FeeContext) => allItems(reg, ctx).filter((i) => selfPaidOf(reg).includes(i.label));
+export const sponsoredItems = (reg: FeeReg, ctx: FeeContext) => allItems(reg, ctx).filter(isCovered);
+
+export const selfPaidItems = (reg: FeeReg, ctx: FeeContext) => allItems(reg, ctx).filter((i) => !isCovered(i) && selfPaidOf(reg).includes(i.label));
 export const expectedFees = (reg: FeeReg, ctx: FeeContext) => sumFeeAmounts(feeItems(reg, ctx));
 export const itemLabel = (i: OwedItem) => (i.guestName ? `${i.label} — ${i.guestName}` : i.label);
