@@ -105,9 +105,11 @@ export function eventTrailMaps({ url, details = '' }: Pick<CalendarEvent, 'url' 
   return all.filter((l) => allTrailsEmbed(l.link)).map((l) => ({ label: l.label, allTrailsUrl: l.link, googleMapsUrl: '', komootUrl: '' }));
 }
 
-// Details first; training sessions (tagged with a course) add their sections, "posted soon" until filled in.
+// Details first; a poster stands in for details not written yet.
+// Training sessions (tagged with a course) add their sections, "posted soon" until filled in.
 export function eventPageBlocks(e: CalendarEvent): ContentBlock[] {
   const about = rich('About', e.course ? 'Course details.' : 'Details.', e.details);
-  if (!e.course) return [about, ...(e.kind === 'Training' && e.hike ? hikeBlocks(e) : []), ...teamBlocks(e), ...programBlocks(e)];
-  return [...(e.details ? [about] : []), ...(e.hike ? hikeBlocks(e) : []), ...programBlocks(e), ...trainingBlocks(e)];
+  const details = e.details || (!e.course && !e.poster) ? [about] : [];
+  if (!e.course) return [...details, ...(e.kind === 'Training' && e.hike ? hikeBlocks(e) : []), ...teamBlocks(e), ...programBlocks(e)];
+  return [...details, ...(e.hike ? hikeBlocks(e) : []), ...programBlocks(e), ...trainingBlocks(e)];
 }
