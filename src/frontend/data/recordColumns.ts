@@ -44,6 +44,11 @@ const FEE_COLUMNS: Column[] = [
   { key: 'optional', label: 'Optional', kind: 'bool' },
   { key: 'traineesOnly', label: 'Trainees only', kind: 'bool' },
   { key: 'speakersPay', label: 'Speakers pay', kind: 'bool' },
+  { key: 'sponsorTrainees', label: 'Sponsored for trainees', kind: 'bool' },
+  { key: 'sponsorSpeakers', label: 'Sponsored for speakers', kind: 'bool' },
+  { key: 'sponsorTcom', label: 'Sponsored for TCom', kind: 'bool' },
+  { key: 'sponsorExecom', label: 'Sponsored for ExeCom', kind: 'bool' },
+  { key: 'sponsoredBy', label: 'Sponsored by (e.g. MMS funds)', max: 80 },
   { key: 'note', label: 'Note', max: 200 },
 ];
 export const RECORD_COLUMNS: Record<RecordsKey, Column[]> = { agenda: AGENDA_COLUMNS, speakers: SPEAKER_COLUMNS, officers: OFFICER_COLUMNS, itinerary: ITINERARY_COLUMNS, fees: FEE_COLUMNS, team: TEAM_COLUMNS };

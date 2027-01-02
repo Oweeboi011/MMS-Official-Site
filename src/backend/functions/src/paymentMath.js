@@ -65,6 +65,8 @@ function savedFees(reg) {
   return Array.isArray(reg && reg.feeBreakdown) ? reg.feeBreakdown.filter((f) => f.selected) : [];
 }
 
+const hasFeeLines = (climb) => Array.isArray(climb?.fees) && climb.fees.length > 0;
+
 function sharedFee(fee, reg, priv) {
   const groups = priv?.serviceGroups?.[fee.label];
   if (!fee.shareable || !reg.id || !Array.isArray(groups)) return fee;
@@ -87,9 +89,9 @@ function staffRole(reg, climb) {
   return roles.includes("officer") ? "officer" : "speaker";
 }
 
-// An officer or speaker with no fee line to pay: never reminded, never counted as unpaid.
-function staffOwesNothing(reg, climb, priv) {
-  return staffRole(reg, climb) !== null && Array.isArray(climb.fees) && climb.fees.length > 0 && getFeeItems(reg, climb, priv).length === 0;
+// On a Training, no fee line to pay (by role, or all sponsored): never reminded, never counted as unpaid.
+function owesNothing(reg, climb, priv) {
+  return climb?.type === "training" && Array.isArray(climb.fees) && climb.fees.length > 0 && getFeeItems(reg, climb, priv).length === 0;
 }
 
 function staffOwes(fee, role) {
@@ -98,21 +100,36 @@ function staffOwes(fee, role) {
   return role !== "speaker" || fee.speakersPay === true;
 }
 
-function getFeeItems(reg, climb, priv) {
-  const hasFees = climb && Array.isArray(climb.fees) && climb.fees.length > 0;
+// Covered for the person's part in the Training, or for a committee saved on the registration. Mirrors feeEngine.ts.
+function isSponsored(fee, reg, climb) {
+  if (climb?.type !== "training" || fee.isGuestFee) return false;
   const role = staffRole(reg, climb);
-  const fees = hasFees
-    ? climb.fees.filter((fee) => {
-        if (fee.isGuestFee) return reg.memberType === "joiner" && (!role || role === "joining");
-        if (!staffOwes(fee, role)) return false;
-        if (!fee.optional) return true;
-        const stored = (reg.feeBreakdown || []).find((f) => f.label === fee.label);
-        if (stored) return !!stored.selected;
-        return false;
-      })
-    : savedFees(reg);
+  const committees = Array.isArray(reg.committees) ? reg.committees : [];
+  return (!role && fee.sponsorTrainees === true) || (role === "speaker" && fee.sponsorSpeakers === true) ||
+    (fee.sponsorTcom === true && committees.includes("tcom")) || (fee.sponsorExecom === true && committees.includes("execom"));
+}
+
+// The registrant's own lines, sponsored ones included; guests' lines are never sponsored.
+function memberFees(reg, climb) {
+  if (!hasFeeLines(climb)) return savedFees(reg);
+  const role = staffRole(reg, climb);
+  return climb.fees.filter((fee) => {
+    if (fee.isGuestFee) return reg.memberType === "joiner" && (!role || role === "joining");
+    if (!staffOwes(fee, role)) return false;
+    return !fee.optional || Boolean((reg.feeBreakdown || []).find((f) => f.label === fee.label)?.selected);
+  });
+}
+
+// What sponsors cover on one registration: forgone, so neither collected nor outstanding.
+function getSponsoredTotal(reg, climb, priv) {
+  return memberFees(reg, climb).filter((fee) => isSponsored(fee, reg, climb))
+    .reduce((sum, fee) => sum + parseAmount(sharedFee(fee, reg, priv).amount), 0);
+}
+
+function getFeeItems(reg, climb, priv) {
+  const fees = memberFees(reg, climb).filter((fee) => !isSponsored(fee, reg, climb));
   const stored = (label) => (reg.feeBreakdown || []).find((f) => f.label === label);
-  const guestItems = hasFees && Array.isArray(reg?.guests)
+  const guestItems = hasFeeLines(climb) && Array.isArray(reg?.guests)
     ? reg.guests.flatMap((g) => climb.fees.filter((fee) => guestOwesFee(g, fee, climb, Boolean(stored(fee.label)?.selected))))
     : [];
   const donation = getDonationFeeItem(reg, climb);
@@ -172,5 +189,6 @@ export {
   getOutstanding,
   getRefundedTotal,
   outstandingAfterVerification,
-  staffOwesNothing,
+  getSponsoredTotal,
+  owesNothing,
 };

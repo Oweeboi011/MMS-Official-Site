@@ -794,7 +794,7 @@ service cloud.firestore {
         !d.keys().hasAny([
           'refunds', 'adminNotes', 'recordedBy', 'serviceGroups',
           'donationReceived', 'noShow', 'noShowMarkedBy', 'noShowMarkedAt',
-          'staffRole', 'autoRegistered', 'vanId',
+          'staffRole', 'committees', 'autoRegistered', 'vanId',
           'thankYouEmailSentAt', 'thankYouEmailAttemptAt', 'thankYouFeedbackSentAt'
         ]) &&
         pledgeIsValid(d.get('donation', null)) && travelIsValid(d) &&

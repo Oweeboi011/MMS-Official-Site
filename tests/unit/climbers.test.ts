@@ -2,7 +2,7 @@ import { certificateCount, certificateLabels, groupByAccommodation, groupByTrail
 import type { FeeContext } from '../../src/frontend/data/feeEngine';
 import { guestsProblem } from '../../src/frontend/data/guests';
 import type { FeeItem } from '../../src/frontend/data/registration';
-import { canJoinOnly, editForm, editPatch, feeDelta, guestFeeUnits } from '../../src/frontend/data/regEdit';
+import { canJoinOnly, editForm, editPatch, feeDelta, guestFeeUnits, myCommittees, sponsorCommittees } from '../../src/frontend/data/regEdit';
 
 const fee = (label: string, amount: string, extra: Partial<FeeItem> = {}): FeeItem => ({ label, amount, note: '', optional: false, isGuestFee: false, ...extra });
 const ctx = (fees: FeeItem[], groups = {}): FeeContext => ({ fees, startIso: '2026-12-12', groups });
@@ -52,6 +52,26 @@ describe('officer edit of a registration', () => {
     expect(editPatch(d, ctx(fees), f, 'now').feeBreakdown.filter((x) => x.selected).map((x) => x.label)).toEqual(['Climb', 'Van', 'Mt. A - Guide', 'Mt. A - Permit']);
     expect(feeDelta('r', d, ctx(fees), f)).toEqual({ before: 1200, after: 1050 });
     expect(feeDelta('r', d, ctx(fees), editForm(d))).toBeNull();
+  });
+
+  it('lets an officer set the committee when a fee is sponsored for it', () => {
+    const training = { ...ctx([fee('Venue', '500', { sponsorTcom: true })]), training: true };
+    const d = { memberType: 'member', paymentStatus: 'unpaid', staffRole: 'officer' };
+    expect(sponsorCommittees(d, training).map(([id]) => id)).toEqual(['tcom']);
+    expect(sponsorCommittees(d, { ...training, training: false })).toEqual([]);
+    const ticked = { ...editForm(d), committees: ['tcom'] };
+    expect(feeDelta('r', d, training, ticked)).toEqual({ before: 500, after: 0 });
+    expect(editPatch(d, training, ticked, 'now')).toMatchObject({ committees: ['tcom'], paymentStatus: 'none' });
+    expect(editPatch(d, training, editForm(d), 'now')).not.toHaveProperty('committees');
+    expect(myCommittees({ role: 'admin', groups: ['bot', 'tcom'] })).toEqual(['tcom']);
+    expect(myCommittees({ role: 'member', groups: ['bot'] })).toEqual([]); // the rules would refuse it
+  });
+
+  it('offers Joining only when a fee is sponsored for trainees', () => {
+    const training = { ...ctx([fee('Venue', '500', { sponsorTrainees: true })]), training: true };
+    const d = { memberType: 'member' };
+    expect(canJoinOnly(d, training)).toBe(true);
+    expect(feeDelta('r', d, training, { ...editForm(d), joining: true })).toEqual({ before: 0, after: 500 });
   });
 
   it('lets an officer mark a Training registrant as joining only, and undo it', () => {

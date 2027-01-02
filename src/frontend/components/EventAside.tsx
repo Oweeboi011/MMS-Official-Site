@@ -80,15 +80,15 @@ function RecordFees({ id, title, who, record, estimates }: { id: string; title: 
 function InformationalAmounts({ fees }: { fees: string }) {
   const items = feeItemsFromDoc(rowsFromForm(fees));
   if (!items.length) return null;
-  const { required, optional, total, memberTotal, hasTraineesOnly, hasTba, hasAmount } = feeModel(items);
+  const { required, optional, total, memberTotal, joiningDiffers, hasTba, hasAmount } = feeModel(items);
   const tba = hasTba && <small> (excl. TBA items)</small>;
   const guests = items.filter((f) => f.isGuestFee).map((f) => (f.optional ? { ...f, note: ['Optional, only if availed', f.note].filter(Boolean).join(' · ') } : f));
   return (
     <>
       <p className="fee-help">Calendar amounts are estimates, not payable fee totals.</p>
       {required.length > 0 && <FeeList items={required} caption="Estimated fees" />}
-      {hasAmount && <p className="fee-total"><span>{hasTraineesOnly ? 'Estimated trainee total' : 'Estimated total'}{tba}</span><strong>{pesoLabel(String(total))}</strong></p>}
-      {hasAmount && hasTraineesOnly && <p className="fee-total"><span>Members joining, estimated{tba}</span><strong>{pesoLabel(String(memberTotal))}</strong></p>}
+      {hasAmount && <p className="fee-total"><span>{joiningDiffers ? 'Estimated trainee total' : 'Estimated total'}{tba}</span><strong>{pesoLabel(String(total))}</strong></p>}
+      {hasAmount && joiningDiffers && <p className="fee-total"><span>Members joining, estimated{tba}</span><strong>{pesoLabel(String(memberTotal))}</strong></p>}
       {optional.length > 0 && <><h3 className="fee-group">Optional, only if availed</h3><FeeList items={optional} caption="Estimated optional fees" /></>}
       {guests.length > 0 && <><h3 className="fee-group">Guests only</h3><FeeList items={guests} caption="Estimated guest fees" /></>}
     </>

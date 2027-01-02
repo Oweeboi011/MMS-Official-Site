@@ -273,6 +273,15 @@ describe("onRegistrationCreated", () => {
     expect(global.fetch).toHaveBeenCalled();
   });
 
+  it("marks a trainee with every fee sponsored as having nothing to pay, without a payment reminder", async () => {
+    climbStore["climb-1"] = { title: "BMCM", type: "training", officers: [], fees: [{ label: "Venue", amount: "500", sponsorTrainees: true }] };
+    const created = { name: "Juan Cruz", climbId: "climb-1", userId: "user-1", paymentStatus: "unpaid" };
+    regStore["reg-1"] = { ...created };
+    await createdHandler({ data: { data: () => created }, params: { regId: "reg-1" } });
+    expect(regStore["reg-1"].paymentStatus).toBe("none");
+    expect(notifStore["payment_reg-1"]).toBeUndefined();
+  });
+
   it("adds the registrant to the private climbInternal roster, not the public climb doc", async () => {
     climbStore["climb-1"] = { title: "Mt. Pulag", officers: [] };
     await createdHandler({

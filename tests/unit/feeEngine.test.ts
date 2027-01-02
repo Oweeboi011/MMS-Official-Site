@@ -1,8 +1,8 @@
 // Ported from mms-open-climbs tests/unit/registrationFees, guests and selfPaid tests: same money, same answers.
-import { contextOf, expectedFees, feeItems, groupsFromDoc, groupsToDoc, itemLabel, selfPaidItems, type FeeContext, type FeeReg } from '../../src/frontend/data/feeEngine';
+import { contextOf, expectedFees, feeItems, sponsoredItems, groupsFromDoc, groupsToDoc, itemLabel, selfPaidItems, type FeeContext, type FeeReg } from '../../src/frontend/data/feeEngine';
 import { ageOn, guestOwesFee, seatsFor } from '../../src/frontend/data/guests';
 import type { FeeItem } from '../../src/frontend/data/registration';
-import { getExpectedTotal } from '../../src/backend/functions/src/paymentMath.js';
+import { getExpectedTotal, getSponsoredTotal, owesNothing } from '../../src/backend/functions/src/paymentMath.js';
 
 const fee = (label: string, amount: string, extra: Partial<FeeItem> = {}): FeeItem => ({ label, amount, note: '', optional: false, isGuestFee: false, ...extra });
 const base = [fee('Registration Fee', '500'), fee('Transportation Fee', '300', { optional: true }), fee('Guest Fee', '450', { optional: true, isGuestFee: true })];
@@ -66,6 +66,46 @@ it('charges a member joining a Training every line but trainees-only, with or wi
       expect(getExpectedTotal(reg, climb, {})).toBe(owed);
     }
   }
+});
+
+describe('sponsored Training fees (ADR 0027)', () => {
+  const line = (amount: string, extra: Partial<FeeItem>) => fee(Object.keys(extra)[0], amount, { speakersPay: true, ...extra });
+  const fees = [line('100', { sponsorTrainees: true, sponsoredBy: 'MMS funds' }), line('20', { sponsorSpeakers: true }), line('3', { sponsorTcom: true }), line('0.5', { sponsorExecom: true })];
+  const climb = { type: 'training', fees, officers: [{ role: 'Lead', uid: 'lead' }] };
+  const all = 123.5;
+
+  it('frees each group from its own lines only, the same in the browser and on the server', () => {
+    const cases: [Partial<FeeReg>, number][] = [
+      [{}, 100], [{ staffRole: 'speaker' }, 20], [{ staffRole: 'officer' }, 0], [{ userId: 'lead' }, 0], [{ staffRole: 'joining' }, 0],
+      [{ staffRole: 'officer', committees: ['tcom'] }, 3], [{ userId: 'lead', committees: ['execom', 'tcom'] }, 3.5],
+      [{ staffRole: 'speaker', committees: ['execom'] }, 20.5], [{ committees: ['bot'] }, 100],
+    ];
+    for (const [part, covered] of cases) {
+      const reg = { id: 'r', userId: 'u', memberType: 'member', ...part };
+      expect(expectedFees(reg, contextOf(climb)).total).toBe(all - covered);
+      expect(getExpectedTotal(reg, climb, {})).toBe(all - covered);
+      expect(getSponsoredTotal(reg, climb, {})).toBe(covered);
+    }
+    expect(sponsoredItems({ id: 'r' }, contextOf(climb))).toMatchObject([{ label: 'sponsorTrainees', sponsoredBy: 'MMS funds' }]);
+  });
+
+  it('covers a ticked add-on, keeps the guest fee, and never applies to climbs', () => {
+    const mixed = [fee('Rope', '300', { optional: true, sponsorTrainees: true }), fee('Guest', '450', { isGuestFee: true, sponsorTrainees: true })];
+    const training = { type: 'training', fees: mixed };
+    const reg = { id: 'r', memberType: 'joiner', feeBreakdown: picked('Rope') };
+    expect(expectedFees(reg, contextOf(training)).total).toBe(450);
+    expect(getExpectedTotal(reg, training, {})).toBe(450);
+    expect(getSponsoredTotal({ id: 'r' }, training, {})).toBe(0); // not availed
+    expect(expectedFees(reg, contextOf({ ...training, type: 'minor' })).total).toBe(750);
+    expect(getExpectedTotal(reg, { ...training, type: 'minor' }, {})).toBe(750);
+  });
+
+  it('owes nothing once every line is sponsored', () => {
+    const free = { type: 'training', fees: [fee('Venue', '500', { sponsorTrainees: true })] };
+    expect(owesNothing({ id: 'r' }, free, {})).toBe(true);
+    expect(owesNothing({ id: 'r', staffRole: 'joining' }, free, {})).toBe(false);
+    expect(owesNothing({ id: 'r' }, null, {})).toBe(false);
+  });
 });
 
 describe('guests', () => {

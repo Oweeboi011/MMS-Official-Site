@@ -17,6 +17,11 @@ describe('FeesSummary', () => {
     expect(summary).toHaveTextContent('Optional, if availed1 item');
   });
 
+  it('leaves fees sponsored for trainees out of what trainees pay', () => {
+    render(<FeesSummary fees={rowsToForm([{ label: 'Venue', amount: '500', sponsorTrainees: true }, { label: 'Shirt', amount: '350' }])} />);
+    expect(screen.getByLabelText('Fees summary')).toHaveTextContent('Trainees pay₱350Members joining pay₱850');
+  });
+
   it('shows nothing until a fee is entered', () => {
     const { container } = render(<FeesSummary fees="" />);
     expect(container).toBeEmptyDOMElement();

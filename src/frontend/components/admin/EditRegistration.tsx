@@ -2,7 +2,7 @@ import { useState } from 'react';
 import { optionalFees } from '../../data/feeEngine';
 import { pesoLabel } from '../../data/feeModel';
 import { guestsProblem } from '../../data/guests';
-import { canJoinOnly, editForm, editPatch, feeDelta, guestFeeUnits, type RegEditForm } from '../../data/regEdit';
+import { canJoinOnly, editForm, editPatch, feeDelta, guestFeeUnits, sponsorCommittees, type RegEditForm } from '../../data/regEdit';
 import { editRegistration } from '../../services/adminRegistrations';
 import Modal from '../Modal';
 import GuestsEditor from '../GuestsEditor';
@@ -19,9 +19,10 @@ function Form({ reg, run, busy, onDone }: RowProps & { onDone: () => void }) {
   const set = (patch: Partial<RegEditForm>) => setF((x) => ({ ...x, ...patch }));
   const problem = guestsProblem(f.guests, ctx.startIso || undefined, true);
   const delta = feeDelta(reg.id, reg.raw, ctx, f);
+  const committees = sponsorCommittees(reg.raw, ctx);
   const owes = ctx.fees.filter((x) => !x.isGuestFee || f.memberType === 'joiner');
   const save = () => run(async () => {
-    const change = [f.memberType !== editForm(reg.raw).memberType && `type → ${f.memberType}`, f.joining !== editForm(reg.raw).joining && (f.joining ? 'joining only' : 'trainee'), delta && `owed ${peso(delta.before)} → ${peso(delta.after)}`].filter(Boolean).join(' · ');
+    const change = [f.memberType !== editForm(reg.raw).memberType && `type → ${f.memberType}`, f.joining !== editForm(reg.raw).joining && (f.joining ? 'joining only' : 'trainee'), f.committees.join() !== editForm(reg.raw).committees.join() && `committees → ${f.committees.join(', ') || 'none'}`, delta && `owed ${peso(delta.before)} → ${peso(delta.after)}`].filter(Boolean).join(' · ');
     await editRegistration(reg, editPatch(reg.raw, ctx, f, null), change);
     onDone();
   });
@@ -32,6 +33,11 @@ function Form({ reg, run, busy, onDone }: RowProps & { onDone: () => void }) {
         <select value={f.memberType} disabled={busy} onChange={(e) => set({ memberType: e.target.value as RegEditForm['memberType'] })}><option value="member">MMS member</option><option value="joiner">Guest (pays the guest fee)</option></select>
       </label>
       {canJoinOnly(reg.raw, ctx) && <label className="consent-check"><input type="checkbox" checked={f.joining} disabled={busy} onChange={(e) => set({ joining: e.target.checked })} /> Joining only, not a trainee (skips Trainees only fees)</label>}
+      {committees.length > 0 && (
+        <fieldset><legend>Committee (for sponsored fees)</legend>{committees.map(([id, name]) => (
+          <label key={id} className="consent-check"><input type="checkbox" checked={f.committees.includes(id)} disabled={busy} onChange={(e) => set({ committees: flip(f.committees, id, e.target.checked) })} /> {name}</label>
+        ))}</fieldset>
+      )}
       {optionalFees(ctx.fees).length > 0 && (
         <fieldset><legend>Services they take</legend>{optionalFees(ctx.fees).map((x) => (
           <label key={x.label} className="consent-check"><input type="checkbox" checked={f.services.includes(x.label)} disabled={busy} onChange={(e) => set({ services: flip(f.services, x.label, e.target.checked) })} /> {x.label} ({x.amount})</label>

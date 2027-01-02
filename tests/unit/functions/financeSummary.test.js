@@ -102,7 +102,7 @@ describe("summarizeFinance", () => {
     const { climbs, totals } = summarizeFinance(new Map([["c1", climb]]), regs, new Map([["c1", [{ label: "Van", amount: 300, budget: 250 }, { label: "Permit", amount: 0, budget: 100 }]], ["c9", [{ amount: 50 }]]]),
       new Map(), new Map([["c1", { status: "submitted", review: { status: "approved", handoverConfirmedAt: "t" } }]]));
     expect(climbs[0]).toEqual({ climbId: "c1", title: "Pulag", date: "2026-12-05", cancelled: false, teamLeader: "Cara", training: false, people: 2, expected: 2000, verified: 2000,
-      inReview: 400, refunds: 800, expenses: 300, budget: 350, donations: 250, donationsCollected: 0, mmsIncome: 0, outstanding: 1000, net: 900, handover: "handed over" });
+      inReview: 400, refunds: 800, expenses: 300, budget: 350, donations: 250, donationsCollected: 0, mmsIncome: 0, sponsored: 0, outstanding: 1000, net: 900, handover: "handed over" });
     expect(climbs[1]).toMatchObject({ climbId: "c9", title: "Unknown climb", teamLeader: "", expenses: 50, net: -50, handover: "no report" });
     const senior = summarizeFinance(new Map([["c2", { officers: [{ role: "Senior Team Leader", name: "Ben" }] }]]), [{ climbId: "c2", status: "confirmed" }], new Map());
     expect(senior.climbs[0].teamLeader).toBe("Ben"); // no Team Leader: the Senior Team Leader
@@ -122,7 +122,7 @@ describe("summarizeFinance", () => {
   });
 
   it("is empty with no data", () => {
-    expect(summarizeFinance(new Map(), [], new Map())).toEqual({ climbs: [], totals: { expected: 0, verified: 0, inReview: 0, refunds: 0, expenses: 0, outstanding: 0, net: 0, donations: 0, donationsCollected: 0, mmsIncome: 0 } });
+    expect(summarizeFinance(new Map(), [], new Map())).toEqual({ climbs: [], totals: { expected: 0, verified: 0, inReview: 0, refunds: 0, expenses: 0, outstanding: 0, net: 0, donations: 0, donationsCollected: 0, mmsIncome: 0, sponsored: 0 } });
   });
 
   it("counts guest fees and lines marked MMS income as the organization's own income", () => {
@@ -136,6 +136,13 @@ describe("summarizeFinance", () => {
     expect(climbs.find((c) => c.climbId === "o1").mmsIncome).toBe(450);
     expect(climbs.find((c) => c.climbId === "b1").mmsIncome).toBe(1500);
     expect(totals.mmsIncome).toBe(1950);
+  });
+
+  it("reports sponsored fees apart from expected and outstanding (ADR 0027)", () => {
+    const batch = { type: "training", fees: [{ label: "Venue", amount: "500", sponsorTrainees: true }, { label: "Shirt", amount: "350" }] };
+    const { climbs, totals } = summarizeFinance(new Map([["b1", batch]]), [{ climbId: "b1", status: "confirmed" }, { climbId: "b1", status: "cancelled" }], new Map());
+    expect(climbs[0]).toMatchObject({ expected: 350, outstanding: 350, sponsored: 500 });
+    expect(totals.sponsored).toBe(500);
   });
 
   it("refreshes on demand for admins only", async () => {

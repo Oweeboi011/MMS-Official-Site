@@ -14,6 +14,7 @@ import { initialForm, prefillForm, validateRegistration, type FormErrors, type R
 import { climbTrail } from '../data/breadcrumbs';
 import { isTraining } from '../data/climbs';
 import { staffOf } from '../data/feeEngine';
+import { myCommittees } from '../data/regEdit';
 import { SITE_ORIGIN } from '../lib/siteUrl';
 import type { Account } from '../services/auth';
 import { registrationEnabled, writesEnabled } from '../services/firebaseEnv';
@@ -100,7 +101,7 @@ function Form({ climb, account }: { climb: ClimbDetail; account: Account }) {
     if (Object.keys(found).length) return setMessage(`Please fix ${Object.keys(found).length} item(s) below.`);
     setStatus('saving');
     try {
-      setRegId(await register({ id: climb.id ?? '', title: climb.title, dateLabel: climb.dates, location: climb.location }, account, registrationForm, climb.feeItems));
+      setRegId(await register({ id: climb.id ?? '', title: climb.title, dateLabel: climb.dates, location: climb.location }, account, registrationForm, climb.feeItems, membersOnly ? myCommittees(account) : []));
       setStatus('done');
     } catch (err) {
       setStatus('error');
@@ -125,7 +126,7 @@ function Form({ climb, account }: { climb: ClimbDetail; account: Account }) {
         </fieldset>
       )}
       {asksTravel(membersOnly, climb.feeItems) && <TravelQuestion id="reg-travel" fees={climb.feeItems} value={form.travel} onChange={(travel) => setForm((f) => ({ ...f, travel, extras: travelExtras(f.extras, travel) }))} />}
-      <FeeBreakdown {...props} fees={climb.feeItems} startIso={startIso} userId={account.uid} staff={membersOnly ? staffOf(climb.officers) : undefined} />
+      <FeeBreakdown {...props} fees={climb.feeItems} startIso={startIso} userId={account.uid} training={membersOnly} committees={myCommittees(account)} staff={membersOnly ? staffOf(climb.officers) : undefined} />
       <WaiverConsent {...props} activity={[climb.title, climb.dates, climb.location].filter(Boolean).join(' · ')} />
       <button type="submit" className="btn btn-primary" disabled={status === 'saving'}>{status === 'saving' ? 'Registering…' : 'Register'}</button>
     </form>
