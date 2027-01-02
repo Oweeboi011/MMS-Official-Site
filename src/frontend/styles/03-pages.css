@@ -134,12 +134,12 @@ abbr[title]:focus::after { content: " (" attr(title) ")"; font-weight: 400; } /*
 .new-dot { display: inline-block; width: 8px; height: 8px; margin-left: 6px; border-radius: 50%; background: var(--gold); vertical-align: middle; }
 
 /* Site search (L9). */
-.nav-search { margin-left: auto; padding: 8px 14px; border: 1px solid rgba(255,255,255,.35); border-radius: 999px; font-size: .8rem; font-weight: 800; transition: background .2s ease; }
+.nav-search { margin-left: auto; padding: 8px 10px; border: 1px solid rgba(255,255,255,.35); border-radius: 999px; font-size: .8rem; font-weight: 800; transition: background .2s ease; }
 .nav-search:hover { background: rgba(255,255,255,.18); }
 .nav-search[aria-current] { background: rgba(10, 16, 24, .78); } /* solid enough to keep white text readable over any hero photo */
 .nav-search:focus-visible { outline: 2px solid #fff; outline-offset: 2px; }
 .nav-account { flex: none; margin-left: 8px; white-space: nowrap; }
-@media (max-width: 520px) { .nav-inner { gap: 8px; } .nav-inner:has(.nav-bell) .brand-name { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); } .nav-account { margin-left: 0; padding: 8px 10px; } }
+@media (max-width: 520px) { .nav-inner { gap: 8px; } .nav-inner:has(.nav-bell) .brand-name { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); } .nav-account { margin-left: 0; } }
 .search-form { display: grid; gap: 8px; max-width: 640px; }
 .search-form label { font-weight: 800; }
 .search-form input { padding: 14px 18px; border: 1px solid var(--line); border-radius: 999px; font: inherit; font-size: 1rem; }
@@ -251,7 +251,7 @@ abbr[title]:focus::after { content: " (" attr(title) ")"; font-weight: 400; } /*
 .climb-main h2 { font-size: clamp(1.4rem, 2.6vw, 1.9rem); line-height: 1.15; letter-spacing: -.02em; }
 .climb-main .eyebrow { margin-bottom: 6px; }
 .climb-main .climb-notice, .climb-main .climb-notices { margin: 0; }
-.climb-profile { display: grid; gap: 24px; }
+.climb-profile { display: grid; grid-template-columns: minmax(0, 1fr); gap: 24px; }
 @media (min-width: 980px) {
   .climb-layout { grid-template-columns: minmax(0, 1fr) 340px; gap: 40px; }
   .climb-aside { position: sticky; top: 96px; order: 2; }
