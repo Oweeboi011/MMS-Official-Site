@@ -72,13 +72,6 @@ export function entriesLoader(page: string) { // stable per page, for useLoaded
   }
   return entryLoaders.get(page)!;
 }
-// Changes published elsewhere show on an open page. A failed read throws and leaves the page as it is.
-export async function refreshEntries(page: string): Promise<void> {
-  const docs = await readEntries(page);
-  if (!docs) throw new Error('No answer');
-  cache.set(`entries:${page}`, Promise.resolve(docs));
-  retryReads();
-}
 
 // Each page reads only what it shows (Firestore bills per document returned; free quota 50k/day).
 const announcementsLoaders = new Map<number, () => Promise<Doc[] | null | undefined>>();
@@ -124,6 +117,10 @@ export function climbsLoader(fromYear: number, onlyThatYear: boolean) { // stabl
 // Planned climbs may have no start date yet, so the date-range query above misses them.
 export const loadPlannedClimbs = () => once('climbs:planned', () => query('climbs', { where: [{ field: 'status', op: 'EQUAL', value: 'planned' }], limit: 50 }));
 export const loadClimbAddresses = () => loadClimbLog().then((docs) => docs && climbAddresses(docs));
+async function readClimb(id: string): Promise<Doc | null> {
+  const doc = (await request(`/climbs/${encodeURIComponent(id)}`)) as { fields?: Parameters<typeof decodeFields>[0] } | null;
+  return doc?.fields ? publicClimb({ id, ...decodeFields(doc.fields) }) : null;
+}
 // By id, or by readable address (looked up in the climb list first).
 export const climbLoader = (id: string): Promise<Doc | null | undefined> =>
   once(`climb:${id}`, async () => {
@@ -137,9 +134,17 @@ export const climbLoader = (id: string): Promise<Doc | null | undefined> =>
         return climb;
       }
     }
-    const doc = (await request(`/climbs/${encodeURIComponent(id)}`)) as { fields?: Parameters<typeof decodeFields>[0] } | null;
-    return doc?.fields ? publicClimb({ id, ...decodeFields(doc.fields) }) : null;
+    return readClimb(id);
   });
+// Calendar changes published elsewhere show on an open event page, its linked Training record's too.
+// A failed read throws and leaves the page as it is.
+export async function refreshEvents(recordId?: string): Promise<void> {
+  const [docs, record] = await Promise.all([readEntries('calendar'), recordId ? readClimb(recordId) : null]);
+  if (!docs) throw new Error('No answer');
+  cache.set('entries:calendar', Promise.resolve(docs));
+  if (recordId) cache.set(`climb:${recordId}`, Promise.resolve(record));
+  retryReads();
+}
 // Merch (ADR 0017): published items; a single item for its page (drafts read as null).
 export const loadMerch = () => once('merch', () => query('merch', { where: [{ field: 'published', op: 'EQUAL', value: true }], limit: 50 }));
 export const merchLoader = (id: string) =>

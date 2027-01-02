@@ -1,4 +1,4 @@
-import { fireEvent, render, screen, within } from '@testing-library/react';
+import { fireEvent, render, screen, within, waitFor } from '@testing-library/react';
 import { MemoryRouter, useLocation } from 'react-router-dom';
 import App from '../../src/frontend/App';
 import { renderAt } from '../helpers';
@@ -94,7 +94,7 @@ describe('pages read site content from Firestore', () => {
     const At = () => { const l = useLocation(); return <p data-testid="at">{l.pathname + l.search + l.hash}</p>; };
     render(<MemoryRouter initialEntries={['/events/e1?from=mail#trainees']}><App /><At /></MemoryRouter>); // an entry-id link forwards
     expect(await screen.findByRole('heading', { level: 1, name: 'Rope work' })).toBeInTheDocument();
-    expect(screen.getByTestId('at')).toHaveTextContent(`/events/${day}-m--rope-work?from=mail#trainees`);
+    await waitFor(() => expect(screen.getByTestId('at')).toHaveTextContent(`/events/${day}-m--rope-work?from=mail#trainees`));
     expect(screen.getByText('Knots and belay')).toBeInTheDocument();
     expect(screen.getByText('Gloves')).toBeInTheDocument();
     expect(screen.getByRole('link', { name: 'All training courses' })).toHaveAttribute('href', '/training/bmcm');

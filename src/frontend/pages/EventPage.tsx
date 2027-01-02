@@ -103,8 +103,8 @@ export default function EventPage() {
   const event = blocks?.flatMap((b) => (b.type === 'calendar' ? b.events : [])).find((e) => !e.climbId && !e.removed && isEventPage(e, id));
   const climb = event && !search.includes('own=1') && climbOf(event, climbs);
   if (climb) return <Navigate replace to={{ pathname: eventPath(climb), search, hash }} />; // the climb's page holds the details
-  if (event && eventPath(event) !== `/events/${id}`) return <Navigate replace to={{ pathname: eventPath(event), search, hash }} />;
-  if (event) return <Event event={event} />;
+  // Stays mounted while a renamed event's address changes, so nothing typed on the page is lost.
+  if (event) return <>{eventPath(event) !== `/events/${id}` && <Navigate replace to={{ pathname: eventPath(event), search, hash }} />}<Event key={event.entryId ?? eventPath(event)} event={event} /></>;
   const loading = blocks === undefined;
   return (
     <>
